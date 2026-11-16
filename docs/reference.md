@@ -20,12 +20,12 @@ See [definition.md](definition.md#definition).
 | `filter` | condition |  | The rows of the chart: an expression of the values of the rows (`@dim`) and the globals, e.g. "@year == @globals.year and @value > 0", or the values of dims, e.g. { "year": "@globals.year" }, null removes the one of a parent. |
 | `globals` | map |  | Values the controls change, with their defaults, e.g. { "year": "2025" }; the parts of the definition refer to them in expressions ("=match(@year, ...)", "@globals.year" of a global a dim shadows) and in templates ("{year}"). |
 | `controls` | list of [control](#control) |  | The controls of the globals, e.g. radio buttons of the scale or a slider over the years. |
-| `title` | string \| text |  |  |
-| `subtitle` | string \| text |  |  |
+| `title` | string \| text |  | The title above the chart, a template of the globals, e.g. "Population {year}". |
+| `subtitle` | string \| text |  | The text below the title, e.g. the unit, a template of the globals. |
 | `source` | string \| text |  | The source of the data below the chart, HTML, e.g. a link, a template of the globals, their values are text. |
 | `height` | number |  | The height of a facet in pixels, 400 by default, e.g. steps of totalWidth. |
 | `width` | number |  | The width of the image of the export without one given, the one of the container otherwise. |
-| `margins` | margins |  | The space around the plot area of a facet in pixels, of the axes and their titles, e.g. { "left": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured ("auto") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of "auto" (an expression without a value is no side). |
+| `margins` | margins |  | The space around the plot area of a facet in pixels, of the axes and their titles, measured by default: leave it out (a fixed side cuts a longer text, gen-vis check notes it), set a side only to align charts, e.g. { "left": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured ("auto") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of "auto" (an expression without a value is no side). |
 | `coord` | expression \| `"cartesian"`, `"polar"`, `"geo"` \| string \| `"cartesian"`, `"polar"`, `"geo"` |  | The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map). |
 | `locale` | locale |  | Number and date formats, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one. |
 | `language` | string |  | The language of the texts in several languages (e.g. { "de": "Bevölkerung", "en": "Population" }), a tag, e.g. en, or a global, e.g. @lang of a control or of the page; the locale of the numbers and dates without `locale`; by default the language of `locale`. |
@@ -291,7 +291,7 @@ See [definition.md](definition.md#globals-and-controls).
 | `name` | string \| text |  | The label of the control. |
 | `id` | string |  | The id of the control, the global by default; the controls of a parent and its children are merged by it (by the global if one of them has no id), so a child may give only the id and the ids (or values) of the entries it changes. |
 | `inImage` | boolean |  | The selection is named below the subtitle of the PNG, false for ones which only change the presentation, e.g. shared scales; without it not if the title or the subtitle names its global ({year} or @year), true always. |
-| `values` | list of [controlValue](#controlValue) \| string \| number \| object |  |  |
+| `values` | list of [controlValue](#controlValue) \| string \| number \| object |  | The entries: a list of values or of { "value": ..., "name": ... }, or the values of a column of the data, e.g. { "column": "year" }. |
 
 ## An entry of a control (`controls[].values[]`)<a id="controlValue"></a>
 

@@ -18,7 +18,7 @@ export type Filter = `=${string}` | `@${string}` | Expression | Conditions | Non
  */
 export type None = null;
 /**
- * The space around the plot area of a facet in pixels, of the axes and their titles, e.g. { "left": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured ("auto") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of "auto" (an expression without a value is no side).
+ * The space around the plot area of a facet in pixels, of the axes and their titles, measured by default: leave it out (a fixed side cuts a longer text, gen-vis check notes it), set a side only to align charts, e.g. { "left": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured ("auto") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of "auto" (an expression without a value is no side).
  */
 export type Margins =
     | {
@@ -219,7 +219,13 @@ export interface GenVisDefinition {
      * The controls of the globals, e.g. radio buttons of the scale or a slider over the years.
      */
     controls?: Control[];
+    /**
+     * The title above the chart, a template of the globals, e.g. "Population {year}".
+     */
     title?: string | InLanguages;
+    /**
+     * The text below the title, e.g. the unit, a template of the globals.
+     */
     subtitle?: string | InLanguages;
     /**
      * The source of the data below the chart, HTML, e.g. a link, a template of the globals, their values are text.
@@ -618,6 +624,9 @@ export interface Control {
      * The selection is named below the subtitle of the PNG, false for ones which only change the presentation, e.g. shared scales; without it not if the title or the subtitle names its global ({year} or @year), true always.
      */
     inImage?: boolean;
+    /**
+     * The entries: a list of values or of { "value": ..., "name": ... }, or the values of a column of the data, e.g. { "column": "year" }.
+     */
     values?:
         | (ControlValue | string | number)[]
         | {

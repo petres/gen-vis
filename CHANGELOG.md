@@ -20,6 +20,10 @@ commits.
   measured; a fixed one cuts a longer text of an axis or leaves a gap; a note, not a warning, as it
   may align charts); the draw warns (once per side) if a text of an axis reaches beyond the chart
   at such a side, e.g. in the warnings of `gen-vis export`.
+- `docs/card.md` (also in the package): the main keys of a definition with the first clause of their
+  texts in about 8,000 characters, for agents and quick lookups (written of the schema by `npm run
+  schema`, as `docs/reference.md`); a house style can build its own card of it. The schema has texts
+  of `title`, `subtitle` and the `values` of a control, and the one of `margins` says to leave it out.
 
 ### Fixes
 

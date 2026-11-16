@@ -37,6 +37,10 @@ describe('the schema', () => {
     test('docs/reference.md is the one of the schema, see npm run schema', async () => {
         const { referenceText } = await import('../scripts/reference.js');
         expect(readFileSync(new URL('../docs/reference.md', import.meta.url), 'utf8')).toBe(referenceText());
+        const { cardText } = await import('../scripts/card.js');
+        expect(readFileSync(new URL('../docs/card.md', import.meta.url), 'utf8')).toBe(cardText());
+        // short: an agent reads it in one go
+        expect(cardText().length).toBeLessThan(10000);
     });
 
     test('the types of TypeScript of the definitions are the ones of the schema, see npm run types', async () => {

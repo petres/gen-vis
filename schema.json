@@ -40,8 +40,18 @@
             "items": { "$ref": "#/definitions/control" },
             "description": "The controls of the globals, e.g. radio buttons of the scale or a slider over the years."
         },
-        "title": { "if": { "type": "string" }, "then": { "type": "string" }, "else": { "$ref": "#/definitions/inLanguages" } },
-        "subtitle": { "if": { "type": "string" }, "then": { "type": "string" }, "else": { "$ref": "#/definitions/inLanguages" } },
+        "title": {
+            "if": { "type": "string" },
+            "then": { "type": "string" },
+            "else": { "$ref": "#/definitions/inLanguages" },
+            "description": "The title above the chart, a template of the globals, e.g. \"Population {year}\"."
+        },
+        "subtitle": {
+            "if": { "type": "string" },
+            "then": { "type": "string" },
+            "else": { "$ref": "#/definitions/inLanguages" },
+            "description": "The text below the title, e.g. the unit, a template of the globals."
+        },
         "source": {
             "if": { "type": "string" },
             "then": { "type": "string" },
@@ -474,7 +484,7 @@
                     "description": "The same as no margins: the sides of the styles or the defaults of the page, else measured."
                 }
             ],
-            "description": "The space around the plot area of a facet in pixels, of the axes and their titles, e.g. { \"left\": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured (\"auto\") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of \"auto\" (an expression without a value is no side)."
+            "description": "The space around the plot area of a facet in pixels, of the axes and their titles, measured by default: leave it out (a fixed side cuts a longer text, gen-vis check notes it), set a side only to align charts, e.g. { \"left\": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured (\"auto\") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of \"auto\" (an expression without a value is no side)."
         },
         "hover": {
             "type": "object",
@@ -2086,7 +2096,8 @@
                         },
                         "description": "The distinct values of a column of the data, ascending.",
                         "required": ["column"]
-                    }
+                    },
+                    "description": "The entries: a list of values or of { \"value\": ..., \"name\": ... }, or the values of a column of the data, e.g. { \"column\": \"year\" }."
                 }
             },
             "description": "A control of a global, e.g. { \"type\": \"radio\", \"global\": \"scale\", \"values\": [\"linear\", \"log\"] }: its value is the one of the global, the parts of the definition are expressions of it."
