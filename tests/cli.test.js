@@ -118,6 +118,34 @@ describe('gen-vis check', () => {
         expect(tabs.stdout).toContain(`data/bev/def.json: data ${path.join(dir, 'tabs.csv')}: the CSV has one column 'year\\tvalue' of tabs, it is TSV`);
     }, 60000);
 
+    test('--json: the findings as objects, with their paths, pointers and the keys or values the schema allows; margins set by hand are a note', async () => {
+        const typos = file('json.json', bevDef(dir, d => {
+            d.marks = [{ type: 'lines', by: 'land' }];
+            d.titel = 'x';
+            d.margins = { bottom: 34, left: 'auto' };
+            return d;
+        }));
+        const r = await run(['check', '--json', typos, path.join(dir, 'missing.json')]);
+        const out = JSON.parse(r.stdout);
+        expect(out).toMatchObject({ warnings: 2, notRead: 1 });
+        expect(out.definitions[1]).toEqual({ file: path.join(dir, 'missing.json'), error: expect.stringMatching(/does not exist/) });
+        const findings = out.definitions[0].findings;
+        expect(findings).toContainEqual({ severity: 'note', path: 'margins.bottom', pointer: '/margins/bottom', message: expect.stringMatching(/^34 is set by hand, not measured/) });
+        expect(findings.filter(f => f.path == 'margins.left')).toEqual([]);
+        const key = findings.find(f => f.path == 'titel');
+        expect(key).toMatchObject({ severity: 'warning', pointer: '/titel', message: "unknown key, did you mean 'title'?" });
+        expect(key.allowed).toEqual(expect.arrayContaining(['title', 'dims', 'marks', 'facets']));
+        const type = findings.find(f => f.path == 'marks[0].type');
+        expect(type.pointer).toBe('/marks/0/type');
+        expect(type.allowed).toEqual(expect.arrayContaining(['line', 'bar', 'area']));
+        expect(r.stderr).toBe('gen-vis: 2 definitions, 2 warnings in 1, 1 not read\n');
+        expect(r.code).toBe(1);
+        // the lines: the margin is a note, --strict does not fail of it
+        const lines = await run(['check', '--strict', file('margins.json', bevDef(dir, d => ({ ...d, margins: { bottom: 34 } })))]);
+        expect(lines.stdout).toMatch(/: note: margins\.bottom: 34 is set by hand/);
+        expect(lines.code).toBe(0);
+    }, 60000);
+
     test('errors: a missing file or parent, invalid JSON, no $schema, a definition of gen-vis 4 by its keys or its $schema, also a parent', async () => {
         const broken = file('broken.json', '{ "dims": ');
         const orphan = file('orphan.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', parent: 'nothing.json' });
@@ -429,6 +457,17 @@ describe.skipIf(!browser)('gen-vis export', () => {
         expect(r.stderr).toMatch(/broken\.json: .*marks\[0\]\.type: unknown mark type 'nope'/);
         expect(r.stderr).toMatch(/missing\.json: the definition data\/bev\/missing\.json does not exist/);
         expect(existsSync(path.join(dir, 'broken.svg'))).toBe(false);
+    }, 60000);
+
+    test('a margin set by hand which cuts a text of an axis: a warning of the draw, none of a margin wide enough', async () => {
+        const narrow = path.join(dir, 'narrow-margin.json');
+        writeFileSync(narrow, JSON.stringify(bevDef(dir, d => ({ ...d, margins: { bottom: 8, left: 150 } }))));
+        const out = path.join(dir, 'narrow-margin.svg');
+        const r = await run(['export', narrow, out, '--no-check']);
+        expect(r.code).toBe(0);
+        expect(r.stderr).toMatch(new RegExp(`gen-vis: ${narrow}: warning: margins\\.bottom: 8 is set by hand, a text of an axis reaches \\d+ pixels beyond it and is cut`));
+        expect(r.stderr).not.toMatch(/margins\.left/);
+        rmSync(out);
     }, 60000);
 
     test('the warnings of the check and of the draw, --no-check, --strict', async () => {

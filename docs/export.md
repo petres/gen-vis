@@ -301,4 +301,41 @@ not be read (a missing file, a missing or remote parent, invalid JSON, no `$sche
 <name>` or `--scheme <name>=<colors>` (repeatable, a scheme the page
 registers, e.g. a house scheme of a wrapper of `genVisExport`: the check
 knows it; the check of `export` knows the schemes of its `--scheme`),
-`--strict`.
+`--strict`, `--json` (below).
+
+A definition which sets a side of `margins` to a number gets a note
+(`note: margins.bottom: 34 is set by hand, not measured: ...`): the
+margins are measured of the axes and their texts, a fixed one cuts a
+longer text or leaves a gap beside a shorter one; it is a note, not a
+warning (`--strict` does not fail of it), as a fixed margin may be meant,
+e.g. to align charts side by side. The draw warns if a text of an axis
+does reach beyond the chart of a margin set by hand (see the warnings of
+`export`).
+
+`--json` writes one JSON document to the standard output instead of the
+lines, for programs, e.g. an assistant which repairs a definition of its
+findings:
+
+```json
+{
+  "definitions": [
+    { "file": "p3.json", "findings": [
+      { "severity": "warning", "path": "marks[0].type", "pointer": "/marks/0/type",
+        "message": "unknown type 'lines' of the coordinate system 'cartesian', did you mean 'line'?",
+        "allowed": ["arc", "area", "bar", "..."] },
+      { "severity": "note", "path": "margins.bottom", "pointer": "/margins/bottom", "message": "34 is set by hand, ..." }
+    ] },
+    { "file": "p9.json", "error": "invalid JSON: ..." }
+  ],
+  "warnings": 1,
+  "notRead": 1
+}
+```
+
+`path` is the one of the line (null of a message without one), `pointer`
+its JSON pointer (of the definition merged with its parents; null of a
+path of the other values of a control, `controls[0].values[1] > ...`),
+`allowed` of an unknown key the keys the schema has at that place, of an
+unknown or wrong value the values of its enum (of all branches of the
+schema there, e.g. the mark types of all coordinate systems). The summary
+stays on the standard error, the exit codes are the same.

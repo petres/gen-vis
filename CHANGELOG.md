@@ -12,6 +12,14 @@ commits.
   room the facets take fewer columns, `cols` is then the most; without `cols` as many as fit. One
   definition serves a print width and a narrow pane (`"cols": 2, "minWidth": 280`). Not of a grid,
   whose columns are the categories of a dim (the check warns).
+- `gen-vis check --json`: one JSON document of the findings for programs (e.g. an assistant which
+  repairs a definition): per definition its findings `{ severity, path, pointer, message, allowed }`
+  (`pointer` the JSON pointer, e.g. `/marks/2/y`; `allowed` of an unknown key the keys of the schema
+  at that place, of an unknown or wrong value the values of its enum) or its `error`.
+- Margins set by hand: `gen-vis check` notes every side of `margins` set to a number (the margins are
+  measured; a fixed one cuts a longer text of an axis or leaves a gap; a note, not a warning, as it
+  may align charts); the draw warns (once per side) if a text of an axis reaches beyond the chart
+  at such a side, e.g. in the warnings of `gen-vis export`.
 
 ### Fixes
 

@@ -27,6 +27,64 @@ const pathOf = (pointer, def) => {
 };
 
 const show = v => JSON.stringify(v);
+const isObject = v => v !== null && typeof v == 'object' && !Array.isArray(v);
+
+// the parts of a path of a finding, e.g. "marks[2].y" is ["marks", 2, "y"],
+// null of one which is none, e.g. a key of a category with a space
+const segmentsOf = p => {
+    if (!/^[^\s:.[\]]+(?:\.[^\s:.[\]]+|\[\d+\])*$/.test(p))
+        return null;
+    return [...p.matchAll(/([^.[\]]+)|\[(\d+)\]/g)].map(m => m[2] !== undefined ? Number(m[2]) : m[1]);
+};
+// the JSON pointer of the parts, e.g. "/marks/2/y"
+const pointerOf = segments => segments.map(s => `/${String(s).replace(/~/g, '~0').replace(/\//g, '~1')}`).join('');
+
+/**
+ * The finding of a line of the check ("path: message"), as an object:
+ * `path` (as in the line, null without one), `pointer` (the JSON pointer of
+ * the part, of the definition merged with its parents), `message` and of an
+ * unknown key or value the keys or the values the schema allows there
+ * (`allowed`, all branches of the schema at that place).
+ */
+const findingOf = (line, severity, schema) => {
+    const m = /^(.+?): (.*)$/s.exec(line);
+    const segments = m ? segmentsOf(m[1]) : null;
+    const path = m && (segments || / > /.test(m[1])) ? m[1] : null;
+    const finding = { severity, path, pointer: segments ? pointerOf(segments) : null, message: path ? m[2] : line };
+    if (schema && segments && /^unknown key/.test(finding.message)) {
+        const keys = keysAt(schema, segments.slice(0, -1));
+        if (keys.length)
+            finding.allowed = keys;
+    } else if (schema && segments && /^(unknown |expected )|is none of/.test(finding.message)) {
+        const values = enumAt(schema, segments);
+        if (values.length)
+            finding.allowed = values;
+    }
+    return finding;
+};
+
+// the nodes of the schema of a node, its references resolved, with the ones
+// of its branches (anyOf, oneOf, allOf, then, else)
+const expand = (schema, node, seen = new Set()) => {
+    while (isObject(node) && typeof node.$ref == 'string')
+        node = node.$ref.split('/').slice(1).reduce((n, k) => n?.[k.replace(/~1/g, '/').replace(/~0/g, '~')], schema);
+    if (!isObject(node) || seen.has(node))
+        return [];
+    seen.add(node);
+    return [node, ...['anyOf', 'oneOf', 'allOf'].flatMap(k => (node[k] ?? []).flatMap(b => expand(schema, b, seen))),
+        ...['then', 'else'].flatMap(k => node[k] ? expand(schema, node[k], seen) : [])];
+};
+// the nodes of the schema at a path
+const nodesAt = (schema, segments) => segments.reduce((nodes, s) => nodes.flatMap(n => expand(schema, n)).flatMap(n =>
+    typeof s == 'number' ? (n.items && !Array.isArray(n.items) ? [n.items] : [])
+        : Object.hasOwn(n.properties ?? {}, s) ? [n.properties[s]]
+        : isObject(n.additionalProperties) ? [n.additionalProperties] : []), [schema]);
+const keysAt = (schema, segments) => [...new Set(nodesAt(schema, segments).flatMap(n => expand(schema, n)).flatMap(n => Object.keys(n.properties ?? {})))];
+const enumAt = (schema, segments) => [...new Set(nodesAt(schema, segments).flatMap(n => expand(schema, n)).flatMap(n => n.enum ?? ('const' in n ? [n.const] : [])))];
+
+// the sides of the margins a definition sets to a number: they are not
+// measured, see the notes of check
+const handMargins = def => Object.entries(isObject(def?.margins) ? def.margins : {}).filter(([, v]) => typeof v == 'number');
 
 // the errors of ajv as warnings [path, message]: one per path, the types of
 // the alternatives of a value as one, without the summaries (anyOf, oneOf,
@@ -63,7 +121,9 @@ const schemaErrors = (errors, def) => {
 /**
  * The checker of definition files: `check(file, { data })` resolves to the
  * warnings of the file (texts "path: message", `notes` of the parts not
- * checked, e.g. data of an url of another origin), `data` is a file of the
+ * checked, e.g. data of an url of another origin, and of margins set by
+ * hand, `findings` the notes and warnings as objects { severity, path,
+ * pointer, message, allowed }, see findingOf), `data` is a file of the
  * data instead of the one of the definition; it rejects of an error, e.g.
  * a missing parent (or one of another origin, e.g. of https:), invalid
  * JSON, a definition or a parent of gen-vis 4 or a file outside of the directories it reads (as the ones of the export, see chartDirs). `root` is the
@@ -82,9 +142,10 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         .forEach(([name, colors]) => gv.registerScheme(name, colors ?? ['#000000']));
     // the schema of the package with ajv, if it is installed
     let validate = null;
+    const schema = JSON.parse(readFileSync(schemaFile, 'utf8'));
     try {
         const Ajv = require('ajv').default ?? require('ajv');
-        validate = new Ajv({ allErrors: true, strict: false }).compile(JSON.parse(readFileSync(schemaFile, 'utf8')));
+        validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
     } catch {
         // without ajv only validateDef, which walks the same schema
     }
@@ -150,16 +211,23 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         });
         const read = [], notes = [];
         const rows = await rowsOf(def, url, data, dirs, message => read.push(message), message => notes.push(message));
+        // the margins set by hand: the ones measured fit the texts of the
+        // axes, a fixed one cuts a longer text or leaves a gap (a note, it
+        // may be meant, e.g. to align charts)
+        handMargins(def).forEach(([side, v]) => notes.push(`margins.${side}: ${v} is set by hand, not measured: a longer text of the axis is cut, a shorter one leaves a gap; leave it out, unless it aligns charts`));
         const warnings = [...read, ...gv.validateDef(def, rows)];
         // the errors of the schema, not the ones validateDef names
         // (of the file as it is written, as an editor checks it: the merge
         // writes the switches of the parts as operator objects, e.g. a match
         // at a text, which no file has)
-        const schema = validate && !validate(raw) ? schemaErrors(validate.errors, raw) : [];
+        const ofSchema = validate && !validate(raw) ? schemaErrors(validate.errors, raw) : [];
         const named = warnings.map(w => w.split(': ')[0]);
-        const extra = schema.filter(([p]) => !named.some(n => n == p || p.startsWith(`${n}.`) || p.startsWith(`${n}[`) || n.startsWith(`${p}.`)));
-        // `notes` what is not checked, e.g. remote data
-        return Object.assign([...warnings, ...extra.map(([p, m]) => `${p || 'the definition'}: ${m}`)], { notes });
+        const extra = ofSchema.filter(([p]) => !named.some(n => n == p || p.startsWith(`${n}.`) || p.startsWith(`${n}[`) || n.startsWith(`${p}.`)));
+        // `notes` what is not checked, e.g. remote data, and margins set by
+        // hand; `findings` all of them as objects, see findingOf
+        const all = [...warnings, ...extra.map(([p, m]) => `${p || 'the definition'}: ${m}`)];
+        const findings = [...notes.map(n => findingOf(n, 'note', schema)), ...all.map(w => findingOf(w, 'warning', schema))];
+        return Object.assign(all, { notes, findings });
     };
     return { check };
 };

@@ -7,7 +7,7 @@ import { drawAxis } from "@/utils/axis";
 import { create, interruptAll, setAttr } from "@/utils/dom";
 import { markTypes } from "@/marks";
 import { markAliases } from "@/utils/language";
-import { markPath, similar, withPath } from "@/utils/warn";
+import { markPath, similar, warnOnce, withPath } from "@/utils/warn";
 import { inFacet, markGroups, markRows } from "@/layout";
 import { el, patch, place, setText } from "@/comp/html";
 import { createFacetHover } from "@/comp/facet-hover";
@@ -63,6 +63,27 @@ const createFacet = (vis, initial) => {
     const description = () => {
         const { title, subtitle } = store.def;
         return title && subtitle ? store.text(subtitle) : undefined;
+    };
+
+    // the texts of the axes beyond the svg at a side of a margin set by hand
+    // (a number of the definition, not measured), a warning once per side;
+    // measured only of such a definition, after the first draw (not in a
+    // page without layout, e.g. jsdom, or of a hidden chart)
+    const cutTexts = () => {
+        const given = store.def.margins;
+        const sides = ['top', 'right', 'bottom', 'left'].filter(k => typeof given?.[k] == 'number');
+        const box = sides.length ? svg.getBoundingClientRect() : null;
+        if (!box?.width)
+            return;
+        const over = { top: 0, right: 0, bottom: 0, left: 0 };
+        svg.querySelectorAll('g.vis-axis text, .vis-axis-title').forEach(t => {
+            const r = t.getBoundingClientRect();
+            if (r.width || r.height)
+                Object.assign(over, { top: Math.max(over.top, box.top - r.top), bottom: Math.max(over.bottom, r.bottom - box.bottom),
+                    left: Math.max(over.left, box.left - r.left), right: Math.max(over.right, r.right - box.right) });
+        });
+        sides.filter(k => over[k] >= 1).forEach(k => warnOnce(store, `margins:${k}`,
+            `margins.${k}: ${given[k]} is set by hand, a text of an axis reaches ${Math.ceil(over[k])} pixels beyond it and is cut; leave it out, the margins are measured`));
     };
 
     // with a hover the facet is in the order of the tab key, the arrow keys move the
@@ -337,6 +358,7 @@ const createFacet = (vis, initial) => {
             document.addEventListener("pointerdown", hideOnPointerOutside, true);
             draw();
             render();
+            cutTexts();
         },
         // a new facet of the view, e.g. of a toggle of a legend, drawn into
         // the elements of the one before

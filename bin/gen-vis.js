@@ -13,7 +13,7 @@ import { stopBrowsers } from './cdp.js';
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 const usage = `Usage: gen-vis export <def.json> <out.svg|out.png|out.pdf>... [<def.json> <out>...]... [options]
-       gen-vis check <def.json>... [--data <file>] [--root <dir>] [--strict]
+       gen-vis check <def.json>... [--data <file>] [--root <dir>] [--strict] [--json]
        gen-vis --version
 
 export draws gen-vis definitions in a headless Chromium (Chrome, Edge) of
@@ -54,14 +54,21 @@ check checks definitions without a browser: merged with their parents, the
 JSON Schema of the package and the checks of gen-vis (validateDef) with the
 rows of their data (CSV, TSV, JSON or parquet), e.g. unknown keys and mark
 types, typos of the keys of marks, columns which are not in the data. It
-prints a line per warning, "<def.json>: <path>: <message>"; the exit code is
-1 if a definition could not be read, with --strict also of a warning.
+prints a line per warning, "<def.json>: <path>: <message>", and notes
+("<def.json>: note: ...") of what it does not check, e.g. remote data, and
+of margins set by hand (not measured); the exit code is 1 if a definition
+could not be read, with --strict also of a warning (not of a note).
   --data <file>           the data instead of the one of the definition
   --root <dir>            the directory of site-absolute paths; check reads the files export
                           reads (of the directories of the definition, --root and --data)
   --scheme <name[=colors]> a scheme of colors the page has, e.g. of a wrapper which registers
                           it, repeatable (its colors are optional, e.g. --scheme wifo-blue)
   --strict                exit code 1 of a warning
+  --json                  one JSON document on stdout instead of the lines: { "definitions": [{ "file",
+                          "findings": [{ "severity": "warning" or "note", "path": "marks[2].y",
+                          "pointer": "/marks/2/y", "message", "allowed": [...] }] } or { "file",
+                          "error" }], "warnings", "notRead" }; "allowed" of an unknown key or value:
+                          the keys or values the schema has at that place
 `;
 
 // the urls of the files of the export page in a message as their paths,
@@ -260,7 +267,7 @@ const checkCommand = async args => {
     try {
         parsed = parseArgs({ args, allowPositionals: true, strict: true, options: {
             data: { type: 'string' }, root: { type: 'string' }, scheme: { type: 'string', multiple: true }, strict: { type: 'boolean' },
-            help: { type: 'boolean', short: 'h' },
+            json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
         } });
     } catch (error) {
         fail(`${error.message}\n\n${usage}`);
@@ -279,18 +286,29 @@ const checkCommand = async args => {
         fail(error.message, 1);
     }
     let failed = 0, warned = 0, count = 0;
+    // --json: one document of all definitions on stdout, the summary on stderr
+    const results = [];
     for (const file of files) {
         try {
             const warnings = await checker.check(file, { data: o.data ?? null });
-            warnings.notes?.forEach(n => process.stdout.write(`${file}: note: ${n}\n`));
-            warnings.forEach(w => process.stdout.write(`${file}: ${w}\n`));
+            if (o.json)
+                results.push({ file, findings: warnings.findings });
+            else {
+                warnings.notes?.forEach(n => process.stdout.write(`${file}: note: ${n}\n`));
+                warnings.forEach(w => process.stdout.write(`${file}: ${w}\n`));
+            }
             count += warnings.length;
             warned += warnings.length > 0;
         } catch (error) {
             failed++;
-            process.stderr.write(`gen-vis: ${file}: ${error.message}\n`);
+            if (o.json)
+                results.push({ file, error: error.message });
+            else
+                process.stderr.write(`gen-vis: ${file}: ${error.message}\n`);
         }
     }
+    if (o.json)
+        process.stdout.write(`${JSON.stringify({ definitions: results, warnings: count, notRead: failed }, null, 2)}\n`);
     process.stderr.write(`gen-vis: ${files.length} definition${files.length > 1 ? 's' : ''}, ${count} warning${count == 1 ? '' : 's'}`
         + `${warned ? ` in ${warned}` : ''}${failed ? `, ${failed} not read` : ''}\n`);
     return failed || (o.strict && count) ? 1 : 0;
