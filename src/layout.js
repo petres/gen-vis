@@ -395,8 +395,15 @@ const layout = (store, width, before = null) => {
         [k, side(def.margins?.[k]) ?? store.styleMargins?.[k] ?? side(marginDefaults[k]) ?? 'auto']));
     const auto = Object.values(given).includes('auto');
     const grid = faceted ? gridOf(def) : null;
-    // (at least one column, e.g. of 0 or of an expression without a number)
-    const cols = grid ? entries[0].cell.cols : (faceted ? Math.max(1, Math.floor(Number(evaluate(def.facets.cols, scope))) || 1) : 1);
+    // (at least one column, e.g. of 0 or of an expression without a number);
+    // with `minWidth`, the least width of a facet, fewer columns if they do
+    // not fit, `cols` is then the most (without it as many as fit), as a
+    // responsive grid of the page; a grid keeps the columns of its dim
+    const asked = faceted && !grid ? Math.max(1, Math.floor(Number(evaluate(def.facets.cols, scope))) || 1) : 1;
+    const minWidth = faceted && !grid && def.facets.minWidth != null ? Number(evaluate(def.facets.minWidth, scope)) : 0;
+    const cols = grid ? entries[0].cell.cols
+        : minWidth > 0 ? Math.max(1, Math.min(def.facets.cols == null ? entries.length : asked, Math.floor(width / minWidth)))
+        : asked;
     // the width of the facets of a grid without the one of the headers of
     // its rows, see facets.js
     const usable = grid ? Math.max(0, width - (store.rowHeaderWidth ?? 0)) : width;

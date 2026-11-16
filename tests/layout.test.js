@@ -58,6 +58,24 @@ describe('layout', () => {
         expect(validateDef({ dims: dims(), marks: mark, globals: { cols: 1 }, facets: { by: 'c', cols: '@cols' } }).filter(w => w.startsWith('facets'))).toEqual([]);
     });
 
+    test('minWidth: fewer columns if the facets would be narrower, cols the most, without cols as many as fit; not of a grid', async () => {
+        const widths = async (facets, width) => (await view({ facets: { by: 'c', ...facets } }, width)).facets.map(f => f.width);
+        expect(await widths({ cols: 2, minWidth: 150 }, 400)).toEqual([200, 200]);
+        expect(await widths({ cols: 2, minWidth: 250 }, 400)).toEqual([400, 400]);
+        expect(await widths({ cols: 2, minWidth: 500 }, 400)).toEqual([400, 400]);
+        // without cols: as many as fit, at most one per facet
+        expect(await widths({ minWidth: 100 }, 400)).toEqual([200, 200]);
+        expect(await widths({ minWidth: 300 }, 400)).toEqual([400, 400]);
+        // a global
+        const v = await view({ globals: { least: 150 }, facets: { by: 'c', cols: 2, minWidth: '@least' } }, 400);
+        expect(v.facets.map(f => f.width)).toEqual([200, 200]);
+        const { validateDef } = await import('@/utils/validate');
+        const warnings = facets => validateDef({ dims: { ...dims(), r: { column: 'year', type: 'categorical' } }, marks: mark, globals: { least: 150 }, facets }).filter(w => w.startsWith('facets'));
+        expect(warnings({ by: 'c', cols: 2, minWidth: '@least' })).toEqual([]);
+        expect(warnings({ by: 'c', minWidth: 0 })).toEqual(['facets.minWidth: expected a width in pixels above 0']);
+        expect(warnings({ by: { rows: 'r', cols: 'c' }, minWidth: 200 })).toEqual([expect.stringMatching(/^facets.minWidth: a grid keeps its columns/)]);
+    });
+
     test('the scales of colors are the ones of all rows, also of the legend', async () => {
         const v = await view({ facets: { by: 'c', cols: 2 } });
         expect(v.colors.color.domain()).toEqual([1, 20]);

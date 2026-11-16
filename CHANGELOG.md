@@ -6,6 +6,13 @@ commits.
 
 ## 5.1.0 (unreleased)
 
+### Features
+
+- `facets.minWidth`: the least width of a facet in pixels (its plot area with its axes). With less
+  room the facets take fewer columns, `cols` is then the most; without `cols` as many as fit. One
+  definition serves a print width and a narrow pane (`"cols": 2, "minWidth": 280`). Not of a grid,
+  whose columns are the categories of a dim (the check warns).
+
 ### Fixes
 
 - A rule of the page for `svg` elements (e.g. `.content svg { display: block; max-width: 100%; }` for

@@ -1771,9 +1771,13 @@ export interface Facets {
               cols?: string;
           };
     /**
-     * The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth.
+     * The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth; with `minWidth` the most columns.
      */
     cols?: number | `=${string}` | `@${string}` | Expression;
+    /**
+     * The least width of a facet of `by` in pixels (its plot area with its axes): with less room fewer columns, `cols` is then the most (without `cols` as many as fit), e.g. 280 for 2 columns in print and 1 in a narrow pane. Not of a grid, its columns are the categories of a dim.
+     */
+    minWidth?: number | `=${string}` | `@${string}` | Expression;
     /**
      * The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { "side": "left", "vertical": true }, e.g. as a title of an axis.
      */

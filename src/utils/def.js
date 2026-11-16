@@ -758,7 +758,8 @@ const applyResolved = (def, defOrg, { dataKeys = () => [], keepVisible = true, t
         if (def[k] === undefined)
             delete def[k];
     });
-    part('facets', patched.facets ?? null, f => f && isObject(f) ? { cols: 1, ...f } : undefined);
+    // (1 column by default; with minWidth as many as fit, see layout.js)
+    part('facets', patched.facets ?? null, f => f && isObject(f) ? { ...(f.minWidth == null ? { cols: 1 } : {}), ...f } : undefined);
     if (!def.facets)
         delete def.facets;
     part('filter', patched.filter ?? null, f => f ?? undefined);

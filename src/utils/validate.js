@@ -1001,6 +1001,14 @@ const checkFacets = ({ def, dims, names, warn }) => {
         });
     if (!grid)
         checkProp(def.facets.cols, 'facets.cols', warn, names.global);
+    if (def.facets.minWidth !== undefined) {
+        if (grid)
+            warn('facets.minWidth', `a grid keeps its columns (the categories of '${cols ?? rows}'), minWidth is of the facets of one dim ("by": "<dim>")`);
+        else if (typeof def.facets.minWidth == 'number' && !(def.facets.minWidth > 0))
+            warn('facets.minWidth', `expected a width in pixels above 0`);
+        else
+            checkProp(def.facets.minWidth, 'facets.minWidth', warn, names.global);
+    }
     if (def.facets.axisTitles !== undefined && !['all', 'outer'].includes(def.facets.axisTitles))
         warn('facets.axisTitles', `expected 'all' (in every facet, the default) or 'outer' (only at the outer facets)`);
     // the props of the titles: of the category of the facet, of a grid the

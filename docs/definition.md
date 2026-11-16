@@ -2303,7 +2303,13 @@ motion). The attributes of the highlight are the ones of the marks, see
 A plot for every category of the dim `by`, in `cols` columns (1 by
 default, a whole number of at least 1, less is 1); the dim of the facets has the categories of the data in the
 order of the rows, unless it lists them. `cols` can be an expression of
-`totalWidth`, e.g. `"=steps(@totalWidth, {0: 1, 600: 2})"`. `scales`: every
+`totalWidth`, e.g. `"=steps(@totalWidth, {0: 1, 600: 2})"`. `minWidth` is
+the least width of a facet in pixels (its plot area with its axes): with
+less room the facets take fewer columns, `cols` is then the most (without
+`cols` as many as fit), as a responsive grid of a page, so one definition
+serves a print width and a narrow pane, e.g. `"cols": 2, "minWidth": 280`
+is 2 columns from 560 pixels on and 1 below; not of a grid (its columns
+are the categories of a dim, a check warns). `scales`: every
 facet has its own scales (`"own"`, the default), all facets share the
 scales of their dims (`"shared"`, all dims, also the ones of the columns
 of channels), or a list of the dims which share their

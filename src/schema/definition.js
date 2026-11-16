@@ -419,7 +419,8 @@ const definitions = {
                 cols: string('The dim of the columns of a grid, its categories are the columns (their names the headers above them).'),
             }, 'A grid of the categories of the dims of its rows and columns, one of them alone is one column or one row.'),
         ], 'The dim of the facets, or the dims of the rows and the columns of a grid.'),
-        cols: ofGlobals({ type: 'integer', minimum: 1 }, 'The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth.'),
+        cols: ofGlobals({ type: 'integer', minimum: 1 }, 'The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth; with `minWidth` the most columns.'),
+        minWidth: ofGlobals({ type: 'number', exclusiveMinimum: 0 }, 'The least width of a facet of `by` in pixels (its plot area with its axes): with less room fewer columns, `cols` is then the most (without `cols` as many as fit), e.g. 280 for 2 columns in print and 1 in a narrow pane. Not of a grid, its columns are the categories of a dim.'),
         rowHeaders: anyOf([
             option(['left', 'right']),
             object({

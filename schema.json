@@ -1872,7 +1872,19 @@
                         },
                         { "$ref": "#/definitions/expression" }
                     ],
-                    "description": "The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth."
+                    "description": "The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth; with `minWidth` the most columns."
+                },
+                "minWidth": {
+                    "anyOf": [
+                        { "type": "number", "exclusiveMinimum": 0 },
+                        {
+                            "type": "string",
+                            "pattern": "^[=@]",
+                            "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
+                        },
+                        { "$ref": "#/definitions/expression" }
+                    ],
+                    "description": "The least width of a facet of `by` in pixels (its plot area with its axes): with less room fewer columns, `cols` is then the most (without `cols` as many as fit), e.g. 280 for 2 columns in print and 1 in a narrow pane. Not of a grid, its columns are the categories of a dim."
                 },
                 "rowHeaders": {
                     "anyOf": [
