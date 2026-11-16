@@ -4219,7 +4219,7 @@ describe('grids of facets', () => {
         return def;
     };
 
-    test('headers of the columns above the first row, of the rows right of them rotated, an end after each row', async () => {
+    test('headers of the columns above the first row, of the rows right of them rotated, each row a box of its own', async () => {
         const def = lineDef();
         def.dims.half = { column: 'year', type: 'categorical', categories: { 2020: { name: 'früh' }, 2021: { name: 'mittel' }, 2022: {}, 2023: {} } };
         def.facets = { by: { rows: 'c', cols: 'half' }, scales: { y: 'row' } };
@@ -4229,7 +4229,7 @@ describe('grids of facets', () => {
         const headers = [...el.querySelectorAll('svg.vis-facet-row-title text')];
         expect(headers.map(t => t.textContent)).toEqual(['Wien', 'Tirol']);
         expect(headers[0].getAttribute('transform')).toMatch(/^rotate\(90 /);
-        expect(el.querySelectorAll('.vis-facet-row-end')).toHaveLength(2);
+        expect([...el.querySelectorAll('.vis-facet-row')].map(r => r.children.length)).toEqual([5, 5]);
         // the labels of y of the row only in the first column
         const facets = [...el.querySelectorAll('.vis-facet')];
         const labels = f => [...f.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent).filter(Boolean).length;

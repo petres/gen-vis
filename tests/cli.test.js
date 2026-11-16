@@ -317,6 +317,27 @@ describe.skipIf(!browser)('gen-vis export', () => {
         }
     }, 60000);
 
+    test('a rule of the page for svg elements does not move the headers of the rows of a grid or the symbols of a legend', async () => {
+        writeFileSync(path.join(dir, 'grid.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', width: 600, height: 160,
+            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: 'c', r: 'r', k: { column: 'k', legend: {} } },
+            marks: { type: 'line', by: 'k' }, data: 'grid.csv',
+            facets: { by: { rows: 'r', cols: 'c' }, rowHeaders: { side: 'left', vertical: true } } }));
+        writeFileSync(path.join(dir, 'grid.csv'), 'year,value,c,r,k\n2020,1,a,x,K1\n2021,2,a,x,K1\n2020,2,b,x,K2\n2021,1,b,x,K2\n2020,3,a,y,K1\n2021,1,a,y,K1\n2020,1,b,y,K2\n2021,3,b,y,K2\n');
+        const exporter = await createExporter({ browser, allow: [dir] });
+        try {
+            const url = JSON.stringify(fileUrl(path.join(dir, 'grid.json')));
+            const of = css => exporter.evaluate(`genVisExport({ defUrl: ${url}${css} }).then(r => r.svg)`);
+            const plain = await of('');
+            // e.g. a rule of a page for its static images
+            const page = await of(", css: ['svg { display: block; max-width: 100%; }']");
+            expect(plain).toMatch(/>x</);
+            expect(plain).toMatch(/>K2</);
+            expect(page).toBe(plain);
+        } finally {
+            await exporter.close();
+        }
+    }, 60000);
+
     test('the images of a chart in a hidden or a scaled element are the ones of a chart in a normal place', async () => {
         const exporter = await createExporter({ browser });
         try {

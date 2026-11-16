@@ -225,9 +225,15 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
 .vis-facet-row-title-vertical text {
     fill: currentColor;
 }
-/* the end of a row of a grid */
-.vis-facet-row-end {
-    display: block;
+/* a row of a grid: its headers and facets side by side, aligned at the
+   bottom; a flex box, so the display of its elements, e.g. of a rule of the
+   page for svg elements, does not change their places */
+.vis-facet-row {
+    display: flex;
+    align-items: flex-end;
+}
+.vis-facet-row > * {
+    flex: none;
 }
 .vis-facet-empty {
     display: inline-block;

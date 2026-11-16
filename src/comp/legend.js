@@ -194,9 +194,13 @@ const createLegend = (vis, legend) => {
 
 // the box of the symbol of an entry, its middle at the middle of the
 // capitals of the name (--gen-vis-legend-symbol-middle above the baseline),
-// the bottom of an inline svg is on the baseline, see styles.css
+// the bottom of an inline svg is on the baseline, see styles.css; its
+// display in the style of the element, so a rule of the page for svg
+// elements, e.g. `svg { display: block }` for images, does not put the
+// symbol above its name (the styles of gen-vis are in a layer, any rule of
+// the page wins over them, not over the style of the element)
 const symbolBox = (svg, width, height) => patch(svg, { width, height,
-    style: `vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - ${height/2}px)` });
+    style: `display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - ${height/2}px)` });
 
 /**
  * The entries of the annotations with a `legend` (a name, also a template

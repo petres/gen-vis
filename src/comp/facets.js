@@ -77,12 +77,15 @@ const createFacets = (vis, parent) => {
         }
         faceted = view.faceted;
         const next = new Map();
+        // the container of an element by its key, of a grid the row (a flex
+        // box: the layout of its cells does not depend on the display of
+        // their elements, which a rule of the page may change, e.g. one of
+        // `svg` elements), the parent otherwise
+        const into = new Map();
         const mounted = [];
         const facets = view.faceted ? view.facets : [view.facets[0]];
         const grid = view.faceted ? gridOf(store.def) : null;
         const headers = rowHeadersOf(store.def.facets);
-        // the element of a header, of its direction
-        const header = cell => extra(`row ${headers.vertical ? 'v' : 'h'} ${cell.row}`, () => headers.vertical ? create('svg') : el('div'));
         // the elements of a grid besides the facets, e.g. the headers of its rows
         const extra = (key, make) => {
             let entry = shown.get(key);
@@ -92,9 +95,17 @@ const createFacets = (vis, parent) => {
             shown.delete(key);
             return entry.el;
         };
+        // the row of a grid, the container of its headers and facets
+        const rowOf = cell => next.get(`rows ${cell.rowIndex}`)?.el ?? extra(`rows ${cell.rowIndex}`, () => el('div', { class: 'vis-facet-row' }));
         facets.forEach(f => {
             const key = view.faceted ? String(f.key) : '';
             const cell = grid ? f.cell : null;
+            const row = cell ? rowOf(cell) : null;
+            const header = cell => {
+                const key = `row ${headers.vertical ? 'v' : 'h'} ${cell.row}`;
+                into.set(key, row);
+                return extra(key, () => headers.vertical ? create('svg') : el('div'));
+            };
             // the header of the row of a grid, left of its first facet
             if (cell?.row !== undefined && headers.side == 'left' && cell.colIndex == 0)
                 rowHeader(header(cell), f, headers);
@@ -120,7 +131,7 @@ const createFacets = (vis, parent) => {
             if (f.empty)
                 patch(entry.el.lastChild, { class: 'vis-facet vis-facet-empty', style: `width: ${f.width}px; height: ${f.height}px;` });
             if (view.faceted)
-                patch(entry.el, { style: `width: ${f.width}px; display: inline-block;${grid ? ' vertical-align: bottom;' : ''}` });
+                patch(entry.el, { style: `width: ${f.width}px; display: inline-block;` });
             if (entry.title) {
                 // the props of the titles (css properties), of the props of
                 // the category of the facet, e.g. its color, and the globals
@@ -133,17 +144,21 @@ const createFacets = (vis, parent) => {
             }
             next.set(key, entry);
             shown.delete(key);
-            // the header of the row right of its last facet, the end of the row
-            if (cell && cell.colIndex == cell.cols - 1) {
-                if (cell.row !== undefined && headers.side != 'left')
-                    rowHeader(header(cell), f, headers);
-                extra(`end ${cell.rowIndex}`, () => el('div', { class: 'vis-facet-row-end' }));
-            }
+            if (row)
+                into.set(key, row);
+            // the header of the row right of its last facet
+            if (cell && cell.colIndex == cell.cols - 1 && cell.row !== undefined && headers.side != 'left')
+                rowHeader(header(cell), f, headers);
         });
         shown.forEach(remove);
         shown = next;
-        // in the order of the view
-        [...shown.values()].reduceRight((next, entry) => place(parent, entry.el, next), null);
+        // in the order of the view, each element in its container
+        const children = new Map();
+        shown.forEach((entry, key) => {
+            const container = into.get(key) ?? parent;
+            children.set(container, [...(children.get(container) ?? []), entry.el]);
+        });
+        children.forEach((els, container) => els.reduceRight((next, e) => place(container, e, next), null));
         shown.forEach(entry => {
             if (entry.new && entry.facet) {
                 entry.new = false;

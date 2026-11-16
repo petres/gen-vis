@@ -4,6 +4,17 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
+## 5.1.0 (unreleased)
+
+### Fixes
+
+- A rule of the page for `svg` elements (e.g. `.content svg { display: block; max-width: 100%; }` for
+  its static images) no longer moves the parts of a chart: each row of a grid of facets is a flex box
+  (`div.vis-facet-row`, instead of the cells inline and a `vis-facet-row-end` after each row), so the
+  vertical headers of the rows (svg) stay beside their facets; the symbols of the legends have their
+  display in the style of the element, so they stay before their names. The styles of gen-vis are in
+  a layer, so any rule of the page wins over them.
+
 ## 5.0.0
 
 A new definition language: dims instead of mappings, marks with channels
