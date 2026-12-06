@@ -3,10 +3,10 @@
 export { applyTransforms, transformTypes };
 
 import { quantile } from "d3-array";
-import { dateReader, toNumber } from "@/utils/data";
+import { absent, columnNames, dateReader, toNumber } from "@/utils/data";
 import { fillTemplate } from "@/utils/def";
 import { bind, constant, refNames } from "@/utils/expr";
-import { inherited, missing, ownValue, truthy } from "@/utils/values";
+import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
 import { madeBy } from "@/utils/transform";
 import { getLocale } from "@/utils/locale";
 
@@ -24,15 +24,17 @@ import { getLocale } from "@/utils/locale";
  */
 
 // the comparable values of a column: numbers if all are numbers, otherwise
-// timestamps of dates if all are dates, otherwise strings
+// timestamps of dates if all are dates, otherwise strings; the texts of
+// missing values aside (see missingToken), e.g. NA among years, they are
+// none (null)
 const comparable = (values, utc = false) => {
-    const present = values.filter(v => !missing(v));
+    const present = values.filter(v => !absent(v));
     if (present.every(v => toNumber(v) !== null))
         return v => toNumber(v);
     const date = dateReader(utc);
     if (present.every(v => date(v) !== null))
         return date;
-    return v => missing(v) ? null : String(v);
+    return v => absent(v) ? null : String(v);
 };
 
 // the parts of a date in the time zone of the scale, local or UTC
@@ -68,9 +70,6 @@ const groupsOf = (n, get, by, order, utc) => {
 
 // two digits, e.g. of a month
 const pad = (v, n = 2) => String(v).padStart(n, '0');
-
-// a date without a time, e.g. "2024-06-01", as the ones of the data
-const dateOnly = /^\d{4}(-\d{2}(-\d{2})?)?$/;
 
 // the aggregate of numbers (`op`): the sum, mean, least or largest one, the
 // number of them (0 of none), the median (the mean of the two middle ones of
@@ -250,19 +249,22 @@ const transformTypes = {
     },
 
     // the same day and time of a date in the year `year` (2020 by default,
-    // a leap year, so the 29th of February is kept), e.g. to compare the
-    // years of daily data, a date without a time is one without a time
+    // a leap year, so the 29th of February is kept, in other years it is the
+    // 28th), e.g. to compare the years of daily data, a date at midnight is
+    // one without a time, e.g. "2020-06-01" of "01.06.2022" and of 2022-06-01T00:00
     align: (t, { n, values, utc }) => {
         const date = dateReader(utc);
+        const year = Math.round(toNumber(t.year) ?? 2020);
+        const leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
         return Array.from({ length: n }, (_, i) => {
-            const v = values(i);
-            const time = date(v);
+            const time = date(values(i));
             if (time === null)
                 return null;
             const d = partsOf(time, utc);
-            const day = `${pad(t.year ?? 2020, 4)}-${pad(d.month + 1)}-${pad(d.day)}`;
-            return typeof v == 'string' && dateOnly.test(v.trim()) ? day
-                : `${day}T${pad(d.hours)}:${pad(d.minutes)}:${pad(d.seconds)}`;
+            const day = `${pad(year, 4)}-${pad(d.month + 1)}-${pad(d.month == 1 && d.day == 29 && !leap ? 28 : d.day)}`;
+            const ms = ((time % 1000) + 1000) % 1000;
+            return d.hours == 0 && d.minutes == 0 && d.seconds == 0 && ms == 0 ? day
+                : `${day}T${pad(d.hours)}:${pad(d.minutes)}:${pad(d.seconds)}${ms ? `.${pad(ms, 3)}` : ''}`;
         });
     },
 
@@ -510,9 +512,7 @@ const solve = a => {
 // the 32 bits of FNV-1a of its UTF-16 code units, mixed by the finalizer of
 // MurmurHash3, divided by 2^32
 const randomOf = text => {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < text.length; i++)
-        h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+    let h = fnv1a(text);
     h ^= h >>> 16;
     h = Math.imul(h, 0x85ebca6b);
     h ^= h >>> 13;
@@ -678,12 +678,13 @@ const foldRows = (t, { n, get, names }) => {
 
 // the rows of an aggregate with `rows`: a row per group, in the order of
 // their first rows, with the values of the columns `by` of the first row
-// of the group (as they are) and the aggregate (`as`), without `by` one row
-// of all rows, also without rows
+// of the group (as they are) and the aggregate (`as`, of the values in the
+// order of `order`, e.g. of `last`), without `by` one row of all rows, also
+// without rows
 const aggregateRows = (t, { n, get, numbers, groups }) => {
     checkOp(t);
     const by = [t.by ?? []].flat();
-    const all = by.length == 0 ? [Array.from({ length: n }, (_, i) => i)] : groups;
+    const all = n == 0 && by.length == 0 ? [[]] : groups;
     const ops = [t.op].flat();
     const names = madeBy(t);
     const rows = all.map(g => {
@@ -772,23 +773,12 @@ const rowColumns = t => t.type == 'bin' ? [t.start ?? 'start', t.end ?? 'end', t
     : t.type == 'fold' ? [t.key ?? 'key', t.value ?? 'value']
     : [...madeBy(t), ...[t.by ?? []].flat()];
 
-// the names of the columns of rows: of csv the ones of its header, of JSON
-// the ones of all rows (a row may lack some, e.g. a year without a value),
-// in the order they first appear
-const rowNames = rows => {
-    if (Array.isArray(rows.columns))
-        return rows.columns;
-    if (!namesOf.has(rows)) {
-        const names = new Set();
-        for (const r of rows)
-            for (const k in r)
-                names.add(k);
-        namesOf.set(rows, [...names]);
-    }
-    return namesOf.get(rows);
-};
-// (once per list of rows, e.g. not of every change of a global)
-const namesOf = new WeakMap();
+// the global of a name of an expression of a transform, undefined of a
+// column: `globals.<name>` is always the global, e.g. of a column of its
+// name, another name the global if it is no column (of the transforms
+// before, `own`, or of the rows, `present`)
+const globalOf = (name, own, present) => name.startsWith('globals.') ? name.slice(8)
+    : own.has(name) || present.has(name) ? undefined : name;
 
 // the strings of a transform with the values of the globals
 const filled = (t, globals) => {
@@ -825,7 +815,7 @@ const timeLocale = locale => {
  */
 const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), before = null, files = null, locale = undefined) => {
     // the columns of the rows, of all of them, e.g. of a later row of JSON
-    const present = new Set(rowNames(rows));
+    const present = new Set(columnNames(rows));
     // the columns of the transforms before, the names of an expression which
     // are none of them or of the rows are globals
     const own = new Set();
@@ -834,7 +824,7 @@ const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), b
         // the values of the globals of an expression are part of the key, so
         // e.g. a calc of "@factor" is computed again if the global changes
         const refs = t.expr === undefined ? [] : [...new Set(refNames(t.expr))]
-            .filter(n => typeof n == 'string' && !own.has(n) && !present.has(n) && Object.hasOwn(globals, n));
+            .filter(n => typeof n == 'string').map(n => globalOf(n, own, present)).filter(n => n !== undefined && Object.hasOwn(globals, n));
         if (producesRows(t))
             rowColumns(t).forEach(c => own.add(c));
         else if (t.type != 'filter')
@@ -898,9 +888,16 @@ const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), b
                 return x !== null && (from === null || x >= from) && (to === null || x <= to);
             };
         });
-        // an expression of the row, its names are the columns of the row and the globals
-        const expr = raw => bind(raw, name => typeof name == 'symbol' ? undefined
-            : (!columns.has(name) && !present.has(name) && Object.hasOwn(globals, name) ? constant(globals[name]) : i => get(i, name)));
+        // an expression of the row, its names are the columns of the row and
+        // the globals (`globals.<name>` of no global has no value)
+        const expr = raw => bind(raw, name => {
+            if (typeof name == 'symbol')
+                return undefined;
+            const global = globalOf(name, columns, present);
+            if (global !== undefined && Object.hasOwn(globals, global))
+                return constant(globals[global]);
+            return global !== undefined && global !== name ? constant(null) : i => get(i, name);
+        });
         let groups = null;
         const result = compute(t, {
             n,
@@ -919,7 +916,7 @@ const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), b
             get time() { return timeLocale(locale); },
             // the names of the columns of the rows and of the transforms
             // before, in their order, e.g. of a pattern of a fold
-            get names() { return [...new Set([...rowNames(base), ...columns.keys()])]; },
+            get names() { return [...new Set([...columnNames(base), ...columns.keys()])]; },
         });
         if (producesRows(t)) {
             // the rows of the transform after the rows (the columns before
