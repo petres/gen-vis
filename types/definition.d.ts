@@ -777,6 +777,10 @@ export interface Dim {
      */
     format?: string | InLanguages;
     /**
+     * The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning); the values of the definition, e.g. of a domain or an annotation, are read as usual (2024-06-01).
+     */
+    parse?: string;
+    /**
      * Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default); ticks, grid lines and annotations stay at their dates (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).
      */
     interval?: string;
@@ -1711,6 +1715,10 @@ export interface Mark {
  */
 export interface Annotation {
     type: 'band' | 'line' | 'text' | 'circle';
+    /**
+     * The name of the annotation, a child merges its annotation of the same id into it (as the marks).
+     */
+    id?: string;
     props?: Props;
     /**
      * A label of a band or a line, a template of the globals; the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up).
@@ -1764,8 +1772,8 @@ export interface Annotation {
         | 'line'
         | 'text'
         | 'circle'
-        | Props
         | string
+        | Props
         | InLanguages
         | 'inside'
         | 'outside'

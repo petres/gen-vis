@@ -16,7 +16,7 @@ import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
 import { absent, continuous, convert, inferTypes, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
-import { translate, authoredPath, markAliases, markKeys, positionChannels, typeOf } from "@/utils/language";
+import { authoredPath, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
 import { resolve, namesOfGlobals } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -535,6 +535,8 @@ const checkScale = (ctx, n, m, path) => {
         warn(`${path}.scale.domainIgnores`, `expected the dims of conditions of 'filter', e.g. ["month"], or true (all)`);
     else if (Array.isArray(ignores))
         ignores.filter(c => !Object.hasOwn(def.dims ?? {}, c)).forEach(c => warn(`${path}.scale.domainIgnores`, `unknown dim '${c}'`));
+    if (ignores !== undefined && ignores !== false)
+        checkIgnores(def, ignores, `${path}.scale.domainIgnores`, warn);
     // a positive start of domainAbs moves the start up, the domain shrinks and cuts off data, e.g. of bars below the plot area
     if (Array.isArray(m.scale.domainAbs) && m.scale.domainAbs[0] > 0)
         warn(`${path}.scale.domainAbs`, `a positive start shrinks the domain at its start and cuts off data (the value is added), it extends with a negative one, e.g. [-1, 1]; "pad": 0.1 extends both ends`);
@@ -585,6 +587,26 @@ const formatMessage = (f, type) => {
 // "%,.0f" (see Store.format), of a date dim (of a time scale) time
 // formats; a format with a template or an expression is known when it is
 // drawn
+// the dims of `domainIgnores` of a scale are conditions of the `filter` of
+// the definition (the keys of an object, the names of an expression), see
+// domainRows of layout.js: a dim of none, or no filter, has no effect, e.g.
+// a filter of the column of the dim, or the filter of a mark
+const checkIgnores = (def, ignores, path, warn) => {
+    const f = def.filter;
+    if (f === undefined || f === null || typeof f == 'boolean') {
+        warn(path, `the definition has no 'filter', it has no effect (the 'filter' of a mark is not ignored)`);
+        return;
+    }
+    const names = isObject(f) && !isOperator(f) ? Object.keys(f) : [...new Set(refNames(f).map(r => r.split(':')[0]))];
+    const dims = isObject(def.dims) ? def.dims : {};
+    (Array.isArray(ignores) ? ignores : []).filter(c => Object.hasOwn(dims, c) && !names.includes(c)).forEach(c => {
+        const column = isObject(dims[c]) && names.includes(dims[c].column) ? dims[c].column : undefined;
+        const of = names.filter(k => Object.hasOwn(dims, k));
+        warn(path, `'${c}' is no condition of the 'filter' of the definition (${column !== undefined
+            ? `it names the column '${column}' of the dim, the dim is '@${c}'` : `its dims: ${of.length > 0 ? of.join(', ') : 'none'}`}), it has no effect`);
+    });
+};
+
 const checkFormats = (n, m, path, warn) => {
     const type = m.type == 'date' || ['time', 'utc'].includes(m.scale?.type) ? 'date' : m.type;
     [['format', m.format], ['axis.format', m.axis?.format], ['hover.format', m.hover?.format], ['legend.format', m.legend?.format]]
@@ -593,6 +615,14 @@ const checkFormats = (n, m, path, warn) => {
             if (message)
                 warn(`${path}.${k}`, message);
         });
+    // the time format of the texts of the dates of the column, see parsedDate of utils/data.js
+    if (typeof m.parse == 'string') {
+        const problem = timeProblem(m.parse) ?? (m.parse.includes('%K') ? `'%K' is written, not read` : undefined);
+        if (problem)
+            warn(`${path}.parse`, `'${m.parse}' is no d3 time format (${problem}), e.g. "%Q" of milliseconds since 1970`);
+        else if (type != 'date')
+            warn(`${path}.parse`, `the format of the dates of the column, a ${m.type ?? 'dim without a type'} dim has none (it is a date dim without a type)`);
+    }
 };
 
 // a value of the definition of a date dim, e.g. of its domain, is converted
@@ -770,6 +800,8 @@ const checkMarks = ctx => {
                 warn(`${path}.place.in`, `unknown mark '${p.place.in}', expected the id of an area mark`);
             else if (!['area', 'cartesian:area', 'polar:area'].includes(area.type))
                 warn(`${path}.place.in`, `expected an area mark, not one of '${area.type}'`);
+            else if ([area.by ?? []].flat().length > 0 && ![area.by].flat().some(b => [p.by ?? []].flat().includes(b)))
+                warn(`${path}.place.in`, `a label per group of the mark in the band of the same categories of '${p.place.in}': without one of its dims of "by" (${[area.by].flat().join(', ')}) one label in its first band`);
             if (p.select !== undefined)
                 warn(`${path}.select`, `the labels inside of bands are placed at the positions of all their rows, without a select`);
         }
@@ -1569,14 +1601,27 @@ const inExpression = (resolved, [path, message]) => {
 // the globals `names`, in the words of the definition
 const checkResolved = (authored, names, rows) => {
     const resolved = resolve(authored, names);
-    const engine = translate(resolved);
+    const { def: engine, readers } = translated(resolved);
     const normalized = withTypes(normalize(engine, { markTypes: withoutDefaults() }), rows);
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...constantChannels(resolved)];
+        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
     return { resolved, warnings };
+};
+
+// a line, a point or a text with `stack` which reads the stacks of bars,
+// areas or arcs of another `filter` (see readersOf of utils/language.js):
+// its rows which are not stacked there are at their own values
+const stackFilters = (resolved, readers) => {
+    const marks = [resolved.marks ?? []].flat();
+    const typeAt = j => isObject(marks[j]) && typeof marks[j].type == 'string' ? marks[j].type : 'mark';
+    return readers.map(({ mark: i, dim, of }) => {
+        const owners = of.map(j => `marks[${j}]`).join(', ');
+        return [`marks[${i}].${marks[i]?.filter === undefined ? 'stack' : 'filter'}`,
+            `the ${typeAt(i)} reads the stacks of '${dim}' of the ${typeAt(of[0])}s of ${owners}, which have another filter: its rows which are not stacked there are drawn at their own values, not on the stacks; the filter of ${owners} (or one which adds conditions to it)`];
+    });
 };
 
 // the attributes of svg (and of gen-vis, e.g. text, max-width and the

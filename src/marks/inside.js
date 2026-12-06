@@ -6,6 +6,7 @@ export { placeInside, bestSpots, chooseSpots };
 import { line, lineRadial } from 'd3-shape';
 import { areaPoints, curve, finite, propScale, bandOffset } from '@/marks/elements';
 import { bandCenter } from '@/utils/scales';
+import { convert } from '@/utils/data';
 
 const tau = 2*Math.PI;
 
@@ -338,8 +339,10 @@ const placeInside = (groups, mark, ctx, polar) => {
                     break;
             }
         });
+        // (`near` is a value of the dim, e.g. a date as its texts)
+        const nearAt = n => n === undefined ? undefined : ctx.scales[n]?.(convert(ctx.store.dim(n), mark.place.near, ctx.store.def.dims));
         const prefer = mark.place.near !== undefined
-            ? (polar ? ctx.scales[dimOf(mark.props.angle)]?.(mark.place.near) + profile.offset : ctx.scales[dimOf(mark.props.x)]?.(mark.place.near))
+            ? (polar ? nearAt(dimOf(mark.props.angle)) + profile.offset : nearAt(dimOf(mark.props.x)))
             : (positions[0] + positions.at(-1))/2;
         const spots = bestSpots(profile, { w, h: size, pad, allowed, prefer: Number.isFinite(prefer) ? prefer : undefined, fit: mark.fit !== false });
         return [{ g, rows, spots, offset: profile.offset ?? 0 }];

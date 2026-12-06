@@ -7,7 +7,7 @@ import { bandCenter, periodExtent } from "@/utils/scales";
 import { directOf, elementOf } from "@/utils/draw";
 
 // the keys of an annotation which are not dims
-const annotationKeys = ['type', 'props', 'label', 'labelPosition', 'text', 'above', 'layer', 'before', 'legend', 'facet', 'lon', 'lat'];
+const annotationKeys = ['type', 'id', 'props', 'label', 'labelPosition', 'text', 'above', 'layer', 'before', 'legend', 'facet', 'lon', 'lat'];
 
 // the dims of an annotation with their values, e.g. { "x": ["2025-07-01", null] },
 // the values are converted as the ones of the rows, e.g. dates, a dim
