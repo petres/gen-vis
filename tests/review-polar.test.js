@@ -261,3 +261,34 @@ describe('--root of the CLI', () => {
         }
     });
 });
+
+describe('the markers of arrowheads', () => {
+    test('the ones of colors no longer drawn are removed at the next draw, the ids stay unique', async () => {
+        const def = {
+            width: 400, height: 200,
+            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: { column: 'land', legend: {}, categories: { Wien: '#C3423F', Tirol: '#1E4F77', Graz: '#3F766B' } } },
+            marks: [{ type: 'line', by: 'c', 'marker-end': 'arrow' }],
+        };
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,3,Tirol\n2021,4,Tirol\n2020,5,Graz\n2021,6,Graz' });
+        const markers = () => [...el.querySelectorAll('defs.vis-defs > marker.vis-arrow')];
+        const colors = () => markers().map(m => m.getAttribute('data-color')).sort();
+        expect(colors()).toEqual(['#1E4F77', '#3F766B', '#C3423F']);
+        const toggle = async key => {
+            el.querySelector(`.vis-legend-entry[data-key="${key}"]`).click();
+            await nextTick();
+        };
+        // (a marker is removed at the next draw after its last one)
+        await toggle('Wien');
+        await toggle('Graz');
+        expect(colors()).not.toContain('#C3423F');
+        expect(colors()).toContain('#1E4F77');
+        // a color drawn again gets a marker of an id of its own
+        await toggle('Wien');
+        await toggle('Graz');
+        expect(colors()).toEqual(['#1E4F77', '#3F766B', '#C3423F']);
+        const ids = markers().map(m => m.id);
+        expect(new Set(ids).size).toBe(3);
+        [...el.querySelectorAll('g.vis-mark path')].forEach(p => expect(ids).toContain(p.getAttribute('marker-end').slice(5, -1)));
+        expect(errors).toEqual([]);
+    });
+});
