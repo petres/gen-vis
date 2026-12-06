@@ -1584,13 +1584,18 @@ attributes are merged into the defaults, e.g. `d` of a path.
   "=format(@share, '.0%')"}`), or of its slice of a pie (a polar chart of
   stacked angles, with `stack`; between its `innerRadius` and
   `outerRadius`, by default the ones of the plot, e.g. `"innerRadius":
-  "@radius * 0.55"` of a donut). A text which does not fit (measured in
-  the font of the chart, 3 pixels from the edges of a bar, 2 of a slice)
-  is left out; `"text-overflow": "outside"` puts it beyond the end of its
-  bar instead (as `end` or `top`, of a negative value on the other side),
-  or beyond its slice, horizontal, after the circle on the right side,
-  before it on the left one, above and below it at the top and the
-  bottom, the ones of a side moved apart. Its color is the one of the
+  "@radius * 0.55"` of a donut; of a single slice of the whole circle
+  without a hole in its center, a slice of no value has none). A text
+  which does not fit (measured in the font of the chart, 3 pixels from the
+  edges of a bar, 2 from the corners of the text to the curved edges of a
+  slice) is left out; `"text-overflow": "outside"` puts it beyond the end
+  of its bar instead (4 pixels, as `end` or `top`, of a negative value on
+  the other side), or beyond its slice (6 pixels from the circle, as the
+  corner of the text is nearer), horizontal, after the circle on the right
+  side, before it on the left one, above and below it at the top and the
+  bottom, the ones of a side moved apart, not into the circle. The margins
+  do not count the texts beyond the slices, `margins` of the definition
+  make room for them. Its color is the one of the
   mark: a `label` in the color of the text (also in polar charts), a
   `text` of the category, or `"fill": "@text"` of a color of its own of
   the categories (e.g. white on the dark ones).
@@ -2014,7 +2019,8 @@ of `x`, the dim of the angle, their values are the ones of the hover,
 ```
 
 The circle is the sum of the values. The hover shows the slice under the
-pointer and the values of all slices, beside the slice. With a dim `y` of
+pointer (not in the hole of a donut) and the values of all slices, beside
+the slice. With a dim `y` of
 the radius, e.g. a `band` scale of years, every ring is stacked by itself,
 the slices are from `"innerRadius": "@y:scaled"` to `"outerRadius":
 "@y:group:end"`, the hover shows the ring under the pointer, the circle is
@@ -2217,8 +2223,9 @@ globals, e.g. `"@target"`:
   the position of the first one (`.vis-legend-annotations`, the entries are
   no toggles). `facet` is a key or a list of
   keys of the facets of the annotation, by default it is in all facets.
-- Polar charts: a `band` of the angle is a sector (also across the top, e.g.
-  from November to February), of the radius a ring, a `line` of the angle a
+- Polar charts: a `band` of the angle is a sector from its first value to
+  the last one in the direction of the values (also across the top, e.g.
+  from November to February, also counterclockwise), of the radius a ring, a `line` of the angle a
   spoke, of the radius a circle. Maps: `text` and `circle` at `lon` and `lat`.
 - The classes are `vis-annotation` and `vis-band`, `vis-line`, `vis-text` or
   `vis-circle`, the labels `vis-annotation-label`, see [styles](usage.md#styles).
