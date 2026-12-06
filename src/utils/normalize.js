@@ -187,7 +187,8 @@ const normalizeMark = (raw, coord, markTypes) => {
         if (type !== undefined && Object.hasOwn(markTypes, type)) {
             p.type = type;
             const defaults = markTypes[type].defaults;
-            const own = typeof defaults == 'function' ? defaults(isObject(p.props) ? p.props : {}) : defaults;
+            // (the defaults of a house style of an alias, e.g. point, see withMarkDefaults)
+            const own = typeof defaults == 'function' ? defaults(isObject(p.props) ? p.props : {}, p.alias) : defaults;
             if (isObject(own))
                 p.props = withDefaults(clone(own), isObject(p.props) ? p.props : {});
         }

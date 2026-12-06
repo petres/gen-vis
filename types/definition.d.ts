@@ -12,7 +12,7 @@ export type Value = string | number | boolean | null | Expression;
 /**
  * The rows of the chart: an expression of the values of the rows (`@dim`) and the globals, e.g. "@year == @globals.year and @value > 0", or the values of dims, e.g. { "year": "@globals.year" }, null removes the one of a parent.
  */
-export type Filter = `=${string}` | `@${string}` | Expression | Conditions | None;
+export type Filter = boolean | `=${string}` | `@${string}` | Expression | Conditions | None;
 /**
  * Removes the part of a parent.
  */
@@ -708,7 +708,7 @@ export interface Hover {
     /**
      * The rows with a hover, e.g. not the ones of headers, an expression of the row or the values of dims.
      */
-    filter?: `=${string}` | `@${string}` | Expression | Conditions;
+    filter?: boolean | `=${string}` | `@${string}` | Expression | Conditions;
     /**
      * false: no box of the hover, its highlight and the events stay, e.g. a hover of the highlight only.
      */
@@ -1426,7 +1426,7 @@ export interface Mark {
      */
     lat?: string | number | Expression;
     /**
-     * Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale.
+     * Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves.
      */
     stack?: boolean | 'diverging' | `=${string}` | `@${string}` | Expression | Conditions;
     /**
@@ -1442,7 +1442,7 @@ export interface Mark {
      */
     orient?: `=${string}` | ('horizontal' | 'vertical');
     /**
-     * Labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment) or of its slice of a pie (with `stack`), shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.
+     * Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment) or of its slice of a pie (with `stack`), shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.
      */
     anchor?:
         | `=${string}`
@@ -1461,7 +1461,7 @@ export interface Mark {
     /**
      * The rows of the mark, an expression of the row or the values of dims, see filter of the definition.
      */
-    filter?: `=${string}` | `@${string}` | Expression | Conditions;
+    filter?: boolean | `=${string}` | `@${string}` | Expression | Conditions;
     /**
      * The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.
      */

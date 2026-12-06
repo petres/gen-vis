@@ -1,9 +1,10 @@
-export { markAliases, translate, translated, checkDims, compileStrings, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
+export { markAliases, drawsColors, translate, translated, checkDims, compileStrings, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, parseExpression } from '@/utils/expr-parse';
 import { refNames } from '@/utils/expr';
 import { categoryKeys, isCategorical } from '@/utils/normalize';
+import { defaults as markDefaults } from '@/marks/defaults';
 
 /**
  * The definition language of gen-vis 5 (see docs/definition.md) translated
@@ -12,7 +13,8 @@ import { categoryKeys, isCategorical } from '@/utils/normalize';
  * options at the top level), `translate` writes out its shorthands: the
  * shorthands of the dims (e.g. `zero` of their scale), the marks with their
  * channels as marks with the `props` of the scaled positions and the full
- * name of their type, the values of the controls as entries, the hover
+ * name of their type (of an alias, e.g. `point`, also the one as written,
+ * `alias`), the values of the controls as entries, the hover
  * columns as the `hover` of the dims, `stack` and `dodge` of marks as the
  * parts of the dims and the props, the string syntax of expressions as their objects. `translate` is pure,
  * JSON to JSON; the rows are not known, the types of the dims follow later
@@ -89,6 +91,8 @@ const isLogDim = (dims, name) => {
 
 // a reference to a value of a row of a dim, e.g. "@x:scaled"
 const ref = (dim, kind = 'scaled') => `@${dim}:${kind}`;
+// a number in a reference without an exponent, e.g. "@y:scaled:0.0000001", not 1e-7
+const plainNumber = v => /e/i.test(String(v)) ? v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 }) : String(v);
 
 // the parts of the categories of a dim besides `fromData`, see
 // hasCategories and isCategorical of utils/normalize.js
@@ -97,11 +101,12 @@ const categoricalScales = ['band', 'point', 'ordinal'];
 // a dim of numbers or dates by its parts (of the definition, the rows are
 // not known): its type, a continuous scale, a domain from the data
 // (an open end) or the parts of a continuous scale (e.g. `"zero": true`)
+// (`center` is one of the scale only, the others also of the dim)
 const continuousParts = ['nice', 'include', 'center', 'pad', 'zero'];
 const isContinuous = d => isObject(d) && (d.type == 'numeric' || d.type == 'date' || (d.type === undefined && !isCategorical(d)
     && ((isObject(d.scale) && typeof d.scale.type == 'string' && !categoricalScales.includes(d.scale.type))
         || [d.domain, d.scale?.domain].some(v => Array.isArray(v) && v.includes(null))
-        || d.interval !== undefined || continuousParts.some(k => d[k] !== undefined || (isObject(d.scale) && d.scale[k] !== undefined)))));
+        || d.interval !== undefined || continuousParts.some(k => (k != 'center' && d[k] !== undefined) || (isObject(d.scale) && d.scale[k] !== undefined)))));
 
 // a dim of the definition as the engine reads it, its shorthands written out
 const dim = (raw, name) => {
@@ -194,7 +199,7 @@ const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued
         return { dim: v, value: ref(v) };
     }
     if (typeof v == 'number' && valued && axis && Object.hasOwn(dims, axis))
-        return { dim: axis, value: `@${axis}:scaled:${v}`, fixed: v };
+        return { dim: axis, value: `@${axis}:scaled:${plainNumber(v)}`, fixed: v };
     // a literal number (`"=literal(10)"`) is pixels
     return { dim: undefined, value: isObject(v) && Object.keys(v).length == 1 && typeof v.literal == 'number' ? v.literal : v };
 };
@@ -252,8 +257,9 @@ const typeOf = (type, coord) => {
 // the slot of the category, e.g. of a label on a dodged bar. The band of a
 // scale without one (a date of an `interval`, a point scale) is 80% of the
 // period or the step, as the width of a bar, around the middle of the period
+const bandOf = pos => ({ if: [ref(pos, 'bandwidth'), ref(pos, 'bandwidth'), { '*': [0.8, ref(pos, 'step')] }] });
 const dodged = (pos, group) => {
-    const band = { if: [ref(pos, 'bandwidth'), ref(pos, 'bandwidth'), { '*': [0.8, ref(pos, 'step')] }] };
+    const band = bandOf(pos);
     const start = { if: [ref(pos, 'bandwidth'), ref(pos), { '-': [ref(pos), { '/': [band, 2] }] }] };
     const slot = { '/': [{ '+': [ref(group, 'index'), 0.5] }, ref(group, 'count')] };
     return {
@@ -268,7 +274,7 @@ const dodged = (pos, group) => {
 // category of `group`: a scale without bands (a point scale, a date of an
 // `interval`) has the band of a bar, 80% of the step, see dodged
 const tickOf = (pos, size = 1, group) => {
-    const band = { if: [ref(pos, 'bandwidth'), ref(pos, 'bandwidth'), { '*': [0.8, ref(pos, 'step')] }] };
+    const band = bandOf(pos);
     const center = group !== undefined ? dodged(pos, group).center
         : { if: [ref(pos, 'bandwidth'), { '+': [ref(pos), { '/': [band, 2] }] }, ref(pos)] };
     const half = { '*': [size / 2, group !== undefined ? dodged(pos, group).size : band] };
@@ -336,6 +342,10 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     if (typeof p.type != 'string')
         throw new Error(`marks[${i}].type: expected a mark type, e.g. "line" or "bar"${p.type === undefined ? '' : `, not ${JSON.stringify(p.type)}`}`);
     const type = typeOf(p.type, coord);
+    // the type as written of an alias, e.g. the defaults of points of a
+    // house style, see withMarkDefaults of utils/defaults.js
+    if (markAliases.includes(p.type))
+        p.alias = p.type;
     p.type = type;
 
     const kind = type.split(':')[1];
@@ -406,13 +416,16 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // `"diverging"` stacks all rows, the negative values in the reverse
     // order, see stack of utils/data.js; the stacks of a mark are the ones of
     // its rows, of the ones its `filter` keeps (the others would widen the
-    // domain and be the base of its stacks)
+    // domain and be the base of its stacks); the stacks of lines, points
+    // and texts are the ones of the bars, areas and arcs of the dim (they
+    // read them, e.g. the labels of all rows of bars of a filter), of none
+    // their own
     const stacked = (dim, by, condition, group) => {
         bases.add(dim);
         const diverging = condition === 'diverging';
         const own = condition === undefined || diverging ? true : condition;
         const kept = p.filter === undefined || p.filter === null || p.filter === true ? own : own === true ? p.filter : { and: [own, p.filter] };
-        stacks.push({ dim, by, condition: kept, group, diverging });
+        stacks.push({ dim, by, condition: kept, group, diverging, reads: ['line', 'circle', 'text'].includes(kind) });
     };
     // the base of a bar or an area of the value of a dim without a start of
     // its own: 0 (the domain includes it, see translate), of an area on a
@@ -425,6 +438,24 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         return isLogDim(dims, c.dim) ? ref(c.dim, 'scaled:min') : undefined;
     };
     const dodgeGroup = dodge === undefined || dodge === false ? undefined : (dodge === true ? p.by[0] : dodge);
+    // the dim of an axis as the one of a channel, e.g. the base of the value of an expression
+    const axisDim = n => Object.hasOwn(dims, n) ? { dim: n, value: ref(n) } : undefined;
+    // the place of a line, a point or a text of a stack (`stack` of the
+    // mark) on the stacked dim of `value`: the end of its segment, of a text
+    // anchored at its center the middle
+    const onStack = value => {
+        if (!stack || value?.dim === undefined)
+            return undefined;
+        stacked(value.dim, undefined, stack, dodgeGroup);
+        return ref(value.dim, kind == 'text' && (anchor == 'center' || anchor == 'inside') ? 'mid:scaled' : 'end:scaled');
+    };
+    // the attributes of a text or a point beside its position (`anchor`, see
+    // anchors), a label in the color of the text (not of its categories)
+    const anchorAt = name => {
+        Object.entries(anchors[name] ?? {}).forEach(([k, v]) => props[k] ??= v);
+        if (kind == 'text' && raw.type == 'label' && props.fill === undefined)
+            props.fill = null;
+    };
     // the colors of the categories, of a dim of a scale (e.g. of a color
     // scale, also an ordinal one of categories with a `range` or a
     // `scheme` of colors) its scaled value, of a categorical dim the color
@@ -471,7 +502,9 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         const y = (base && kind == 'rule') || (placed && typeof raw.y == 'number') ? (raw.y !== undefined ? valued('y') : ch('y')) : (kind == 'bar' && raw.y !== undefined ? valued('y') : ch('y'));
         // the ends of a rule: a number is a value on the scale of its axis, as x0 and y0 of bars
         const end = (name, axis) => kind == 'rule' ? valued(name, axis) : given(name, axis);
-        const x0 = base ? valued('x0') : given('x0'), x1 = end('x1', 'x'), y0 = base ? valued('y0') : given('y0'), y1 = end('y1', 'y');
+        // (the start of a bar of a label inside it, see `inside`)
+        const ranges = base || kind == 'text';
+        const x0 = ranges ? valued('x0') : given('x0'), x1 = end('x1', 'x'), y0 = ranges ? valued('y0') : given('y0'), y1 = end('y1', 'y');
         take('x', 'y', 'x0', 'x1', 'y0', 'y1');
         banded(x, y);
         if (kind == 'line' || kind == 'area') {
@@ -483,7 +516,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 d.x ??= x.value;
             if (kind == 'line') {
                 if (y)
-                    d.y ??= y.value;
+                    d.y ??= onStack(y) ?? y.value;
             } else {
                 if (stack && y) {
                     stacked(y.dim, x0 ? x0.dim : undefined, stack);
@@ -492,8 +525,9 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 } else if (y1 || y) {
                     // the upper edge is `y1`, without one the value of `y`;
                     // the base is the one of the dim of the edge (of `y` if
-                    // the edge is an expression of pixels)
-                    const top = y1 ?? y, value = top.dim !== undefined ? top : y ?? top;
+                    // the edge is an expression of pixels, of the dim y if
+                    // `y` is one too)
+                    const top = y1 ?? y, value = top.dim !== undefined ? top : y?.dim !== undefined ? y : axisDim('y') ?? top;
                     d.y1 ??= top.value;
                     if (d.y0 === undefined)
                         d.y0 = y0 ? y0.value : based(value) ?? (value.dim !== undefined ? `@${value.dim}:scaled:0` : undefined);
@@ -501,9 +535,12 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             }
             props.d = d;
         } else if (kind == 'bar') {
-            const horizontal = horizontalOf(x, y);
-            if (x0 && x1 && y) {
-                // the classes of a bin, from x0 to x1
+            // the classes of a bin are the ranges `x0` to `x1` of vertical
+            // bars, the ranges of horizontal ones (of a categorical y, e.g.
+            // the tasks of a Gantt chart) are their ends
+            const ranged = x0 && x1 && y;
+            const horizontal = ranged ? horizontalOf(undefined, y) : horizontalOf(x, y);
+            if (ranged && !horizontal) {
                 props.x0 = x0.value;
                 props.x1 = x1.value;
                 if (stack) {
@@ -518,50 +555,29 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                     else
                         based(y1?.dim !== undefined ? y1 : y);
                 }
-            } else if (horizontal) {
-                if (y)
-                    props.y = y.value;
-                if (x) {
-                    if (stack) {
-                        stacked(x.dim, undefined, stack, dodgeGroup);
-                        props.x0 = ref(x.dim, 'start:scaled');
-                        props.x1 = ref(x.dim, 'end:scaled');
-                    } else {
-                        props.x1 = x.value;
-                        if (x0)
-                            props.x0 = x0.value;
-                        else
-                            based(x);
-                    }
-                }
-                if (dodge && y) {
-                    const group = dodge === true ? p.by[0] : dodge;
-                    const { position, size } = dodged(y.dim, group);
-                    props.y = position;
-                    props.height ??= size;
-                }
             } else {
-                if (x)
-                    props.x = x.value;
-                if (y) {
-                    if (stack) {
-                        stacked(y.dim, undefined, stack, dodgeGroup);
-                        props.y0 = ref(y.dim, 'start:scaled');
-                        props.y1 = ref(y.dim, 'end:scaled');
-                    } else {
-                        // the end is `y1`, without one the value of `y`
-                        props.y1 = (y1 ?? y).value;
-                        if (y0)
-                            props.y0 = y0.value;
-                        else
-                            based(y1?.dim !== undefined ? y1 : y);
-                    }
+                // the value along the bar and the band across it, the
+                // names of their props of a horizontal bar or a vertical one
+                const [value, band, v0, v1] = horizontal ? [x, y, x0, x1] : [y, x, y0, y1];
+                const [at, start, end, size] = horizontal ? ['y', 'x0', 'x1', 'height'] : ['x', 'y0', 'y1', 'width'];
+                if (band)
+                    props[at] = band.value;
+                if (stack && value) {
+                    stacked(value.dim, undefined, stack, dodgeGroup);
+                    props[start] = ref(value.dim, 'start:scaled');
+                    props[end] = ref(value.dim, 'end:scaled');
+                } else if (value || v1) {
+                    // the end is `y1` (`x1`), without one the value of `y` (`x`)
+                    props[end] = (v1 ?? value).value;
+                    if (v0)
+                        props[start] = v0.value;
+                    else
+                        based(v1?.dim !== undefined ? v1 : value);
                 }
-                if (dodge && x) {
-                    const group = dodge === true ? p.by[0] : dodge;
-                    const { position, size } = dodged(x.dim, group);
-                    props.x = position;
-                    props.width ??= size;
+                if (dodge && band) {
+                    const d = dodged(band.dim, dodgeGroup);
+                    props[at] = d.position;
+                    props[size] ??= d.size;
                 }
             }
         } else if (kind == 'rule' && raw.type == 'tick') {
@@ -613,12 +629,17 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             if (y)
                 props.cy ??= at(y);
             // on dodged bars: at the middle of the slot of the category
+            const horizontal = horizontalOf(x, y);
             if (dodge) {
-                if (horizontalOf(x, y) && y)
+                if (horizontal && y)
                     props.cy = dodged(y.dim, dodgeGroup).center;
                 else if (x)
                     props.cx = dodged(x.dim, dodgeGroup).center;
             }
+            // of a stack: at the end of its segment
+            const top = onStack(horizontal ? x : y);
+            if (top !== undefined && raw[horizontal ? 'cx' : 'cy'] === undefined)
+                props[horizontal ? 'cx' : 'cy'] = top;
         } else if (kind == 'rect' && raw.type == 'cell') {
             // the cells need the bands of their positions, next to each other
             // (a `padding` of 0, a `stroke` draws lines between them)
@@ -642,45 +663,54 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             if (y)
                 props.y = at(y);
             // on dodged bars: at the middle of the slot of the category
+            const horizontal = horizontalOf(x, y);
             if (dodge) {
-                if (horizontalOf(x, y) && y)
+                if (horizontal && y)
                     props.y = dodged(y.dim, dodgeGroup).center;
                 else if (x)
                     props.x = dodged(x.dim, dodgeGroup).center;
             }
+            // the value along a bar and the band across it
+            const [value, band] = horizontal ? [x, y] : [y, x];
             if (anchor == 'inside') {
                 // in the middle of its bar (of a stack: of its segment), from
-                // the base to the value, the text shown if it fits, see
-                // insideBar of marks/elements.js
-                const horizontal = horizontalOf(x, y);
-                const [value, band] = horizontal ? [x, y] : [y, x];
-                if (value?.dim !== undefined) {
+                // its start (as the one of the bar, `y0` or `x0`, else the
+                // base) to its end (`y1` or `x1`, else the value), the text
+                // shown if it fits, see insideBar of marks/elements.js
+                const [v0, v1] = horizontal ? [x0, x1] : [y0, y1];
+                const top = v1?.dim !== undefined ? v1 : value;
+                if (top?.dim !== undefined) {
                     let start, end;
-                    if (stack) {
+                    if (stack && value?.dim !== undefined) {
                         stacked(value.dim, undefined, stack, dodgeGroup);
                         [start, end] = [ref(value.dim, 'start:scaled'), ref(value.dim, 'end:scaled')];
                     } else
-                        [start, end] = [based(value) ?? ref(value.dim, 'scaled:0'), value.value];
+                        [start, end] = [v0 ? v0.value : based(top) ?? ref(top.dim, 'scaled:0'), (v1 ?? value).value];
                     const across = band?.dim === undefined ? undefined : dodgeGroup !== undefined ? dodged(band.dim, dodgeGroup).size : ref(band.dim, 'bandwidth');
                     props.inside = { start, end, horizontal, ...(across !== undefined ? { across } : {}) };
                 }
-                Object.entries(anchors.center).forEach(([k, v]) => props[k] ??= v);
-            } else if (anchor) {
-                // the label of a bar of a negative value (before the 0 of its
-                // scale) is beyond its end as well: `end` and `start` of a
-                // horizontal bar, `top` and `bottom` of a vertical one are
-                // mirrored there; only beside the bands of the other position
-                // (bars, not e.g. points) and not of a distance of the mark
-                const [value, band, distance, before] = anchor == 'end' || anchor == 'start' ? [x, y, 'dx', '<'] : [y, x, 'dy', '>'];
-                const mirror = mirrored[anchor] && value?.dim !== undefined && value.fixed === undefined && band?.dim !== undefined
-                    && props[distance] === undefined && !centered(value.dim);
-                const negative = mirror && { [before]: [props[value == x ? 'x' : 'y'], ref(value.dim, 'scaled:0')] };
-                const cond = mirror && (ofDim(band.dim)?.interval !== undefined ? negative : { and: [ref(band.dim, 'bandwidth'), negative] });
-                Object.entries(anchors[anchor] ?? {}).forEach(([k, v]) =>
-                    props[k] ??= mirror && anchors[mirrored[anchor]][k] !== v ? { if: [cond, anchors[mirrored[anchor]][k], v] } : v);
+                anchorAt('center');
+            } else {
+                // of a stack: at the end of its segment, centered in its middle
+                const along = onStack(value);
+                if (along !== undefined)
+                    props[horizontal ? 'x' : 'y'] = along;
+                if (anchor) {
+                    // the label of a bar of a negative value (before the 0 of its
+                    // scale) is beyond its end as well: `end` and `start` of a
+                    // horizontal bar, `top` and `bottom` of a vertical one are
+                    // mirrored there; only beside the bands of the other position
+                    // (bars, not e.g. points) and not of a distance of the mark
+                    const [value, band, distance, before] = anchor == 'end' || anchor == 'start' ? [x, y, 'dx', '<'] : [y, x, 'dy', '>'];
+                    const mirror = mirrored[anchor] && value?.dim !== undefined && value.fixed === undefined && band?.dim !== undefined
+                        && props[distance] === undefined && !centered(value.dim);
+                    const negative = mirror && { [before]: [props[value == x ? 'x' : 'y'], ref(value.dim, 'scaled:0')] };
+                    const cond = mirror && (ofDim(band.dim)?.interval !== undefined ? negative : { and: [ref(band.dim, 'bandwidth'), negative] });
+                    Object.entries(anchors[anchor] ?? {}).forEach(([k, v]) =>
+                        props[k] ??= mirror && anchors[mirrored[anchor]][k] !== v ? { if: [cond, anchors[mirrored[anchor]][k], v] } : v);
+                }
+                anchorAt(undefined);
             }
-            if (raw.type == 'label' && props.fill === undefined)
-                props.fill = null;
         } else {
             // a registered type: the channels given are attributes of its elements, e.g. "x": "@x:scaled"
             [['x', x], ['y', y], ['x0', x0], ['x1', x1], ['y0', y0], ['y1', y1]].forEach(([k, c]) => {
@@ -691,13 +721,20 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     } else if (coord == 'polar') {
         const x = ch('x'), y = ch('y');
         take('x', 'y', 'x0', 'x1', 'y0', 'y1');
+        // the base of the radius of the value of `y`, of an expression the one of the dim y
+        const baseOf = c => {
+            const value = c.dim !== undefined ? c : axisDim('y');
+            return value === undefined ? undefined : based(value) ?? ref(value.dim, 'scaled:0');
+        };
+        // a rose: the categories around the circle, the radius their value
+        const rose = x && centered(x.dim);
         if (kind == 'line' || kind == 'area') {
             const d = isObject(props.d) ? { ...props.d } : {};
             if (x)
                 d.angle ??= x.value;
             if (kind == 'line') {
                 if (y)
-                    d.radius ??= y.value;
+                    d.radius ??= onStack(y) ?? y.value;
             } else if (y) {
                 if (stack) {
                     stacked(y.dim, undefined, stack);
@@ -706,14 +743,15 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 } else {
                     d.outerRadius ??= y.value;
                     if (d.innerRadius === undefined)
-                        d.innerRadius = based(y) ?? `@${y.dim}:scaled:0`;
+                        d.innerRadius = baseOf(y);
                 }
             }
             props.d = d;
         } else if (kind == 'arc') {
             // of categories around the circle (a rose) the values stacked
-            // outwards, the radius from the start to the end of the stack
-            if (stack && x && centered(x.dim) && y) {
+            // outwards, the radius from the start to the end of the stack,
+            // else from the base (0) to the value, as bars
+            if (stack && rose && y) {
                 stacked(y.dim, undefined, stack);
                 props.angle = x.value;
                 props.innerRadius ??= ref(y.dim, 'start:scaled');
@@ -724,9 +762,12 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 props.endAngle = ref(x.dim, 'end:scaled');
             } else if (x)
                 props.angle = x.value;
-            if (y && raw.y !== undefined)
+            if (!stack && rose && y) {
+                props.outerRadius ??= y.value;
+                props.innerRadius ??= baseOf(y);
+            } else if (y && raw.y !== undefined)
                 props.outerRadius = y.value;
-        } else if (kind == 'text' && anchor == 'inside' && stack && x && !centered(x.dim)) {
+        } else if (kind == 'text' && anchor == 'inside' && stack && x && !rose) {
             // in the middle of its slice of stacked angles (a pie), between
             // its `innerRadius` and `outerRadius` (by default the ones of the
             // plot), the text shown if it fits, see insideSlice of marks/polar.js
@@ -738,19 +779,22 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 delete props[k];
             });
             props.inside = inside;
-            Object.entries(anchors.center).forEach(([k, v]) => props[k] ??= v);
-            if (raw.type == 'label' && props.fill === undefined)
-                props.fill = null;
+            anchorAt('center');
         } else {
+            // of a stack of a rose at the end (the middle) of its segment, of
+            // a pie at the middle angle of its slice
+            if ((kind == 'text' || kind == 'circle') && stack && x) {
+                const along = onStack(rose ? y : x);
+                if (along !== undefined && rose)
+                    props.radius ??= along;
+                else if (along !== undefined)
+                    props.angle ??= ref(x.dim, 'mid:scaled');
+            }
             if (x)
                 props.angle ??= at(x);
             if (y)
                 props.radius ??= y.value;
-            if (anchor)
-                Object.entries(anchors[anchor == 'inside' ? 'center' : anchor] ?? {}).forEach(([k, v]) => props[k] ??= v);
-            // a label in the color of the text, as in cartesian charts
-            if (kind == 'text' && raw.type == 'label' && props.fill === undefined)
-                props.fill = null;
+            anchorAt(anchor == 'inside' ? 'center' : anchor);
         }
     } else if (coord == 'geo') {
         const lon = raw.lon !== undefined ? ch('lon', null) : undefined;
@@ -801,17 +845,24 @@ const facetsOf = f => isObject(f) && f.scales == 'own' ? { ...f, scales: [] } : 
 // marks, which add the dims of the columns of their channels
 const sharedScales = dims => Object.keys(dims).filter(n => isObject(dims[n]) ? dims[n].scale?.orientation !== null : true);
 
-// the attribute of the color of the category of the group of a mark type
-// by default, see marks/defaults.js
-const colorAttribute = { line: 'stroke', rule: 'stroke', area: 'fill', bar: 'fill', arc: 'fill', circle: 'fill', text: 'fill' };
+/**
+ * A mark of the engine's form (its type the full name, the defaults of its
+ * type in its props, see normalizeMark of utils/normalize.js) draws in the
+ * colors of the categories of its groups: its props (or its highlight or
+ * others) refer to `@color`, e.g. the stroke of a line by default, not the
+ * fill of a cell without one or of a label, see marks/defaults.js.
+ */
+const drawsColors = m => isObject(m) && refNames([m.props, m.highlight, m.others].filter(isObject)).includes('color');
+
 // a mark of the definition draws in the colors of the categories of its
-// groups: by the default of its type (not of a label) or by "@color" in
-// its attributes
+// groups, with the default attributes of its built-in type (of a label
+// the color of the text), see drawsColors
 const usesColor = (m, coord) => {
-    const [prefix, kind] = String(typeOf(m.type, coord)).split(':');
-    const attribute = prefix == 'geo' || m.type == 'label' ? undefined : colorAttribute[kind];
-    const attributes = Object.fromEntries(Object.entries(m).filter(([k]) => !markKeys.includes(k) || k == 'highlight' || k == 'others'));
-    return (attribute !== undefined && m[attribute] === undefined) || refNames(compileStrings(attributes)).includes('color');
+    const type = typeOf(m.type, coord);
+    const attributes = Object.fromEntries(Object.entries(m).filter(([k]) => !markKeys.includes(k)));
+    const d = Object.hasOwn(markDefaults, type) ? markDefaults[type] : undefined;
+    const props = { ...(typeof d == 'function' ? d(attributes) : d), ...(m.type == 'label' ? { fill: null } : {}), ...attributes };
+    return drawsColors(compileStrings({ props, highlight: m.highlight, others: m.others }));
 };
 
 /**
@@ -920,8 +971,10 @@ const translated = raw => {
         if (!grouped.includes(n) && Object.hasOwn(dims, n) && isObject(dims[n]) && !facetDims.includes(n))
             grouped.push(n);
     });
-    // the stacked value dims, a condition of the rows which are stacked
-    stacks.forEach(({ dim: n, by, condition, group, diverging }) => {
+    // the stacked value dims, a condition of the rows which are stacked;
+    // the ones of lines, points and texts only of a dim no other mark stacks
+    const owned = new Set(stacks.filter(s => !s.reads).map(s => s.dim));
+    stacks.filter(s => !s.reads || !owned.has(s.dim)).forEach(({ dim: n, by, condition, group, diverging }) => {
         const m = dims[n];
         if (!isObject(m))
             return;

@@ -64,6 +64,8 @@ const dataFormat = choice(dataFormats, 'The format of the data, by default the o
 // the conditions of the rows: an expression of the values of the rows
 // (`@dim`) and the globals, or the object of the values of dims
 const conditions = description => anyOf([
+    // (true all rows, false none, e.g. a global)
+    { type: 'boolean' },
     expressionText,
     expression,
     ref('conditions'),
@@ -121,7 +123,7 @@ const definitions = {
     propEntry: anyOf([ref('value'), map(ref('propEntry'), 'Nested props, e.g. d of a path, an object which is no operator.')]),
 
     conditions: map({}, 'The rows of the values of dims, e.g. { "year": "@globals.year", "land": ["Wien", "Tirol"] }: a value, a reference to a global or a list of values (also null, { "not": ... } or { "range": [from, to] }), every condition holds.'),
-    filter: anyOf([expressionText, expression, ref('conditions'), ref('none')],
+    filter: anyOf([{ type: 'boolean' }, expressionText, expression, ref('conditions'), ref('none')],
         'The rows of the chart: an expression of the values of the rows (`@dim`) and the globals, e.g. "@year == @globals.year and @value > 0", or the values of dims, e.g. { "year": "@globals.year" }, null removes the one of a parent.'),
 
     locale: anyOf([
@@ -353,11 +355,11 @@ const definitions = {
             y2: ref('channel', 'The other end of a rule, e.g. "hi" of an error bar (a number on the scale of y).'),
             lon: ref('channel', 'Of a map: the dim of the longitude of a point or a text, or an expression of the row.'),
             lat: ref('channel', 'Of a map: the dim of the latitude, or an expression of the row.'),
-            stack: anyOf([{ type: 'boolean' }, { const: 'diverging' }, expressionText, expression, ref('conditions')], 'Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale.'),
+            stack: anyOf([{ type: 'boolean' }, { const: 'diverging' }, expressionText, expression, ref('conditions')], 'Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves.'),
             dodge: anyOf([{ type: 'boolean' }, { type: 'string' }, { type: 'number' }], 'Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars; texts (a number): the texts are moved apart vertically to at least this distance, e.g. labels at the ends of lines.'),
             size: number('tick: its length, the share of the band of its category (or of the slot of a dodged one), 1 by default, e.g. 0.5 of a target narrower than its bar.', { exclusiveMinimum: 0 }),
             orient: option(['horizontal', 'vertical'], 'Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.'),
-            anchor: option(['start', 'end', 'top', 'bottom', 'center', 'top-start', 'top-end', 'bottom-start', 'bottom-end', 'inside'], 'Labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment) or of its slice of a pie (with `stack`), shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.'),
+            anchor: option(['start', 'end', 'top', 'bottom', 'center', 'top-start', 'top-end', 'bottom-start', 'bottom-end', 'inside'], 'Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment) or of its slice of a pie (with `stack`), shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.'),
             filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
             curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: 'linear' }),
             data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),

@@ -653,7 +653,9 @@ the axes, of the symbols of the legends and of the margins:
 `marks` are attributes of the marks of a type, after the default
 attributes of the type and below the props of a mark (see [marks](#marks)),
 by the type as a definition writes it (`line`, `point`, `bar`, ..., of all
-coordinate systems) or its full name (`polar:line`, after the short one),
+coordinate systems; the ones of `point`, `label`, `cell` and `tick` are
+not the ones of `circle`, `text`, `rect` and `rule`, and the other way
+round) or its full name (`polar:line`, after the short one),
 e.g. the line width and the size of the points of a house style:
 `{"marks": {"line": {"stroke-width": 1.33}, "point": {"r": 2}}}`. A
 stylesheet of the classes of the types (`.vis-mark-line path`) would also
@@ -1421,7 +1423,7 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
 | Channel | |
 |---------|-|
 | `x`, `y` | the dims of the horizontal and the vertical position, `x` and `y` by default; of polar charts the angle and the radius |
-| `x0`, `x1` | the start and the end of a bar or an area on the horizontal axis, e.g. the start and the end of a class of a [bin](#transform) |
+| `x0`, `x1` | the start and the end of a bar or an area on the horizontal axis, e.g. the start and the end of a class of a [bin](#transform) (vertical bars of `y`), of horizontal bars (a categorical `y`) their ends, e.g. the tasks of a Gantt chart |
 | `y0`, `y1` | the start (0 by default) and the end of a bar or an area, e.g. the lower and the upper edge of a band, `"y0": "lo", "y1": "hi"`; without `y1` the end is the value of `y` (`"y0": "lo", "y": "hi"` is the same band), a stack is the one of `y`; not of polar charts; `y1` of a rule its start |
 | `x2`, `y2` | the other end of a rule, e.g. `"y1": "lo", "y2": "hi"` of an error bar |
 | `lon`, `lat` | of maps: the dims of the longitude and the latitude of a point or a text, or expressions of the row (e.g. `"=@lng + 0.1"`) |
@@ -1543,6 +1545,17 @@ attributes are merged into the defaults, e.g. `d` of a path.
   e.g. a diverging bar of the answers of a survey, from "strongly
   disagree" on the left to "strongly agree" on the right (see the
   [recipe](recipes.md#a-diverging-stacked-bar-of-a-survey)).
+  `stack` of a line, a point or a text places it on the stack of its
+  value dim, at the end of its segment (`@y:end:scaled`, of horizontal
+  bars of `x`), a text with `"anchor": "center"` in its middle
+  (`@y:mid:scaled`), with `"anchor": "inside"` inside it, e.g. the labels
+  of stacked bars. These marks read the stacks of the bars, areas and arcs
+  of the dim, their own `stack` and `filter` do not change them (a label
+  without the `filter` of its bars does not add its rows to the stacks);
+  without such a mark their `stack` is the one of the dim, e.g. stacked
+  lines. Of a polar chart of stacked angles (a pie) a point or a text is
+  at the middle angle of its slice, of a stacked rose on the radius of its
+  segment. `gen-vis check` warns of a `stack` of other marks.
 - `dodge` of bars: the groups of `by` (`true`, the first dim of `by`) or of
   this dim beside each other in the band of their position, a hidden
   category leaves its place to the others (a dim without categories has
@@ -1590,14 +1603,17 @@ attributes are merged into the defaults, e.g. `d` of a path.
   beside the bands of `x` (or its periods of an `interval`) are mirrored
   there, e.g. `top` is below a bar down from 0; not of points and other
   positions without bands, nor of a mark with the `dx` (`dy`) of the
-  side.
-  `inside` puts the text in the middle of its bar, from its base to its
-  value (with the `stack` of the bars: of its segment, e.g. `{"type":
+  side. Only texts have an `anchor`, `gen-vis check` warns of one of
+  other marks.
+  `inside` puts the text in the middle of its bar, from its base (or the
+  `y0` of the text, `x0` of a horizontal bar, as the one of its bar) to its
+  value (or `y1`, `x1`) (with the `stack` of the bars: of its segment, e.g. `{"type":
   "text", "by": "answer", "stack": true, "anchor": "inside", "text":
   "=format(@share, '.0%')"}`), or of its slice of a pie (a polar chart of
   stacked angles, with `stack`; between its `innerRadius` and
   `outerRadius`, by default the ones of the plot, e.g. `"innerRadius":
-  "@radius * 0.55"` of a donut; of a single slice of the whole circle
+  "@radius * 0.55"` of a donut, a polar text without `stack` centered on
+  its position; of a single slice of the whole circle
   without a hole in its center, a slice of no value has none). A text
   which does not fit (measured in the font of the chart, 3 pixels from the
   edges of a bar, 2 from the corners of the text to the curved edges of a
@@ -2012,7 +2028,10 @@ The years of daily data, the dates aligned to 2020, a line per year.
   center: the arcs of categories around the circle (a categorical `x`)
   with a `y` stack their radius outwards, e.g. a rose chart
   (`{"type": "arc", "by": "type", "stack": true}`), the arcs of a value of
-  `x` stack their angle, e.g. the slices of a pie.
+  `x` stack their angle, e.g. the slices of a pie. The arcs of categories
+  around the circle without `stack` go from the 0 of `y` (the domain
+  includes it, as of bars) to their value, of the dim `y` without a `y`
+  of the mark.
 - The hover shows the values of the angle nearest to the pointer, also
   across the top, it is in the center, on the other side of the marker.
 
