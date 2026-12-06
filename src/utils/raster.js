@@ -1,6 +1,6 @@
 // the PNG of the SVG of an image, drawn by the browser on a canvas, loaded
 // with the first image, see renderImage of utils/export.js
-export { rasterize };
+export { rasterize, inlineFace };
 
 // the @font-face rules of the fonts of the package (Inter, injected by the
 // script, see vite.config.js), found once; the fonts of a page of its own
@@ -23,18 +23,25 @@ const base64 = bytes => {
     return btoa(binary);
 };
 
+// the type of a font file of its extension, woff2 by default (the one of the package)
+const fontTypes = { woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' };
+const fontType = url => fontTypes[/\.(\w+)(?:[?#].*)?$/.exec(url)?.[1].toLowerCase()] ?? 'font/woff2';
+
 // the rule of a face with its file inlined (an image loads no files),
-// fetched once, null if it can not be
+// fetched once, null if it can not be, e.g. a file not found (404)
 const inlined = new Map();
-const inline = rule => {
+const inlineFace = rule => {
     if (!inlined.has(rule))
         inlined.set(rule, (async () => {
             const url = /url\(["']?([^"')]+)["']?\)/.exec(rule.style.getPropertyValue('src'))?.[1];
             if (!url)
                 return null;
             try {
-                const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
-                return rule.cssText.replace(/url\([^)]*\)/, `url(data:font/woff2;base64,${base64(bytes)})`);
+                const response = await fetch(url);
+                if (!response.ok)
+                    return null;
+                const bytes = new Uint8Array(await response.arrayBuffer());
+                return rule.cssText.replace(/url\([^)]*\)/, `url(data:${fontType(url)};base64,${base64(bytes)})`);
             } catch {
                 return null;
             }
@@ -76,7 +83,7 @@ const fontFaces = async svg => {
         const range = rule.style.getPropertyValue('unicode-range');
         return [...codes[weight]].some(code => inRange(range, code));
     });
-    return (await Promise.all(used.map(inline))).filter(Boolean).join('\n');
+    return (await Promise.all(used.map(inlineFace))).filter(Boolean).join('\n');
 };
 
 // the SVG with the fonts in a style element after its opening tag
