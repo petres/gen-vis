@@ -1,4 +1,4 @@
-export { absent, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataFormats, isBinary, prepareData, updateData, convert, continuous, scaleDef, filter, stack, categoryOrder, toDate, dateReader, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues };
+export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataFormats, isBinary, prepareData, updateData, convert, continuous, scaleDef, filter, stack, categoryOrder, toDate, dateReader, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, timeFormat };
 
 import * as d3 from "@/utils/d3";
 import { fillTemplate, inLanguage, sameValue, templateKeys, variants } from "@/utils/def";
@@ -142,16 +142,30 @@ const parseData = async (data, format, columns = null, warn = null) => {
     if (format == 'tsv')
         return duplicateColumns(delimited(data, '\t', warn), warn);
     if (format == 'json' || (format != 'csv' && /^\s*[[{]/.test(data))) {
-        const rows = JSON.parse(data);
-        if (!Array.isArray(rows))
-            throw new Error('the JSON is not a list of rows');
-        return rowsOf(rows, warn);
+        let rows;
+        try {
+            rows = JSON.parse(data);
+        } catch (error) {
+            // CSV whose first column begins with a bracket, e.g. "[EUR],year",
+            // without a format, JSON which is none an error of JSON
+            if (format == 'json' || jsonStart.test(data))
+                throw error;
+        }
+        if (rows !== undefined) {
+            if (!Array.isArray(rows))
+                throw new Error('the JSON is not a list of rows');
+            return rowsOf(rows, warn);
+        }
     }
     // of semicolons, e.g. of a spreadsheet in German, with decimal commas
     if (semicolons(data))
         return Object.defineProperty(duplicateColumns(decimalCommas(delimited(data, ';', warn)), warn), 'semicolons', { value: true });
     return separators(duplicateColumns(delimited(data, ',', warn), warn), warn);
 };
+
+// the beginning of JSON: a list (of rows, also empty or of lists) or an
+// object, not the header of CSV, e.g. "[EUR],year" or "{a},b"
+const jsonStart = /^\s*(?:\[\s*(?:[{[\]"]|$)|\{\s*(?:["}]|$))/;
 
 // CSV of semicolons: the header (the first line which is not blank) has
 // semicolons and no comma, quoted names aside, e.g. `Jahr;Wert` of the CSV
@@ -391,6 +405,30 @@ const columnValues = (rows, columns, column) => {
         return (values => i => values[i])(columns.get(column));
     // a name of the prototype of objects is no column, e.g. "constructor"
     return inherited(column) ? i => ownValue(source[i], column) : i => source[i]?.[column];
+};
+
+/**
+ * The names of the columns of rows, of all of them (a row of JSON may lack
+ * some, e.g. a year without a value), in the order they first appear,
+ * found once per list of rows, e.g. not of every change of a global; of
+ * the rows of CSV the ones of their header (`header`, also without rows).
+ */
+const namesOf = new WeakMap();
+const columnNames = (rows, header = undefined) => {
+    if (!namesOf.has(rows)) {
+        let names;
+        if (Array.isArray(header))
+            names = [...new Set(header)];
+        else {
+            const all = new Set();
+            for (const r of rows)
+                for (const k in r)
+                    all.add(k);
+            names = [...all];
+        }
+        namesOf.set(rows, names);
+    }
+    return namesOf.get(rows);
 };
 
 // the values of dims of the parsed rows in the prepared ones, e.g. of
@@ -740,23 +778,11 @@ const groupBy = (data, keys) => {
 };
 
 
-// always a new array, the facets are rendered again if their data changes, a
-// list of keys is compared as strings, e.g. the keys of props with the numbers
-// of JSON or parquet rows
+// the rows whose values of the dims pass the tests of the conditions ({ dim,
+// key }, `key` the test of a value, see rowFilter), always a new array, the
+// facets are rendered again if their data changes
 const filter = (data, conditions) => {
-    const tests = conditions.map(c => {
-        const dim = c.dim;
-        if (Array.isArray(c.key)) {
-            const keys = new Set(c.key.map(String));
-            return e => {
-                const v = e[dim];
-                return typeof v == 'string' ? keys.has(v) : (v !== null && v !== undefined && keys.has(String(v)));
-            };
-        }
-        if (typeof c.key == 'function')
-            return e => c.key(e[dim]);
-        return e => e[dim] == c.key;
-    });
+    const tests = conditions.map(({ dim, key }) => e => key(e[dim]));
     if (tests.length == 1)
         return data.filter(tests[0]);
     return data.filter(e => {
@@ -888,8 +914,9 @@ const expressionColumns = def => {
 
 // the distinct values of a column of the rows (or of a transform, see
 // columnValues), without missing ones, ascending, numbers by their value,
-// or in the order of the rows (`inOrder`); values of the same text are one,
-// the first one, e.g. 1 and "1" of JSON, the same category and entry
+// dates which are not all numbers by their time, e.g. "20.12.2023" before
+// "15.01.2024", or in the order of the rows (`inOrder`); values of the same
+// text are one, the first one, e.g. 1 and "1" of JSON, the same category and entry
 const distinctValues = (rows, columns, column, inOrder = false) => {
     const value = columnValues(rows, columns, column);
     const texts = new Set();
@@ -899,7 +926,20 @@ const distinctValues = (rows, columns, column, inOrder = false) => {
         texts.add(String(v));
         return true;
     });
-    return inOrder ? values : values.sort(comparison(values));
+    if (inOrder)
+        return values;
+    if (values.some(v => toNumber(v) === null)) {
+        const times = [];
+        for (const v of values) {
+            const t = toDate(v);
+            if (t === null)
+                break;
+            times.push(t);
+        }
+        if (times.length == values.length)
+            return values.map((_, i) => i).sort((a, b) => times[a] - times[b] || a - b).map(i => values[i]);
+    }
+    return values.sort(comparison(values));
 };
 
 // the spec of the values of a control of a column (`values` of the
@@ -908,12 +948,17 @@ const distinctValues = (rows, columns, column, inOrder = false) => {
 const valuesSource = Symbol('valuesSource');
 
 // the entries of the values of a column of the rows (`spec`), distinct and
-// ascending, numbers by their value, the values are strings, as the ones of
-// csv, of every format; the names of a column of the first row of the value
+// ascending, numbers by their value (see distinctValues), the values are
+// strings, as the ones of csv, of every format, without the texts of
+// missing values among numbers or dates (see missingToken), e.g. "NA" among
+// years, not of texts, e.g. "NA" of Namibia among countries; the names of a column of the first row of the value
 // (`names`), formatted (`format`, of dates a time format, e.g. "%b %Y", a
 // number format otherwise, see `formatOf`), the values otherwise
 const dataValues = (spec, rows, columns, formatOf, language) => {
-    const values = distinctValues(rows, columns, spec.column).map(String);
+    const all = distinctValues(rows, columns, spec.column).map(String);
+    const present = all.filter(v => !missingToken(v));
+    const values = present.length < all.length && present.length > 0
+        && (present.every(v => toNumber(v) !== null) || present.every(v => toDate(v) !== null)) ? present : all;
     const { names } = spec;
     const format = inLanguage(spec.format, language);
     let nameOf = v => v;
@@ -1160,13 +1205,16 @@ const inferTypes = (def, rows, columns = null, known = () => true) => {
         }
         if (unknown)
             return;
-        // without values of the parts of a continuous dim numeric, e.g. of `"zero": true`
-        m.type = types.get(key) ?? (hint == 'date' ? 'date' : hint && formatType(m) != 'date' ? 'numeric' : formatType(m));
+        m.type = types.get(key) ?? typeWithout(m, hint);
     };
     const ofScale = [];
     Object.values(def.dims ?? {}).forEach(infer);
     variants(def).slice(1).forEach(variant => Object.entries(isObject(variant.dims) ? variant.dims : {})
         .filter(([n]) => !Object.hasOwn(def.dims ?? {}, n)).forEach(([, m]) => infer(m)));
-    ofScale.forEach(m => m.type = def.dims[m.scale.of].type ?? (typeHint(m) == 'date' ? 'date' : typeHint(m) && formatType(m) != 'date' ? 'numeric' : formatType(m)));
+    ofScale.forEach(m => m.type = def.dims[m.scale.of].type ?? typeWithout(m, typeHint(m)));
 };
+// the type of a dim without values of its parts (`hint`, see typeHint):
+// numeric of the parts of a continuous dim, e.g. of `"zero": true`, unless
+// of a time format, see formatType
+const typeWithout = (m, hint) => hint == 'date' ? 'date' : hint && formatType(m) != 'date' ? 'numeric' : formatType(m);
 

@@ -1,7 +1,7 @@
 export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef, requirements, raw, geoParts, loadGeo, load, fetchData };
 
 
-import { addDataValues, updateDataValues, dataFormat, distinctValues, inferTypes, oddValues, parseData, prepareData, sourceRows, toDate, usedColumns } from "@/utils/data";
+import { addDataValues, columnNames, updateDataValues, dataFormat, distinctValues, inferTypes, oddValues, parseData, prepareData, sourceRows, timeFormat, toDate, usedColumns } from "@/utils/data";
 import { applyTransforms, loadTransforms, madeColumns, utcColumns } from "@/utils/transform";
 import { applyResolved, fillTemplate, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
 import { translate, checkDims, authoredPath } from "@/utils/language";
@@ -192,11 +192,13 @@ const readData = async (data, format, source, columns = null, warn = null) => {
 // the rows as an array of their own, they can be large and are only
 // replaced as a whole; the columns of the header of CSV and TSV (`columns`
 // of the parsed rows) are kept beside them, also without rows, see
-// missingColumns
+// missingColumns, they are the names of the columns, see columnNames
 const raw = rows => {
     const list = Array.from(rows);
-    if (Array.isArray(rows.columns))
+    if (Array.isArray(rows.columns)) {
         headers.set(list, rows.columns);
+        columnNames(list, rows.columns);
+    }
     return list;
 };
 const headers = new WeakMap();
@@ -461,14 +463,16 @@ const loadFiles = async (defOrg, url) => {
  */
 // the format of the names of the values of a control of a column
 // (`values.format`) in the locale of the definition: a time format of dates
-// (a format with %), e.g. "%b %Y" of "2026-10", a number format otherwise
+// (see timeFormat), e.g. "%b %Y" of "2026-10", a number format otherwise,
+// e.g. ".0%" or ",.1f"
 const valueFormat = locale => format => {
     const { time, number } = getLocale(locale ?? undefined);
-    const f = format.includes('%') ? time.format(format) : number.format(format);
+    const dated = timeFormat.test(format);
+    const f = dated ? time.format(format) : number.format(format);
     return v => {
-        const date = format.includes('%') ? toDate(v) : null;
+        const date = dated ? toDate(v) : null;
         const n = Number(v);
-        return date !== null ? f(new Date(date)) : (!format.includes('%') && v.trim() !== '' && Number.isFinite(n) ? f(n) : v);
+        return date !== null ? f(new Date(date)) : (!dated && v.trim() !== '' && Number.isFinite(n) ? f(n) : v);
     };
 };
 
@@ -527,7 +531,7 @@ const missingColumns = (authored, globals, rows, columns, markTypes) => {
     } catch {
         return [];
     }
-    const names = [...new Set([...(data.length ? Object.keys(data[0]) : header), ...columns.keys(), ...[...madeColumns(resolved.transform)].map(c => fillTemplate(String(c), globals ?? {}))])];
+    const names = [...new Set([...(data.length ? columnNames(data) : header), ...columns.keys(), ...[...madeColumns(resolved.transform)].map(c => fillTemplate(String(c), globals ?? {}))])];
     const known = new Set(names);
     // (also the columns of the rows of the mark of its own, `data`)
     const ownOf = path => {
@@ -553,7 +557,7 @@ const columnReferences = (prepared, rows, columns) => {
     const own = new Set([...Object.keys(dims), ...Object.keys(prepared.globals ?? {}),
         ...Object.values(dims).flatMap(m => Object.values(m?.categoryProps ?? {}).flatMap(p => Object.keys(p ?? {})))]);
     const dimOf = new Map(Object.entries(dims).map(([n, m]) => [m?.column, n]));
-    const columnNames = new Set([...Object.keys(data[0]), ...columns.keys()]);
+    const known = new Set([...columnNames(data), ...columns.keys()]);
     const warnings = [];
     [].concat(prepared.marks ?? []).forEach((p, i) => [['props', p?.props], ['highlight', p?.highlight], ['others', p?.others]]
         .filter(([, props]) => isObject(props)).forEach(([part, props]) => Object.entries(props).forEach(([k, v]) => {
@@ -563,7 +567,7 @@ const columnReferences = (prepared, rows, columns) => {
             } catch {
                 return;
             }
-            [...new Set(names.filter(n => typeof n == 'string').map(n => n.split(':')[0]))].filter(n => columnNames.has(n) && !own.has(n)).forEach(n => {
+            [...new Set(names.filter(n => typeof n == 'string').map(n => n.split(':')[0]))].filter(n => known.has(n) && !own.has(n)).forEach(n => {
                 // the attributes of a mark are its `props`
                 const path = part == 'props' ? `marks[${i}].${k}` : `marks[${i}].${part}.${k}`;
                 warnings.push(dimOf.has(n) ? `${path}: '@${n}' is the column of the dim '${dimOf.get(n)}', a reference names the dim: @${dimOf.get(n)}`

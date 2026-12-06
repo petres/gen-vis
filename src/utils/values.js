@@ -1,6 +1,6 @@
 // the comparisons of the values of definitions and of the data, e.g. of
 // categories, used by the other parts, so they import no part of their own
-export { escapeHtml, isObject, missing, compareCategories, comparison, toNumber, sameValue, inherited, ownValue, truthy, hashOf };
+export { escapeHtml, isObject, missing, compareCategories, comparison, toNumber, sameValue, inherited, ownValue, truthy, hashOf, fnv1a };
 
 // an object of a definition, e.g. a dim, not a list and not null
 const isObject = v => v !== null && typeof v == 'object' && !Array.isArray(v);
@@ -16,23 +16,6 @@ const missing = v => v === null || v === undefined || (typeof v == 'string' && v
 const inherited = name => (typeof name == 'string' || typeof name == 'symbol') && name in Object.prototype;
 const ownValue = (row, name) => row !== null && row !== undefined && Object.hasOwn(row, name) ? row[name] : undefined;
 
-// a number or the text of one, e.g. the category "2004", not an empty text
-const numericText = v => typeof v == 'number' || (typeof v == 'string' && v.trim() !== '' && !isNaN(+v));
-
-// categories compared as numbers if both are numbers, e.g. "9" before "10",
-// as texts if both are texts, numbers before texts, e.g. "Total" after "10"
-// (an order of all of them, also of mixed ones)
-const compareCategories = (a, b) => {
-    const [x, y] = [numericText(a), numericText(b)];
-    return x && y ? a - b : x != y ? (x ? -1 : 1) : String(a).localeCompare(String(b));
-};
-
-// the comparison of values ascending or `descending`, numbers by their
-// value, texts after them (also descending), e.g. the categories "10", "9"
-// and "Total" of a scale: 9, 10, Total and 10, 9, Total
-const comparison = (values, descending = false) => !descending ? compareCategories
-    : (a, b) => numericText(a) == numericText(b) ? compareCategories(b, a) : compareCategories(a, b);
-
 // a decimal number, also with an exponent and spaces around it, e.g. " 12 ",
 // "-.5" or "1e3", not the other texts of Number, e.g. "0x10" or "Infinity"
 const decimalNumber = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
@@ -45,6 +28,21 @@ const toNumber = v => {
         : (typeof v == 'string' && decimalNumber.test(v) ? Number(v) : NaN);
     return Number.isFinite(n) ? n : null;
 };
+
+// categories compared as numbers if both are numbers (of toNumber, the ones
+// the values are read as), e.g. "9" before "10", as texts if both are
+// texts, numbers before texts, e.g. "Total" or "0x10" after "10" (an order
+// of all of them, also of mixed ones)
+const compareCategories = (a, b) => {
+    const [x, y] = [toNumber(a), toNumber(b)];
+    return x !== null && y !== null ? x - y : (x === null) != (y === null) ? (x !== null ? -1 : 1) : String(a).localeCompare(String(b));
+};
+
+// the comparison of values ascending or `descending`, numbers by their
+// value, texts after them (also descending), e.g. the categories "10", "9"
+// and "Total" of a scale: 9, 10, Total and 10, 9, Total
+const comparison = (values, descending = false) => !descending ? compareCategories
+    : (a, b) => (toNumber(a) === null) == (toNumber(b) === null) ? compareCategories(b, a) : compareCategories(a, b);
 
 // values of globals and entries are the same as strings, e.g. the year 2024
 // of the data and "2024" of a definition, but not 0 and "", missing ones are
@@ -70,11 +68,14 @@ const truthy = v => typeof v == 'string' ? !falseText.test(v) : (Array.isArray(v
 const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeHtml = text => String(text).replace(/[&<>"']/g, c => escapes[c]);
 
-// a short hash of a text (FNV-1a of 32 bits) in base 36, e.g. of the ids of
-// an export or of the key of a definition
-const hashOf = text => {
+// the hash FNV-1a of 32 bits of the UTF-16 code units of a text, unsigned
+const fnv1a = text => {
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i++)
         h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-    return (h >>> 0).toString(36);
+    return h >>> 0;
 };
+
+// a short hash of a text (FNV-1a) in base 36, e.g. of the ids of an export
+// or of the key of a definition
+const hashOf = text => fnv1a(text).toString(36);

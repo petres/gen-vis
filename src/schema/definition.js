@@ -472,7 +472,7 @@ const definitions = {
                 column: string(),
                 format: string('The format of the names of the values in the locale: of dates a time format, e.g. "%b %Y" (Okt 2026), "%K. Halbjahr %Y", a number format otherwise.'),
                 names: string('The column of the names of the values, of the first row of a value, e.g. monthName.'),
-            }, 'The distinct values of a column of the data, ascending.', { required: ['column'] }),
+            }, 'The distinct values of a column of the data, ascending (numbers by their value, dates by their time), without the usual texts of missing values among numbers or dates, e.g. NA.', { required: ['column'] }),
             'The entries: a list of values or of { "value": ..., "name": ... }, or the values of a column of the data, e.g. { "column": "year" }.'),
     }, 'A control of a global, e.g. { "type": "radio", "global": "scale", "values": ["linear", "log"] }: its value is the one of the global, the parts of the definition are expressions of it.'),
     controlValue: describe(map(anyOf([{ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }]),
