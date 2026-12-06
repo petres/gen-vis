@@ -287,10 +287,15 @@ const svgEl = (name, attrs = {}) => {
 };
 
 // the texts of ::before and ::after as spans of their styles while the
-// copy is walked (it only sees nodes), returns the function which removes them
-const pseudoElements = root => {
+// copy is walked (it only sees nodes), returns the function which removes
+// them; the stylesheet which hides the pseudo-elements meanwhile has the
+// `nonce` of a content security policy of the page
+const pseudoElements = (root, nonce) => {
     const added = [];
-    const style = document.head.appendChild(document.createElement('style'));
+    const style = document.createElement('style');
+    if (nonce)
+        style.nonce = String(nonce);
+    document.head.appendChild(style);
     style.textContent = '.vis-export-before::before, .vis-export-after::after { content: none !important; }';
     root.querySelectorAll('*').forEach(e => {
         if (e instanceof SVGElement)
@@ -328,13 +333,14 @@ const pseudoElements = root => {
  * the unit of its width and height (`px`, `cm`, `mm` or `in`, the viewBox
  * is in CSS pixels), `width` the width asked for in CSS pixels, e.g. of
  * 16cm, which is the one of the attribute if the box has it (the layout
- * is in fractions of pixels). The background of the root is the one of the
- * image, e.g. of exportSvg, none if it has none.
+ * is in fractions of pixels), `nonce` the one of a content security policy
+ * of the page (see pseudoElements). The background of the root is the one
+ * of the image, e.g. of exportSvg, none if it has none.
  */
-const composeSvg = (root, { box = root.getBoundingClientRect(), unit = 'px', width = null } = {}) => {
+const composeSvg = (root, { box = root.getBoundingClientRect(), unit = 'px', width = null, nonce = null } = {}) => {
     if (!Object.hasOwn(units, unit))
         throw new Error(`Unknown unit of an SVG: ${unit}, expected one of ${Object.keys(units).join(', ')}.`);
-    const restore = pseudoElements(root);
+    const restore = pseudoElements(root, nonce);
     try {
         return compose(root, box, unit, width);
     } finally {

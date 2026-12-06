@@ -3,6 +3,7 @@
 </template>
 
 <script>
+import { markRaw } from 'vue';
 import { EditorView, basicSetup } from 'codemirror';
 import { json, jsonLanguage, jsonParseLinter } from '@codemirror/lang-json';
 import { css } from '@codemirror/lang-css';
@@ -39,9 +40,11 @@ export default {
         readonly: { type: Boolean, default: false },
     },
     emits: ['update:modelValue'],
+    // the editor, not reactive
+    data: () => ({ view: /** @type {EditorView | null} */ (null) }),
     mounted() {
-        this.view = new EditorView({
-            parent: this.$refs.el,
+        this.view = markRaw(new EditorView({
+            parent: /** @type {HTMLElement} */ (this.$refs.el),
             doc: this.modelValue,
             extensions: [
                 basicSetup,
@@ -55,14 +58,16 @@ export default {
                         this.$emit('update:modelValue', u.state.doc.toString());
                 }),
             ],
-        });
+        }));
     },
     beforeUnmount() {
-        this.view.destroy();
+        this.view?.destroy();
     },
     watch: {
         // a value from outside, e.g. of reset, the own changes come back unchanged
         modelValue(value) {
+            if (!this.view)
+                return;
             const doc = this.view.state.doc.toString();
             if (value != doc)
                 this.view.dispatch({ changes: { from: 0, to: doc.length, insert: value } });

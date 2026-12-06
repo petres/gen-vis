@@ -394,7 +394,9 @@ const createVis = (app, failed = null) => {
         if (facets && drawnView !== view && !table) {
             drawnView = view;
             facets.update(view);
-        }
+        } else if (facets && !table)
+            // the hovers shown, e.g. of a new hover slot (`update`)
+            facets.drawHovers();
     };
 
     // the rows of the view in the table, its module is loaded with the first one
@@ -546,7 +548,8 @@ const createVis = (app, failed = null) => {
     };
 
     // the buttons of the page (the slot buttons), table, copy, csv, svg and
-    // download, at the right end of the plots
+    // download, at the right end of the plots; an error of a file is logged,
+    // the chart stays as it is
     const drawButtons = own => {
         const { copy, csv, svg, download, table: tableProp } = app.props();
         if (!(own.buttons || (copy && clipboard) || csv || svg || download || tableProp)) {
@@ -566,7 +569,7 @@ const createVis = (app, failed = null) => {
         const order = [
             { cls: 'vis-table', shown: tableProp, click: () => toggleTable(), title: tableShown ? t.showChart : t.table, label: t.table, icon: 'table', pressed: String(tableShown) },
             { cls: 'vis-copy', shown: copy && clipboard, click: () => copyPng(), title: copied ? t.copied : t.copy, icon: copied ? 'copied' : 'copy' },
-            { cls: 'vis-csv', shown: csv, click: () => files.csv().catch(app.showError), title: t.csv, icon: 'csv' },
+            { cls: 'vis-csv', shown: csv, click: () => files.csv().catch(console.error), title: t.csv, icon: 'csv' },
             { cls: 'vis-download-svg', shown: svg, click: () => files.svg().catch(console.error), title: t.svg, icon: 'svg' },
             { cls: 'vis-download', shown: download, click: () => savePng(), title: t.download, icon: 'download' },
         ].map(({ cls, shown, click, title, label = title, icon, pressed }) => {

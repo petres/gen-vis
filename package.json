@@ -67,7 +67,8 @@
     "test:png": "vitest run tests/png.test.js",
     "schema": "node scripts/schema.js && node scripts/types.js && node scripts/reference.js && node scripts/card.js",
     "types": "node scripts/types.js",
-    "typecheck": "node scripts/typecheck.js",
+    "typecheck": "node scripts/typecheck.js && npm run typecheck:site",
+    "typecheck:site": "vue-tsc -p site/tsconfig.json",
     "upload": "[ -f .env ] && . ./.env; node scripts/compress.js && rsync -arv dist-lib/ \"${GEN_VIS_UPLOAD:?set GEN_VIS_UPLOAD=user@host:/path in .env}\"",
     "deploy": "npm run lib && npm run upload",
     "prepublishOnly": "npm test && npm run build && npm run lib"
@@ -144,6 +145,7 @@
     "typescript": "^5.9.3",
     "vite": "^8.3.1",
     "vitest": "^5.0.2",
-    "vue": "^3.5.43"
+    "vue": "^3.5.43",
+    "vue-tsc": "^3.4.0"
   }
 }

@@ -156,8 +156,11 @@ const cleanAttributes = e => {
     if (e.hasAttribute('style')) {
         const style = e.style;
         Array.from({ length: style.length }, (_, i) => style.item(i)).filter(p => !styleProperty.test(p) || loads.test(style.getPropertyValue(p))).forEach(p => style.removeProperty(p));
+        // (as the browser writes it, as the one of setHtml)
         if (style.length == 0)
             e.removeAttribute('style');
+        else
+            e.setAttribute('style', style.cssText);
     }
     if (link && e.hasAttribute('target')) {
         const rel = new Set((e.getAttribute('rel') ?? '').split(/\s+/).filter(Boolean));
@@ -199,11 +202,25 @@ const parsed = html => {
 const cleanHtml = html => html === null || html === undefined || html === '' ? '' : parsed(String(html)).innerHTML;
 
 // html of the definition as the content of an element, cleaned (see
-// parsed), only set if it differs
+// parsed), only set if it differs; its styles are properties of the
+// elements (`element.style`), which a content security policy of styles
+// does not block, not attributes of the page
 const setHtml = (node, html) => {
     const template = parsed(html === null || html === undefined ? '' : String(html));
-    if (node.innerHTML !== template.innerHTML)
-        node.replaceChildren(document.importNode(template.content, true));
+    if (node.innerHTML === template.innerHTML)
+        return node;
+    // (the elements of the copy are the ones of the template in their order)
+    const styles = [...template.content.querySelectorAll('*')].map(e => {
+        const style = e.getAttribute('style');
+        e.removeAttribute('style');
+        return style;
+    });
+    const content = document.importNode(template.content, true);
+    content.querySelectorAll('*').forEach((e, i) => {
+        if (styles[i] !== null)
+            e.style.cssText = styles[i];
+    });
+    node.replaceChildren(content);
     return node;
 };
 

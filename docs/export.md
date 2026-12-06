@@ -126,6 +126,7 @@ unknown ones are an error):
 | `background` | a CSS color, `null` none (a transparent PNG), default the one of gen-vis (`--gen-vis-background` or white) |
 | `schemes` | schemes of colors registered before the chart is drawn, for this call only (the next one has the schemes of the page before), e.g. `{ "house": ["#005CA9", "#E6A000"] }`, also of several sizes (`[null, null, ["#9EC5E8", "#005CA9"], ...]`), see `registerScheme` in [extensions](extensions.md#schemes-of-colors); also a function of the merged definition (see `resolve` below) which returns such an object (or a promise of it), called before the chart is drawn, e.g. of colors by the mark types, since 4.0.0 |
 | `timeout` | the time to wait for the chart in milliseconds (a number more than 0), default 30000 |
+| `nonce` | the nonce of a content security policy of the page (`style-src 'nonce-…'`), of the stylesheets of `css` and the ones gen-vis adds, see [content security policy](usage.md#content-security-policy) |
 
 The result (sizes in CSS pixels):
 

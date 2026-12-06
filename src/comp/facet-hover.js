@@ -161,6 +161,26 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     // the size of the box and the bounds of its place, read when its content
     // changes or after a draw, not on every move, see boundsOf
     let measured = null;
+    // the box of a size of its own later, e.g. of an image of the content of
+    // a slot loaded after it was shown or of a slot of Vue drawn again, is
+    // measured and placed again
+    let resized = null;
+    const observe = () => {
+        if (typeof ResizeObserver != 'function')
+            return;
+        resized = new ResizeObserver(() => {
+            const size = box?.size();
+            if (!size || (measured ? size[0] == measured.size[0] && size[1] == measured.size[1] : !size[0]))
+                return;
+            measured = null;
+            render();
+        });
+        resized.observe(box.el);
+    };
+    const unobserve = () => {
+        resized?.disconnect();
+        resized = null;
+    };
 
     // the options of the hover, see docs/usage.md "Events and slots"
     const hoverOptions = () => store.def.hover || {};
@@ -202,6 +222,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                 box.show(hover);
                 live.appendChild(box.el);
                 changed = true;
+                observe();
             } else
                 changed = box.show(hover);
             if (changed || !measured)
@@ -212,6 +233,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             box.el.remove();
             box = null;
             measured = null;
+            unobserve();
         }
     };
 
@@ -677,6 +699,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the end of the facet, e.g. of a new draw of the chart: a hover
         // shown ends for the page (`hover` null), nothing is drawn anymore
         end() {
+            unobserve();
             const shown = hover.visible;
             hover.visible = false;
             if (shown)

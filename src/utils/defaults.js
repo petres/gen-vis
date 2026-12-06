@@ -117,7 +117,26 @@ const marginDefaults = own => mergeAll([builtInDefaults, registered, own].map(d 
  * `defaults(props, alias)` of a type are the ones of a mark. `types`
  * without such defaults are returned as they are.
  */
+// the types with the defaults by the types and the defaults of the chart,
+// kept while the defaults of the page and the types are the same (a type
+// registered since is a new one, see registerMarkType): the same object of
+// the same arguments, so a definition compiled with them is kept (see
+// compile of utils/compile.js), e.g. at a change of a control
+const withDefaultsOf = new WeakMap();
 const withMarkDefaults = (types, own) => {
+    const byOwn = withDefaultsOf.get(types) ?? withDefaultsOf.set(types, new WeakMap()).get(types);
+    // (without defaults of the chart the types are the key)
+    const key = own !== null && typeof own == 'object' ? own : types;
+    const known = byOwn.get(key);
+    const entries = Object.entries(types);
+    if (known?.registered === registered && known.entries.length == entries.length
+        && known.entries.every(([name, type], i) => entries[i][0] === name && entries[i][1] === type))
+        return known.result;
+    const result = typesWithDefaults(types, own);
+    byOwn.set(key, { registered, entries, result });
+    return result;
+};
+const typesWithDefaults = (types, own) => {
     const parts = [registered, own].map(d => d?.marks).filter(isObject);
     if (parts.length == 0)
         return types;

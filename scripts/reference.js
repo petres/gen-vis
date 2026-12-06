@@ -27,6 +27,29 @@ const parts = [
     ['An entry of a control (`controls[].values[]`)', 'controlValue', 'globals-and-controls'],
 ];
 
+// the defaults which depend on other parts (the schema has only the fixed
+// ones, see `default` of src/schema/definition.js), in a few words by the
+// part (its definition, null the top level) and the key, written as text,
+// not as a value; a key which the part does not have is an error
+const dependent = {
+    null: { dataFormat: 'by the extension', margins: 'measured', language: 'of locale', fontFamily: '--gen-vis-font-family, else Inter' },
+    dim: { zero: 'true of bars, areas, r', fromData: 'rows without categories', stackBy: 'the position' },
+    scale: { type: 'by the dim', zero: 'true of bars, areas, r', range: 'the plot', padding: '0.4; 0.5 of polar points', order: 'of the rows', classes: 'of the scale, else 5' },
+    axis: { at: 'of the defaults', tickMarks: '9 px, of angles 6; bands none' },
+    legend: { format: 'of the hover' },
+    dimHover: { format: 'of the axis', props: 'name' },
+    mark: {
+        id: 'mark-0, mark-1, …', x: 'the dim x', y: 'the dim y', x0: '0 (bars, areas)', y0: '0 (bars, areas)', y1: 'the value of y',
+        orient: 'by the dims', order: 'x; y of a categorical y', layer: 'between', facet: 'all', fit: 'true (texts of place in)', object: 'of the geometry',
+    },
+    annotation: { facet: 'all' },
+    hover: { columns: 'the dims of the marks', side: 'with more space', title: '{title}' },
+    facets: { cols: '1; with minWidth as many as fit' },
+    geo: { object: 'the first one', projection: 'mercator' },
+    control: { id: 'the global' },
+    controlValue: { name: 'the value', id: 'the value' },
+};
+
 const refName = node => node.$ref?.replace('#/definitions/', '');
 const resolveNode = node => refName(node) ? schema.definitions[refName(node)] : node;
 
@@ -59,16 +82,21 @@ const typeOf = (node, depth = 0) => {
 
 const cell = text => String(text ?? '').replace(/\|/g, '\\|').replace(/\n+/g, ' ');
 
-const table = node => {
+const table = (node, name) => {
     const n = resolveNode(node);
     // a part of several forms: the keys of all of its objects
     const objects = n.properties ? [n] : (n.anyOf ?? n.oneOf ?? (n.if ? [n.then, n.else].filter(Boolean) : [])).map(resolveNode).filter(b => b?.properties);
     const keys = new Map();
     objects.forEach(o => Object.entries(o.properties).forEach(([k, v]) => keys.has(k) || keys.set(k, v)));
+    const words = dependent[name] ?? {};
+    Object.keys(words).filter(k => !keys.has(k)).forEach(k => {
+        throw new Error(`scripts/reference.js: ${name ?? 'the top level'} has no key ${k} of a default in words`);
+    });
     const rows = [...keys].map(([k, v]) => {
         const r = resolveNode(v);
         const def = v.default ?? r?.default;
-        return `| \`${k}\` | ${cell(typeOf(v))} | ${def === undefined ? '' : `\`${cell(JSON.stringify(def))}\``} | ${cell(v.description ?? r?.description ?? '')} |`;
+        const shown = def !== undefined ? `\`${cell(JSON.stringify(def))}\`` : Object.hasOwn(words, k) ? cell(words[k]) : '';
+        return `| \`${k}\` | ${cell(typeOf(v))} | ${shown} | ${cell(v.description ?? r?.description ?? '')} |`;
     });
     return ['| Key | Type | Default | |', '|-----|------|---------|-|', ...rows].join('\n');
 };
@@ -78,7 +106,8 @@ export const referenceText = () => [
     '',
     'The keys of every part of a definition of gen-vis 5, with their types, their defaults and the',
     'texts editors show, written of `src/schema/definition.js` (`npm run schema`, do not edit this',
-    'file). The language with its examples is [definition.md](definition.md). "expression" is a value',
+    'file). The language with its examples is [definition.md](definition.md). A default as a value',
+    '(`0.4`) is fixed, one in words depends on other parts (`0.4; 0.5 of polar points`). "expression" is a value',
     'which can also be an [expression](definition.md#expressions), e.g. `"=@innerWidth * 0.5"` or a',
     '`match` of a global.',
     '',
@@ -87,7 +116,7 @@ export const referenceText = () => [
         '',
         `See [definition.md](definition.md#${anchor}).`,
         '',
-        table(name ? { $ref: `#/definitions/${name}` } : schema),
+        table(name ? { $ref: `#/definitions/${name}` } : schema, name),
         '',
     ]),
 ].join('\n');

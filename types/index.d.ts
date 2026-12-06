@@ -160,6 +160,8 @@ export interface GenVisExportOptions {
     /** Also a function of the merged definition (see `genVisExport.resolve`), its result also of a promise. */
     schemes?: GenVisSchemes | ((merged: Definition) => GenVisSchemes | null | Promise<GenVisSchemes | null>);
     timeout?: number;
+    /** The nonce of a content security policy of the page, of the stylesheets of `css` and of gen-vis. */
+    nonce?: string;
 }
 
 /** The schemes of colors of `genVisExport`, of one size or of several, see `registerScheme`. */
