@@ -1,5 +1,6 @@
 export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, shownLabels, axisLabels, axisDefaultsOf };
 
+import * as d3 from "@/utils/d3";
 import { formatOf } from "@/utils/def";
 import { evaluate, refOf } from "@/utils/expr";
 import { bandCenter, centerOf, periodExtent } from "@/utils/scales";
@@ -228,6 +229,28 @@ const periodAxis = (store, n) => {
         && refOf(p.props['x1' in p.props ? 'y' : 'x']) == `${n}:scaled`);
 };
 
+/**
+ * The spans of the labels of a continuous axis of dates of `"labels":
+ * {"between": true}` (no periods, e.g. of daily lines with monthly ticks):
+ * the next tick of each tick (by its time), its label is in the middle
+ * between them, of the last one the next tick of the interval of the ticks
+ * of d3 (`count` of tickCount; of fixed `values` as far after it as the one
+ * before), a map of the time of a tick to the next one; null of other
+ * axes. A span which the domain covers by less than nine tenths (e.g. a
+ * month of data up to its 10th, not to its 31st) has no label.
+ */
+const tickSpans = (store, n, s, values, count) => {
+    const m = store.dim(n);
+    if (s.period || s.step || !s.ticks || m.type != 'date' || m.axis.labels?.between !== true || !values.length)
+        return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    const [lo, hi] = d3.extent(s.domain(), Number);
+    const last = sorted.at(-1);
+    const interval = m.axis.values === undefined ? (m.scale?.type == 'utc' ? d3.utcTickInterval : d3.timeTickInterval)(lo, hi, count ?? 10) : null;
+    const after = interval ? interval.ceil(new Date(+last + 1)) : new Date(sorted.length > 1 ? 2*last - sorted.at(-2) : hi);
+    return new Map(sorted.map((v, j) => [+v, j + 1 < sorted.length ? sorted[j + 1] : after]));
+};
+
 // the defaults of the axis of the dim `n` (see axisDefaults of
 // utils/defaults.js): of its position and the type of its scale, of the
 // periods of bars also the ones of bands, see periodAxis
@@ -250,8 +273,9 @@ const axisDefaultsOf = (store, n) => {
  * the styles of the page (`styleInset`), see markExtent of utils/axis.js;
  * the place of the label of a value along the axis (`along(value)`, of a
  * band its center) and the offset of the label from its tick (`shift`, of
- * the periods of bars half of the period of the tick, null of other axes),
- * see periodAxis.
+ * the periods of bars half of the period of the tick, of a continuous axis
+ * of dates of `labels.between` half of the span to the next tick, null of
+ * other axes), see periodAxis and tickSpans.
  */
 const axisLabels = (ctx, n) => {
     const store = ctx.store;
@@ -262,8 +286,12 @@ const axisLabels = (ctx, n) => {
     const ticks = tickCount(i, ctx.scope, Math.abs(range[range.length - 1] - range[0]), s);
     // of the periods of bars the ones whose period is in the domain, not its end
     const between = Boolean(s.period) && periodAxis(store, n);
-    const end = between ? Math.max(...s.domain().map(Number)) : Infinity;
+    const end = Math.max(...s.domain().map(Number));
     const values = tickValues(i, s, ticks, m, ctx.scope, store.def.dims).filter(v => !between || +s.period.offset(v) <= end);
+    // of a continuous axis of dates the labels between their ticks, see tickSpans
+    const spans = tickSpans(store, n, s, values, ticks);
+    const spanEnd = v => spans.get(+v);
+    const complete = v => (Math.min(+spanEnd(v), end) - v)/(spanEnd(v) - v) >= 0.9;
     // the format of the labels, the one of d3 of the scale without one of the locale
     let format = tickFormat(store, n, s, ticks) || (s.tickFormat ? s.tickFormat(ticks) : d => d);
     // the props of the labels, e.g. their texts, see labelProps
@@ -273,6 +301,11 @@ const axisLabels = (ctx, n) => {
             const text = labelsOf(d).text;
             return text === null || text === undefined ? '' : String(text);
         };
+    // the label of a span which is not complete is left out, see tickSpans
+    if (spans) {
+        const shown = format;
+        format = d => complete(d) ? shown(d) : '';
+    }
     // the labels of a scale of the row (or the column) of a grid, or of
     // all facets, only at the outer facets, e.g. of y at the left column
     const across = ['left', 'right'].includes(i.position) ? 'row' : 'col';
@@ -280,8 +313,8 @@ const axisLabels = (ctx, n) => {
     const defaults = axisDefaultsOf(store, n);
     return {
         values,
-        along: between ? v => centerOf(s, v) : v => s(v) + bandCenter(s),
-        shift: between ? v => periodExtent(s, v)/2 : null,
+        along: between ? v => centerOf(s, v) : spans ? v => (s(v) + s(spanEnd(v)))/2 : v => s(v) + bandCenter(s),
+        shift: between ? v => periodExtent(s, v)/2 : spans ? v => (s(spanEnd(v)) - s(v))/2 : null,
         format: hidden ? () => '' : format,
         hidden,
         labelsOf,

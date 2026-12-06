@@ -1145,7 +1145,14 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   `tickMarks` of the axis draws them at the starts of the periods, between
   the labels); `"labels": {"between": false}` keeps the axis of other marks,
   e.g. of lines: the labels at the starts of the periods, also the end of
-  the domain, with tick marks.
+  the domain, with tick marks. `"between": true` of a continuous axis of
+  dates (no `interval`, e.g. daily lines with monthly ticks): the label of
+  a tick in the middle between it and the next tick, e.g. the names of the
+  months, the tick marks stay at the ticks; the span of the last tick ends
+  at the next tick of their interval (of fixed `values` as far after it as
+  the one before), its label is left out if the domain covers less than
+  nine tenths of it (e.g. data of December up to the 10th, not up to the
+  31st); the part of the domain before the first tick has none.
 - `domain`: the `props` of the line of the axis, svg attributes of the
   names of the facet, e.g. `{"props": {"stroke-opacity": 0.4}}`, of an
   angular axis the circle.

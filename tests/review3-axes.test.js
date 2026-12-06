@@ -65,3 +65,66 @@ describe('labels of unevenly spaced ticks which overlap: a greedy rule', () => {
         expect(errors).toEqual([]);
     });
 });
+
+describe('"labels": {"between": true} of a continuous axis of dates', () => {
+    // daily values of a year, monthly ticks
+    const days = (from, to) => {
+        const rows = [];
+        for (let d = new Date(from); d <= new Date(to); d.setUTCDate(d.getUTCDate() + 1))
+            rows.push(`${d.toISOString().slice(0, 10)},${rows.length % 7}`);
+        return 'd,v\n' + rows.join('\n');
+    };
+    const def = labels => ({ width: 700, height: 200, margins: { top: 10, right: 20, bottom: 30, left: 40 },
+        dims: { x: { column: 'd', type: 'date', axis: { format: '%b', ...(labels ? { labels } : {}) } }, y: 'v' }, marks: [{ type: 'line' }] });
+    const tickAt = t => +/translate\(([-\d.e]+)/.exec(t.getAttribute('transform'))[1];
+
+    test('a label in the middle between its tick and the next one, the tick marks at the ticks', async () => {
+        const el = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-12-31') });
+        const ticks = ticksOf(el, 'bottom');
+        // (the domain a bit beyond the 1st of January of the next year: its tick without a label)
+        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez', '']);
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(13);
+        ticks.slice(0, -1).forEach((t, i) => expect(along(t)).toBeCloseTo((tickAt(t) + tickAt(ticks[i + 1]))/2, 6));
+        // December: up to the 1st of January
+        const dec = ticks.at(-2);
+        const width = 700 - 60;
+        expect(along(dec)).toBeGreaterThan(tickAt(dec) + 5);
+        expect(along(dec)).toBeLessThan(width);
+        expect(errors).toEqual([]);
+    });
+
+    test('the label of a period which is not complete is left out, its tick mark stays', async () => {
+        const el = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-12-10') });
+        const texts = textsOf(el, 'bottom');
+        expect(texts.at(-1)).toBe('');
+        expect(texts.at(-2)).toBe('Nov');
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(texts.length);
+    });
+
+    test('without it the labels are at their ticks', async () => {
+        const el = await mount({ def: def(), data: days('2024-01-01', '2024-12-31') });
+        expect(ticksOf(el, 'bottom').every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
+    });
+
+    test('fixed values: the last period as long as the one before', async () => {
+        const values = ['2024-01-01', '2024-04-01', '2024-07-01', '2024-10-01'];
+        const d = def({ between: true });
+        d.dims.x.axis.values = values;
+        const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
+        const ticks = ticksOf(el, 'bottom');
+        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Apr', 'Jul', 'Okt']);
+        const last = ticks.at(-1);
+        expect(along(last) - tickAt(last)).toBeCloseTo((tickAt(last) - tickAt(ticks.at(-2)))/2, 0);
+    });
+
+    test('the margins measure the labels at their places', async () => {
+        const wide = { ...def({ between: true }), margins: undefined };
+        wide.dims.x.axis.format = '%B %Y';
+        const { createStore } = await import('@/store');
+        const { layout } = await import('@/layout');
+        const store = createStore();
+        await store.init({ def: wide, data: days('2024-01-01', '2024-12-31') });
+        // the label of December in the middle of its month, not at the end of the plot area
+        expect(layout(store, 700).facets[0].margins.right).toBeLessThan(20);
+    });
+});
