@@ -936,8 +936,8 @@
                     "description": "The props of the line of the axis (svg attributes, its class is domain, a circle of an angular axis) of the names of the facet, e.g. { \"props\": { \"stroke-opacity\": 0.4 } }."
                 },
                 "rotate": {
-                    "type": "number",
-                    "description": "The angle of the labels in degrees, positive counterclockwise, negative clockwise."
+                    "$ref": "#/definitions/number",
+                    "description": "The angle of the labels in degrees, positive counterclockwise, negative clockwise, also an expression of the names of the facet, e.g. \"=@innerWidth < 400 ? 45 : 0\"."
                 },
                 "grid": { "type": "boolean", "description": "Lines at the ticks; also `grid` of the dim." },
                 "title": {

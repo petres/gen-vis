@@ -232,7 +232,7 @@ const definitions = {
             }),
         ], 'The tick marks: false leaves them out (the labels stay at their places), their length (size, 9 pixels across the line of cartesian axes, 6 outside of the circle of angular ones by default, the labels move with it), the part of it inside the plot area (inset, by default 4 pixels of bottom and right axes, 5 of top and left ones, 0 of angular ones, e.g. 0 for marks outside only) and their props (svg attributes of the names of the facet), e.g. { "props": { "stroke": "var(--gen-vis-grid-color)" } }, radial axes have none.'),
         domain: object({ props: props() }, 'The props of the line of the axis (svg attributes, its class is domain, a circle of an angular axis) of the names of the facet, e.g. { "props": { "stroke-opacity": 0.4 } }.'),
-        rotate: number('The angle of the labels in degrees, positive counterclockwise, negative clockwise.'),
+        rotate: ref('number', 'The angle of the labels in degrees, positive counterclockwise, negative clockwise, also an expression of the names of the facet, e.g. "=@innerWidth < 400 ? 45 : 0".'),
         grid: boolean('Lines at the ticks; also `grid` of the dim.'),
         title: cases([[isString, { type: 'string' }]], object({
             name: text(),

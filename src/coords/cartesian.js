@@ -1,12 +1,13 @@
 import * as d3 from "@/utils/d3";
-import { bandCenter, centerOf } from "@/utils/scales";
+import { bandCenter, centerOf, periodExtent } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
-import { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, labelStep } from "@/coords/ticks";
+import { axisLabels, domainProps, labelStep } from "@/coords/ticks";
 import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
 import { rect, placeLine, placeBand } from "@/coords/hover";
 import { pixelOffset, tickPosition } from "@/utils/axis";
 import { convert } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
+import { textFont } from "@/utils/measure";
 
 // the dim of the other orientation, e.g. y of an axis of x, the one of
 // the positions or the values of the facet first
@@ -49,7 +50,6 @@ const crossing = (ctx, n, at) => {
     return Number.isFinite(p) ? p : null;
 };
 
-// the positions of the hover are vertical, e.g. of horizontal bars
 // the extent of the band of a value in pixels, with a margin of a quarter
 // of the space between the bands on each side: of a band scale or of the
 // period of a date (`interval`), null of other scales
@@ -60,7 +60,7 @@ const bandOf = (s, v) => {
         b = a + s.bandwidth();
         gap = s.step() - s.bandwidth();
     } else if (s.period) {
-        [a, b] = [s(v), s(s.period.offset(v))].sort((p, q) => p - q);
+        [a, b] = [s(v), s(v) + periodExtent(s, v)].sort((p, q) => p - q);
         gap = 0;
     } else
         return null;
@@ -69,12 +69,13 @@ const bandOf = (s, v) => {
     return [a - gap/4, b + gap/4];
 };
 
+// the positions of the hover are vertical, e.g. of horizontal bars
 const isVertical = (ctx, names) => ctx.store.dim(names.h).scale?.orientation == 'vertical';
 
 // horizontal lines for a vertical axis and vice versa, the part of the
 // axes, the lines of the draw before are moved, e.g. with a transition
 const grid = (ctx, n, s, values, vertical) => {
-    const offset = bandCenter(s);
+    const at = tickPosition(s);
     return {
         key: `grid ${n}`,
         element: "g",
@@ -83,7 +84,7 @@ const grid = (ctx, n, s, values, vertical) => {
             element: "line",
             key: item => item[keyOf],
             items: values.map(d => {
-                const p = s(d) + offset;
+                const p = at(d);
                 return {
                     ...(vertical ? { x1: 0, x2: ctx.innerWidth, y1: p, y2: p } : { y1: 0, y2: ctx.innerHeight, x1: p, x2: p }),
                     [keyOf]: String(+d === +d ? +d : d),
@@ -102,24 +103,11 @@ const axes = ctx => {
         const m = store.dim(n);
         const i = m.axis;
         const s = ctx.scales[n];
-        const ticks = tickCount(i, ctx.scope, Math.abs(s.range()[1] - s.range()[0]), s);
-
-        // the format of the labels, the one of d3 of the scale for fixed
-        // values without a format
-        let format = tickFormat(store, n, s, ticks) || (s.tickFormat ? s.tickFormat(ticks) : d => d);
-        // the props of the labels, e.g. their texts, see labelProps
-        const labelsOf = labelProps(ctx, n, i.labels);
-        if (labelsOf && 'text' in i.labels.props)
-            format = d => {
-                const text = labelsOf(d).text;
-                return text === null || text === undefined ? '' : String(text);
-            };
-
-        // the labels of a scale of the row (or the column) of a grid, or of
-        // all facets, only at the outer facets, e.g. of y at the left column
-        const across = ['left', 'right'].includes(i.position) ? 'row' : 'col';
-        if (ctx.cell && ['all', across].includes(ctx.sharing?.[n]) && ctx.outer?.[i.position] === false)
-            format = () => '';
+        // the values, the texts and the props of the labels, the tick marks,
+        // see axisLabels, the same ones as of the margins
+        const labels = axisLabels(ctx, n);
+        const { values, labelsOf, rotate } = labels;
+        let format = labels.format;
 
         // the line at a value of the other axis (`at`), the labels at the
         // edge (by default) or with it (`"labels": { "at": "axis" }`), then
@@ -135,7 +123,6 @@ const axes = ctx => {
             format = d => String(+d === +d ? +d : d) == String(+crossed.value === +crossed.value ? +crossed.value : crossed.value) ? '' : shown(d);
         }
 
-        const values = tickValues(i, s, ticks, m, ctx.scope, ctx.store.def.dims);
         // the labels of an axis of dates which repeat the one before are left
         // out, e.g. of quarterly ticks of the format "%Y" (the year at its
         // first tick); the tick marks stay. (Not of numbers: a rounded label
@@ -155,17 +142,12 @@ const axes = ctx => {
         }
         // the labels of a horizontal axis which overlap: every n-th one, not
         // of values given (`values`) nor rotated labels, see labelStep
-        if (['top', 'bottom'].includes(i.position) && !i.values && !i.rotate && values.length > 2) {
+        if (['top', 'bottom'].includes(i.position) && !i.values && !rotate && values.length > 2) {
             const texts = values.map(v => {
                 const t = format(v);
                 return t === null || t === undefined ? '' : String(t);
             });
-            const family = store.fontFamily || 'sans-serif';
-            const font = j => {
-                const props = labelsOf ? labelsOf(values[j]) ?? {} : {};
-                const size = parseFloat(props['font-size']);
-                return `${props['font-weight'] ?? ''} ${size > 0 ? size : 12}px ${family}`.trim();
-            };
+            const font = j => textFont(labelsOf ? labelsOf(values[j]) : null, 12, store.fontFamily);
             const step = labelStep(texts, values.map(v => s(v) + bandCenter(s)), font);
             if (step > 1) {
                 const shown = format;
@@ -175,7 +157,7 @@ const axes = ctx => {
         }
 
         // the values without ones of the axis, see utils/defaults.js
-        const d = store.axisDefaults(i.position, m.scale?.type);
+        const d = labels.defaults;
         const parts = [];
         // the grid lines are at the ticks of the axis
         if (i.grid)
@@ -194,12 +176,13 @@ const axes = ctx => {
                     const { text, ...attrs } = labelsOf(d);
                     return attrs;
                 }),
-                padding: i.padding ?? d.padding,
-                rotate: i.rotate,
+                padding: labels.padding,
+                rotate,
                 domain: domainProps(ctx, i),
-                marks: tickMarks(ctx, i, d.tickMarks),
-                markSize: d.tickMarks?.size,
-                styleInset: store.tickInset,
+                marks: labels.marks,
+                markSize: labels.markSize,
+                markInset: labels.markInset,
+                styleInset: labels.styleInset,
                 width: innerWidth,
                 height: innerHeight,
                 at: cross,

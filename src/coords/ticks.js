@@ -1,4 +1,4 @@
-export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, labelStep };
+export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, labelStep, axisLabels };
 
 import { formatOf } from "@/utils/def";
 import { evaluate } from "@/utils/expr";
@@ -55,9 +55,11 @@ const tickValues = (axis, scale, ticks, dim, scope = {}, dims) => {
 };
 
 // the format of the ticks of the axis of a dim, by default as the one of
-// d3 but in the locale, null for the default of d3; the categories with a
-// name of their own are labelled by it, as in the legend, e.g. "Mon" of the
-// key 1 (`labels.props.text` of the axis comes before it)
+// d3 but in the locale, of fixed numbers (`values`) the one of the hover
+// (as many decimals as they have, e.g. 3500,5), null for the default of d3;
+// the categories with a name of their own are labelled by it, as in the
+// legend, e.g. "Mon" of the key 1 (`labels.props.text` of the axis comes
+// before it)
 const tickFormat = (store, name, scale, ticks) => {
     const dim = store.dim(name);
     const format = numberFormat(store, dim, name, scale, ticks);
@@ -74,8 +76,8 @@ const numberFormat = (store, dim, name, scale, ticks) => {
     const format = formatOf(dim, 'axis');
     if (format)
         return store.format(format, name);
-    if (dim.axis.values)
-        return null;
+    if (dim.axis.values !== undefined && dim.type == 'numeric' && scale.ticks)
+        return store.locale.valueFormat(dim, scale);
     return store.locale.tickFormat(scale, dim.scale.type, ticks);
 };
 
@@ -153,4 +155,54 @@ const labelStep = (texts, positions, font, gap = 4) => {
         if (fits(step))
             return step;
     return n;
+};
+
+/**
+ * The ticks of the axis of the dim `n` of a facet (`ctx`: the store, its
+ * scales, scope and rows, its place in a grid), of the axes (see axes of
+ * coords/cartesian.js) and of the margins measured of them (see autoMargins
+ * of utils/margins.js): their `values`, the texts of the labels
+ * (`format(value)`, the texts of the props of the labels, of a shared scale
+ * empty ones at inner facets, `hidden`), the props of the labels (`labelsOf`,
+ * see labelProps), their angle (`rotate`, of the names of the facet), the
+ * `padding`, the tick marks (`marks`, see tickMarks) and the defaults of
+ * the axis (`defaults`, see utils/defaults.js), the size and the inset of
+ * the tick marks of the defaults (`markSize`, `markInset`) and the inset of
+ * the styles of the page (`styleInset`), see markExtent of utils/axis.js.
+ */
+const axisLabels = (ctx, n) => {
+    const store = ctx.store;
+    const m = store.dim(n);
+    const i = m.axis;
+    const s = ctx.scales[n];
+    const range = s.range();
+    const ticks = tickCount(i, ctx.scope, Math.abs(range[range.length - 1] - range[0]), s);
+    const values = tickValues(i, s, ticks, m, ctx.scope, store.def.dims);
+    // the format of the labels, the one of d3 of the scale without one of the locale
+    let format = tickFormat(store, n, s, ticks) || (s.tickFormat ? s.tickFormat(ticks) : d => d);
+    // the props of the labels, e.g. their texts, see labelProps
+    const labelsOf = labelProps(ctx, n, i.labels);
+    if (labelsOf && 'text' in i.labels.props)
+        format = d => {
+            const text = labelsOf(d).text;
+            return text === null || text === undefined ? '' : String(text);
+        };
+    // the labels of a scale of the row (or the column) of a grid, or of
+    // all facets, only at the outer facets, e.g. of y at the left column
+    const across = ['left', 'right'].includes(i.position) ? 'row' : 'col';
+    const hidden = Boolean(ctx.cell && ['all', across].includes(ctx.sharing?.[n]) && ctx.outer?.[i.position] === false);
+    const defaults = store.axisDefaults(i.position, m.scale?.type);
+    return {
+        values,
+        format: hidden ? () => '' : format,
+        hidden,
+        labelsOf,
+        rotate: Number(evaluate(i.rotate, ctx.scope)) || 0,
+        padding: i.padding ?? defaults.padding,
+        marks: tickMarks(ctx, i, defaults.tickMarks),
+        markSize: defaults.tickMarks?.size,
+        markInset: defaults.tickMarks?.inset,
+        styleInset: store.tickInset,
+        defaults,
+    };
 };
