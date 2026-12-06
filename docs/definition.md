@@ -243,12 +243,16 @@ dates of ISO with a `Z`, e.g. `2024-06-01T13:00:00.000Z` (so a dim of them
 is one of dates, the same time everywhere), dates (without a time) and timestamps without a time zone
 (e.g. of pandas, polars and duckdb) are strings as the ones of csv, e.g.
 `2024-06-01` and `2024-06-01T13:00:00.000`, see `type` of
-[dims](#the-type-of-a-dim), decimals (`DECIMAL`, e.g. doubles written as integers
+[dims](#the-type-of-a-dim), times of the day too, e.g. `13:00:01` or
+`00:00:00.250` (categories), decimals (`DECIMAL`, e.g. doubles written as integers
 with a scale, less than half the size, also of bytes and of only the logical
 type) and floats of 32 bits are the numbers of their text, the
-same as the ones of csv, e.g. `22.1637`. Snappy, the default of arrow (R, Python), pandas and
-duckdb, is read directly, other compressions, e.g. zstd of polars, load the
-decompressors of `hyparquet-compressors` (~75 kB gzipped).
+same as the ones of csv, e.g. `22.1637`; missing values are `null`. Snappy, the default of arrow (R, Python), pandas and
+duckdb, is read directly, other compressions load the decompressor of the
+ones of the file, e.g. zstd of polars (~3 kB gzipped). Data of a `.parquet`
+url (or of `"dataFormat": "parquet"`) which does not begin with `PAR1` is an
+error which shows its beginning, e.g. of the page of HTML of a wrong url or
+of CSV, a file cut off is one of a broken file.
 
 The values of a `categorical` dim (and of a dim without a `type`)
 are strings, as the ones of CSV, whatever the format of the data, e.g. the
