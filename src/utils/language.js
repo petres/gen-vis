@@ -344,7 +344,8 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             implicitDims.push({ path: `marks[${i}].${channel}`, column });
     };
     if (typeof p.type != 'string')
-        throw new Error(`marks[${i}].type: expected a mark type, e.g. "line" or "bar"${p.type === undefined ? '' : `, not ${JSON.stringify(p.type)}`}`);
+        throw new Error(`marks[${i}].type: expected a mark type, e.g. "line" or "bar"${p.type === undefined ? '' : `, not ${JSON.stringify(p.type)}`}`
+            + (p.type === null ? ` (null of a child removes the mark of its id of a parent, there is none)` : ''));
     const type = typeOf(p.type, coord);
     // the type as written of an alias, e.g. the defaults of points of a
     // house style, see withMarkDefaults of utils/defaults.js

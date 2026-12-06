@@ -28,8 +28,16 @@ The parts are merged in their order, a later part overrides an earlier one
   are appended.
 - A mark or an annotation of an `id` as an object (`"marks": {"id": "b",
   "r": 5}`) onto a list whose entries all have an `id` is the list of it,
-  merged by the ids, and the other way round; two objects are merged key
-  by key, an object without an `id` replaces a list.
+  merged by the ids, and the other way round, as two objects of different
+  ids (the list of both); two other objects are merged key by key if their
+  `type`s are the same or one of them has none, otherwise the later one
+  replaces the earlier one (e.g. a `band` annotation of a child over a
+  `line` one of its parent); an object without an `id` replaces a list.
+- A mark or an annotation of `"type": null` after the merge of the marks
+  (the annotations) of two parts is removed: of a list its entry, a single
+  one is the empty list, e.g. a child's `{"id": "labels", "type": null}`
+  removes the mark `labels` of its parent (an entry of an id the parent has
+  not is removed too).
 - The `values` of a control are entries: if
   one of the two lists has an object, a value of the other one (e.g.
   `"2024"`) is the entry `{"value": "2024"}`, so a child's

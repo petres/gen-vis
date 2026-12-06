@@ -80,8 +80,13 @@ replaced, except lists whose entries all have an `id` (e.g. the marks), all a
 `global` (the controls) or all a `value` (the entries of a control): these
 are merged by that key, an entry with a new key is appended (also a mark
 of an `id` as an object, e.g. a child's `"marks": {"id": "bars", "fill":
-"red"}`), see [spec/merge.md](../spec/merge.md). A `null` removes a part of a parent, e.g.
-`"dims": {"y": null}` or `"geo": null`.
+"red"}`), see [spec/merge.md](../spec/merge.md). A single mark (or
+annotation) as an object onto another one is merged key by key if their
+`type`s agree or one has none, otherwise it replaces it, e.g. a band of a
+child over a line of its parent; two of different ids are both. A `null`
+removes a part of a parent, e.g. `"dims": {"y": null}` or `"geo": null`, and
+`"type": null` a mark or an annotation of an `id` of a parent, e.g. a child's
+`"marks": {"id": "labels", "type": null}`.
 
 `parent` can also be a list of definitions (mixins), merged in their order,
 later ones override earlier ones, e.g. a chart type and a control:
@@ -1886,7 +1891,8 @@ them (from 0), e.g. the counts of the categories at the top right:
 
 - `id`: the class and the `data-mark` of the group of the mark,
   `mark-<index>` by default, the marks of a parent are merged by their ids
-  (if all of them have one), `place` and `before` name it.
+  (if all of them have one), `"type": null` of a child removes the mark of
+  its id, `place` and `before` name it.
 - `by`: the rows are grouped by this dim or these dims, e.g. a line per
   category, the props of their categories are names of the attributes
   (`@color`, `@name`, ...). A dim without categories only groups the rows,

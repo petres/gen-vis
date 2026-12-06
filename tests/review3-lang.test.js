@@ -46,3 +46,44 @@ describe('an unstacked arc of an untyped x (a rose of names)', () => {
         expect(validateDef(stacked)).toEqual([]);
     });
 });
+
+describe('single marks and annotations of a parent and a child', () => {
+    test('two objects of the same type (or one without a type) are merged key by key', () => {
+        expect(mergeAll([{ annotations: { type: 'line', y: 3 } }, { annotations: { type: 'line', stroke: 'red' } }]).annotations)
+            .toEqual({ type: 'line', y: 3, stroke: 'red' });
+        expect(mergeAll([{ marks: { type: 'line', stroke: 'red' } }, { marks: { 'stroke-width': 2 } }]).marks)
+            .toEqual({ type: 'line', stroke: 'red', 'stroke-width': 2 });
+    });
+
+    test('two objects of different types: the later one replaces the earlier one', () => {
+        expect(mergeAll([{ annotations: { type: 'line', y: 3, label: 'a' } }, { annotations: { type: 'band', x: [1, 2] } }]).annotations)
+            .toEqual({ type: 'band', x: [1, 2] });
+        expect(mergeAll([{ marks: { type: 'line', stroke: 'red' } }, { marks: { type: 'bar' } }]).marks).toEqual({ type: 'bar' });
+    });
+
+    test('two objects of different ids are both, of the same id merged', () => {
+        expect(mergeAll([{ marks: { id: 'a', type: 'line' } }, { marks: { id: 'b', type: 'point' } }]).marks)
+            .toEqual([{ id: 'a', type: 'line' }, { id: 'b', type: 'point' }]);
+        expect(mergeAll([{ marks: { id: 'a', type: 'line' } }, { marks: { id: 'a', stroke: 'red' } }]).marks)
+            .toEqual({ id: 'a', type: 'line', stroke: 'red' });
+    });
+
+    test('"type": null of an id removes the mark (the annotation) of the id', () => {
+        const parent = { marks: [{ id: 'bars', type: 'bar' }, { id: 'labels', type: 'label', text: '@y' }], annotations: [{ id: 'zero', type: 'line', y: 0 }] };
+        expect(mergeAll([parent, { marks: { id: 'labels', type: null }, annotations: [{ id: 'zero', type: null }] }]))
+            .toEqual({ marks: [{ id: 'bars', type: 'bar' }], annotations: [] });
+        // of a single mark of the id, and of an id the parent has not
+        expect(mergeAll([{ marks: { id: 'a', type: 'line' } }, { marks: { id: 'a', type: null } }]).marks).toEqual([]);
+        expect(mergeAll([parent, { marks: [{ id: 'x', type: null }] }]).marks).toEqual(parent.marks);
+    });
+
+    test('a child without the mark of the parent is drawn without it, no warning', async () => {
+        const parent = { dims: { x: 'c', y: 'v' }, marks: [{ id: 'bars', type: 'bar' }, { id: 'labels', type: 'label', text: '@y' }] };
+        const def = mergeAll([parent, { marks: { id: 'labels', type: null } }]);
+        expect(validateDef(def)).toEqual([]);
+        const el = await mount({ def, data: [{ c: 'a', v: 1 }, { c: 'b', v: 2 }] });
+        expect(el.querySelectorAll('.vis-mark text')).toHaveLength(0);
+        expect(el.querySelectorAll('.vis-mark rect')).toHaveLength(2);
+        expect(errors).toEqual([]);
+    });
+});

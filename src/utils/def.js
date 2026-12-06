@@ -74,13 +74,21 @@ const withoutOtherTicks = (target, source) => {
 // `match` of them is no switch of a global: no leaf merge in them
 // (a mark of an `id` as an object onto a list of marks of ids, or the
 // other way round, is the list of it, merged by the ids, e.g. a child's
-// `{ "id": "bars", "fill": "red" }`; two objects are merged key by key, an
-// object without an id replaces a list)
+// `{ "id": "bars", "fill": "red" }`, as two objects of different ids; two
+// objects are merged key by key if their types agree (or one has none),
+// otherwise the later one replaces the earlier one, e.g. a band of a child
+// over a line of its parent; an object without an id replaces a list; a
+// mark of `"type": null` is removed, e.g. `{ "id": "labels", "type": null }`
+// of a child removes the labels of its parent)
+const hasId = v => isObject(v) && Object.hasOwn(v, 'id');
+const withoutRemoved = v => Array.isArray(v) ? v.filter(e => !(isObject(e) && e.type === null)) : isObject(v) && v.type === null ? [] : v;
 const withoutLeaves = (t, s, options) => {
-    const ided = (v, other) => isObject(v) && Object.hasOwn(v, 'id') && Array.isArray(other) && other.length > 0
-        && other.every(e => isObject(e) && Object.hasOwn(e, 'id')) ? [v] : v;
+    const ided = (v, other) => hasId(v) && ((Array.isArray(other) && other.length > 0 && other.every(hasId))
+        || (hasId(other) && other.id != v.id)) ? [v] : v;
     const [a, b] = [ided(t, s), ided(s, t)];
-    return (Array.isArray(a) && Array.isArray(b) ? arrayMerge : deepMerge)(a, b, { ...options, leafMerge: undefined });
+    if (isObject(a) && isObject(b) && a.type !== undefined && b.type !== undefined && a.type !== b.type)
+        return withoutRemoved(structuredClone(b));
+    return withoutRemoved((Array.isArray(a) && Array.isArray(b) ? arrayMerge : deepMerge)(a, b, { ...options, leafMerge: undefined }));
 };
 const customMerge = key => key == 'dims' ? mergeDims : key == 'marks' || key == 'annotations' ? withoutLeaves
     : key == 'controls' ? controlsMerge : undefined;

@@ -1343,6 +1343,7 @@ export interface Mark {
      */
     type?:
         | `=${string}`
+        | null
         | (
               | 'arc'
               | 'area'
@@ -1386,7 +1387,7 @@ export interface Mark {
           )
         | (string & {});
     /**
-     * The class and the data-mark of the group of the mark, mark-<index> by default, the marks of a parent are merged by their ids.
+     * The class and the data-mark of the group of the mark, mark-<index> by default, the marks of a parent are merged by their ids, null as the type of a child removes the mark of its id.
      */
     id?: string;
     /**
@@ -1593,6 +1594,7 @@ export interface Mark {
     [k: string]:
         | PropEntry
         | `=${string}`
+        | null
         | 'arc'
         | 'area'
         | 'bar'
@@ -1718,9 +1720,9 @@ export interface Mark {
  * An annotation, a band, a line, a text or a circle at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }.
  */
 export interface Annotation {
-    type: 'band' | 'line' | 'text' | 'circle';
+    type: null | ('band' | 'line' | 'text' | 'circle');
     /**
-     * The name of the annotation, a child merges its annotation of the same id into it (as the marks).
+     * The name of the annotation, a child merges its annotation of the same id into it (as the marks), null as its type removes it.
      */
     id?: string;
     props?: Props;
@@ -1772,6 +1774,7 @@ export interface Annotation {
     [k: string]:
         | DomainValue
         | [DomainValue, DomainValue]
+        | null
         | 'band'
         | 'line'
         | 'text'
