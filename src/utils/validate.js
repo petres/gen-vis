@@ -800,6 +800,8 @@ const checkMarks = ctx => {
                 warn(`${path}.place.in`, `unknown mark '${p.place.in}', expected the id of an area mark`);
             else if (!['area', 'cartesian:area', 'polar:area'].includes(area.type))
                 warn(`${path}.place.in`, `expected an area mark, not one of '${area.type}'`);
+            else if ([area.by ?? []].flat().length > 0 && ![area.by].flat().some(b => [p.by ?? []].flat().includes(b)))
+                warn(`${path}.place.in`, `a label per group of the mark in the band of the same categories of '${p.place.in}': without one of its dims of "by" (${[area.by].flat().join(', ')}) one label in its first band`);
             if (p.select !== undefined)
                 warn(`${path}.select`, `the labels inside of bands are placed at the positions of all their rows, without a select`);
         }

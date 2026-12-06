@@ -1804,7 +1804,10 @@ its whole box (the width and the height of the text at its font size, the
 halo and `padding`, 2 pixels by default) is between the edges of the band
 over its width, on the curve of the area (e.g. `monotoneX`), as far as
 possible from them; of the same room the one nearest to `near` (a value of
-x, by default the middle of the positions of its rows). The positions are
+x as the ones of the data, e.g. `"2024-06-01"` of dates, by default the
+middle of the positions of its rows); a label per group of `by`, of the
+categories of a band (`gen-vis check` warns of a label without a dim of the
+`by` of the area: one label in its first band). The positions are
 the ones of the rows of the label (each the space to its neighbours), e.g.
 a `filter` of x keeps the labels off the edges of the plot. The labels of
 the least room are placed first, the others at their best places which do

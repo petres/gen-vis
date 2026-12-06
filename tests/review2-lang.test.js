@@ -134,3 +134,27 @@ describe('domainIgnores', () => {
         expect(warnings(def(undefined, true))).toEqual([`dims.y.scale.domainIgnores: the definition has no 'filter', it has no effect (the 'filter' of a mark is not ignored)`]);
     });
 });
+
+describe('labels inside the bands of areas (place: {in})', () => {
+    const rows = [];
+    for (let m = 1; m <= 12; m++)
+        for (const t of ['a', 'b'])
+            rows.push({ d: `2024-${String(m).padStart(2, '0')}-01`, n: m, t, v: 100 });
+    const def = (x, place, label = {}) => ({ dims: { x, y: 'v', t: 't' }, marks: [{ id: 'areas', type: 'area', by: 't', stack: true },
+        { type: 'text', by: 't', place: { in: 'areas', ...place }, text: '@t', fit: false, ...label }] });
+    const xs = async d => [...(await mount({ def: d, data: rows })).querySelectorAll('.vis-mark text')].map(t => Math.round(Number(t.getAttribute('x'))));
+
+    test('near of a date dim is a date as the ones of the data', async () => {
+        const [numbers] = await xs(def({ column: 'n' }, { near: 3 }));
+        const dates = await xs(def({ column: 'd', type: 'date' }, { near: '2024-03-01' }));
+        expect(dates.length).toBe(2);
+        dates.forEach(x => expect(Math.abs(x - numbers)).toBeLessThan(10));
+        expect(errors).toEqual([]);
+    });
+
+    test('the check warns of a label without the categories of the bands', () => {
+        const warnings = d => validateDef(d).filter(w => w.startsWith('marks[1].place'));
+        expect(warnings(def({ column: 'n' }, {}))).toEqual([]);
+        expect(warnings(def({ column: 'n' }, {}, { by: undefined }))).toEqual([`marks[1].place.in: a label per group of the mark in the band of the same categories of 'areas': without one of its dims of "by" (t) one label in its first band`]);
+    });
+});
