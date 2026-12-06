@@ -1085,18 +1085,22 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   e.g. `80`, so a narrow chart has fewer ticks. Without them (and without
   `values`) the ticks are the ones of d3 (about 10), of a vertical axis
   fewer if they would be less than 18 pixels apart, e.g. of small facets
-  (the labels of a horizontal axis are thinned, see below). `values`: fixed ticks,
+  (labels which still overlap are thinned, see below). `values`: fixed ticks,
   converted as the values of the data, e.g. dates of strings or categories
   as strings, so `["2004", "2008"]` and `[2004, 2008]` are the same ticks
   of a band scale of years, the ones outside of the domain are left out,
   also the ones which are no category of a `band` or `point` scale, also an
   expression of the names of the facet, e.g. steps of `totalWidth`. A band
   or point scale has a tick per category. The labels which overlap
-  (measured) are thinned: every n-th one is shown, the tick marks stay,
-  e.g. the years of a heatmap in a narrow chart: of a horizontal axis by
-  their widths (4 pixels apart), of a vertical axis of categories by their
-  heights (2 pixels apart, e.g. the many categories of horizontal bars in
-  a low chart; the ticks of a continuous one are apart), rotated labels by
+  (measured) are thinned, the tick marks stay: of evenly spaced ticks
+  every n-th one is shown (also of months, nearly evenly spaced), e.g. the
+  years of a heatmap in a narrow chart, of unevenly spaced ones (a `log`
+  or `symlog` scale) each label which is apart from the ones kept, the
+  first and the last one and 0 first, e.g. near the compressed end of a
+  symlog axis; of a horizontal axis by
+  their widths (4 pixels apart), of a vertical axis by their
+  heights (as close as the lines of a text, e.g. the many categories of horizontal bars in
+  a low chart), rotated labels by
   the distance of their ticks across them (parallel labels which are 2
   pixels apart do not overlap, though their boxes do); not the ones of
   fixed `values`. The ticks of a numeric dim whose

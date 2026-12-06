@@ -1,7 +1,7 @@
 import * as d3 from "@/utils/d3";
 import { bandCenter, centerOf, periodExtent } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
-import { axisDefaultsOf, axisLabels, domainProps, labelStep } from "@/coords/ticks";
+import { axisDefaultsOf, axisLabels, domainProps, shownLabels } from "@/coords/ticks";
 import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
 import { rect, placeLine, placeBand } from "@/coords/hover";
 import { pixelOffset, tickPosition } from "@/utils/axis";
@@ -140,23 +140,24 @@ const axes = ctx => {
             if (kept.size < values.length)
                 format = d => kept.has(+d) ? shown(d) : '';
         }
-        // the labels which overlap: every n-th one, not of values given
-        // (`values`), of a vertical axis of categories by their heights (the
-        // ticks of a continuous one are apart, see tickCount), rotated ones
-        // by the distance across them, see labelStep
+        // the labels which overlap: every n-th one of evenly spaced ticks,
+        // else the ones apart (the first, the last and 0 first), not of
+        // values given (`values`), of a vertical axis by their heights,
+        // rotated ones by the distance across them, see shownLabels
         const vertical = ['left', 'right'].includes(i.position);
-        if (!i.values && values.length > 2 && (!vertical || s.step)) {
+        if (!i.values && values.length > 2) {
             const texts = values.map(v => {
                 const t = format(v);
                 return t === null || t === undefined ? '' : String(t);
             });
             const font = j => textFont(labelsOf ? labelsOf(values[j]) : null, 12, store.fontFamily);
             const height = j => (size => size > 0 ? size : 12)(parseFloat(labelsOf?.(values[j])?.['font-size']));
-            const step = labelStep(texts, values.map(labels.along), font, { height, rotate, vertical });
-            if (step > 1) {
-                const shown = format;
+            const keep = m?.type == 'numeric' ? values.flatMap((v, j) => +v === 0 ? [j] : []) : [];
+            const shown = shownLabels(texts, values.map(labels.along), font, { height, rotate, vertical, keep });
+            if (shown.includes(false)) {
+                const before = format;
                 const index = new Map(values.map((v, j) => [String(+v === +v ? +v : v), j]));
-                format = d => (index.get(String(+d === +d ? +d : d)) ?? 0) % step == 0 ? shown(d) : '';
+                format = d => shown[index.get(String(+d === +d ? +d : d)) ?? 0] ? before(d) : '';
             }
         }
 

@@ -1,4 +1,4 @@
-export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, labelStep, axisLabels, axisDefaultsOf };
+export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, shownLabels, axisLabels, axisDefaultsOf };
 
 import { formatOf } from "@/utils/def";
 import { evaluate, refOf } from "@/utils/expr";
@@ -26,7 +26,7 @@ const minSpacing = 18;
 // without them (and without `values`) the ones of d3 (10), of a vertical
 // axis of the `scale` fewer if they are less than minSpacing apart, e.g. of
 // small facets, whose labels overlapped (labels which overlap are left
-// out, see labelStep)
+// out, see shownLabels)
 const tickCount = (axis, scope, length, scale) => {
     // null is no number, e.g. of a parent, so the one of tickSpacing
     const ticks = evaluate(axis.ticks, scope) ?? undefined;
@@ -128,10 +128,15 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
 };
 
 /**
- * The step of the labels of an axis which are shown, 1 of all of them:
- * every n-th one if the ones next to each other overlap, the smallest n
- * whose labels are apart, e.g. a year per band of a heatmap of 21 years in
- * a narrow chart, the many categories of horizontal bars in a low chart;
+ * The labels of an axis which are shown (true of the index of a label), all
+ * of them if the ones next to each other do not overlap: of evenly spaced
+ * ticks every n-th one, the smallest n whose labels are apart, e.g. a year
+ * per band of a heatmap of 21 years in a narrow chart, the many categories
+ * of horizontal bars in a low chart (also months, whose ticks are nearly
+ * evenly spaced, so the labels keep their rhythm); of unevenly spaced ones
+ * (a log or a symlog scale, compressed at one end) each label which is apart
+ * from the ones kept, the first and the last one first, then the ones of
+ * `keep` (indices, e.g. of the tick of 0), then the others in their order;
  * `positions` are the ones of the labels along the axis (of their ticks),
  * `texts` their texts, empty ones take no place, `font(i)` the one of the
  * label i, measured in it, `height(i)` its font size. Two labels
@@ -146,10 +151,10 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
  * their ticks across them (not their boxes, parallel labels of a box
  * which overlaps are apart).
  */
-const labelStep = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = 4, across = 0 } = {}) => {
+const shownLabels = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = 4, across = 0, keep = [] } = {}) => {
     const n = texts.length;
     if (n < 3)
-        return 1;
+        return texts.map(() => true);
     // the direction of the texts to the one of the axis, its cosine and
     // sine, and the part of a text before its anchor (the middle of
     // unrotated labels of a horizontal axis, the end of the ones of a
@@ -169,21 +174,37 @@ const labelStep = (texts, positions, font, { height = () => 12, vertical = false
         const along = d*cos;
         return along - before*wj < wi*(1 - before) + gap && along + wj*(1 - before) > -before*wi - gap;
     };
-    const fits = step => {
-        let last = -1;
-        for (let i = 0; i < n; i += step) {
-            if (!texts[i] || !Number.isFinite(positions[i]))
-                continue;
-            if (last >= 0 && overlap(last, i, positions[i] - positions[last]))
-                return false;
-            last = i;
-        }
-        return true;
-    };
-    for (let step = 1; step < n; step++)
-        if (fits(step))
-            return step;
-    return n;
+    const apart = (i, j) => i < j ? !overlap(i, j, positions[j] - positions[i]) : !overlap(j, i, positions[i] - positions[j]);
+    const labelled = texts.map((t, i) => Boolean(t) && Number.isFinite(positions[i]));
+    // evenly spaced: the distances of the ticks differ by less than a fifth
+    // (months of 28 to 31 days)
+    const placed = positions.filter(Number.isFinite);
+    const gaps = placed.slice(1).map((p, i) => Math.abs(p - placed[i]));
+    if (gaps.length && Math.max(...gaps) <= 1.2*Math.min(...gaps)) {
+        const fits = step => {
+            let last = -1;
+            for (let i = 0; i < n; i += step) {
+                if (!labelled[i])
+                    continue;
+                if (last >= 0 && !apart(last, i))
+                    return false;
+                last = i;
+            }
+            return true;
+        };
+        let step = 1;
+        while (step < n && !fits(step))
+            step++;
+        return texts.map((_, i) => i % step == 0);
+    }
+    const all = texts.map((_, i) => i).filter(i => labelled[i]);
+    const kept = [];
+    new Set([all[0], all.at(-1), ...keep.filter(i => labelled[i]), ...all]).forEach(i => {
+        if (i !== undefined && kept.every(j => apart(i, j)))
+            kept.push(i);
+    });
+    const shown = new Set(kept);
+    return texts.map((_, i) => shown.has(i));
 };
 
 /**
