@@ -225,3 +225,24 @@ describe('the hover of points (`mode: point`)', () => {
         expect(errors).toEqual([]);
     });
 });
+
+describe('genVisExport called directly', () => {
+    const def = () => ({ title: 'T', width: 400, height: 200, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' }, marks: [{ type: 'line' }] });
+    const data = 'year,value\n2020,1\n2021,2';
+
+    test('a timeout which is no number of milliseconds is an error, not one of a chart not rendered in time', async () => {
+        await import('@/export.js');
+        const { genVisExport } = window;
+        await expect(genVisExport({ def: def(), data, timeout: '5s' })).rejects.toThrow('genVisExport: timeout is a number of milliseconds, more than 0, not "5s".');
+        await expect(genVisExport({ def: def(), data, timeout: 0 })).rejects.toThrow('not 0.');
+        expect((await genVisExport({ def: def(), data, timeout: 5000 })).version).toBe(1);
+        // a definition with an error leaves nothing in the page, the next call draws
+        const bad = { ...def(), marks: [{ type: 'nope' }] };
+        await expect(genVisExport({ def: bad, data })).rejects.toThrow("marks[0].type: unknown mark type 'nope'");
+        expect(document.body.children).toHaveLength(0);
+        expect((await genVisExport({ def: def(), data: { base64: btoa(data) } })).svg).toMatch(/^<svg/);
+        expect(document.body.children).toHaveLength(1);
+        // (the error of the chart is logged)
+        expect(errors).toEqual([expect.stringContaining("unknown mark type 'nope'")]);
+    });
+});

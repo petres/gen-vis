@@ -174,6 +174,9 @@ const genVisExport = async (options = {}) => {
     const space = options.padding ?? padding;
     if (typeof space != 'number' || !(space >= 0) || space == Infinity)
         throw new Error(`genVisExport: padding is a number of pixels, 0 or more, not ${JSON.stringify(space) ?? String(space)}.`);
+    const wait = options.timeout ?? 30000;
+    if (typeof wait != 'number' || !(wait > 0))
+        throw new Error(`genVisExport: timeout is a number of milliseconds, more than 0, not ${JSON.stringify(wait) ?? String(wait)}.`);
     const unit = options.unit ?? (width.unit == 'pt' ? 'px' : width.unit);
     if (!Object.hasOwn(units, unit))
         throw new Error(`genVisExport: unknown unit ${unit}, expected one of ${Object.keys(units).join(', ')}.`);
@@ -211,7 +214,7 @@ const genVisExport = async (options = {}) => {
     // of the chart (at most the default)
     const fixed = options.width !== undefined && options.width !== null;
     const { copy, remove, width: chart } = await staticCopy(wrapper => document.body.append(wrapper), mount,
-        { width: width.px - 2 * space, space, visible: true, wait: options.timeout ?? 30000, fixed });
+        { width: width.px - 2 * space, space, visible: true, wait, fixed });
     removeBefore = remove;
     selectParts(copy, options.parts ?? null);
     copy.style.background = options.background === undefined ? backgroundOf(copy) : (options.background ?? 'none');
