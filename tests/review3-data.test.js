@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseParquet } from '@/utils/parquet';
 import { prepareData } from '@/utils/data';
-import { loadTransforms } from '@/utils/transform';
+import { applyTransforms, loadTransforms } from '@/utils/transform';
 import { useDom, root, mount, errors } from './dom.js';
 
 useDom();
@@ -110,5 +110,32 @@ describe('the time format of a dim (parse)', () => {
     test('the warning names the values which are no dates of the format', async () => {
         await mount({ def: { dims: { x: { column: 'd', parse: '%Y%m%d' }, y: 'v' }, marks: [{ type: 'point' }] }, data: 'd,v\n20240601,1\n20241301,2' });
         expect(errors).toEqual([expect.stringContaining(`dims.x: values of the column 'd' are no dates of the format '%Y%m%d', they are missing: '20241301' (1 row)`)]);
+    });
+});
+
+describe('the sums of the transforms', () => {
+    test('are compensated alike: 1 beside 1e17 is kept by cumulative as by rolling and the aggregates', () => {
+        const rows = [{ v: 1e17 }, { v: 1 }, { v: -1e17 }].map((r, i) => ({ ...r, i, g: 'a' }));
+        const columns = applyTransforms(rows, [
+            { type: 'cumulative', column: 'v', as: 'c' },
+            { type: 'window', op: 'sum', size: 3, column: 'v', as: 'w' },
+            { type: 'rolling', size: 3, column: 'v', as: 'r' },
+            { type: 'aggregate', op: ['sum', 'mean'], column: 'v', as: ['s', 'm'] },
+            { type: 'mean', column: 'v', as: 'mean' },
+            { type: 'index', column: 'v', base: { g: 'a' }, as: 'index' },
+            { type: 'share', column: 'v', as: 'share' },
+        ]);
+        expect(columns.get('c')).toEqual([1e17, 1e17, 1]);
+        expect(columns.get('w')[2]).toBe(1);
+        expect(columns.get('r')[2]).toBe(1/3);
+        expect(columns.get('s')[0]).toBe(1);
+        expect(columns.get('m')[0]).toBe(1/3);
+        expect(columns.get('mean')[0]).toBe(1/3);
+        expect(columns.get('index')[1]).toBe(300);
+        expect(columns.get('share')[1]).toBe(1);
+        // of the weights of a bin too
+        const bins = applyTransforms([{ x: 1, w: 1e17 }, { x: 1, w: 1 }, { x: 1, w: -1e17 }],
+            { type: 'bin', column: 'x', edges: [0, 2], weight: 'w', replace: true });
+        expect(bins.rows.map(r => r.count)).toEqual([1]);
     });
 });

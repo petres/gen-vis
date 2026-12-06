@@ -323,6 +323,10 @@ column:
   "by": "country", "order": "date", "size": 28}`.
 - `cumulative`: the sum of the values of the group up to the row, in the order
   of `order`, e.g. the sum of a year so far with `"by": "year"`.
+- The sums and means of the transforms (`cumulative`, `rolling`, `window`,
+  `aggregate`, `mean`, `index`, `share`, the weights of a `bin`) keep small
+  values beside large ones (a compensated sum), e.g. 1 beside `1e17`, so they
+  are the same of all of them.
 - `calc`: the value of the [expression](#expressions) `expr`
   of the row in the column `as`, its names are the columns of the row (also
   the ones of the transforms before) and the globals, without a value if a

@@ -75,6 +75,26 @@ const groupsOf = (n, get, by, order, utc, parsed) => {
 // two digits, e.g. of a month
 const pad = (v, n = 2) => String(v).padStart(n, '0');
 
+// a sum which keeps small numbers beside large ones, e.g. 1 beside 1e17
+// (Neumaier's compensation), the one of every sum and mean of the
+// transforms, so a sum is the same of all of them, e.g. of cumulative and
+// rolling: `add` a number (a negative one takes it out of a moving window),
+// `value` the sum (NaN of a sum beyond the largest number, no number)
+class Sum {
+    sum = 0;
+    compensation = 0;
+    add(x) {
+        const s = this.sum + x;
+        this.compensation += Math.abs(this.sum) >= Math.abs(x) ? (this.sum - s) + x : (x - s) + this.sum;
+        this.sum = s;
+        return this;
+    }
+    get value() {
+        return this.sum + this.compensation;
+    }
+}
+const sumOf = values => values.reduce((s, v) => s.add(v), new Sum()).value;
+
 // the aggregate of numbers (`op`): the sum, mean, least or largest one, the
 // number of them (0 of none), the median (the mean of the two middle ones of
 // an even number), the quartiles (`q1`, `q3`) or the quantile `p` (between
@@ -117,8 +137,8 @@ const aggregateOf = (op, values, t) => {
     if (values.length == 0)
         return null;
     switch (op) {
-    case 'sum': return values.reduce((a, b) => a + b, 0);
-    case 'mean': return values.reduce((a, b) => a + b, 0)/values.length;
+    case 'sum': return sumOf(values);
+    case 'mean': return sumOf(values)/values.length;
     case 'min': return values.reduce((a, b) => Math.min(a, b));
     case 'max': return values.reduce((a, b) => Math.max(a, b));
     case 'first': return values[0];
@@ -133,7 +153,7 @@ const aggregateOf = (op, values, t) => {
  * of the group in their order, the ones before (`"align": "end"`, by
  * default) or around the row (`"center"`), missing values are left out,
  * only of whole windows, a row without a value has none, as of cumulative.
- * The window moves along the rows, its sum is compensated (Neumaier), so
+ * The window moves along the rows, its sum is compensated (see Sum), so
  * small values beside large ones are kept, e.g. 1 beside 1e17; its least
  * and largest values are the ones of a queue of the rows which can still
  * be one, its quantiles the ones of its values kept in order, so a long
@@ -156,14 +176,8 @@ const slide = (t, { n, numbers, groups }, op) => {
         : null;
     groups.forEach(g => {
         const values = g.map(numbers);
-        let sum = 0;
-        let compensation = 0;
+        const sum = new Sum();
         let count = 0;
-        const add = x => {
-            const s = sum + x;
-            compensation += Math.abs(sum) >= Math.abs(x) ? (sum - s) + x : (x - s) + sum;
-            sum = s;
-        };
         // the rows of the window which can be its extreme, their values in
         // the order of the replacing (a row is added and left out once)
         const queue = replaces ? new Int32Array(values.length) : null;
@@ -199,7 +213,7 @@ const slide = (t, { n, numbers, groups }, op) => {
                     sorted[k] = x;
                 }
                 else
-                    add(x);
+                    sum.add(x);
                 count++;
             }
             const start = end - size + 1;
@@ -216,15 +230,15 @@ const slide = (t, { n, numbers, groups }, op) => {
                     sorted.copyWithin(k, k + 1, count);
                 }
                 else
-                    add(-values[start - 1]);
+                    sum.add(-values[start - 1]);
                 count--;
             }
             // the window of the row `start + before`
             if (start >= 0 && values[start + before] !== null)
                 result[g[start + before]] = queue ? values[queue[head]]
                     : sorted ? quantileOf(sorted, count, p, values[start + before])
-                    : op == 'mean' ? (sum + compensation)/count
-                    : sum + compensation;
+                    : op == 'mean' ? sum.value/count
+                    : sum.value;
         }
     });
     return result;
@@ -295,7 +309,7 @@ const transformTypes = {
         const result = new Array(n).fill(null);
         groups.forEach(g => {
             const base = g.filter(matches).map(numbers).filter(v => v !== null);
-            const mean = base.length ? base.reduce((a, b) => a + b, 0)/base.length : null;
+            const mean = base.length ? sumOf(base)/base.length : null;
             g.forEach(i => {
                 const v = numbers(i);
                 result[i] = v === null || !mean ? null : v/mean*(t.scale ?? 100);
@@ -314,7 +328,7 @@ const transformTypes = {
         const least = Math.max(1, Number(t.min) || 1);
         groups.forEach(g => {
             const base = g.filter(matches).map(numbers).filter(v => v !== null);
-            const mean = base.length >= least ? base.reduce((a, b) => a + b, 0)/base.length : null;
+            const mean = base.length >= least ? sumOf(base)/base.length : null;
             g.forEach(i => result[i] = mean);
         });
         return result;
@@ -325,7 +339,7 @@ const transformTypes = {
     share: (t, { n, numbers, groups }) => {
         const result = new Array(n).fill(null);
         groups.forEach(g => {
-            const sum = g.map(numbers).filter(v => v !== null).reduce((a, b) => a + b, 0);
+            const sum = sumOf(g.map(numbers).filter(v => v !== null));
             g.forEach(i => {
                 const v = numbers(i);
                 result[i] = v === null || sum === 0 ? null : v/sum;
@@ -345,11 +359,11 @@ const transformTypes = {
     cumulative: (t, { n, numbers, groups }) => {
         const result = new Array(n).fill(null);
         groups.forEach(g => {
-            let sum = 0;
+            const sum = new Sum();
             g.forEach(i => {
                 const v = numbers(i);
                 if (v !== null)
-                    result[i] = sum += v;
+                    result[i] = sum.add(v).value;
             });
         });
         return result;
@@ -594,7 +608,7 @@ const binRows = (t, { n, get, numbers, groups }) => {
     // groups of rows with values, e.g. not the ones of the rows of another bin
     const all = by.length == 0 ? [Array.from({ length: n }, (_, i) => i)] : groups.filter(g => g.some(i => values[i] !== null));
     const rows = edges === null ? [] : all.flatMap(g => {
-        const sums = new Array(last + 1).fill(0);
+        const sums = Array.from({ length: last + 1 }, () => new Sum());
         for (const i of g) {
             const v = values[i];
             if (v === null)
@@ -614,18 +628,18 @@ const binRows = (t, { n, get, numbers, groups }) => {
                     hi = mid;
             }
             const w = t.weight === undefined ? 1 : toNumber(get(i, t.weight));
-            sums[lo] += w ?? 0;
+            sums[lo].add(w ?? 0);
         }
         const keys = Object.fromEntries(by.map(c => [c, g.length ? get(g[0], c) ?? null : null]));
         // the share of the sum of the group, a density per unit of `column`
         // (the area of the classes is 1) or per `per` units, the count (or
         // sum) per `per` units of the width of the class
-        const total = sums.reduce((a, b) => a + b, 0);
+        const total = sumOf(sums.map(s => s.value));
         const width = k => (edges[k + 1] - edges[k])/(t.per ?? 1);
         const value = (sum, k) => t.normalize == 'share' ? (total ? sum/total : 0)
             : t.normalize == 'density' ? (total ? sum/total/width(k) : 0)
             : (t.per === undefined ? sum : sum/width(k));
-        return sums.map((sum, k) => ({ ...keys, [names.start]: edges[k], [names.end]: edges[k + 1], [names.value]: value(sum, k) }));
+        return sums.map(s => s.value).map((sum, k) => ({ ...keys, [names.start]: edges[k], [names.end]: edges[k + 1], [names.value]: value(sum, k) }));
     });
     const notes = [];
     // edges of no class, e.g. a single one, not the ones of a step without values
