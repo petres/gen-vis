@@ -1,0 +1,112 @@
+// @vitest-environment jsdom
+// the findings of the second review of the definition language and its
+// check (utils/language.js, utils/validate.js, utils/data.js, the docs)
+import { describe, test, expect, beforeAll } from 'vitest';
+import { translate } from '@/utils/language.js';
+import { validateDef } from '@/utils/validate.js';
+import { prepareData } from '@/utils/data.js';
+import { loadColors } from '@/utils/d3';
+import { errors, useDom, mount } from './dom.js';
+
+useDom();
+
+beforeAll(loadColors);
+
+describe('a stacked label of another filter than its bars', () => {
+    const bars = { type: 'bar', by: 'type', stack: true, filter: '@year == 2024' };
+    const dims = { x: 'cat', y: 'v', type: 'type', year: 'year' };
+    const stackWarnings = def => validateDef(def).filter(w => w.includes('reads the stacks'));
+
+    test('a label without the filter of its bars is warned, naming both marks', () => {
+        const warnings = stackWarnings({ dims, marks: [bars, { type: 'label', by: 'type', stack: true, anchor: 'inside', text: '@y' }] });
+        expect(warnings).toEqual([expect.stringMatching(/^marks\[1\]\.stack: the label reads the stacks of 'y' of the bars of marks\[0\], which have another filter/)]);
+        // another filter, also of a point or a line
+        const other = stackWarnings({ dims, marks: [bars, { type: 'point', by: 'type', stack: true, filter: '@year == 2023' },
+            { type: 'line', by: 'type', stack: true, filter: { year: 2024 } }] });
+        expect(other).toEqual([expect.stringMatching(/^marks\[1\]\.filter: the point reads the stacks of 'y' of the bars of marks\[0\]/),
+            expect.stringMatching(/^marks\[2\]\.filter: the line/)]);
+    });
+
+    test('the same filter, one of more conditions, a filter of the chart, or bars without a filter: no warning', () => {
+        expect(stackWarnings({ dims, marks: [bars, { type: 'label', by: 'type', stack: true, text: '@y', filter: '@year == 2024' }] })).toEqual([]);
+        // a label of the larger segments only
+        expect(stackWarnings({ dims, marks: [bars, { type: 'label', by: 'type', stack: true, text: '@y', filter: '@year == 2024 and @v > 10' }] })).toEqual([]);
+        expect(stackWarnings({ dims, marks: [{ ...bars, filter: { year: 2024 } }, { type: 'label', by: 'type', stack: true, text: '@y', filter: { year: 2024, type: 'a' } }] })).toEqual([]);
+        expect(stackWarnings({ dims, filter: '@year == 2024', marks: [{ ...bars, filter: undefined }, { type: 'label', by: 'type', stack: true, text: '@y', filter: '@v > 10' }] })).toEqual([]);
+        // a polar pie and its labels, stacked lines without bars
+        expect(stackWarnings({ coord: 'polar', dims: { x: 'v', type: 'type' }, marks: [{ type: 'arc', by: 'type', stack: true },
+            { type: 'text', by: 'type', stack: true, anchor: 'inside', text: '@x' }] })).toEqual([]);
+        expect(stackWarnings({ dims, marks: [{ type: 'line', by: 'type', stack: true, filter: '@year == 2024' }, { type: 'point', by: 'type', stack: true }] })).toEqual([]);
+    });
+
+    test('one of several stacked marks of the filter is enough', () => {
+        expect(stackWarnings({ dims, marks: [bars, { ...bars, filter: '@year == 2023', dodge: false }, { type: 'label', by: 'type', stack: true, text: '@y', filter: '@year == 2023' }] })).toEqual([]);
+    });
+});
+
+describe('an area of an expression y without a dim y', () => {
+    const data = [{ c: 1, v: 10 }, { c: 2, v: 30 }, { c: 3, v: 20 }];
+    const path = el => el.querySelector('.vis-mark path')?.getAttribute('d') ?? '';
+
+    test('of pixels: from the bottom of the plot, drawn', async () => {
+        const def = { dims: { x: 'c', v: 'v' }, marks: [{ type: 'area', y: '=@plot:bottom - @v' }] };
+        expect(translate(def).marks[0].props.d).toEqual({ x: '@x:scaled', y1: { '-': ['@plot:bottom', '@v'] }, y0: '@plot:bottom' });
+        const el = await mount({ def, data });
+        expect(path(el)).toMatch(/^M[\d.]+,[\d.]+/);
+        expect(errors).toEqual([]);
+    });
+
+    test('of a scaled value of a dim of an axis of its own: from its 0', async () => {
+        const def = { dims: { x: 'c', v: { column: 'v', axis: { position: 'left' } } }, marks: [{ type: 'area', y: '=@v:scaled - 2' }] };
+        const t = translate(def);
+        expect(t.marks[0].props.d.y0).toBe('@v:scaled:0');
+        expect(t.dims.v.scale).toEqual({ zero: true });
+        const el = await mount({ def, data });
+        expect(path(el)).toMatch(/^M[\d.]+,[\d.]+/);
+    });
+
+    test('polar: from the inner edge of the plot, drawn', async () => {
+        const def = { coord: 'polar', dims: { x: 'c', v: 'v' }, marks: [{ type: 'area', y: '=@v * 3' }] };
+        expect(translate(def).marks[0].props.d).toEqual({ angle: '@x:scaled', outerRadius: { '*': ['@v', 3] }, innerRadius: 0 });
+        const el = await mount({ def, data });
+        expect(path(el)).toMatch(/^M-?[\d.]+,-?[\d.]+/);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('dates written in a time format of the dim (parse)', () => {
+    const csv = 't,v\n1704067200000,1\n1704153600000,2\nx,3';
+
+    test('milliseconds and seconds as texts, also numbers of seconds; another format is none', () => {
+        const rows = [{ t: '1704067200000', s: '1704067200', n: 1704067200, d: '20240101' }, { t: '2024-01-01', s: 'x', n: null, d: '2024-01-01' }];
+        const def = { dims: { t: { column: 't', type: 'date', parse: '%Q' }, s: { column: 's', type: 'date', parse: '%s' },
+            n: { column: 'n', type: 'date', parse: '%s', scale: { type: 'utc' } }, d: { column: 'd', type: 'date', parse: '%Y%m%d', scale: { type: 'utc' } } } };
+        const [a, b] = prepareData(rows, def);
+        expect([a.t, a.s, a.n, a.d]).toEqual([1704067200000, 1704067200000, 1704067200000, Date.UTC(2024, 0, 1)]);
+        expect([b.t, b.s, b.n, b.d]).toEqual([null, null, null, null]);
+        // without parse texts of digits are no dates
+        expect(prepareData(rows, { dims: { t: { column: 't', type: 'date' } } })[0].t).toBe(null);
+    });
+
+    test('a dim of parse is a date dim, drawn; the other values are named in a warning', async () => {
+        const def = { dims: { x: { column: 't', parse: '%Q', scale: { type: 'utc' } }, y: 'v' }, marks: [{ type: 'point' }] };
+        expect(translate(def).dims.x.type).toBe('date');
+        const el = await mount({ def, data: csv });
+        expect(el.querySelectorAll('.vis-mark circle').length).toBe(2);
+        expect(errors).toEqual([expect.stringContaining(`dims.x: values of the column 't' are no dates of the format '%Q', they are missing: 'x' (1 row)`)]);
+    });
+
+    test('the warning of texts of milliseconds of a date dim without parse names it', async () => {
+        await mount({ def: { dims: { x: { column: 't', type: 'date' }, y: 'v' }, marks: [{ type: 'point' }] }, data: 't,v\n1704067200000,1\n1704153600000,2' });
+        expect(errors).toEqual(expect.arrayContaining([expect.stringContaining(`(times in milliseconds since 1970 are dates of "parse": "%Q", in seconds of "%s")`)]));
+    });
+
+    test('the check of parse: a time format of a date dim', () => {
+        const warnings = def => validateDef(def).filter(w => w.includes('.parse'));
+        expect(warnings({ dims: { x: { column: 't', parse: '%Q' }, y: 'v' }, marks: [{ type: 'point' }] })).toEqual([]);
+        expect(warnings({ dims: { x: { column: 't', parse: '%J' }, y: 'v' }, marks: [{ type: 'point' }] }))
+            .toEqual([`dims.x.parse: '%J' is no d3 time format (unknown directive '%J'), e.g. "%Q" of milliseconds since 1970`]);
+        expect(warnings({ dims: { x: { column: 't', type: 'numeric', parse: '%Q' }, y: 'v' }, marks: [{ type: 'point' }] }))
+            .toEqual([expect.stringMatching(/^dims\.x\.parse: the format of the dates of the column, a numeric dim has none/)]);
+    });
+});

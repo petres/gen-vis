@@ -885,6 +885,22 @@ summer time (e.g. `2024-03-31 02:30` in Vienna), is the one an hour later
 one; times of hours around the changes are unambiguous with an offset or
 `Z`, or of a `utc` scale.
 
+`parse` is the time format (of
+[d3-time-format](https://d3js.org/d3-time-format#locale_format)) the dates
+of the column are written in, for the ones which are no dates as above, a
+dim of `parse` is a date dim: `%Q` milliseconds since 1970 (e.g.
+`1704067200000` of a CSV: a text of digits is no date otherwise, as it is
+also a year, a day as `20240601` or an id), `%s` seconds (also numbers of
+JSON), e.g. `%Y%m%d` or `%d/%m/%Y %H:%M`, the names of months and days of
+the locale of the chart. A value of another format is a missing one, named
+in a warning; the values of the definition (a `domain`, an annotation, a
+`filter`) are written as above, e.g. `2024-06-01`. The transforms of dates
+(`year`, `align`, `format`) read the column as above.
+
+```json
+{ "dims": { "x": { "column": "time", "parse": "%Q", "scale": { "type": "utc" } } } }
+```
+
 `interval` makes the dates of a time (or utc) scale periods which start
 at them, e.g. half years of `2023-01-01` and `2023-07-01`: `minute`,
 `hour`, `day`, `week`, `month`, `quarter`, `half`, `year` or a number of
@@ -1454,7 +1470,11 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
   the domain of their value dim includes it (`zero`), so they start at the
   axis, negative values below it. Of a fixed domain without 0 bars start at
   the edge of the plot area; of a log scale, which has no 0, at the end of
-  the domain nearest to 0 (areas at its start).
+  the domain nearest to 0 (areas at its start). An area of an expression
+  `y` (pixels) is from the 0 of the dim `y`, without one from the 0 of a
+  dim whose scaled value it reads (`"=@v:scaled - 2"`), else from the
+  bottom of the plot area (of a polar one from its center or the edge of
+  its hole).
 - An expression is the position in pixels, e.g. `"y": "@group:scaled +
   @jitter * @group:bandwidth"` of the points of a strip plot within the
   band of their category, or `"x": "=@innerWidth + 10"` of texts in a
@@ -1551,7 +1571,10 @@ attributes are merged into the defaults, e.g. `d` of a path.
   (`@y:mid:scaled`), with `"anchor": "inside"` inside it, e.g. the labels
   of stacked bars. These marks read the stacks of the bars, areas and arcs
   of the dim, their own `stack` and `filter` do not change them (a label
-  without the `filter` of its bars does not add its rows to the stacks);
+  without the `filter` of its bars does not add its rows to the stacks,
+  its other rows are at their own values: `gen-vis check` warns of a
+  `filter` which is neither the one of the bars nor one which adds
+  conditions to it, e.g. of the labels of the larger segments only);
   without such a mark their `stack` is the one of the dim, e.g. stacked
   lines. Of a polar chart of stacked angles (a pie) a point or a text is
   at the middle angle of its slice, of a stacked rose on the radius of its

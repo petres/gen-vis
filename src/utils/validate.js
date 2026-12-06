@@ -16,7 +16,7 @@ import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, normalize, scaleTypeOf } from "@/utils/normalize";
 import { absent, continuous, convert, inferTypes, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
-import { translate, authoredPath, markAliases, markKeys, positionChannels, typeOf } from "@/utils/language";
+import { authoredPath, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
 import { resolve, namesOfGlobals } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -593,6 +593,14 @@ const checkFormats = (n, m, path, warn) => {
             if (message)
                 warn(`${path}.${k}`, message);
         });
+    // the time format of the texts of the dates of the column, see parsedDate of utils/data.js
+    if (typeof m.parse == 'string') {
+        const problem = timeProblem(m.parse) ?? (m.parse.includes('%K') ? `'%K' is written, not read` : undefined);
+        if (problem)
+            warn(`${path}.parse`, `'${m.parse}' is no d3 time format (${problem}), e.g. "%Q" of milliseconds since 1970`);
+        else if (type != 'date')
+            warn(`${path}.parse`, `the format of the dates of the column, a ${m.type ?? 'dim without a type'} dim has none (it is a date dim without a type)`);
+    }
 };
 
 // a value of the definition of a date dim, e.g. of its domain, is converted
@@ -1569,14 +1577,27 @@ const inExpression = (resolved, [path, message]) => {
 // the globals `names`, in the words of the definition
 const checkResolved = (authored, names, rows) => {
     const resolved = resolve(authored, names);
-    const engine = translate(resolved);
+    const { def: engine, readers } = translated(resolved);
     const normalized = withTypes(normalize(engine, { markTypes: withoutDefaults() }), rows);
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...constantChannels(resolved)];
+        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
     return { resolved, warnings };
+};
+
+// a line, a point or a text with `stack` which reads the stacks of bars,
+// areas or arcs of another `filter` (see readersOf of utils/language.js):
+// its rows which are not stacked there are at their own values
+const stackFilters = (resolved, readers) => {
+    const marks = [resolved.marks ?? []].flat();
+    const typeAt = j => isObject(marks[j]) && typeof marks[j].type == 'string' ? marks[j].type : 'mark';
+    return readers.map(({ mark: i, dim, of }) => {
+        const owners = of.map(j => `marks[${j}]`).join(', ');
+        return [`marks[${i}].${marks[i]?.filter === undefined ? 'stack' : 'filter'}`,
+            `the ${typeAt(i)} reads the stacks of '${dim}' of the ${typeAt(of[0])}s of ${owners}, which have another filter: its rows which are not stacked there are drawn at their own values, not on the stacks; the filter of ${owners} (or one which adds conditions to it)`];
+    });
 };
 
 // the attributes of svg (and of gen-vis, e.g. text, max-width and the

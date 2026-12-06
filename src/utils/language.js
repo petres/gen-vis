@@ -146,6 +146,10 @@ const dim = (raw, name) => {
     // without listed ones are the ones of the data, in the order of the
     // rows; listed categories are all of them (`fromData` adds the others)
     // (a legend of a dim with a scale is the legend of its colors)
+    // the dates of a column written in a time format are dates (see
+    // parsedDate of utils/data.js), e.g. "%Q" of milliseconds as texts
+    if (typeof m.parse == 'string' && m.type === undefined)
+        m.type = 'date';
     if (m.fromData === undefined && !isObject(m.categories) && (categoryParts.some(k => m[k] !== undefined)
         || (m.legend !== undefined && m.legend !== false && !isObject(m.scale) && m.type !== 'numeric' && m.type !== 'date')))
         m.fromData = 'rows';
@@ -425,7 +429,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         const diverging = condition === 'diverging';
         const own = condition === undefined || diverging ? true : condition;
         const kept = p.filter === undefined || p.filter === null || p.filter === true ? own : own === true ? p.filter : { and: [own, p.filter] };
-        stacks.push({ dim, by, condition: kept, group, diverging, reads: ['line', 'circle', 'text'].includes(kind) });
+        stacks.push({ dim, by, condition: kept, group, diverging, reads: ['line', 'circle', 'text'].includes(kind), mark: i, filter: p.filter });
     };
     // the base of a bar or an area of the value of a dim without a start of
     // its own: 0 (the domain includes it, see translate), of an area on a
@@ -440,6 +444,12 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     const dodgeGroup = dodge === undefined || dodge === false ? undefined : (dodge === true ? p.by[0] : dodge);
     // the dim of an axis as the one of a channel, e.g. the base of the value of an expression
     const axisDim = n => Object.hasOwn(dims, n) ? { dim: n, value: ref(n) } : undefined;
+    // the dim of an expression of a scaled value without the dim of its
+    // axis, e.g. "=@v:scaled - 2" of a dim v with an axis of its own
+    const scaledDim = c => {
+        const name = c?.dim === undefined ? refNames(c?.value).find(n => /:scaled(:|$)/.test(n) && Object.hasOwn(dims, n.split(':')[0])) : undefined;
+        return name === undefined ? undefined : axisDim(name.split(':')[0]);
+    };
     // the place of a line, a point or a text of a stack (`stack` of the
     // mark) on the stacked dim of `value`: the end of its segment, of a text
     // anchored at its center the middle
@@ -526,11 +536,12 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                     // the upper edge is `y1`, without one the value of `y`;
                     // the base is the one of the dim of the edge (of `y` if
                     // the edge is an expression of pixels, of the dim y if
-                    // `y` is one too)
-                    const top = y1 ?? y, value = top.dim !== undefined ? top : y?.dim !== undefined ? y : axisDim('y') ?? top;
+                    // `y` is one too, else of the dim of a scaled value of
+                    // the expression), without one the bottom of the plot
+                    const top = y1 ?? y, value = top.dim !== undefined ? top : y?.dim !== undefined ? y : axisDim('y') ?? scaledDim(top) ?? top;
                     d.y1 ??= top.value;
                     if (d.y0 === undefined)
-                        d.y0 = y0 ? y0.value : based(value) ?? (value.dim !== undefined ? `@${value.dim}:scaled:0` : undefined);
+                        d.y0 = y0 ? y0.value : based(value) ?? (value.dim !== undefined ? `@${value.dim}:scaled:0` : '@plot:bottom');
                 }
             }
             props.d = d;
@@ -721,10 +732,12 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     } else if (coord == 'polar') {
         const x = ch('x'), y = ch('y');
         take('x', 'y', 'x0', 'x1', 'y0', 'y1');
-        // the base of the radius of the value of `y`, of an expression the one of the dim y
+        // the base of the radius of the value of `y`, of an expression the one
+        // of the dim y (or of the dim of a scaled value of it), without one
+        // the inner edge of the plot (a radius of 0 is the one of the hole)
         const baseOf = c => {
-            const value = c.dim !== undefined ? c : axisDim('y');
-            return value === undefined ? undefined : based(value) ?? ref(value.dim, 'scaled:0');
+            const value = c.dim !== undefined ? c : axisDim('y') ?? scaledDim(c);
+            return value === undefined ? 0 : based(value) ?? ref(value.dim, 'scaled:0');
         };
         // a rose: the categories around the circle, the radius their value
         const rose = x && centered(x.dim);
@@ -1015,7 +1028,33 @@ const translated = raw => {
     out.marks = marks;
     if (facets !== undefined)
         out.facets = facets;
-    return { def: out, implicit };
+    return { def: out, implicit, readers: readersOf(stacks) };
+};
+
+// the conditions of a filter which all hold: the parts of an `and`, the
+// keys of an object of the values of dims (one key or an operator is one)
+const conditionsOf = f => f === undefined || f === null || f === true ? []
+    : isObject(f) && Object.keys(f).length == 1 && Array.isArray(f.and) ? f.and.flatMap(conditionsOf)
+        : isObject(f) && Object.keys(f).length > 1 ? Object.entries(f).map(([k, v]) => JSON.stringify({ [k]: v }))
+            : [JSON.stringify(f)];
+
+/**
+ * The lines, points and texts with `stack` which read the stacks of bars,
+ * areas or arcs (see stacked of mark) whose `filter` keeps rows the reader
+ * may not have: `{ mark, dim, of }`, the index of the reader, the stacked dim
+ * and the indices of the marks it reads, e.g. a label without the filter of
+ * its bars places the labels of the other rows at their own values, not on
+ * the stacks; a filter of more conditions is fine (a label of the larger
+ * segments only).
+ */
+const readersOf = stacks => {
+    const owners = stacks.filter(s => !s.reads);
+    return stacks.filter(s => s.reads).flatMap(s => {
+        const of = owners.filter(o => o.dim == s.dim && o.mark != s.mark);
+        const own = new Set(conditionsOf(s.filter));
+        const kept = of.some(o => conditionsOf(o.filter).every(c => own.has(c)));
+        return of.length == 0 || kept ? [] : [{ mark: s.mark, dim: s.dim, of: [...new Set(of.map(o => o.mark))] }];
+    });
 };
 
 /**

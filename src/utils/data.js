@@ -4,6 +4,7 @@ import * as d3 from "@/utils/d3";
 import { fillTemplate, inLanguage, sameValue, templateKeys, variants } from "@/utils/def";
 import { transformColumns } from "@/utils/transform";
 import { lazy } from "@/utils/lazy";
+import { getLocale } from "@/utils/locale";
 import { bind, constant, evaluate, isOperator, refNames } from "@/utils/expr";
 import { comparison, compareCategories, inherited, isObject, missing, ownValue, toNumber, truthy } from "@/utils/values";
 
@@ -340,18 +341,35 @@ const textTime = (text, utc) => {
  * local times is the one of the loop.
  */
 const memoSize = 100000;
-const dateReader = (utc = false) => {
+const dateReader = (utc = false, read = v => toDate(v, utc)) => {
     const times = new Map();
     return v => {
         if (typeof v != 'string')
-            return toDate(v, utc);
+            return read(v);
         let t = times.get(v);
         if (t === undefined) {
-            t = toDate(v, utc);
+            t = read(v);
             if (times.size < memoSize)
                 times.set(v, t);
         }
         return t;
+    };
+};
+
+// the time of a value of a column of dates written in the time format
+// `format` (`parse` of the dim, of d3-time-format, the names of months and
+// days of the locale `locale`), e.g. "%Q" of milliseconds since 1970 (as
+// texts, e.g. "1704067200000" of a CSV, which toDate does not read: texts
+// of digits are also years, days as "20240601" or ids), "%s" of seconds
+// (also of numbers of JSON), "%Y%m%d"; a value of another format is none
+const parsedDate = (format, utc, locale) => {
+    const time = getLocale(locale ?? undefined).time;
+    const parse = (utc ? time.utcParse : time.parse)(format);
+    return v => {
+        if (missing(v))
+            return null;
+        const t = v instanceof Date ? v.getTime() : +(parse(String(v).trim()) ?? NaN);
+        return isNaN(t) ? null : t;
     };
 };
 
@@ -372,12 +390,17 @@ const scaleDef = (dims, m) => m?.scale?.of !== undefined ? dims?.[m.scale.of]?.s
 // the conversion of the values of a dim, e.g. the dates of a `utc` scale
 // (also the one of another dim, of the `dims` of the definition) or
 // the categories as strings; of the values of a column (`column`) the
-// dates of the same text are read once, see dateReader
-const converter = (dim, dims, column = false) => {
+// dates of the same text are read once, see dateReader, in the format
+// `parse` of the dim if it has one (in the locale `locale`, see
+// parsedDate), the values of the definition (e.g. of a domain or an
+// annotation) are read as dates without one
+const converter = (dim, dims, column = false, locale = undefined) => {
     if (dim?.type == 'numeric')
         return toNumber;
     if (dim?.type == 'date') {
         const utc = scaleDef(dims, dim)?.type == 'utc';
+        if (column && typeof dim.parse == 'string')
+            return dateReader(utc, parsedDate(dim.parse, utc, locale));
         return column ? dateReader(utc) : v => toDate(v, utc);
     }
     return toCategory;
@@ -437,7 +460,7 @@ const updateData = (rows, data, def, names, columns = null) => {
     const dims = names.map(n => ({
         name: n,
         value: columnValues(rows, columns, def.dims[n].column),
-        convert: converter(def.dims[n], def.dims, true),
+        convert: converter(def.dims[n], def.dims, true, def.locale),
     }));
     sourceRows(rows, columns).forEach((r, i) => {
         const e = data[i];
@@ -477,7 +500,7 @@ const prepareData = (data, def, columns = null, odd = null) => {
     const dims = Object.keys(def.dims).map(n => ({
         name: n,
         value: columnValues(data, columns, def.dims[n].column),
-        convert: odd ? checked(n, def.dims[n], converter(def.dims[n], def.dims, true), odd) : converter(def.dims[n], def.dims, true),
+        convert: odd ? checked(n, def.dims[n], converter(def.dims[n], def.dims, true, def.locale), odd) : converter(def.dims[n], def.dims, true, def.locale),
     }));
 
     return sourceRows(data, columns).map((d, i) => {
@@ -528,9 +551,12 @@ const oddValues = (def, odd) => {
         if (warned.has(column))
             return [];
         warned.add(column);
-        const what = m.type == 'date' ? 'dates' : 'numbers';
+        const what = m.type == 'date' ? (typeof m.parse == 'string' ? `dates of the format '${m.parse}'` : 'dates') : 'numbers';
+        // (texts of digits of a date dim are times since 1970, see parsedDate)
         const written = m.type == 'numeric' && [...values.keys()].some(v => /\d[,'\s]\d/.test(v))
-            ? ' (a number is written as 1234.5, without a separator of thousands)' : '';
+            ? ' (a number is written as 1234.5, without a separator of thousands)'
+            : m.type == 'date' && m.parse === undefined && [...values.keys()].every(v => /^\s*-?\d{9,}\s*$/.test(v))
+                ? ` (times in milliseconds since 1970 are dates of "parse": "%Q", in seconds of "%s")` : '';
         return [
             ...(values.size > 0 ? [`dims.${n}: values of the column '${column}' are no ${what}, they are missing: ${counted(values)}${written}`] : []),
             ...(objects.size > 0 ? [`dims.${n}: values of the column '${column}' are objects or lists, not numbers, dates or texts: ${counted(objects, 2)}`] : []),
