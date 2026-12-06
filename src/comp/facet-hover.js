@@ -183,6 +183,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     // above and below, home and end to the first and the last position,
     // enter and space select it, as a click, escape hides it
     const key = e => {
+        if (!keyboard)
+            return;
         const s = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 'down', ArrowUp: 'up', Home: 'first', End: 'last' }[e.key];
         if (e.key == 'Escape') {
             hide?.();
@@ -256,13 +258,15 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the hover needs the dims of the positions and of the values,
         // of a coordinate system with `values` of the hover only the ones
         // of the values, e.g. of a pie without rings, all rows are one position
-        // (`"hover": false` or null of the definition switches it off)
+        // (`"hover": false` or null of the definition switches it off, a
+        // click still selects the rows under the pointer, see below)
         const names = ctx.axis;
-        keyboard = Boolean(names.v && (names.h || coord.hover.values)) && store.def.hover !== false && store.def.hover !== null;
-        if (!keyboard) {
+        const located = Boolean(names.v && (names.h || coord.hover.values));
+        keyboard = located && store.def.hover !== false && store.def.hover !== null;
+        if (!keyboard)
             hover.visible = false;
+        if (!located)
             return;
-        }
 
         const format = { h: names.h ? store.valueFormat(names.h, ctx.scales[names.h]) : () => '', v: store.valueFormat(names.v, ctx.scales[names.v]) };
         const v = names.v;
@@ -593,13 +597,23 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             if (current)
                 emit('select', payload(current));
         };
+        // the position and the row of the hover shown, of the keyboard or
+        // of the pointer (its key and its nearest row), null without one
+        const shownAt = () => {
+            if (lastKey || !current)
+                return lastKey;
+            positions ??= positionsOf();
+            const index = pointMode ? positions.findIndex(p => p.rows[0] === current.nearest)
+                : positions.findIndex(p => String(p.key) === String(current.key));
+            return index < 0 ? null : { index, row: Math.max(0, positions[index].rows.indexOf(current.nearest)) };
+        };
         step = s => {
-            const current = lastKey;
+            const from = shownAt();
             if (s == 'first' || s == 'last')
                 return showKey(s == 'first' ? 0 : Infinity, 0);
             if (s == 'up' || s == 'down')
-                return current ? showKey(current.index, current.row + (s == 'down' ? 1 : -1)) : showKey(0, 0);
-            showKey(current ? current.index + s : (s > 0 ? 0 : Infinity), 0);
+                return from ? showKey(from.index, from.row + (s == 'down' ? 1 : -1)) : showKey(0, 0);
+            showKey(from ? from.index + s : (s > 0 ? 0 : Infinity), 0);
         };
 
         // mouse, touch and pen, vertical swipes still scroll the page
@@ -634,15 +648,20 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         area.setAttribute("class", "vis-events");
         area.setAttribute("opacity", 0);
         area.style.setProperty("touch-action", "pan-y");
-        area.addEventListener("pointerdown", move);
-        area.addEventListener("pointermove", move);
         area.addEventListener("pointermove", cutText);
-        // a click or a tap, e.g. on a region of a map
+        // a click or a tap, e.g. on a region of a map, also without a hover
         area.addEventListener("click", e => {
             const found = at(e);
             if (found)
                 emit('select', payload(found));
         });
+        // without a hover only the click, nothing is shown or hidden
+        if (!keyboard) {
+            hide = step = selectShown = null;
+            return;
+        }
+        area.addEventListener("pointerdown", move);
+        area.addEventListener("pointermove", move);
         area.addEventListener("pointerleave", e => {
             if (e.pointerType != "touch")
                 hide();

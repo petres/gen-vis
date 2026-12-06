@@ -1,6 +1,7 @@
 export { createGenVis, propNames };
 
 import { createStore } from '@/store.js';
+import { copyOf } from '@/utils/state';
 import { sameValue } from "@/utils/def";
 import { hashOf } from "@/utils/values";
 import { copyImage } from '@/utils/clipboard.js';
@@ -94,8 +95,6 @@ const rootMarginOf = lazy => typeof lazy == 'number' && Number.isFinite(lazy) ? 
     : typeof lazy == 'string' && lazy.trim() ? lazy.trim().split(/\s+/).map(m => /^-?\d*\.?\d+$/.test(m) ? `${m}px` : m).join(' ')
     : defaultMargin;
 
-// a copy of JSON, e.g. of the globals given by the page, the store changes its own
-const copyOf = v => v ? JSON.parse(JSON.stringify(v)) : null;
 
 /**
  * A visualisation in `element` (in a new element `.vis-outer` at its end,
@@ -148,6 +147,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
     // a new one of every render of the page (not the data, a structural
     // compare of many rows would cost more than it saves)
     let loadedDef = null;
+    // the defaults of the load as JSON, other ones (also of the same object
+    // changed in place) are loaded again, see apply
+    let loadedDefaults = null;
     // the listeners of the props, see setListeners
     const propListeners = {};
     // the table instead of the plots, also of a definition loaded again,
@@ -345,12 +347,14 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         const done = store.init(given);
         // its errors are the ones of the draw, not unhandled ones before it
         done.catch(() => {});
-        prefetched = { given, done };
+        prefetched = { given, done, defaults: JSON.stringify(given.defaults ?? null) };
     };
     const prefetchedFor = given => {
         const p = prefetched;
         prefetched = null;
-        return p && ['def', 'defUrl', 'data', 'defaults', 'check'].every(k => p.given[k] === given[k]) ? p.done : null;
+        // (the defaults also by their content, the page may change them in place)
+        return p && ['def', 'defUrl', 'data', 'defaults', 'check'].every(k => p.given[k] === given[k])
+            && p.defaults === JSON.stringify(given.defaults ?? null) ? p.done : null;
     };
 
     // the definition of the visualisation, the key of its height; not with
@@ -367,6 +371,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         if (observer || removed)
             return;
         loadedDef = props.def && typeof props.def == 'object' ? JSON.stringify(props.def) : null;
+        loadedDefaults = JSON.stringify(props.defaults ?? null);
         heightKey = sourceKey(loadedDef ?? undefined);
         // the definition loaded before is not shown when it is ready
         if (props.def === null && props.defFile === null) {
@@ -526,8 +531,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         const copy = {
             def: props.def, defFile: props.defFile, data: store.rows,
             state: JSON.parse(JSON.stringify(store.state)),
-            globals: props.globals,
-            defaults: props.defaults,
+            // the ones applied, not ones changed in place by the page since
+            globals: store.globals,
+            defaults: store.chartDefaults,
             slots: props.slots,
         };
         // the classes of the page, e.g. of the styles of a card
@@ -611,7 +617,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         const changed = k => k in next && next[k] !== before[k];
         // other defaults are drawn anew, the same ones of a new object not
         const newDef = changed('def') && !(loadedDef !== null && props.def && typeof props.def == 'object' && JSON.stringify(props.def) === loadedDef);
-        const reload = newDef || changed('defFile') || changed('data') || (changed('defaults') && !sameValue(next.defaults ?? null, before.defaults ?? null));
+        const reload = newDef || changed('defFile') || changed('data') || ('defaults' in next && JSON.stringify(props.defaults ?? null) !== loadedDefaults);
         // a state of the page wins, without one a reload keeps the chart's own one
         if ('state' in next)
             keepOwn = false;

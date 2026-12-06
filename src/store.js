@@ -7,7 +7,7 @@ import { applyResolved, fillHtml, fillText, formatOf, languageOf, templateNames 
 import { inferTypes } from "@/utils/data";
 import { escapeHtml } from "@/utils/values";
 import { markTypes } from "@/marks";
-import { applyGlobals, applyState, diffState, snapshot, userControls } from "@/utils/state";
+import { applyGlobals, applyState, copyOf, diffState, snapshot, userControls } from "@/utils/state";
 import { getLocale } from "@/utils/locale";
 import { evaluate, formatter, isOperator, refNames } from "@/utils/expr";
 import { formatExpression } from "@/utils/expr-parse";
@@ -220,11 +220,15 @@ class Store {
     async init(sources) {
         const run = ++this.runs;
         this.loading = true;
+        // copies of the globals and the defaults of the page, which it may
+        // change in place, see copyOf of utils/state.js
+        const globals = copyOf(sources.globals);
+        const chartDefaults = copyOf(sources.defaults);
         try {
-            const state = await load(sources);
+            const state = await load({ ...sources, globals, defaults: chartDefaults });
             if (run != this.runs)
                 return false;
-            Object.assign(this, state, { globals: sources.globals ?? null, chartDefaults: sources.defaults });
+            Object.assign(this, state, { globals, chartDefaults });
             this.warnNotes();
             this.loads++;
             return true;
