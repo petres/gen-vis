@@ -371,6 +371,8 @@ const createFacet = (vis, initial) => {
             render();
         },
         highlight: highlightEntry,
+        // the hover again, e.g. of a new hover slot, see drawHovers of facets.js
+        drawHover: () => hover.render(),
         // the animations of the elements end with the facet, so their frames do
         // not set the attributes of removed elements: the ones of the marks and
         // of the axes (see utils/dom.js), a hover shown ends (`hover` null)

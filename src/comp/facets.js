@@ -163,6 +163,11 @@ const createFacets = (vis, parent) => {
         highlight(entry) {
             shown.forEach(e => e.facet?.highlight(entry));
         },
+        // the hovers shown drawn again without a new view, e.g. of a new
+        // hover slot of the page
+        drawHovers() {
+            shown.forEach(e => e.facet?.drawHover());
+        },
         destroy() {
             shown.forEach(remove);
             shown = new Map();
