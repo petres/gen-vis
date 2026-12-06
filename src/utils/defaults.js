@@ -65,7 +65,8 @@ const symbolDefaults = own => mergeAll([builtInDefaults, registered, own].map(d 
  * of the type of its scale (`<scaleType>Axis`, e.g. `bandAxis` of the
  * categories of bars, `pointAxis`, `linearAxis`, `timeAxis`) and the ones of
  * the axes of the position (`<position>Axis`, e.g. `angularAxis` or
- * `leftAxis`). `tickMarks: false` is `tickMarks.hidden` (the size stays the
+ * `leftAxis`); `scaleType` may be a list, e.g. ["time", "band"] of the
+ * periods of bars, see periodAxis of coords/ticks.js. `tickMarks: false` is `tickMarks.hidden` (the size stays the
  * space of the labels), an object of a later part of the same or a more
  * specific kind (all axes, the type of the scale, the position) shows them
  * again, e.g. `bandAxis` or `bottomAxis` the ones of bars, not the tick
@@ -74,7 +75,7 @@ const symbolDefaults = own => mergeAll([builtInDefaults, registered, own].map(d 
 const axisDefaults = (own, position, scaleType) => {
     // the parts with their kind, 0 of all axes, 1 of the type, 2 of the position
     const parts = [builtInDefaults, registered, own]
-        .flatMap(d => [[d?.axis, 0], [scaleType ? d?.[`${scaleType}Axis`] : undefined, 1], [d?.[`${position}Axis`], 2]])
+        .flatMap(d => [[d?.axis, 0], ...[scaleType].flat().filter(Boolean).map(t => [d?.[`${t}Axis`], 1]), [d?.[`${position}Axis`], 2]])
         .filter(([p]) => isObject(p));
     // `tickMarks: false` leaves them out, a later object of them of the same
     // or a more specific kind shows them again; the size of the marks stays,

@@ -56,7 +56,7 @@ const varNames = mark => [
 ];
 
 /**
- * The custom properties of a group of a mark (see markGroups of layout.js):
+ * The custom properties of a group of a mark (see markGroups of utils/rows.js):
  * the values of the props of the highlight and the others which are the
  * ones of the categories of the group, e.g. `"@color"` or `"@weight"`, of
  * its first row, `bound(value)` is the function of the row of a value.

@@ -1022,7 +1022,7 @@ export interface Axis {
      */
     tickSpacing?: number | `=${string}` | `@${string}` | Expression;
     /**
-     * Fixed ticks, converted as the values of the data, categories as strings, e.g. [2004, 2008] or ["2004", "2008"] of the years of any format of the data, the ones outside of the domain or which are no category of a band or point scale are left out, also an expression, e.g. steps of totalWidth; all of them are labelled (other labels of a horizontal axis which overlap show every n-th one).
+     * Fixed ticks, converted as the values of the data, categories as strings, e.g. [2004, 2008] or ["2004", "2008"] of the years of any format of the data, the ones outside of the domain or which are no category of a band or point scale are left out, also an expression, e.g. steps of totalWidth; all of them are labelled (other labels which overlap show every n-th one).
      */
     values?: unknown[] | `=${string}` | `@${string}` | Expression;
     /**
@@ -1046,6 +1046,10 @@ export interface Axis {
          * Angular axes: the labels along the circle, centered at the tick (true) or between it and the next one (between), e.g. the names of the months, the ones of the lower half are not upside down.
          */
         curved?: boolean | 'between';
+        /**
+         * Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain).
+         */
+        between?: boolean;
     };
     /**
      * The tick marks: false leaves them out (the labels stay at their places), their length (size, 9 pixels across the line of cartesian axes, 6 outside of the circle of angular ones by default, the labels move with it), the part of it inside the plot area (inset, by default 4 pixels of bottom and right axes, 5 of top and left ones, 0 of angular ones, e.g. 0 for marks outside only) and their props (svg attributes of the names of the facet), e.g. { "props": { "stroke": "var(--gen-vis-grid-color)" } }, radial axes have none.

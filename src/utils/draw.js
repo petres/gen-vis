@@ -196,7 +196,7 @@ const rowKey = v => idOf(v[rowOf]);
 
 // a row which replaces the row `before` has its key, so its element is the
 // one of the row before, e.g. a row of the data of a mark of another value
-// of a global, see markRows of layout.js
+// of a global, see markRows of utils/rows.js
 const replaceRow = (before, row) => {
     ids.set(row, idOf(before));
     return row;

@@ -4,7 +4,7 @@ import { create, itemOf, join } from "@/utils/dom";
 import { textWidth } from '@/utils/measure';
 import { evaluate } from "@/utils/expr";
 import { setProps } from "@/utils/draw";
-import { withColor } from "@/layout";
+import { withColor } from "@/utils/rows";
 import { el, patch, setText } from "@/comp/html";
 import { symbolDefaults } from "@/utils/defaults";
 import { symbolOf, symbolShape } from "@/utils/def";

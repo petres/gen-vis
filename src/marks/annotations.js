@@ -47,7 +47,7 @@ const unknownOf = (ctx, row) => Object.keys(row).filter(k => ctx.scales[k] && ro
 // range of values beyond the same end, `null` is the edge of the domain),
 // e.g. a target line above the data: annotations do not extend the domain
 // (`include` of the dim does), they are not drawn, nor their labels, which
-// would be far beyond the plot area, see textBoxes of layout.js
+// would be far beyond the plot area, see textBoxes of utils/margins.js
 const outsideOf = (ctx, row) => Object.keys(row).filter(k => ctx.scales[k] && row[k] !== null && row[k] !== undefined).filter(k => {
     const s = ctx.scales[k];
     const range = s.range();
@@ -107,7 +107,7 @@ const dodgeLabels = (labels, family) => {
 
 // the items of the annotations of the marks of the facet (`ctx.marks`) by
 // their rows, their labels moved apart (see dodgeLabels), once per draw of
-// the facet (of its context), also for the margins (see textBoxes of layout.js)
+// the facet (of its context), also for the margins (see textBoxes of utils/margins.js)
 const drawn = new WeakMap();
 const facetItems = ctx => {
     if (!drawn.has(ctx)) {

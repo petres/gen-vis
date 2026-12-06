@@ -918,7 +918,7 @@ describe('labels of a horizontal axis which overlap', () => {
         expect(errors).toEqual([]);
     });
 
-    test('of numbers of many ticks, not of values given or rotated labels', async () => {
+    test('of numbers of many ticks, not of values given; rotated labels by the distance across them', async () => {
         const def = { width: 200, height: 200, dims: { x: { column: 'year', type: 'numeric', format: 'd', axis: { ticks: 21 } }, y: 'value' }, marks: { type: 'line' } };
         const shown = labels(await mount({ def, data: rows })).filter(Boolean);
         expect(shown.length).toBeGreaterThan(1);
@@ -926,7 +926,10 @@ describe('labels of a horizontal axis which overlap', () => {
         const given = { ...def, dims: { ...def.dims, x: { ...def.dims.x, axis: { values: years } } } };
         expect(labels(await mount({ def: given, data: rows })).filter(Boolean)).toHaveLength(21);
         const rotated = { ...def, dims: { ...def.dims, x: { ...def.dims.x, axis: { ticks: 21, rotate: 90 } } } };
-        expect(labels(await mount({ def: rotated, data: rows })).every(Boolean)).toBe(true);
+        // (21 labels of 90 degrees in about 170 pixels overlap)
+        const turned = labels(await mount({ def: rotated, data: rows }));
+        expect(turned.filter(Boolean).length).toBeGreaterThan(1);
+        expect(turned.filter(Boolean).length).toBeLessThan(turned.length);
         expect(errors).toEqual([]);
     });
 });

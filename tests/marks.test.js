@@ -657,9 +657,10 @@ describe('bars and ticks of periods and of the scale of another dim (final revie
             const el = await mount({ def: { width: 600, height: 250, dims: { x, y: 'v' }, marks: { type: 'bar' } }, data });
             return [...el.querySelectorAll('[data-dim="x"] .tick text')].map(t => t.textContent);
         };
-        // Mondays, in the format of weeks (not d3's Sundays, at the ends of the bars)
+        // Mondays, in the format of weeks (not d3's Sundays, at the ends of the
+        // bars), the labels of the bars of the periods without the end of the domain
         expect(await ticks({ column: 'd', interval: 'week' }, 'd,v\n2024-01-01,1\n2024-01-08,2\n2024-01-15,3\n2024-01-22,2\n2024-01-29,4\n2024-02-05,2'))
-            .toEqual(['2024', '08. Jan', '15. Jan', '22. Jan', '29. Jan', '05. Feb', '12. Feb']);
+            .toEqual(['2024', '08. Jan', '15. Jan', '22. Jan', '29. Jan', '05. Feb']);
         const quarters = 'd,v\n2023-01-01,1\n2023-04-01,2\n2023-07-01,3\n2023-10-01,2\n2024-01-01,4\n2024-04-01,2\n2024-07-01,5';
         for (const x of [{ column: 'd', interval: 'quarter', pad: 0.05 }, { column: 'd', interval: 'quarter', domain: ['2022-11-15', null] }]) {
             const t = await ticks(x, quarters);
@@ -672,12 +673,12 @@ describe('bars and ticks of periods and of the scale of another dim (final revie
     test('bars of an interval of years of a column of years (2019, ...): a date dim, the bars are drawn', async () => {
         const el = await mount({ def: { width: 500, height: 250, dims: { x: { column: 'd', interval: 'year' }, y: 'v' }, marks: { type: 'bar' } }, data: 'd,v\n2019,1\n2020,2\n2021,3' });
         expect(rects(el).length).toBe(3);
-        expect([...el.querySelectorAll('[data-dim="x"] .tick text')].map(t => t.textContent)).toEqual(['2019', '2020', '2021', '2022']);
+        expect([...el.querySelectorAll('[data-dim="x"] .tick text')].map(t => t.textContent)).toEqual(['2019', '2020', '2021']);
         expect(errors).toEqual([]);
         // of the numbers of JSON too (they were timestamps of 1970)
         const json = await mount({ def: { width: 500, height: 250, dims: { x: { column: 'd', interval: 'year' }, y: 'v' }, marks: { type: 'bar' } }, data: [{ d: 2019, v: 1 }, { d: 2020, v: 2 }, { d: 2021, v: 3 }] });
         expect(rects(json).length).toBe(3);
-        expect([...json.querySelectorAll('[data-dim="x"] .tick text')].map(t => t.textContent)).toEqual(['2019', '2020', '2021', '2022']);
+        expect([...json.querySelectorAll('[data-dim="x"] .tick text')].map(t => t.textContent)).toEqual(['2019', '2020', '2021']);
         expect(errors).toEqual([]);
     });
 

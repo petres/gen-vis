@@ -39,8 +39,9 @@ import { isOperator } from '@/utils/expr';
  * The name of a reference is letters (of any script), digits, "_", "." and
  * ":" (if a part of the name follows it), and a "-" if a letter follows it
  * (after ":" also a digit), so "@stroke-width" is one name, "@a-1" is @a
- * minus 1, "@a-@b" is @a minus @b, "@y:scaled:-5" is one name and the ":"
- * of "@c ? @a: 0" is the one of the condition.
+ * minus 1, "@a-@b" is @a minus @b, "@y:scaled:-5" is one name (also
+ * "@y:scaled:1e-3", a "-" or "+" of the exponent of a number after ":")
+ * and the ":" of "@c ? @a: 0" is the one of the condition.
  *
  * formatExpression is the inverse, a text of an AST with as few parentheses
  * as needed, parseExpression of it is the AST again, with the arguments of
@@ -61,8 +62,9 @@ const equality = new Set(['==', '!=']);
 const levels = { 'or': 1, 'and': 2, '==': 4, '!=': 4, '<': 4, '<=': 4, '>': 4, '>=': 4, '+': 5, '-': 5, '*': 6, '/': 6 };
 
 // the name of a reference after "@", a ":" if a part follows it, also a
-// "-" if a letter follows it, after ":" also a digit, e.g. "y:scaled:-5"
-const nameParts = String.raw`(?:[\p{L}\d_.]|:(?=[\p{L}\d_.]|-[\p{L}\d])|(?<=:)-(?=\d)|-(?=\p{L}))+`;
+// "-" if a letter follows it, after ":" also a digit, e.g. "y:scaled:-5",
+// and the sign of the exponent of a number after ":", e.g. "y:scaled:1e-3"
+const nameParts = String.raw`(?:[\p{L}\d_.]|:(?=[\p{L}\d_.]|-[\p{L}\d])|(?<=:)-(?=\d)|(?<=:-?\d+(?:\.\d+)?[eE])[-+](?=\d)|-(?=\p{L}))+`;
 const namePattern = new RegExp(nameParts, 'uy');
 const wholeName = new RegExp(`^${nameParts}$`, 'u');
 // a word: a call, `and`, `or`, `not`, a constant or a key of an object

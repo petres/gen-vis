@@ -4,7 +4,7 @@ import { el, patch, place, setText } from "@/comp/html";
 import { createFacet } from "@/comp/facet";
 import { evaluate } from "@/utils/expr";
 import { create } from "@/utils/dom";
-import { gridOf } from "@/layout";
+import { gridOf } from "@/utils/rows";
 import { facetBy, rowHeadersOf } from "@/utils/normalize";
 
 /**

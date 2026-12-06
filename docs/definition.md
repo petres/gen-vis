@@ -624,7 +624,9 @@ are measured in the font of the visualisation. The texts of `text` and
 ends of lines or bars or above the points of a scatter plot, laid out as
 they are drawn (`dx`, `dy`, `text-anchor`, `dominant-baseline`, `font-size`,
 `max-width`), also the texts and labels of annotations, of cartesian charts
-(not rotated texts, texts inside areas, the texts of a mark with `clip` and
+and of polar ones (their part beyond the circle, as the labels of an
+angular axis, e.g. the labels of a pie beyond its slices, at the radius of
+the final margins) (not rotated texts, texts inside areas, the texts of a mark with `clip` and
 the ones of rows whose value is outside of a fixed `domain`, which are
 beyond the plot area whatever the margins; a text at a place of the facet,
 e.g. a unit at `"=@plot:top - 6"`, is measured). The texts along the width (the labels of a
@@ -689,7 +691,8 @@ number of pixels or `"auto"`), see [margins](#margins).
 
 `axis` are the ones of all axes, `<scaleType>Axis` the ones of the axes of a
 type of scale before them, e.g. `bandAxis` (the categories of bars and
-cells, built in without tick marks: a band is a range, a tick mark a point),
+cells, also the periods of dates of bars, see `labels.between` of
+[axes](#axes), built in without tick marks: a band is a range, a tick mark a point),
 `pointAxis` (other categories), `linearAxis`, `logAxis` or `timeAxis`, and
 `<position>Axis` the ones of the axes of a position before both, e.g.
 `angularAxis` and `radialAxis` of polar charts or `leftAxis`. Besides the
@@ -1088,10 +1091,15 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   of a band scale of years, the ones outside of the domain are left out,
   also the ones which are no category of a `band` or `point` scale, also an
   expression of the names of the facet, e.g. steps of `totalWidth`. A band
-  or point scale has a tick per category. The labels of a horizontal axis
-  which overlap (measured) are thinned: every n-th one is shown, the tick
-  marks stay, e.g. the years of a heatmap in a narrow chart; not the ones
-  of fixed `values` or rotated labels. The ticks of a numeric dim whose
+  or point scale has a tick per category. The labels which overlap
+  (measured) are thinned: every n-th one is shown, the tick marks stay,
+  e.g. the years of a heatmap in a narrow chart: of a horizontal axis by
+  their widths (4 pixels apart), of a vertical axis of categories by their
+  heights (2 pixels apart, e.g. the many categories of horizontal bars in
+  a low chart; the ticks of a continuous one are apart), rotated labels by
+  the distance of their ticks across them (parallel labels which are 2
+  pixels apart do not overlap, though their boxes do); not the ones of
+  fixed `values`. The ticks of a numeric dim whose
   values are all whole numbers (e.g. years) are whole numbers (not with a
   fixed end of the `domain` or values of a dim of the same scale which
   are none, e.g. `"domain": [0, 0.5]`), the ones
@@ -1124,6 +1132,16 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   (pixels) cuts a label with an ellipsis, the full text is its title (the
   tooltip of the browser), or wraps it into lines with `"text-overflow":
   "wrap"`, of the `line-height` in em (1.2 by default).
+  `"between"` of a cartesian axis of the periods of dates (`interval`):
+  the label of a tick in the middle of its period (`true`) or at its start
+  (`false`). The periods of bars (the dim of the position of `bar` marks)
+  are bands, as the categories of bars: by default their labels are in the
+  middle of the bars, the end of the domain (the start of no period) has
+  none, and the axis has the defaults of `bandAxis` (no tick marks;
+  `tickMarks` of the axis draws them at the starts of the periods, between
+  the labels); `"labels": {"between": false}` keeps the axis of other marks,
+  e.g. of lines: the labels at the starts of the periods, also the end of
+  the domain, with tick marks.
 - `domain`: the `props` of the line of the axis, svg attributes of the
   names of the facet, e.g. `{"props": {"stroke-opacity": 0.4}}`, of an
   angular axis the circle.
@@ -1657,9 +1675,8 @@ attributes are merged into the defaults, e.g. `d` of a path.
   side, before it on the left one, above and below it at the top and the
   bottom (beyond the outer radius of a wedge of a rose), the ones of a side
   moved apart, not into the circle, the ones above and below it beyond the
-  ones beside it they would overlap. The margins
-  do not count the texts beyond the slices, `margins` of the definition
-  make room for them. Its color is the one of the
+  ones beside it they would overlap. The automatic margins make room for the
+  texts beyond the slices (see [margins](#margins)). Its color is the one of the
   mark: a `label` in the color of the text (also in polar charts), a
   `text` of the category, or `"fill": "@text"` of a color of its own of
   the categories (e.g. white on the dark ones).
@@ -2816,7 +2833,7 @@ The values of a row of a dim `x`:
 | `@x:scaled` | the position of the value; of a date dim with an `interval` the middle of the period of the row |
 | `@x:scaled:center` | the center of the band of a category; of an `interval` the middle of the period |
 | `@x:scaled:start`, `@x:scaled:end` | of an `interval` the start and the end of the period of the row |
-| `@x:scaled:0`, `@x:scaled:100` | the position of a value, e.g. of 0 |
+| `@x:scaled:0`, `@x:scaled:100` | the position of a value, e.g. of 0 (a number as in JSON, also `@y:scaled:-5`, `@y:scaled:2.5e-3`) |
 | `@x:scaled:min`, `@x:scaled:max` | the position of the start and the end of the domain |
 | `@x:bandwidth`, `@x:step` | the size of a band and the distance of the categories; of an `interval` `@x:step` is the pixels of the period of the row, `@x:bandwidth` 0 (no bands, as of a point scale) |
 | `@x:group:start`, `@x:group:end` | the extent of the group of the row, see `groups` of [scales](#scales) |

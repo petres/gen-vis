@@ -7,7 +7,7 @@ import { dataAttribute } from "@/utils/draw";
 import { create, pointer } from "@/utils/dom";
 import { placeLine, placeBand } from "@/coords/hover";
 import { filterRows } from "@/utils/data";
-import { unknownOf, withColor } from "@/layout";
+import { unknownOf, withColor } from "@/utils/rows";
 import { entrySymbol } from "@/comp/legend";
 import { bandCenter } from "@/utils/scales";
 import { patch } from "@/comp/html";

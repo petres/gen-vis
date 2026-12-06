@@ -8,7 +8,7 @@ import { create, interruptAll, setAttr } from "@/utils/dom";
 import { markTypes } from "@/marks";
 import { markAliases } from "@/utils/language";
 import { markPath, similar, warnOnce, withPath } from "@/utils/warn";
-import { inFacet, markGroups, markRows } from "@/layout";
+import { inFacet, markGroups, markRows } from "@/utils/rows";
 import { el, patch, place, setText } from "@/comp/html";
 import { createFacetHover } from "@/comp/facet-hover";
 
@@ -289,7 +289,7 @@ const createFacet = (vis, initial) => {
             outer,
             cell,
             sharing,
-            // the distinct values of a dim of all facets, see rowValue of layout.js
+            // the distinct values of a dim of all facets, see rowValue of utils/rows.js
             slotKeys,
             // the groups of a mark of the facet by its id, of this draw, e.g.
             // the bands of an area of labels inside them (marks/inside.js)

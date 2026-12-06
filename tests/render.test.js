@@ -4563,7 +4563,8 @@ describe('the ticks of whole numbers and of periods', () => {
         expect(labels(days).some(t => t.includes(':'))).toBe(false);
         expect(labels(days).length).toBeGreaterThanOrEqual(2);
         const hours = await mount({ def: dated('hour'), data: 'date,value\n2024-03-01 10:00,1\n2024-03-01 11:00,2\n2024-03-01 12:00,3' });
-        expect(labels(hours)).toEqual(['10:00', '11:00', '12:00', '13:00']);
+        // (the labels of the bars of the periods, not the end of the domain)
+        expect(labels(hours)).toEqual(['10:00', '11:00', '12:00']);
         const rects = [...hours.querySelectorAll('[data-mark="bars"] rect')].map(r => +r.getAttribute('width'));
         expect(rects).toHaveLength(3);
         // 80% of an hour of 3 hours in 550 pixels
@@ -4585,11 +4586,12 @@ describe('the ticks of whole numbers and of periods', () => {
             return def;
         };
         const quarters = await mount({ def: utc('quarter'), data: monthly(3) });
-        expect(ticks(quarters)).toEqual(['2024-01', '2024-04', '2024-07', '2024-10']);
+        // (of the periods of bars, not the end of the domain)
+        expect(ticks(quarters)).toEqual(['2024-01', '2024-04', '2024-07']);
         const halves = await mount({ def: utc('half'), data: 'date,value\n2024-04-01,1\n2024-10-01,2' });
-        expect(ticks(halves)).toEqual(['2024-04', '2024-10', '2025-04']);
+        expect(ticks(halves)).toEqual(['2024-04', '2024-10']);
         const six = await mount({ def: utc('6 months'), data: 'date,value\n2024-01-01,1\n2024-07-01,2' });
-        expect(ticks(six)).toEqual(['2024-01', '2024-07', '2025-01']);
+        expect(ticks(six)).toEqual(['2024-01', '2024-07']);
         // many periods: every n-th start
         const years = await mount({ def: utc('quarter'), data: 'date,value\n' + Array.from({ length: 40 }, (_, i) => `${2010 + Math.floor(i/4)}-${String(3*(i % 4) + 1).padStart(2, '0')}-01,1`).join('\n') });
         expect(ticks(years).every(t => ['01', '04', '07', '10'].includes(t.slice(5)))).toBe(true);
