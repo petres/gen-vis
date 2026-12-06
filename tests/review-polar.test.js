@@ -88,6 +88,29 @@ describe('labels of the slices of a pie', () => {
         outside.forEach(t => expect(Math.hypot(...at(t)), t.textContent).toBeGreaterThan(r + 5));
     });
 
+    test('many small slices: the labels beyond them do not overlap, also the ones above the circle and the ones beside it', async () => {
+        const values = [40, 20, 10, ...Array.from({ length: 14 }, (v, i) => 1 + (i + 1)%3)];
+        const { def } = pieDef(values);
+        Object.assign(def, { width: 400, height: 400 });
+        const el = await mount({ def, data: 'type,value\n' + values.map((v, i) => `Sehr klein ${i},${v}`).join('\n') });
+        // the boxes of the labels, 0.55 em per character in jsdom (see utils/measure.js)
+        const box = t => {
+            const [x, y] = at(t), w = 0.55*11*t.textContent.length, h = 11;
+            const anchor = t.getAttribute('text-anchor'), baseline = t.getAttribute('dominant-baseline');
+            const x0 = anchor == 'start' ? x : anchor == 'end' ? x - w : x - w/2;
+            const y0 = baseline == 'central' ? y - h/2 : baseline == 'hanging' ? y : y - h;
+            return [x0, x0 + w, y0, y0 + h];
+        };
+        const outside = texts(el).filter(t => !(t.getAttribute('text-anchor') == 'middle' && t.getAttribute('dominant-baseline') == 'central'));
+        expect(outside.length).toBeGreaterThan(10);
+        expect(outside.some(t => t.getAttribute('text-anchor') == 'middle')).toBe(true);
+        const boxes = outside.map(box);
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b, j) => {
+            const overlap = a[0] < b[1] - 0.01 && b[0] < a[1] - 0.01 && a[2] < b[3] - 0.01 && b[2] < a[3] - 0.01;
+            expect(overlap, `${outside[i].textContent} and ${outside[i + 1 + j].textContent}`).toBe(false);
+        }));
+    });
+
     test('a slice of zero or of a negative value has no label', async () => {
         const el = await mount(pieDef([0, 5, 5]));
         expect(texts(el).map(t => t.textContent)).toEqual(['b', 'c']);

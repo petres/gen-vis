@@ -77,32 +77,47 @@ const insideSlices = (groups, ctx, r0, r1) => {
         const baseline = anchor != 'middle' ? 'central' : cos > 0 ? 'auto' : 'hanging';
         const label = { ...props, x: ox, y: oy, 'text-anchor': anchor, 'dominant-baseline': baseline };
         placed.set(row, label);
-        outside.push({ label, height, outer });
+        outside.push({ label, width, height, outer });
     }));
-    // the labels of a side apart by their height, the ones above and below
-    // the circle only outwards (up and down), not into it, the ones beside
-    // it outwards until the edge of a label towards the middle is outside
-    // of the circle again
-    d3.group(outside, ({ label: l }) => `${l['text-anchor']} ${l['text-anchor'] == 'middle' ? l['dominant-baseline'] : ''}`).forEach(side => {
+    // the labels of a side apart by their height, the ones beside the
+    // circle outwards until the edge of a label towards the middle is
+    // outside of the circle again; the ones above and below it only
+    // outwards (up and down), not into it, and further, above (below) the
+    // ones beside it which they would overlap
+    const sides = d3.group(outside, ({ label: l }) => `${l['text-anchor']} ${l['text-anchor'] == 'middle' ? l['dominant-baseline'] : ''}`);
+    const beside = outside.filter(({ label }) => label['text-anchor'] != 'middle');
+    [...sides.values()].sort((a, b) => (a[0].label['text-anchor'] == 'middle') - (b[0].label['text-anchor'] == 'middle')).forEach(side => {
         const ys = dodge(side.map(({ label }) => label.y), side[0].height + 1);
-        const anchor = side[0].label['text-anchor'], baseline = side[0].label['dominant-baseline'];
-        const shift = anchor != 'middle' ? 0 : baseline == 'auto'
-            ? Math.min(0, ...side.map(({ label }, i) => label.y - ys[i])) : Math.max(0, ...side.map(({ label }, i) => label.y - ys[i]));
-        side.forEach(({ label, height, outer }, i) => {
-            label.y = ys[i] + shift;
-            if (anchor == 'middle')
-                return;
-            const near = Math.max(0, Math.abs(label.y) - height/2);
-            const x = Math.sqrt(Math.max(0, (outer + sliceDistance)**2 - near**2));
-            label.x = Math.sign(label.x)*Math.max(Math.abs(label.x), x);
-        });
+        const anchor = side[0].label['text-anchor'];
+        if (anchor != 'middle') {
+            side.forEach(({ label, height, outer }, i) => {
+                label.y = ys[i];
+                const near = Math.max(0, Math.abs(label.y) - height/2);
+                const x = Math.sqrt(Math.max(0, (outer + sliceDistance)**2 - near**2));
+                label.x = Math.sign(label.x)*Math.max(Math.abs(label.x), x);
+            });
+            return;
+        }
+        // outwards: -1 up, 1 down
+        const out = side[0].label['dominant-baseline'] == 'auto' ? -1 : 1;
+        let shift = out*Math.max(0, ...side.map(({ label }, i) => out*(label.y - ys[i])));
+        // the edge of a label towards the circle (its baseline above it, its
+        // top below it) beyond the outer edge of the labels beside it
+        side.forEach(({ label, width }, i) => beside.forEach(b => {
+            const [x0, x1] = [b.label.x - (b.label['text-anchor'] == 'end' ? b.width : 0), b.label.x + (b.label['text-anchor'] == 'start' ? b.width : 0)];
+            if (Math.sign(b.label.y) == out && label.x - width/2 < x1 && x0 < label.x + width/2)
+                shift = out*Math.max(out*shift, out*(b.label.y + out*b.height/2) + 1 - out*ys[i]);
+        }));
+        side.forEach(({ label }, i) => label.y = ys[i] + shift);
     });
     return placed;
 };
 
-// the distance of a label beyond its slice; and of a label in its slice
-// the space to the edges (`fitsSlice`), smaller than the 3 pixels of the
-// bars (insideBar of marks/elements.js), as the corners of the label are
+// the distance of a label beyond its slice, more than the 4 pixels of a
+// label beyond its bar (insideBar of marks/elements.js), as the corner of
+// the text towards the circle is nearer to it than its anchor; and the
+// space between a label in its slice and the edges (`fitsSlice`), less
+// than the 3 pixels of the bars, as only the corners of the label are
 // compared with the curved edges, the middle of its sides has more
 const sliceDistance = 6, slicePadding = 2;
 
