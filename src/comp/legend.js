@@ -68,8 +68,8 @@ const entrySymbol = (m, props) => {
 
 /**
  * The legend of the categories of the dim `legend`: an entry is a
- * checkbox, also of the keyboard (enter, space), a double click shows only
- * it, the next one all entries. `update(inData)` draws it again, `inData`
+ * checkbox, also of the keyboard (enter, space), a double click (or shift
+ * with enter or space) shows only it, the next one all entries. `update(inData)` draws it again, `inData`
  * are the categories of the filtered rows of a legend with `onlyData`.
  * `vis` has the store, `changeSelected` of a change and `highlight` of the
  * categories of an entry, see vis.js.
@@ -128,7 +128,12 @@ const createLegend = (vis, legend) => {
         on('keydown', e => {
             if (e.key == 'Enter' || e.key == ' ') {
                 e.preventDefault();
-                switched(entry());
+                // with shift the double click, of the visibility shown now
+                if (e.shiftKey) {
+                    before = null;
+                    only(entry());
+                } else
+                    switched(entry());
             }
         });
         on('pointerenter', e => hovered(entry(), e));

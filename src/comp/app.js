@@ -1,6 +1,7 @@
 export { createGenVis, propNames };
 
 import { createStore } from '@/store.js';
+import { copyOf } from '@/utils/state';
 import { sameValue } from "@/utils/def";
 import { hashOf } from "@/utils/values";
 import { copyImage } from '@/utils/clipboard.js';
@@ -94,8 +95,6 @@ const rootMarginOf = lazy => typeof lazy == 'number' && Number.isFinite(lazy) ? 
     : typeof lazy == 'string' && lazy.trim() ? lazy.trim().split(/\s+/).map(m => /^-?\d*\.?\d+$/.test(m) ? `${m}px` : m).join(' ')
     : defaultMargin;
 
-// a copy of JSON, e.g. of the globals given by the page, the store changes its own
-const copyOf = v => v ? JSON.parse(JSON.stringify(v)) : null;
 
 /**
  * A visualisation in `element` (in a new element `.vis-outer` at its end,
@@ -148,6 +147,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
     // a new one of every render of the page (not the data, a structural
     // compare of many rows would cost more than it saves)
     let loadedDef = null;
+    // the defaults of the load as JSON, other ones (also of the same object
+    // changed in place) are loaded again, see apply
+    let loadedDefaults = null;
     // the listeners of the props, see setListeners
     const propListeners = {};
     // the table instead of the plots, also of a definition loaded again,
@@ -208,8 +210,12 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         if (held && outer.style.minHeight === held.value)
             outer.style.minHeight = held.before;
         held = null;
-        if (outer.hasAttribute('style') && !outer.getAttribute('style'))
-            outer.removeAttribute('style');
+        dropEmpty('style');
+    };
+    // an attribute of the root which is empty, as before the visualisation
+    const dropEmpty = name => {
+        if (outer.hasAttribute(name) && !outer.getAttribute(name))
+            outer.removeAttribute(name);
     };
 
     // the prepared definition and the one of the file, e.g. while it is written
@@ -240,12 +246,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         if (vis && visLoads === store.loads)
             return;
         dropVis();
-        visLoads = store.loads;
         // errors of the draw are shown instead of it
         try {
-            vis = createVis(visApp);
-            outer.insertBefore(vis.el, debugEl && debugEl.parentNode === outer ? debugEl : null);
-            vis.mounted();
+            placeVis();
         } catch (e) {
             showError(e, true);
             return;
@@ -256,6 +259,14 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
             if (vis === drawn)
                 rendered();
         });
+    };
+    // the visualisation of the definition loaded in the root, before the
+    // debug, with `failed` its controls and the error of its draw
+    const placeVis = (failed = null) => {
+        vis = createVis(visApp, failed);
+        visLoads = store.loads;
+        outer.insertBefore(vis.el, debugEl && debugEl.parentNode === outer ? debugEl : null);
+        vis.mounted();
     };
     // (also of a listener of the last `hover` which destroys it meanwhile)
     const dropVis = () => {
@@ -345,12 +356,14 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         const done = store.init(given);
         // its errors are the ones of the draw, not unhandled ones before it
         done.catch(() => {});
-        prefetched = { given, done };
+        prefetched = { given, done, defaults: JSON.stringify(given.defaults ?? null) };
     };
     const prefetchedFor = given => {
         const p = prefetched;
         prefetched = null;
-        return p && ['def', 'defUrl', 'data', 'defaults', 'check'].every(k => p.given[k] === given[k]) ? p.done : null;
+        // (the defaults also by their content, the page may change them in place)
+        return p && ['def', 'defUrl', 'data', 'defaults', 'check'].every(k => p.given[k] === given[k])
+            && p.defaults === JSON.stringify(given.defaults ?? null) ? p.done : null;
     };
 
     // the definition of the visualisation, the key of its height; not with
@@ -367,6 +380,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         if (observer || removed)
             return;
         loadedDef = props.def && typeof props.def == 'object' ? JSON.stringify(props.def) : null;
+        loadedDefaults = JSON.stringify(props.defaults ?? null);
         heightKey = sourceKey(loadedDef ?? undefined);
         // the definition loaded before is not shown when it is ready
         if (props.def === null && props.defFile === null) {
@@ -490,10 +504,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         drawFailed = drawn && store.loaded && !again;
         if (drawFailed) {
             try {
-                vis = createVis(visApp, error);
-                visLoads = store.loads;
-                outer.insertBefore(vis.el, debugEl && debugEl.parentNode === outer ? debugEl : null);
-                vis.mounted();
+                placeVis(error);
             } catch {
                 dropVis();
                 drawFailed = false;
@@ -526,8 +537,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         const copy = {
             def: props.def, defFile: props.defFile, data: store.rows,
             state: JSON.parse(JSON.stringify(store.state)),
-            globals: props.globals,
-            defaults: props.defaults,
+            // the ones applied, not ones changed in place by the page since
+            globals: store.globals,
+            defaults: store.chartDefaults,
             slots: props.slots,
         };
         // the classes of the page, e.g. of the styles of a card
@@ -569,19 +581,21 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         return typeof prop == 'string' && prop ? prop : (title ? store.text(title) : 'gen-vis');
     };
 
-    // the name of the file is the argument or the one of fileName
-    const exportPng = async name => {
-        const png = await image();
+    // a file of its extension, the name is the argument or the one of
+    // fileName of the prop of its button
+    const saveAs = async (blob, ext, prop, name) => {
         const { saveFile } = await lazy.exporting();
-        saveFile(png, `${name ?? fileName(props.download)}.png`);
+        saveFile(blob, `${name ?? fileName(prop)}.${ext}`);
     };
+    const exportPng = async name => saveAs(await image(), 'png', props.download, name);
     // the rows shown in the columns of their dims, see utils/export.js
     const exportCsv = async name => {
         assertLoaded();
-        const { saveFile, csvOf } = await lazy.exporting();
+        const { csvOf } = await lazy.exporting();
         const rows = layout(store, store.totalWidth).rows;
-        saveFile(new Blob([csvOf(store, rows)], { type: 'text/csv' }), `${name ?? fileName(props.csv)}.csv`);
+        await saveAs(new Blob([csvOf(store, rows)], { type: 'text/csv' }), 'csv', props.csv, name);
     };
+    const saveSvg = async name => saveAs(new Blob([await exportSvg()], { type: 'image/svg+xml' }), 'svg', props.svg, name);
     const copyPng = () => copyImage(image());
 
     // the rows shown as a table instead of the plots (true) or the chart
@@ -590,11 +604,6 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
     const showTable = (on = !tableShown) => {
         tableShown = Boolean(on);
         vis?.invalidate();
-    };
-    const saveSvg = async () => {
-        const svg = await exportSvg();
-        const { saveFile } = await lazy.exporting();
-        saveFile(new Blob([svg], { type: 'image/svg+xml' }), `${fileName(props.svg)}.svg`);
     };
 
     // the props given since the last update, applied together: a new
@@ -611,7 +620,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         const changed = k => k in next && next[k] !== before[k];
         // other defaults are drawn anew, the same ones of a new object not
         const newDef = changed('def') && !(loadedDef !== null && props.def && typeof props.def == 'object' && JSON.stringify(props.def) === loadedDef);
-        const reload = newDef || changed('defFile') || changed('data') || (changed('defaults') && !sameValue(next.defaults ?? null, before.defaults ?? null));
+        const reload = newDef || changed('defFile') || changed('data') || ('defaults' in next && JSON.stringify(props.defaults ?? null) !== loadedDefaults);
         // a state of the page wins, without one a reload keeps the chart's own one
         if ('state' in next)
             keepOwn = false;
@@ -692,8 +701,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
                 outer.replaceChildren();
                 outer.classList.remove('vis-outer', 'vis-loading');
                 release();
-                if (outer.hasAttribute('class') && !outer.getAttribute('class'))
-                    outer.removeAttribute('class');
+                dropEmpty('class');
             } else
                 outer.remove();
         },

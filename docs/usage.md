@@ -107,8 +107,9 @@ A change only draws what it needs: a new state, new globals and a toggle of
 a legend draw a new view of the rows already loaded (without loading or
 transforming them again), a new width (it fills its element unless the
 definition has a `width`) draws the plots again, the hover draws only
-itself. A state or globals object which the page changes in place is a new
-one only with `update`.
+itself. A state, globals or defaults object which the page changes in place is a new
+one only with `update` (the chart keeps a copy of the ones it applied; a
+watched prop of the Vue component is updated by Vue).
 
 The package has the types of TypeScript, e.g. of the props, the events, the
 visualisation and the methods, and of the definitions (`Definition` and its
@@ -201,7 +202,7 @@ Besides `update:state` (see [state](#state)) the visualisation emits `rendered`
 once it is drawn, again after every load of a new definition or new data
 (and after a draw which failed before succeeds), `error` with the message of an error and
 `hover` and `select` (a click, a tap or enter and space of the hover by the
-keyboard) with the rows under the mouse, `hover` with `null` at its end (also
+keyboard, a click or a tap also of a chart with `"hover": false`) with the rows under the mouse, `hover` with `null` at its end (also
 when the chart is drawn anew, e.g. of a new definition, or destroyed), the
 events of the component, the listeners of `on(event, fn)` of
 [createGenVis](#javascript) and of its props `onHover`, `onSelect`,
@@ -390,7 +391,8 @@ is printed leaves out `lazy`.
 ## Accessibility and the data
 
 Every facet is named by the title and the name of the facet, the entries of
-the legends are checkboxes of the keyboard, the titles of the controls
+the legends are checkboxes of the keyboard (with shift only the entry, as a
+double click), the titles of the controls
 are their labels. A facet with a hover is in the order of the tab key: the
 arrows to the left and the right move the hover to the position before and
 after (of a map the regions by their names, of the `point` mode the points

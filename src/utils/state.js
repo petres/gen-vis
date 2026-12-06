@@ -1,4 +1,4 @@
-export { snapshot, diffState, applyState, applyGlobals, userControls };
+export { snapshot, diffState, applyState, applyGlobals, userControls, copyOf };
 
 import { sameValue } from "@/utils/def";
 
@@ -7,6 +7,11 @@ import { sameValue } from "@/utils/def";
  * the controls and the visible entries of the legends, e.g.
  * { globals: { column: "share" }, visible: { year: { "2019": false } } }
  */
+
+// a copy of JSON of an object of the page, e.g. its globals or defaults:
+// the store keeps its own, one which the page changes in place is a new
+// one only with `update`, see docs/usage.md
+const copyOf = v => v ? JSON.parse(JSON.stringify(v)) : null;
 
 // the controls of the user, not the hidden ones, their globals are set
 // by the page, see applyGlobals

@@ -43,30 +43,20 @@ const createFacets = (vis, parent) => {
             return;
         }
         patch(node, { class: classes, width, height: f.height });
-        let text = node.firstElementChild;
-        if (!text)
-            text = node.appendChild(create('text'));
+        const text = node.firstElementChild ?? node.appendChild(create('text'));
         const [x, y] = [width/2, margins.top + f.innerHeight/2];
-        Object.entries({ x, y, transform: `rotate(${side == 'left' ? -90 : 90} ${x} ${y})`, 'text-anchor': 'middle', 'dominant-baseline': 'middle' })
-            .forEach(([k, v]) => text.setAttribute(k, v));
-        Object.entries(props).forEach(([k, v]) => v === null ? text.style.removeProperty(k) : text.style.setProperty(k, v));
+        patch(text, { x, y, transform: `rotate(${side == 'left' ? -90 : 90} ${x} ${y})`, 'text-anchor': 'middle', 'dominant-baseline': 'middle', style: props });
         text.textContent = store.text(cell.rowName);
     };
 
     // the props of the title of a facet (`facets.title.props`), css
-    // properties, the ones of the facet before which are none anymore are removed
-    let propNames = new Set();
+    // properties (the ones of the draw before which are none anymore are
+    // removed by patch, of each element its own)
     const titleProps = (f, dim = facetBy(store.def.facets).dim, key = f.key) => {
         const raw = store.def.facets?.title?.props;
         const category = (dim && key !== undefined ? store.prop(dim, String(key)) : null) ?? {};
         const props = raw ? evaluate(raw, { ...store.scope, ...category, facet: f.key, 'facet:name': f.name }) : {};
-        const own = Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined && v !== null && typeof v != 'object').map(([k, v]) => [k, String(v)]));
-        propNames.forEach(k => {
-            if (!Object.hasOwn(own, k))
-                own[k] = null;
-        });
-        propNames = new Set(Object.keys(own).filter(k => own[k] !== null));
-        return own;
+        return Object.fromEntries(Object.entries(props).filter(([, v]) => v !== undefined && v !== null && typeof v != 'object').map(([k, v]) => [k, String(v)]));
     };
 
     const update = view => {

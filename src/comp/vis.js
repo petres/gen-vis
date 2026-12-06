@@ -124,7 +124,6 @@ const createVis = (app, failed = null) => {
     // of the visualisation, see measure
     let view = null;
     let width = null;
-    let globals = {};
     let controls = [];
     // the check instead of the icon of the copy for a while
     let copied = false;
@@ -187,7 +186,9 @@ const createVis = (app, failed = null) => {
     const parts = { top: null, left: null, right: null, bottom: null };
     const legends = {};
     let body = null, bodyKind = null, plots = null, sides = null, facets = null, facetsIn = null, drawnView = null;
-    let buttons = null, copyButton = null, csvButton = null, svgButton = null, downloadButton = null, tableButton = null;
+    // the container of the buttons and its buttons by their class, see drawButtons
+    let buttons = null;
+    const shownButtons = new Map();
     // the table instead of the plots (see app.table), its module, loaded
     // with the first one, and the view drawn in it
     let table = null, tableModule = null, tableLoad = null, tableView = null;
@@ -548,40 +549,34 @@ const createVis = (app, failed = null) => {
         if (!(own.buttons || (copy && clipboard) || csv || svg || download || tableProp)) {
             buttons?.remove();
             buttonsSlot.clear();
-            buttons = copyButton = csvButton = svgButton = downloadButton = tableButton = null;
+            buttons = null;
+            shownButtons.clear();
             return;
         }
         buttons ??= footer.appendChild(el('div', { class: 'vis-buttons' }));
         patch(buttons, { class: 'vis-buttons', style: { marginRight: `${view?.facets[0]?.margins.right ?? 0}px` } });
         const t = texts();
         const tableShown = app.table.shown();
-        tableButton = keepIf(tableButton, tableProp, () => button('vis-table', () => toggleTable()));
-        copyButton = keepIf(copyButton, copy && clipboard, () => button('vis-copy', () => copyPng()));
-        csvButton = keepIf(csvButton, csv, () => button('vis-csv', () => files.csv().catch(app.showError)));
-        svgButton = keepIf(svgButton, svg, () => button('vis-download-svg', () => files.svg().catch(console.error)));
-        downloadButton = keepIf(downloadButton, download, () => button('vis-download', () => savePng()));
-        // a toggle of a constant name, pressed while the table is shown
-        if (tableButton) {
-            patch(tableButton, { type: 'button', class: 'vis-button vis-table', title: tableShown ? t.showChart : t.table, 'aria-label': t.table, 'aria-pressed': String(tableShown) });
-            patch(tableButton.querySelector('path'), { d: icons.table });
-        }
-        if (copyButton) {
-            patch(copyButton, { type: 'button', class: 'vis-button vis-copy', title: copied ? t.copied : t.copy, 'aria-label': copied ? t.copied : t.copy });
-            patch(copyButton.querySelector('path'), { d: icons[copied ? 'copied' : 'copy'] });
-        }
-        if (csvButton) {
-            patch(csvButton, { type: 'button', class: 'vis-button vis-csv', title: t.csv, 'aria-label': t.csv });
-            patch(csvButton.querySelector('path'), { d: icons.csv });
-        }
-        if (svgButton) {
-            patch(svgButton, { type: 'button', class: 'vis-button vis-download-svg', title: t.svg, 'aria-label': t.svg });
-            patch(svgButton.querySelector('path'), { d: icons.svg });
-        }
-        if (downloadButton) {
-            patch(downloadButton, { type: 'button', class: 'vis-button vis-download', title: t.download, 'aria-label': t.download });
-            patch(downloadButton.querySelector('path'), { d: icons.download });
-        }
-        const order = [tableButton, copyButton, csvButton, svgButton, downloadButton].filter(Boolean);
+        // in their order: the class, shown, the click, the title, the
+        // label (the title by default) and the icon; the table is a toggle
+        // of a constant name, pressed while the table is shown
+        const order = [
+            { cls: 'vis-table', shown: tableProp, click: () => toggleTable(), title: tableShown ? t.showChart : t.table, label: t.table, icon: 'table', pressed: String(tableShown) },
+            { cls: 'vis-copy', shown: copy && clipboard, click: () => copyPng(), title: copied ? t.copied : t.copy, icon: copied ? 'copied' : 'copy' },
+            { cls: 'vis-csv', shown: csv, click: () => files.csv().catch(app.showError), title: t.csv, icon: 'csv' },
+            { cls: 'vis-download-svg', shown: svg, click: () => files.svg().catch(console.error), title: t.svg, icon: 'svg' },
+            { cls: 'vis-download', shown: download, click: () => savePng(), title: t.download, icon: 'download' },
+        ].map(({ cls, shown, click, title, label = title, icon, pressed }) => {
+            const b = keepIf(shownButtons.get(cls), shown, () => button(cls, click));
+            if (!b) {
+                shownButtons.delete(cls);
+                return null;
+            }
+            shownButtons.set(cls, b);
+            patch(b, { type: 'button', class: `vis-button ${cls}`, title, 'aria-label': label, 'aria-pressed': pressed });
+            patch(b.querySelector('path'), { d: icons[icon] });
+            return b;
+        }).filter(Boolean);
         order.reduceRight((after, b) => place(buttons, b, after), null);
         if (own.buttons)
             buttonsSlot.draw(buttons, own.buttons, { save: files.save, copy: files.copy, csv: files.csv, svg: files.svg, canCopy: clipboard, table: toggleTable, tableShown }, order[0] ?? null);
@@ -631,9 +626,8 @@ const createVis = (app, failed = null) => {
         // once it is in the page: the controls, the width, the view
         mounted() {
             // hidden controls have no element, their globals are set by the page
-            globals = store.def.globals;
             controls = store.def.controls.filter(e => e.type != 'hidden')
-                .map(e => createControl(vis, e, globals, formChanged));
+                .map(e => createControl(vis, e, store.def.globals, formChanged));
             form.append(...controls.map(f => f.el));
             if (failed) {
                 render();

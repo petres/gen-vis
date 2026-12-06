@@ -1197,7 +1197,8 @@ replaces them, the entries of the legend keep their state.
 `legend` of a dim with categories is a toggle for every category (`{}` is
 one of the defaults): a click shows or hides the category, a double click
 shows only it, the next double click all of them. The entries are
-checkboxes of the keyboard (tab, enter or space), the mouse and the focus
+checkboxes of the keyboard (tab, enter or space; with shift, as the double
+click, only the entry, again all of them), the mouse and the focus
 highlight their category. A category with `"legend": false` in its props
 has no entry, it stays visible, e.g. headers. With `"onlyData": true` the
 legend only has the categories of the rows after the `filter`, also the
@@ -2235,7 +2236,9 @@ See `data/sprit-nuts/def.json`, `data/rechtsform/def-stacked-p.json` and
 ## `hover`
 
 `"hover": false` (or `null`) switches the hover of the chart off, also its
-keys.
+keys; a click or a tap still emits `select` with the rows under the pointer
+(see [events](usage.md#events-and-slots)), e.g. of a map whose regions are
+links without a hover.
 
 The hover shows the rows of the position under the pointer: of the
 vertical axis at the horizontal position of the pointer, of horizontal bars
