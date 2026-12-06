@@ -18,7 +18,9 @@ const titleFontSize = 12;
  * (left and right axes), the height of a label (top and bottom ones), of
  * rotated labels their projection, the title of the axis, the labels of
  * the ends of a horizontal axis which reach beyond the plot area (the left
- * and the right margin), the labels of an angular axis around the circle;
+ * and the right margin), the labels of an angular axis around the circle,
+ * the texts of marks beyond the plot area (`texts`, see textBoxes of
+ * layout.js), of polar charts beyond the circle;
  * at least 8 pixels beside axes (e.g. a point at the end of a line), none
  * of a map; at most half of the width and of the height (not of a height of
  * steps, `stepped`) of a direction together.
@@ -31,6 +33,8 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
     const hasAxes = (store.coord?.positions ?? []).length > 0;
     // the texts along the width of the plot area, see below
     const spans = [];
+    // the texts of polar charts around the center of the circle, see below
+    const around = [];
     facets.forEach(f => store.dimNamesWithKey('axis').forEach(n => {
         const m = store.dim(n);
         const i = m.axis;
@@ -115,6 +119,11 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
     // lines or bars, a unit at the top (see textBoxes of layout.js), along
     // the width of their place in the plot area (`x`), see spans
     facets.forEach(f => texts(f).forEach(b => {
+        // of a polar chart around the center of the circle, see around
+        if (b.radius !== undefined) {
+            around.push({ ...b, f });
+            return;
+        }
         if (Number.isFinite(b.x) && f.innerWidth > 0)
             spans.push({ t: b.x/f.innerWidth, left: b.x - b.left + 2, right: b.right - b.x + 2 });
         else {
@@ -151,6 +160,32 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
         }
         need.left = left;
         need.right = right;
+    }
+    // the texts of polar charts (`around`, e.g. the labels of a pie beyond
+    // its slices) take the part beyond the circle of the margins, as the
+    // labels of an angular axis; their places move with the radius (of the
+    // plot area of the final margins, the circle of its center): of the
+    // radius `r` of the layout at `at` of the center, of the radius `q` at
+    // `at*q/r`, the texts keep their size (a fixed point, a few steps)
+    if (around.length > 0) {
+        const base = { ...need };
+        let last = null;
+        for (let i = 0; i < 50; i++) {
+            const m = Object.fromEntries(sides.map(k => [k, sideOf(k, need[k])]));
+            const done = last && sides.every(k => Math.abs(m[k] - last[k]) < 0.01);
+            if (done)
+                break;
+            last = m;
+            Object.assign(need, base);
+            around.forEach(({ f, radius, at, left, right, top, bottom }) => {
+                const q = Math.max(0, store.coord.dims(Math.max(0, f.width - m.left - m.right), Math.max(0, f.height - m.top - m.bottom)).radius ?? radius);
+                const [dx, dy] = radius > 0 ? [at[0]*(q/radius - 1), at[1]*(q/radius - 1)] : [0, 0];
+                more('left', -(left + dx) - q + 2);
+                more('right', right + dx - q + 2);
+                more('top', -(top + dy) - q + 2);
+                more('bottom', bottom + dy - q + 2);
+            });
+        }
     }
     const margins = Object.fromEntries(sides.map(k => [k, given[k] === 'auto' ? Math.ceil(sideOf(k, need[k])) : given[k]]));
     // the measured sides of a direction together take at most half of the

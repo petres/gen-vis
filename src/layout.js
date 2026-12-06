@@ -822,15 +822,20 @@ const lengthOf = (v, fontSize) => {
  * coordinates of the plot area, `{ left, right, top, bottom }`, measured in
  * the font of the visualisation, see autoMargins of utils/margins.js: texts
  * of the mark types as they are drawn (positions, `dx`, `dy`, anchors and
- * baselines, `max-width`), not the rotated ones (a transform).
+ * baselines, `max-width`), not the rotated ones (a transform). Of polar
+ * charts (`polar:text`, e.g. the labels of a pie beyond its slices) around
+ * the center of the circle, with its `radius` and the place of the text
+ * (`at`, without `dx` and `dy`).
  */
 const textBoxes = (store, f) => {
     const family = store.fontFamily;
-    // of cartesian charts (the positions of polar ones are around the center, maps have no margins)
-    if ((store.def.coord ?? 'cartesian') != 'cartesian')
+    // of cartesian and polar charts (maps have no margins)
+    const coord = store.def.coord ?? 'cartesian';
+    if (coord != 'cartesian' && coord != 'polar')
         return [];
+    const type = coord == 'polar' ? 'polar:text' : 'svg:text';
     // (not of a mark with `clip`, its texts end at the edges of the plot area)
-    const marks = (store.def.marks ?? []).filter(p => (p.type == 'svg:text' || String(p.type).startsWith('annotation:'))
+    const marks = (store.def.marks ?? []).filter(p => (p.type == type || String(p.type).startsWith('annotation:'))
         && p.place?.in === undefined && !p.clip && inFacet(store.def, p, f));
     if (marks.length == 0)
         return [];
@@ -881,7 +886,8 @@ const textBoxes = (store, f) => {
             const left = anchor == 'middle' ? x - width/2 : anchor == 'end' ? x - width : x;
             const top = ['middle', 'central'].includes(baseline) ? y - size/2 : ['hanging', 'text-before-edge'].includes(baseline) ? y : y - 0.8*size;
             // the place of the text in the plot area (without `dx`), e.g. the end of a line
-            return { left, right: left + width, top, bottom: top + size, x: parseFloat(v.x) };
+            return coord == 'polar' ? { left, right: left + width, top, bottom: top + size, radius: f.dims.radius, at: [parseFloat(v.x), parseFloat(v.y)] }
+                : { left, right: left + width, top, bottom: top + size, x: parseFloat(v.x) };
         }).filter(Boolean);
     });
 };

@@ -619,7 +619,9 @@ are measured in the font of the visualisation. The texts of `text` and
 ends of lines or bars or above the points of a scatter plot, laid out as
 they are drawn (`dx`, `dy`, `text-anchor`, `dominant-baseline`, `font-size`,
 `max-width`), also the texts and labels of annotations, of cartesian charts
-(not rotated texts, texts inside areas, the texts of a mark with `clip` and
+and of polar ones (their part beyond the circle, as the labels of an
+angular axis, e.g. the labels of a pie beyond its slices, at the radius of
+the final margins) (not rotated texts, texts inside areas, the texts of a mark with `clip` and
 the ones of rows whose value is outside of a fixed `domain`, which are
 beyond the plot area whatever the margins; a text at a place of the facet,
 e.g. a unit at `"=@plot:top - 6"`, is measured). The texts along the width (the labels of a
@@ -1623,9 +1625,9 @@ attributes are merged into the defaults, e.g. `d` of a path.
   corner of the text is nearer), horizontal, after the circle on the right
   side, before it on the left one, above and below it at the top and the
   bottom, the ones of a side moved apart, not into the circle, the ones
-  above and below it beyond the ones beside it they would overlap. The margins
-  do not count the texts beyond the slices, `margins` of the definition
-  make room for them. Its color is the one of the
+  above and below it beyond the ones beside it they would overlap. The
+  automatic margins make room for the texts beyond the slices (see
+  [margins](#margins)). Its color is the one of the
   mark: a `label` in the color of the text (also in polar charts), a
   `text` of the category, or `"fill": "@text"` of a color of its own of
   the categories (e.g. white on the dark ones).
