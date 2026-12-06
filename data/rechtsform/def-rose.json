@@ -7,7 +7,7 @@
     "height": 380,
     "coord": "polar",
     "dims": {
-        "x": { "column": "Jahr", "type": "categorical", "scale": { "padding": 0.1 } },
+        "x": { "column": "Jahr", "type": "categorical", "scale": { "padding": 0.1, "range": [0, 5.8] } },
         "y": {
             "column": "Anzahl", "zero": true, "ticks": 4, "grid": true,
             "scale": { "type": "sqrt", "range": [20, "@radius"] }, "axis": { "format": ".2s" }, "hover": { "format": ",.0f" }
