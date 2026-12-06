@@ -2081,14 +2081,23 @@ dim (`join`) whose values are the keys of the features:
   `rotate` a conic projection (and `transverseMercator`) has its central
   meridian at the middle of the features of `fit`, an azimuthal one (and
   `orthographic`, `stereographic`, `gnomonic`) its center, so the map is
-  not turned; d3's default is the meridian 0 (`"rotate": [0, 0]` keeps
-  it).
+  not turned, a cylindrical one (`mercator`, `equalEarth`, `naturalEarth1`,
+  `equirectangular`) its central meridian there only of features across
+  the antimeridian of less than three quarters of the earth (e.g. Fiji or
+  Russia are not split to the ends of the map, a map of the world stays
+  as it is); d3's
+  default is the meridian 0 (`"rotate": [0, 0]` keeps it). Features of
+  `fit` without an extent (e.g. a single point) are fitted as all
+  features, a map of only a point is in the middle at the scale of the
+  projection.
 - The mark types (`region` is `geo:region` of maps, they have no default
   attributes): `base` (all features, e.g. as background, the attributes are
   fixed), `region` (the feature of every row), `point` and `text` (an
   element per row at the center of its feature or at `lon` and `lat`, the
   channels of the dims of its longitude and latitude, e.g. proportional
-  circles with a `sqrt` scale of `r`) and `mesh` (the borders of an object
+  circles with a `sqrt` scale of `r`, not of a feature or a place the
+  projection clips away, e.g. on the other side of an `orthographic`
+  globe) and `mesh` (the borders of an object
   of TopoJSON as one path, every border once, the attributes are fixed). A
   map has no margins by default.
 - The labels of `text` are at the pole of inaccessibility of the largest
@@ -2102,8 +2111,8 @@ dim (`join`) whose values are the keys of the features:
   leaves out the ones which overlap the label of a larger area, so a map
   needs no list of the labels: e.g. all zones, `{"type": "text", "by":
   "country", "fit": true, "overlap": false, "text": "@label:formatted"}`.
-  The sizes of the labels are estimated of their characters and their
-  `font-size` (11 by default).
+  The sizes of the labels are measured in their `font-size` (the one of
+  the chart, 12 by default).
 - `mesh` draws the borders of `object`, by default the one of the
   features (without the ones left out by `include` and `exclude`), e.g. the
   states above their districts, `borders` are all of them (`all`, default),
@@ -2120,7 +2129,8 @@ dim (`join`) whose values are the keys of the features:
       ]
   }
   ```
-- The hover shows the region under the pointer: its name (the `name` of the
+- The hover shows the region under the pointer, beside the place of its
+  label: its name (the `name` of the
   props of the `join` dim, of the feature or the key) and the rows of it
   with the values of the first numeric dim with a `hover`, the region is
   highlighted.
