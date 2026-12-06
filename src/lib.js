@@ -4,4 +4,7 @@ export { createGenVis, mountGenVisElement, mountGenVisByClass, unmountGenVisElem
 export { createVueComponent, vuePlugin } from '@/vue-adapter.js';
 import { mountGenVisElement, mountGenVisByClass, unmountGenVisElement } from '@/index.js';
 
-Object.assign(window, { mountGenVisElement, mountGenVisByClass, unmountGenVisElement });
+// the globals of a page without a bundler; an import outside a browser (e.g. the
+// rendering of a page on a server) has no window
+if (typeof window !== 'undefined')
+    Object.assign(window, { mountGenVisElement, mountGenVisByClass, unmountGenVisElement });
