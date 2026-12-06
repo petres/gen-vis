@@ -1431,7 +1431,9 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
   line, see [`once`](#the-other-keys-of-a-mark)), one
   from 0, `"x1": 0`, or a label at 250 of x, `"x": 250`; other numbers are
   pixels, an expression of pixels at these channels is e.g.
-  `"=literal(10)"`.
+  `"=literal(10)"` or `"=@plot:top - 4"`. An expression text of only a
+  number, e.g. `"=-4"`, is that number (`-4`), so here a value, not pixels:
+  the check warns of it.
 - The base of bars and areas without `y0` (`x0` of horizontal bars) is 0:
   the domain of their value dim includes it (`zero`), so they start at the
   axis, negative values below it. Of a fixed domain without 0 bars start at

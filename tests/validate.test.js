@@ -1169,6 +1169,22 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         expect(ann([{ type: 'line', y: 10 }], { marks: [{ type: 'line' }, { type: 'point', data: [{ x: '2024-01-01', y: 10 }] }] })).toEqual([]);
         expect(validateDef(def({ annotations: [{ type: 'line', y: 10 }] }))).toEqual([]);
     });
+
+    test('an expression text of a number at a channel of a value (a value on the scale, not pixels); not of pixels, of operators, of references, of numbers', () => {
+        const marks = m => validateDef(def({ marks: [{ type: 'line' }, m] }), rows);
+        expect(marks({ type: 'text', text: 'n', y: '=-4' })).toEqual([
+            `marks[1].y: "=-4" is the number -4, here a value on the scale of y, not pixels: write -4 for the value, an expression of the plot area for pixels, e.g. "=@plot:top - 4" (or "=literal(-4)")`]);
+        expect(marks({ type: 'rule', y: '= 2' })).toEqual([
+            `marks[1].y: "= 2" is the number 2, here a value on the scale of y, not pixels: write 2 for the value, an expression of the plot area for pixels, e.g. "=@plot:top + 2" (or "=literal(2)")`]);
+        expect(marks({ type: 'point', x: '=8', y: 2 })).toEqual([
+            `marks[1].x: "=8" is the number 8, here a value on the scale of x, not pixels: write 8 for the value, an expression of the plot area for pixels, e.g. "=@plot:left + 8" (or "=literal(8)")`]);
+        // pixels: of svg elements, of the ends of bars, of a polar chart; an operator, a literal, a reference of the row or of a global, a number
+        expect(marks({ type: 'svg:line', x1: 0, x2: '=40', y1: '=-4', y2: '=-4' })).toEqual([]);
+        expect(marks({ type: 'text', text: 'n', x: '=2 * 3', y: '=literal(-4)' })).toEqual([]);
+        expect(marks({ type: 'text', text: 'n', y: '=@plot:top - 4' })).toEqual([]);
+        expect(marks({ type: 'rule', y: 2 })).toEqual([]);
+        expect(validateDef(def({ globals: { target: 2 }, marks: [{ type: 'line' }, { type: 'rule', y: '@target' }] }), rows)).toEqual([]);
+    });
 });
 
 describe('the messages of the check in the words of the definition', () => {

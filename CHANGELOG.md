@@ -16,6 +16,11 @@ commits.
   repairs a definition): per definition its findings `{ severity, path, pointer, message, allowed }`
   (`pointer` the JSON pointer, e.g. `/marks/2/y`; `allowed` of an unknown key the keys of the schema
   at that place, of an unknown or wrong value the values of its enum) or its `error`.
+- The check (`gen-vis check`, also `--json`, `gen-vis export`, `validateDef`) warns of an expression text
+  of only a number at a channel where a number is a value on the scale, e.g. `"y": "=-4"` of a text: the
+  text is the number -4, a value of y, not 4 pixels above the plot area as an author who writes `=`
+  usually means (an expression with an operator or a reference of the facet is pixels, `"=@plot:top - 4"`
+  or `"=literal(-4)"`). Only the check: the chart draws as before.
 - Margins set by hand: `gen-vis check` notes every side of `margins` set to a number (the margins are
   measured; a fixed one cuts a longer text of an axis or leaves a gap; a note, not a warning, as it
   may align charts); the draw warns (once per side) if a text of an axis reaches beyond the chart

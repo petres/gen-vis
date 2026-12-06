@@ -12,7 +12,7 @@ import { projectionNames } from "@/coords/geo.js";
 import { applyTransforms, madeBy, madeColumns, transformNames, utcColumns } from "@/utils/transform";
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
-import { isExpressionText } from "@/utils/expr-parse";
+import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, normalize, scaleTypeOf } from "@/utils/normalize";
 import { absent, continuous, convert, inferTypes, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
@@ -1559,7 +1559,7 @@ const checkResolved = (authored, names, rows) => {
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns)];
+        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...constantChannels(resolved)];
     return { resolved, warnings };
 };
 
@@ -1620,6 +1620,44 @@ const wishHint = (k, value, element, paint, dims, columns) => {
     if ((k == 'radius' || k == 'angle') && element == 'circle')
         return `'${k}' is a position of polar marks, ${sizes.circle}`;
     return undefined;
+};
+
+// the channels of a mark at which a number is a value on the scale of the
+// axis of the channel (see translateMark of utils/language.js): of a rule
+// all of them, of a bar y, x0 and y0, of an area x0 and y0, of a point
+// and a text of cartesian charts x and y; other numbers are pixels
+const valueChannels = (type, raw, coord) => {
+    const [prefix, kind] = String(type).split(':');
+    if (prefix == 'svg' && !['circle', 'text'].includes(kind))
+        return [];
+    if (kind == 'rule')
+        return ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'];
+    return { bar: ['y', 'x0', 'y0'], area: ['x0', 'y0'] }[kind] ?? (coord == 'cartesian' && raw != 'cell' ? ['x', 'y'] : []);
+};
+
+// the channels of the marks of an expression text which is a number, e.g.
+// "y": "=-4": the number is the expression (as -4), so at a channel of a
+// value it is a value on the scale, not pixels as an expression with an
+// operator or a reference of the row (an author who writes "=" mostly
+// means pixels, a value is the number itself)
+const constantChannels = resolved => {
+    const marks = resolved.marks;
+    const list = Array.isArray(marks) ? marks : isObject(marks) ? [marks] : [];
+    const coord = typeof resolved.coord == 'string' ? resolved.coord : 'cartesian';
+    return list.flatMap((m, i) => !isObject(m) ? [] : valueChannels(typeOf(m.type, coord), m.type, coord).flatMap(k => {
+        const v = m[k];
+        let n;
+        try {
+            n = typeof v == 'string' && v.startsWith('=') ? parseExpression(v) : undefined;
+        } catch {
+            return [];
+        }
+        if (typeof n != 'number')
+            return [];
+        const axis = positionChannels[k];
+        return [[`marks[${i}].${k}`, `${JSON.stringify(v)} is the number ${n}, here a value on the scale of ${axis}, not pixels: write ${n} for the value,`
+            + ` an expression of the plot area for pixels, e.g. "=@plot:${axis == 'x' ? 'left' : 'top'} ${n < 0 ? '-' : '+'} ${Math.abs(n)}" (or "=literal(${n})")`]];
+    }));
 };
 
 // the keys of the marks which are probably typos of a key of a mark (they
