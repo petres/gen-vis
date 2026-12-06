@@ -1664,8 +1664,9 @@ attributes are merged into the defaults, e.g. `d` of a path.
   `outerRadius`, by default the ones of the plot, e.g. `"innerRadius":
   "@radius * 0.55"` of a donut; of a single slice of the whole circle
   without a hole in its center, a slice of no value has none), or of its
-  wedge of a rose (a categorical `x`: the band of its category, from the 0
-  of `y` to its value, with `stack` of its segment). A text
+  wedge of a rose (a categorical `x`, without `stack` also an `x` without a
+  type: the band of its category, from the 0 of `y` to its value, with
+  `stack` of its segment). A text
   which does not fit (measured in the font of the chart, 3 pixels from the
   edges of a bar, 2 from the corners of the text to the curved edges of a
   slice) is left out; `"text-overflow": "outside"` puts it beyond the end
@@ -2082,10 +2083,13 @@ The years of daily data, the dates aligned to 2020, a line per year.
   center: the arcs of categories around the circle (a categorical `x`)
   with a `y` stack their radius outwards, e.g. a rose chart
   (`{"type": "arc", "by": "type", "stack": true}`), the arcs of a value of
-  `x` stack their angle, e.g. the slices of a pie. The arcs of categories
-  around the circle without `stack` go from the 0 of `y` (the domain
-  includes it, as of bars) to their value, of the dim `y` without a `y`
-  of the mark.
+  `x` stack their angle, e.g. the slices of a pie: with `stack` an `x`
+  without a type is a value (a stacked rose of a column of names needs
+  `"type": "categorical"` of `x`, `gen-vis check` warns of it with the
+  rows). The arcs of categories around the circle without `stack` (of a
+  categorical `x` or of one without a type, e.g. a column of names) go
+  from the 0 of `y` (the domain includes it, as of bars) to their value,
+  of the dim `y` without a `y` of the mark.
 - The hover shows the values of the angle nearest to the pointer, also
   across the top, it is in the center, on the other side of the marker.
 

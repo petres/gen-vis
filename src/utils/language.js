@@ -1,4 +1,4 @@
-export { markAliases, drawsColors, translate, translated, checkDims, compileStrings, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
+export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, parseExpression } from '@/utils/expr-parse';
@@ -739,8 +739,11 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             const value = c.dim !== undefined ? c : axisDim('y') ?? scaledDim(c);
             return value === undefined ? 0 : based(value) ?? ref(value.dim, 'scaled:0');
         };
-        // a rose: the categories around the circle, the radius their value
-        const rose = x && centered(x.dim);
+        // a rose: the categories around the circle, the radius their value;
+        // without `stack` also of an x whose type follows from the rows (an
+        // unstacked arc of a continuous x needs a width, so its names are
+        // the likely ones), with it an untyped x is the value of a pie
+        const rose = x && (centered(x.dim) || (!stack && untyped(x.dim)));
         if (kind == 'line' || kind == 'area') {
             const d = isObject(props.d) ? { ...props.d } : {};
             if (x)

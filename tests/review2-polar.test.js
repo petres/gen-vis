@@ -89,7 +89,9 @@ describe('the check of labels inside the wedges of a rose', () => {
     test('no warning of anchor inside of a categorical x without a stack', () => {
         const marks = [{ type: 'arc' }, { type: 'label', anchor: 'inside', text: '@y' }];
         expect(validateDef({ coord: 'polar', dims: { x: { column: 'dir', type: 'categorical' }, y: 'v' }, marks })).toEqual([]);
-        expect(validateDef({ coord: 'polar', dims: { x: 'dir', y: 'v' }, marks })).toHaveLength(1);
+        // (an x without a type may be one of names, see review3-lang)
+        expect(validateDef({ coord: 'polar', dims: { x: 'dir', y: 'v' }, marks })).toEqual([]);
+        expect(validateDef({ coord: 'polar', dims: { x: { column: 'dir', type: 'numeric' }, y: 'v' }, marks })).toHaveLength(1);
     });
 });
 

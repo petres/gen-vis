@@ -16,7 +16,7 @@ import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
 import { absent, continuous, convert, inferTypes, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
-import { authoredPath, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
+import { authoredPath, isContinuous, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
 import { resolve, namesOfGlobals } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -776,6 +776,8 @@ const checkMarks = ctx => {
             warn(`${path}.props.text`, `missing: the texts of a ${ctx.written?.get(i) ?? 'text'} mark are empty without it, e.g. "text": "@y" or "=format(@y, ',.0f')"`);
         if (p.type == 'cartesian:bar' && coordName == 'cartesian')
             checkBarBands(ctx, path, isObject(p.props) ? p.props : {});
+        if (p.type == 'polar:arc' && coordName == 'polar')
+            checkPieOfNames(ctx, path, isObject(p.props) ? p.props : {});
         if (['cartesian:line', 'cartesian:area'].includes(p.type) && coordName == 'cartesian')
             checkLinePositions(ctx, i, path, isObject(p.props) ? p.props : {});
         if (p.halo !== undefined && (!['boolean', 'number'].includes(typeof p.halo) || !['svg:text', 'polar:text', 'geo:text'].includes(p.type)))
@@ -845,6 +847,17 @@ const checkBarBands = ({ dims, warn }, path, props) => {
     warn(path, `the bars are ${horizontal ? 'horizontal' : 'vertical'} on the continuous scale of the dim '${name}', they need a '${size}' in pixels`
         + (flip ? `; horizontal bars along '${name}' need "orient": "horizontal" or "type": "categorical" of the dim '${other}' (the orientation follows from the dims as the definition declares them, not from the types of the data)`
             : `, a categorical dim of their position or an "interval" of dates`));
+};
+
+// the stacked arcs of a pie stack the values of x (see mark of
+// utils/language.js, an x without a type is the value of a pie): of a
+// column of names (its type follows from the rows) nothing is drawn, a
+// stacked rose needs the type of the categories of x
+const checkPieOfNames = ({ dims, warn }, path, props) => {
+    const name = typeof props.startAngle == 'string' ? /^@([^:\s]+):start:scaled$/.exec(props.startAngle)?.[1] : undefined;
+    if (name && Object.hasOwn(dims, name) && dims[name].type == 'categorical')
+        warn(`${path}.stack`, `a stacked arc stacks the values of '${name}' (the angles of a pie), its column has names, nothing is drawn: `
+            + `a rose, the values of y stacked outwards per category of '${name}', needs "type": "categorical" of the dim '${name}'`);
 };
 
 // a line or an area needs both positions, the dims of its channels (or the
@@ -1775,6 +1788,8 @@ const markKeyWarnings = (resolved, columns = null) => {
 // points, texts and rules (of them a dim or true), `anchor: "inside"` of
 // a polar text without `stack` (its slice of a pie) and a categorical `x`
 // (its wedge of a rose) and of a map
+// (an x without a type may be one of names, its type follows from the rows)
+const wedged = m => typeof m == 'string' || (isObject(m) && !isContinuous(m));
 const optionWarnings = (m, i, kind, coord, dims) => {
     const path = `marks[${i}]`;
     const none = (k, why) => [`${path}.${k}`, `no effect on a ${m.type} mark, ${why}`];
@@ -1784,7 +1799,7 @@ const optionWarnings = (m, i, kind, coord, dims) => {
         out.push(none('stack', `the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked`));
     if (!off(m.anchor) && kind != 'text')
         out.push(none('anchor', `it places texts beside their position`));
-    else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack) && !isCategorical(dims[typeof m.x == 'string' && Object.hasOwn(dims, m.x) ? m.x : 'x']))
+    else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack) && !wedged(dims[typeof m.x == 'string' && Object.hasOwn(dims, m.x) ? m.x : 'x']))
         out.push([`${path}.anchor`, `inside of a polar text needs "stack" (its slice of a pie) or a categorical x (its wedge of a rose), without them it is centered on its position`]);
     else if (m.anchor == 'inside' && coord == 'geo')
         out.push([`${path}.anchor`, `inside is the place in a bar or a slice of a pie, a map has none, e.g. "center"`]);
