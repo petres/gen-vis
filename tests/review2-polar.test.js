@@ -2,7 +2,7 @@
 // the findings of the second review of the polar charts, the maps, the
 // exports and the components, see their describes
 import { describe, test, expect, vi } from 'vitest';
-import { useDom, mount, mountVis, errors, nextTick } from './dom.js';
+import { useDom, mount, mountVis, errors, nextTick, pointer } from './dom.js';
 import { validateDef } from '@/utils/validate.js';
 
 useDom();
@@ -163,6 +163,65 @@ describe('a definition changed in place without update', () => {
         expect(svg).not.toContain('Neu');
         expect(svg).not.toContain('<circle');
         expect(el.querySelector('.vis-title').textContent).toBe('Alt');
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('the hover of points (`mode: point`)', () => {
+    const svg = el => el.querySelector('svg.vis-svg');
+    const key = async (el, k) => {
+        svg(el).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+        await nextTick();
+    };
+    const hoverTitle = el => el.querySelector('.vis-hover-title')?.textContent;
+    const pointDef = (marks = [{ type: 'point', by: 'c', r: 3 }]) => ({
+        width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 },
+        dims: {
+            x: { column: 'year', type: 'numeric' },
+            y: { column: 'value', type: 'numeric' },
+            c: { column: 'land', hover: {}, categories: { Wien: 'red', Tirol: 'blue', Salzburg: 'green' } },
+        },
+        hover: { mode: 'point' },
+        marks,
+    });
+
+    test('the keys skip the rows without a point, e.g. of no value', async () => {
+        const el = await mount({ def: pointDef(), data: 'year,value,land\n2020,1,Wien\n2021,,Tirol\n2022,3,Salzburg' });
+        await key(el, 'Home');
+        expect(hoverTitle(el)).toBe('Wien');
+        await key(el, 'ArrowRight');
+        expect(hoverTitle(el)).toBe('Salzburg');
+        await key(el, 'End');
+        expect(hoverTitle(el)).toBe('Salzburg');
+        const box = el.querySelector('.vis-hover');
+        expect(box.getAttribute('style') ?? '').not.toMatch(/NaN/);
+        expect(errors).toEqual([]);
+    });
+
+    test('a row which is not stacked has its point at its value, beside stacked ones', async () => {
+        // the bars of 2020 stacked, the points of all years (2021 not stacked)
+        const def = pointDef([{ type: 'bar', by: 'c', stack: true, filter: '@x == 2020', width: 10 }, { type: 'point', by: 'c', r: 3 }]);
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2020,2,Tirol\n2021,3,Salzburg' });
+        const circle = [...el.querySelectorAll('circle')].find(c => c.getAttribute('fill') == 'green');
+        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: +circle.getAttribute('cx'), clientY: +circle.getAttribute('cy') }));
+        await nextTick();
+        expect(hoverTitle(el)).toBe('Salzburg');
+        expect(errors).toEqual([]);
+    });
+
+    test('the point of the keys stays after a new draw, also beside points of the same x', async () => {
+        const def = pointDef();
+        def.dims.c.legend = {};
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2020,2,Tirol\n2020,3,Salzburg\n2021,2,Wien' });
+        // from the left, of the same x from the top
+        await key(el, 'Home');
+        expect(hoverTitle(el)).toBe('Salzburg');
+        await key(el, 'ArrowRight');
+        expect(hoverTitle(el)).toBe('Tirol');
+        // a new draw, e.g. of a toggle of the legend
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').click();
+        await nextTick();
+        expect(hoverTitle(el)).toBe('Tirol');
         expect(errors).toEqual([]);
     });
 });
