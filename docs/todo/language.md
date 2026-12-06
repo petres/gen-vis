@@ -58,6 +58,11 @@ version, or need an alias for a while.
   today the check warns of keys which are no attribute of the element.
 - Without the check most mistakes are silent in the browser (a page without `data-check`). The
   warnings of the draw could name the check once when a chart is empty.
+- **A stacked label of another filter** than the bars it reads is not warned. (Small; (review of 2026-12-06))
+- **Exponents in `@dim:scaled:<number>`**: the engine (`at` and `ofScale` of `layout.js`) and `MarkNames.has`
+  of the check accept none; the translation writes none. One shared pattern. (Small; (review of 2026-12-06))
+- **Epoch milliseconds as texts** (`"1704067200000"`) are no dates: texts of digits are ambiguous
+  (yyyymmdd, ids); only with an explicit format of the dim. (Small; (review of 2026-12-06))
 
 ## Other implementations
 

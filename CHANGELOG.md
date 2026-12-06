@@ -4,21 +4,45 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
-## 5.2.0 (unreleased)
+## 5.2.0
 
-Charts are drawn differently where the defaults changed (see Changed drawing): the axes of bars and cells
-have no tick marks, the hover of bars marks their band, maps of a conic or an azimuthal projection without
-a `rotate` are no longer turned.
+Definitions of 5.1.0 are read as before; a review of the whole library (2026-12-06, the data, the
+language and its check, the layout and the axes, polar charts, maps and exports, the components) found the
+fixes below. Charts are drawn differently where the defaults changed (see Changed drawing): the axes of bars
+and cells have no tick marks, the hover of bars marks their band, maps of a conic or an azimuthal projection
+without a `rotate` are no longer turned, grid lines sit on the half pixel of their ticks. What a page or a
+script may notice besides:
+
+- A `globals` or `defaults` object which the page changes in place is applied by `update` (and by the deep
+  watcher of Vue); the chart keeps a copy of what it applied.
+- `"hover": false` keeps the click: `select` is emitted.
+- The defaults of marks of a house style go by the type as a definition writes it: the ones of `point`,
+  `label`, `cell`, `tick` no longer apply to `circle`, `text`, `rect`, `rule`, and the other way round.
+- `defaults.axis.tickMarks` no longer brings back the tick marks of band axes (only `bandAxis`, an axis
+  of a position or the axis itself does).
+
+The first load is 108.7 kB gzip (5.1.0: 106.8 kB).
 
 ### Features
 
-- `"anchor": "inside"` of texts and labels: the text in the middle of its bar, from its base to its value
-  (with the `stack` of the bars: of its segment), or of its slice of a pie (polar, stacked angles, with
-  `stack`; between `innerRadius` and `outerRadius`), shown if it fits (measured in the font of the chart);
-  `"text-overflow": "outside"` puts the one which does not fit beyond its bar, or beyond its slice,
-  horizontal, after or before the circle, the ones of a side moved apart. E.g. the shares in the segments
-  of the diverging bars of a survey, the shares of a donut (recipe "A diverging stacked bar of a survey",
-  `data/rechtsform/def-pie.json`).
+- `"anchor": "inside"` of texts and labels: the text in the middle of its bar, from its base (or its `y0`,
+  `x0`) to its value (with the `stack` of the bars: of its segment), or of its slice of a pie (polar,
+  stacked angles, with `stack`; between `innerRadius` and `outerRadius`), shown if it fits (measured in the
+  font of the chart); `"text-overflow": "outside"` puts the one which does not fit beyond its bar, or
+  beyond its slice, horizontal, after or before the circle, the ones of a side moved apart and not into
+  the circle. E.g. the shares in the segments of the diverging bars of a survey, the shares of a donut
+  (recipe "A diverging stacked bar of a survey", `data/rechtsform/def-pie.json`).
+- `stack` of labels of any anchor, of points and of lines places them on the stack of the bars (areas,
+  arcs) of their dim: at the end of the segment, a centered label in its middle, of a pie at the middle
+  angle of the slice. Their `stack` only reads the one of the bars, it no longer widens it.
+- Horizontal bars of `x0` and `x1` (a Gantt chart): of a categorical `y` they are the ends of the bars, not
+  the classes of a bin.
+- `axis.rotate` may be an expression of the names of the facet, e.g. `"=@innerWidth < 400 ? 45 : 0"`.
+- A `band` annotation of one date of an `interval` covers its period.
+- Shift+Enter or Shift+Space on an entry of a legend shows only that entry, as a double click does; again,
+  all of them.
+- `gen-vis check` warns of a `stack`, an `anchor` or a `dodge` which has no effect, of an unknown global in
+  the `text` of a mark, checks `width` as `height`, and the lower and upper bounds of the schema.
 
 ### Changed drawing
 
@@ -33,20 +57,68 @@ a `rotate` are no longer turned.
 - A conic projection (also `transverseMercator`) without a `rotate` has its central meridian at the middle
   of the features, an azimuthal one (also `orthographic`, `stereographic`, `gnomonic`) its center: d3's
   meridian 0 turned the maps east or west of it, e.g. Austria by 13 degrees (`"rotate": [0, 0]` keeps it).
+  A cylindrical one is centered on features across the antimeridian of less than 270 degrees (Fiji,
+  Russia); other maps are unchanged.
+- The hover of a map is beside the place of the label of the region, not its centroid (which may be
+  outside of it); the labels of `fit` and `overlap` are measured in the font of the chart (12 px).
+- Grid lines sit on the half pixel of their tick marks (they were half a pixel off, blurred).
+- Fixed `values` of an axis are labelled in the locale, with their own decimals (`3500,5`, `März`), as the
+  computed ones.
+- A position of only 0 values has the domain 0 to 1 (0 was in the middle of the plot).
+- An unstacked rose starts at the 0 of `y` and draws the dim `y` by default.
+- The values of a control of a column leave out NA and other texts of missing values among numbers or
+  dates; dates written day first are in their order there and in the categories `fromData`.
+- `align` gives a date without a time for every date at midnight (also `01.06.2022` and the year `2024`);
+  the 29th of February is the 28th in a `year` which is no leap year.
+- Points of a map with a `by` have the colors of their categories.
 
 ### Fixes
 
+- Data: `@globals.name` in the expressions of transforms (`calc`, `filter`) was always empty. An NA in an
+  `order`, the `x` of a regression or a `base` range turned the column into texts. `aggregate` with `rows`
+  and without `by` ignored `order` (`first`, `last`). `values.format` of a control of a percent
+  (`.0%`) was read as a format of dates. A CSV of a first column name beginning with `[` or `{` was read as
+  JSON. A font of a failed request was embedded in a PNG. Categories as `0x10` or `Infinity` are compared as
+  texts, as their values are read.
+- The check: no false warning of a column only later JSON rows have, of a filter of a reference (`"@keep"`,
+  `"=@keep"`) or a boolean, of a `format` of a computed format.
+- The language: a polar or cartesian area of an expression `y` has its base; `@y:scaled:-5` is one name,
+  `@c ? @a: 0` is parsed; the references of the translation have no exponents.
+- Axes and margins: the margins count `--gen-vis-tick-inset` of the page and larger fonts of the labels;
+  the labels of an axis whose tick marks are hidden by the defaults use the `inset` of the defaults.
+- Bars: of an `interval` date `y` (horizontal) they are drawn; of a grouped point scale they no longer
+  throw; the labels `inside` of a domain without 0 start at the base of the bars, of `interval` bars they
+  are shown.
+- A dim of a space in its name in `by` no longer breaks the chart.
+- Polar charts: a `band` annotation of a counterclockwise range or a reversed domain covers its values,
+  not the rest of the circle (bands of a decreasing band scale reach the outer edges of their categories,
+  also cartesian ones); slices of no value have no label, a single whole slice has it in the center; the
+  hover of a donut finds no slice in its hole. The curved labels of the lower half of a polar axis are no
+  longer shifted sideways in the SVG and the PNG.
+- Maps: a fit to a single point draws the map; labels, points and annotations of the hidden side of an
+  orthographic (or another clipped) projection are not drawn.
 - The swatch of a row of the hover has the default color of its category only if a mark draws its
-  categories in their colors: points by country of one `fill` of their own showed a color of the scheme
-  which is nowhere in the chart.
-- A `label` of a polar chart is in the color of the text, as in cartesian ones (it had the color of its
-  category, e.g. of its slice, so it was not seen on it).
+  categories in their colors (points of one `fill` of their own, cells without a fill showed colors which
+  are nowhere in the chart). A `label` of a polar chart is in the color of the text, as in cartesian ones.
+- After a hover of the pointer the arrow keys start from its position and row (they jumped to the first
+  position). The vertical row headers of a grid lose a property of `facets.title.props` which has no
+  value any more. Markers of arrowheads no longer pile up in `<defs>`.
+- `gen-vis check` and `export` require a directory of `--root`.
+
+### Simplified
+
+- One `axisLabels` of the axes and the margins (the labels measured are the ones drawn), one
+  `periodExtent`, `markExtent`, `textFont`, `stacksOf`; one bar branch of the translation for both
+  orientations, one rule `drawsColors` of the translation and the hover; one table of the buttons of the
+  footer, one save of PNG, CSV and SVG; `filter` of `data.js` of tests only, one FNV-1a, one function of
+  the names of the columns.
 
 ### Gallery
 
 - The pies have their shares, the bars of the survey theirs, the heatmap white labels on its dark cells and
-  the name of its states in the hover, the densities the range of the class and one format in the hover;
-  the recipe "Boundary lines with labels above the plot" is in the gallery.
+  the name of its states in the hover, the densities the range of the class and one format in the hover,
+  the rose a gap at the top for the labels of its radial axis; the recipe "Boundary lines with labels above
+  the plot" is in the gallery.
 
 ## 5.1.0
 

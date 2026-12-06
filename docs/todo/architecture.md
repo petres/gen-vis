@@ -62,6 +62,16 @@ for what `prepare` adds (the projection of a map) which is not the context of th
   `templateNames` (`utils/def.js`); the table of the props of a dim is kept in three files.
 - **The check resolves a definition by itself** (`checkResolved` of `utils/validate.js`): it needs the
   forms between the steps, so it does not use `utils/compile.js`.
+- **The mark-level code of `layout.js`** (`markRows`, `rowValue`, `markGroups`, `textBoxes`, about 400
+  lines) could be a module of its own. (Medium; (review of 2026-12-06))
+- **`@x:bandwidth` of an `interval` is 0**: the translation (`dodged`, `tickOf`) reads 0 as "no bands";
+  a name of its own (`@x:period`) would let them read the period, the inside labels of period bars take
+  it of the bar now. (Small; (review of 2026-12-06))
+- **The labels of axes**: thinned (`labelStep`) only of horizontal, unrotated axes, vertical band axes
+  and rotated labels may overlap; the labels of a period axis are at the start of the period, in its
+  middle would suit bars. (Medium; (review of 2026-12-06))
+- **The Vue adapter registers listeners of all events**; the slots of the buttons (`save`, `csv`, `svg`)
+  take no file name as `exportPng(name)` does (a change of the public types). (Small; (review of 2026-12-06))
 
 ## Later
 
