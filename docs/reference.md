@@ -209,6 +209,7 @@ See [definition.md](definition.md#annotations).
 | Key | Type | Default | |
 |-----|------|---------|-|
 | `type` | `"band"`, `"line"`, `"text"`, `"circle"` |  |  |
+| `id` | string |  | The name of the annotation, a child merges its annotation of the same id into it (as the marks). |
 | `props` | attributes |  | Svg attributes (and text), values, references "@name", expressions or nested props, e.g. d of a path. |
 | `label` | string \| text |  | A label of a band or a line, a template of the globals; the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up). |
 | `labelPosition` | `"inside"`, `"outside"` |  | Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it. |

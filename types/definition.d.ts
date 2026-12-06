@@ -1715,6 +1715,10 @@ export interface Mark {
  */
 export interface Annotation {
     type: 'band' | 'line' | 'text' | 'circle';
+    /**
+     * The name of the annotation, a child merges its annotation of the same id into it (as the marks).
+     */
+    id?: string;
     props?: Props;
     /**
      * A label of a band or a line, a template of the globals; the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up).
@@ -1768,8 +1772,8 @@ export interface Annotation {
         | 'line'
         | 'text'
         | 'circle'
-        | Props
         | string
+        | Props
         | InLanguages
         | 'inside'
         | 'outside'

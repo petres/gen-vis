@@ -1819,6 +1819,10 @@
             "required": ["type"],
             "properties": {
                 "type": { "enum": ["band", "line", "text", "circle"] },
+                "id": {
+                    "type": "string",
+                    "description": "The name of the annotation, a child merges its annotation of the same id into it (as the marks)."
+                },
                 "props": { "$ref": "#/definitions/props" },
                 "label": {
                     "if": { "type": "string" },

@@ -2218,7 +2218,8 @@ at values of dims, e.g. estimated values or events, the keys are the
 names of the dims, a value or a range `[from, to]`, values are converted
 as the ones of the rows, e.g. dates or categories as strings (`"x": 2020` is
 the category `"2020"` of every format of the data), and can be references to
-globals, e.g. `"@target"`:
+globals, e.g. `"@target"` (`id` is a name of the annotation, not a dim: a
+child merges its annotation of the same id into it, as the marks):
 
 ```json
 {

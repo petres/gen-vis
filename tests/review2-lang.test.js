@@ -176,3 +176,13 @@ describe('parents and mixins', () => {
         expect(merged.dims.y.column).toEqual({ match: ['@v', { b: 'B' }, 'x'] });
     });
 });
+
+describe('keys the code reads and the schema has', () => {
+    test('the id of an annotation is no dim: no warning, also beside a dim id', async () => {
+        const def = { dims: { x: 'c', y: 'v', id: 'c' }, marks: [{ type: 'line' }], annotations: [{ id: 'target', type: 'line', y: 15, label: 'Ziel' }] };
+        expect(validateDef(def)).toEqual([]);
+        const el = await mount({ def, data: [{ c: 1, v: 10 }, { c: 2, v: 20 }] });
+        expect(el.querySelectorAll('line.vis-annotation').length).toBe(1);
+        expect(errors).toEqual([]);
+    });
+});
