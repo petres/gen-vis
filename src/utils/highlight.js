@@ -80,11 +80,12 @@ const symbolVars = (highlight, scope) => Object.fromEntries(Object.entries(highl
     .filter(([, v]) => fixed(v) === undefined)
     .map(([n, v]) => [varName('hl', n), refNames(v).every(r => r.startsWith('globals.') || scope?.[r.split(':')[0]] !== undefined) ? cssValue(evaluate(v, scope), n) : null]));
 
-// the selector of the attribute of the mark, its id quoted
-const markSelector = id => `[data-mark="${String(id).replace(/["\\]/g, '\\$&')}"]`;
 // the props of the highlight of the symbols, see symbolHighlight of utils/def.js
 const symbolProps = new Set(['fill', 'fill-opacity', 'opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity']);
+// an id as a string of css, quoted, e.g. in the selector of an attribute
 const quoted = id => `"${String(id).replace(/["\\]/g, '\\$&')}"`;
+// the selector of the attribute of the mark
+const markSelector = id => `[data-mark=${quoted(id)}]`;
 
 // the declarations of the props of a mark: the values which are the same
 // for all groups as they are, the others as their custom properties
