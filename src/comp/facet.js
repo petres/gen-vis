@@ -1,7 +1,7 @@
 export { createFacet };
 
 import { drawLayer, withMotion } from "@/utils/draw";
-import { arrowheads, defsOf } from "@/utils/arrows";
+import { arrowheads, defsOf, unused } from "@/utils/arrows";
 import { highlighter } from "@/utils/highlight";
 import { drawAxis } from "@/utils/axis";
 import { create, interruptAll, setAttr } from "@/utils/dom";
@@ -330,6 +330,8 @@ const createFacet = (vis, initial) => {
                 kept.delete(k);
             }
         });
+        // the markers of arrowheads no element refers to any more
+        unused(svg);
         // the classes of the highlight, its styles are the ones of the chart,
         // see highlightStyle of utils/highlight.js and comp/vis.js
         highlight = highlighter(store.def.marks, mark => kept.get(markKey(mark)), inner);

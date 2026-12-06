@@ -286,7 +286,7 @@ describe('--root of the CLI', () => {
 });
 
 describe('the markers of arrowheads', () => {
-    test('the ones of colors no longer drawn are removed at the next draw, the ids stay unique', async () => {
+    test('the ones of colors no longer drawn are removed, the ids stay unique', async () => {
         const def = {
             width: 400, height: 200,
             dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: { column: 'land', legend: {}, categories: { Wien: '#C3423F', Tirol: '#1E4F77', Graz: '#3F766B' } } },
@@ -300,7 +300,6 @@ describe('the markers of arrowheads', () => {
             el.querySelector(`.vis-legend-entry[data-key="${key}"]`).click();
             await nextTick();
         };
-        // (a marker is removed at the next draw after its last one)
         await toggle('Wien');
         await toggle('Graz');
         expect(colors()).not.toContain('#C3423F');
