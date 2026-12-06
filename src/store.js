@@ -65,6 +65,9 @@ class Store {
     // the defaults of the parts of the chart of its prop `defaults`, before
     // the ones of the page and the built-in ones, see utils/defaults.js
     chartDefaults = null;
+    // the definition of the page as it was applied (a copy of an object, or
+    // its text), see init
+    givenDef = null;
     // the width of the plots and of the visualisation, set by its measure,
     // they differ with legends beside the plots
     totalWidth = null;
@@ -224,11 +227,14 @@ class Store {
         // change in place, see copyOf of utils/state.js
         const globals = copyOf(sources.globals);
         const chartDefaults = copyOf(sources.defaults);
+        // and of a definition of an object, the one applied is the one of
+        // the copy of the images (`givenDef`, see imageSource of comp/app.js)
+        const givenDef = sources.def && typeof sources.def == 'object' ? copyOf(sources.def) : sources.def;
         try {
-            const state = await load({ ...sources, globals, defaults: chartDefaults });
+            const state = await load({ ...sources, def: givenDef, globals, defaults: chartDefaults });
             if (run != this.runs)
                 return false;
-            Object.assign(this, state, { globals, chartDefaults });
+            Object.assign(this, state, { globals, chartDefaults, givenDef });
             this.warnNotes();
             this.loads++;
             return true;

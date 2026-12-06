@@ -107,9 +107,9 @@ A change only draws what it needs: a new state, new globals and a toggle of
 a legend draw a new view of the rows already loaded (without loading or
 transforming them again), a new width (it fills its element unless the
 definition has a `width`) draws the plots again, the hover draws only
-itself. A state, globals or defaults object which the page changes in place is a new
-one only with `update` (the chart keeps a copy of the ones it applied; a
-watched prop of the Vue component is updated by Vue).
+itself. A definition, state, globals or defaults object which the page changes in place
+is a new one only with `update` (the chart keeps a copy of the ones it applied, also the
+images and exports are of them; a watched prop of the Vue component is updated by Vue).
 
 The package has the types of TypeScript, e.g. of the props, the events, the
 visualisation and the methods, and of the definitions (`Definition` and its

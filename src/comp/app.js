@@ -537,9 +537,10 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         // meanwhile is not drawn with the rows of this one
         const def = store.def;
         const copy = {
-            def: props.def, defFile: props.defFile, data: store.rows,
+            def: store.givenDef, defFile: props.defFile, data: store.rows,
             state: JSON.parse(JSON.stringify(store.state)),
             // the ones applied, not ones changed in place by the page since
+            // (also the definition)
             globals: store.globals,
             defaults: store.chartDefaults,
             slots: props.slots,

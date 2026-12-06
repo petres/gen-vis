@@ -151,3 +151,18 @@ describe('the slot of the buttons', () => {
         expect(errors).toEqual([]);
     });
 });
+
+describe('a definition changed in place without update', () => {
+    test('the image is the one of the chart, of the definition applied', async () => {
+        const def = { title: 'Alt', width: 400, height: 200, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' }, marks: [{ type: 'line' }] };
+        const { el, vis } = await mountVis({ def, data: 'year,value\n2020,1\n2021,2' });
+        def.title = 'Neu';
+        def.marks.push({ type: 'point' });
+        const svg = await vis.exportSvg();
+        expect(svg).toContain('Alt');
+        expect(svg).not.toContain('Neu');
+        expect(svg).not.toContain('<circle');
+        expect(el.querySelector('.vis-title').textContent).toBe('Alt');
+        expect(errors).toEqual([]);
+    });
+});
