@@ -13,7 +13,7 @@ import { applyTransforms, madeBy, madeColumns, transformNames, utcColumns } from
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
-import { defaultScaleType, facetBy, hasCategories, normalize, scaleTypeOf } from "@/utils/normalize";
+import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
 import { absent, continuous, convert, inferTypes, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
 import { translate, authoredPath, markAliases, markKeys, positionChannels, typeOf } from "@/utils/language";
@@ -1717,7 +1717,7 @@ const markKeyWarnings = (resolved, columns = null) => {
                     ? `no attribute of the ${element} of a ${m.type} mark (it is one of other elements), it has no effect`
                     : `no key of a mark and no attribute of svg, it has no effect (the other keys of a mark are attributes of its elements)`]];
             });
-        return [...keyWarnings(m, `marks[${i}]`, markOptionKeys), ...(element ? optionWarnings(m, i, kind, coord) : []),
+        return [...keyWarnings(m, `marks[${i}]`, markOptionKeys), ...(element ? optionWarnings(m, i, kind, coord, dims) : []),
             ...['highlight', 'others'].filter(h => isObject(m[h])).flatMap(h => keyWarnings(m[h], `marks[${i}].${h}`, h == 'highlight' ? ['mode'] : []))];
     });
 };
@@ -1727,8 +1727,9 @@ const markKeyWarnings = (resolved, columns = null) => {
 // `stack` of other marks than bars, areas, arcs, lines, points and texts,
 // `anchor` of other marks than texts, `dodge` of other marks than bars,
 // points, texts and rules (of them a dim or true), `anchor: "inside"` of
-// a polar text without `stack` (its slice of a pie) and of a map
-const optionWarnings = (m, i, kind, coord) => {
+// a polar text without `stack` (its slice of a pie) and a categorical `x`
+// (its wedge of a rose) and of a map
+const optionWarnings = (m, i, kind, coord, dims) => {
     const path = `marks[${i}]`;
     const none = (k, why) => [`${path}.${k}`, `no effect on a ${m.type} mark, ${why}`];
     const out = [];
@@ -1737,8 +1738,8 @@ const optionWarnings = (m, i, kind, coord) => {
         out.push(none('stack', `the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked`));
     if (!off(m.anchor) && kind != 'text')
         out.push(none('anchor', `it places texts beside their position`));
-    else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack))
-        out.push([`${path}.anchor`, `inside of a polar text needs "stack" (its slice of a pie or its segment of a stacked rose), without it is centered on its position`]);
+    else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack) && !isCategorical(dims[typeof m.x == 'string' && Object.hasOwn(dims, m.x) ? m.x : 'x']))
+        out.push([`${path}.anchor`, `inside of a polar text needs "stack" (its slice of a pie) or a categorical x (its wedge of a rose), without them it is centered on its position`]);
     else if (m.anchor == 'inside' && coord == 'geo')
         out.push([`${path}.anchor`, `inside is the place in a bar or a slice of a pie, a map has none, e.g. "center"`]);
     // (a number is the distance of texts, see checkMarks)

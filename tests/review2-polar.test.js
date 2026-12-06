@@ -3,6 +3,7 @@
 // exports and the components, see their describes
 import { describe, test, expect } from 'vitest';
 import { useDom, mount, errors, nextTick } from './dom.js';
+import { validateDef } from '@/utils/validate.js';
 
 useDom();
 
@@ -81,5 +82,13 @@ describe('labels inside the wedges of a rose', () => {
         const radii = texts(el).map(t => [t.textContent, +polarOf(t)[0].toFixed(3)]).sort();
         expect(radii).toEqual([['30', 75], ['40', 20], ['50', 65], ['60', 30]]);
         expect(errors).toEqual([]);
+    });
+});
+
+describe('the check of labels inside the wedges of a rose', () => {
+    test('no warning of anchor inside of a categorical x without a stack', () => {
+        const marks = [{ type: 'arc' }, { type: 'label', anchor: 'inside', text: '@y' }];
+        expect(validateDef({ coord: 'polar', dims: { x: { column: 'dir', type: 'categorical' }, y: 'v' }, marks })).toEqual([]);
+        expect(validateDef({ coord: 'polar', dims: { x: 'dir', y: 'v' }, marks })).toHaveLength(1);
     });
 });
