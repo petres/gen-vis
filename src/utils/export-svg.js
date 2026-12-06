@@ -157,17 +157,26 @@ const baselineShifts = svg => {
         const db = cs.dominantBaseline, ab = cs.alignmentBaseline;
         return cs.display != 'none' && !((db == 'auto' || db == 'alphabetic') && (ab == 'auto' || ab == 'baseline' || ab == 'alphabetic'));
     });
+    // a text along a path (textPath) is measured as a straight one of its
+    // styles beside it, its shift is perpendicular to the path, see inlineSvg
+    const measured = texts.map(t => {
+        if (!t.querySelector('textPath'))
+            return t;
+        const straight = t.cloneNode(false);
+        straight.textContent = t.textContent;
+        return t.parentNode.insertBefore(straight, t);
+    });
     const top = t => { try { return t.getBBox().y; } catch { return null; } };
-    const before = texts.map(top);
-    const styles = texts.map(t => [t.style.dominantBaseline, t.style.alignmentBaseline]);
-    texts.forEach(t => { t.style.dominantBaseline = 'alphabetic'; t.style.alignmentBaseline = 'baseline'; });
+    const before = measured.map(top);
+    const styles = measured.map(t => [t.style.dominantBaseline, t.style.alignmentBaseline]);
+    measured.forEach(t => { t.style.dominantBaseline = 'alphabetic'; t.style.alignmentBaseline = 'baseline'; });
     const shifts = new Map();
-    texts.forEach((t, i) => {
+    measured.forEach((t, i) => {
         const after = top(t);
         if (before[i] != null && after != null)
-            shifts.set(t, r2(before[i] - after));
+            shifts.set(texts[i], r2(before[i] - after));
     });
-    texts.forEach((t, i) => [t.style.dominantBaseline, t.style.alignmentBaseline] = styles[i]);
+    measured.forEach((t, i) => t === texts[i] ? [t.style.dominantBaseline, t.style.alignmentBaseline] = styles[i] : t.remove());
     return shifts;
 };
 
@@ -200,9 +209,11 @@ const inlineSvg = (orig, copy, parent, shifts, halos) => {
     // a transform of a stylesheet (not of the attribute), e.g. of the ticks
     if (cs.transform && cs.transform != 'none' && !orig.hasAttribute('transform') && tag != 'svg')
         copy.setAttribute('transform', cs.transform.replace(/,\s*/g, ' '));
+    // (a text along a path by a dy, see below)
+    const shift = tag == 'text' ? shifts.get(orig) : undefined;
+    const along = Boolean(shift) && orig.querySelector('textPath') !== null;
     if (tag == 'text') {
-        const shift = shifts.get(orig);
-        if (shift)
+        if (shift && !along)
             copy.setAttribute('transform', `${copy.getAttribute('transform') ?? ''} translate(0 ${shift})`.trim());
         if (cs.paintOrder?.startsWith('stroke') && props.stroke && props.stroke != 'none')
             halos.push(copy);
@@ -216,6 +227,11 @@ const inlineSvg = (orig, copy, parent, shifts, halos) => {
             if (v?.includes('em'))
                 copy.setAttribute(a, emToPx(v, fontSize));
         });
+    // the shift of the baseline of a text along a path perpendicular to the
+    // path, the dy of its first character, a translate would move it aside
+    // on the sides of a circle, e.g. of the curved labels of polar axes
+    if (along)
+        copy.setAttribute('dy', r2((parseFloat(copy.getAttribute('dy')) || 0) + shift));
     // the href of SVG 2 also as the xlink:href of SVG 1.1, e.g. of a
     // textPath, rsvg-convert and others know only that one
     if (copy.hasAttribute('href'))

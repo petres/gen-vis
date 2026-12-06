@@ -90,18 +90,22 @@ const positioned = (type, x, y, labels = false) => ({
             const props = { ...around, ...own };
             let p;
             if ('lon' in v && 'lat' in v) {
-                p = ctx.projection([lon, lat]);
+                p = ctx.store.coord.visiblePoint(ctx.projection, [lon, lat]);
             } else {
                 const f = featureOf(ctx, row);
                 join.add(row, f);
+                // (a feature the projection clips away has no path, e.g. on
+                // the other side of a globe)
+                const shown = f && ctx.path(f) !== null;
                 // the room around the pole of the area also of a label at the
                 // centroid, of `fit`
-                const place = f && (atPole || (labels && mark.fit)) ? ctx.store.coord.labelPlace(ctx, f) : null;
-                p = place && atPole ? [place.x, place.y] : f && ctx.path.centroid(f);
+                const place = shown && (atPole || (labels && mark.fit)) ? ctx.store.coord.labelPlace(ctx, f) : null;
+                p = place && atPole ? [place.x, place.y] : shown && ctx.path.centroid(f);
                 if (place)
                     places.set(row, place);
             }
-            // a position the projection has not (e.g. albersUsa) is not drawn
+            // a position the projection has not (e.g. albersUsa or the other
+            // side of a globe) is not drawn
             return { ...props, [x]: p?.[0] ?? NaN, [y]: p?.[1] ?? NaN, 'data-geo-key': keyOf(ctx, row) };
         });
         join.warn();
@@ -110,7 +114,7 @@ const positioned = (type, x, y, labels = false) => ({
             return layer;
         // the labels which fit into their area and do not overlap, see
         // fitLabels of coords/geo-map.js
-        const dropped = ctx.store.coord.fitLabels(layer.groups.flatMap(g => g.items), mark, x, y, v => places.get(v[rowOf]));
+        const dropped = ctx.store.coord.fitLabels(layer.groups.flatMap(g => g.items), mark, x, y, v => places.get(v[rowOf]), ctx);
         return without(layer, v => dropped.has(v));
     },
 });

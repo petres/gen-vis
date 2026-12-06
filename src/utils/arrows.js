@@ -25,6 +25,7 @@ const markerProps = ['marker-start', 'marker-end'];
 const arrowheads = (layer, svg, uid) => {
     if (!layer || !svg)
         return layer;
+    unused(svg);
     const items = [...(layer.items ?? []), ...(layer.groups ?? []).flatMap(g => g.items)];
     items.filter(item => markerProps.some(k => item[k] == 'arrow')).forEach(item => {
         const own = item.stroke;
@@ -35,6 +36,18 @@ const arrowheads = (layer, svg, uid) => {
         markerProps.filter(k => item[k] == 'arrow').forEach(k => item[k] = url);
     });
     return layer;
+};
+
+// removes the markers of the svg which no element refers to, e.g. of the
+// color of a category no longer shown; the elements of a mark have the
+// ones of the draw before until the mark is drawn, so a marker is removed
+// at the next draw after its last use, they do not pile up
+const unused = svg => {
+    const markers = svg.querySelectorAll(':scope > defs.vis-defs > marker.vis-arrow');
+    if (markers.length == 0)
+        return;
+    const used = new Set([...svg.querySelectorAll('[marker-start], [marker-end]')].flatMap(e => markerProps.map(k => e.getAttribute(k))));
+    markers.forEach(m => used.has(`url(#${m.id})`) || m.remove());
 };
 
 // the <defs> of the svg of a facet, e.g. of the markers of its arrowheads
@@ -50,15 +63,19 @@ const defsOf = svg => {
 };
 
 // the id of the marker of an arrowhead of a color in the defs of the svg,
-// a new one of a new color
+// a new one of a new color (of the first number no marker has, see unused)
 const markerOf = (svg, uid, color) => {
     const defs = defsOf(svg);
     const markers = [...defs.querySelectorAll(':scope > marker.vis-arrow')];
     const same = markers.find(m => m.getAttribute('data-color') === color);
     if (same)
         return same.id;
+    const ids = new Set(markers.map(m => m.id));
+    let n = 0;
+    while (ids.has(`${uid}-arrow-${n}`))
+        n++;
     const marker = defs.appendChild(create('marker'));
-    const attrs = { id: `${uid}-arrow-${markers.length}`, class: 'vis-arrow', 'data-color': color, viewBox: '0 0 10 10', refX: 8, refY: 5,
+    const attrs = { id: `${uid}-arrow-${n}`, class: 'vis-arrow', 'data-color': color, viewBox: '0 0 10 10', refX: 8, refY: 5,
         markerWidth: 6, markerHeight: 6, markerUnits: 'strokeWidth', orient: 'auto-start-reverse' };
     Object.entries(attrs).forEach(([k, v]) => marker.setAttribute(k, v));
     const path = marker.appendChild(create('path'));

@@ -1597,13 +1597,19 @@ attributes are merged into the defaults, e.g. `d` of a path.
   "=format(@share, '.0%')"}`), or of its slice of a pie (a polar chart of
   stacked angles, with `stack`; between its `innerRadius` and
   `outerRadius`, by default the ones of the plot, e.g. `"innerRadius":
-  "@radius * 0.55"` of a donut). A text which does not fit (measured in
-  the font of the chart, 3 pixels from the edges of a bar, 2 of a slice)
-  is left out; `"text-overflow": "outside"` puts it beyond the end of its
-  bar instead (as `end` or `top`, of a negative value on the other side),
-  or beyond its slice, horizontal, after the circle on the right side,
-  before it on the left one, above and below it at the top and the
-  bottom, the ones of a side moved apart. Its color is the one of the
+  "@radius * 0.55"` of a donut; of a single slice of the whole circle
+  without a hole in its center, a slice of no value has none). A text
+  which does not fit (measured in the font of the chart, 3 pixels from the
+  edges of a bar, 2 from the corners of the text to the curved edges of a
+  slice) is left out; `"text-overflow": "outside"` puts it beyond the end
+  of its bar instead (4 pixels, as `end` or `top`, of a negative value on
+  the other side), or beyond its slice (6 pixels from the circle, as the
+  corner of the text is nearer), horizontal, after the circle on the right
+  side, before it on the left one, above and below it at the top and the
+  bottom, the ones of a side moved apart, not into the circle, the ones
+  above and below it beyond the ones beside it they would overlap. The margins
+  do not count the texts beyond the slices, `margins` of the definition
+  make room for them. Its color is the one of the
   mark: a `label` in the color of the text (also in polar charts), a
   `text` of the category, or `"fill": "@text"` of a color of its own of
   the categories (e.g. white on the dark ones).
@@ -2027,7 +2033,8 @@ of `x`, the dim of the angle, their values are the ones of the hover,
 ```
 
 The circle is the sum of the values. The hover shows the slice under the
-pointer and the values of all slices, beside the slice. With a dim `y` of
+pointer (not in the hole of a donut) and the values of all slices, beside
+the slice. With a dim `y` of
 the radius, e.g. a `band` scale of years, every ring is stacked by itself,
 the slices are from `"innerRadius": "@y:scaled"` to `"outerRadius":
 "@y:group:end"`, the hover shows the ring under the pointer, the circle is
@@ -2094,14 +2101,23 @@ dim (`join`) whose values are the keys of the features:
   `rotate` a conic projection (and `transverseMercator`) has its central
   meridian at the middle of the features of `fit`, an azimuthal one (and
   `orthographic`, `stereographic`, `gnomonic`) its center, so the map is
-  not turned; d3's default is the meridian 0 (`"rotate": [0, 0]` keeps
-  it).
+  not turned, a cylindrical one (`mercator`, `equalEarth`, `naturalEarth1`,
+  `equirectangular`) its central meridian there only of features across
+  the antimeridian of less than three quarters of the earth (e.g. Fiji or
+  Russia are not split to the ends of the map, a map of the world stays
+  as it is); d3's
+  default is the meridian 0 (`"rotate": [0, 0]` keeps it). Features of
+  `fit` without an extent (e.g. a single point) are fitted as all
+  features, a map of only a point is in the middle at the scale of the
+  projection.
 - The mark types (`region` is `geo:region` of maps, they have no default
   attributes): `base` (all features, e.g. as background, the attributes are
   fixed), `region` (the feature of every row), `point` and `text` (an
   element per row at the center of its feature or at `lon` and `lat`, the
   channels of the dims of its longitude and latitude, e.g. proportional
-  circles with a `sqrt` scale of `r`) and `mesh` (the borders of an object
+  circles with a `sqrt` scale of `r`, not of a feature or a place the
+  projection clips away, e.g. on the other side of an `orthographic`
+  globe) and `mesh` (the borders of an object
   of TopoJSON as one path, every border once, the attributes are fixed). A
   map has no margins by default.
 - The labels of `text` are at the pole of inaccessibility of the largest
@@ -2115,8 +2131,8 @@ dim (`join`) whose values are the keys of the features:
   leaves out the ones which overlap the label of a larger area, so a map
   needs no list of the labels: e.g. all zones, `{"type": "text", "by":
   "country", "fit": true, "overlap": false, "text": "@label:formatted"}`.
-  The sizes of the labels are estimated of their characters and their
-  `font-size` (11 by default).
+  The sizes of the labels are measured in their `font-size` (the one of
+  the chart, 12 by default).
 - `mesh` draws the borders of `object`, by default the one of the
   features (without the ones left out by `include` and `exclude`), e.g. the
   states above their districts, `borders` are all of them (`all`, default),
@@ -2133,7 +2149,8 @@ dim (`join`) whose values are the keys of the features:
       ]
   }
   ```
-- The hover shows the region under the pointer: its name (the `name` of the
+- The hover shows the region under the pointer, beside the place of its
+  label: its name (the `name` of the
   props of the `join` dim, of the feature or the key) and the rows of it
   with the values of the first numeric dim with a `hover`, the region is
   highlighted.
@@ -2221,8 +2238,9 @@ globals, e.g. `"@target"`:
   the position of the first one (`.vis-legend-annotations`, the entries are
   no toggles). `facet` is a key or a list of
   keys of the facets of the annotation, by default it is in all facets.
-- Polar charts: a `band` of the angle is a sector (also across the top, e.g.
-  from November to February), of the radius a ring, a `line` of the angle a
+- Polar charts: a `band` of the angle is a sector from its first value to
+  the last one in the direction of the values (also across the top, e.g.
+  from November to February, also counterclockwise), of the radius a ring, a `line` of the angle a
   spoke, of the radius a circle. Maps: `text` and `circle` at `lon` and `lat`.
 - The classes are `vis-annotation` and `vis-band`, `vis-line`, `vis-text` or
   `vis-circle`, the labels `vis-annotation-label`, see [styles](usage.md#styles).

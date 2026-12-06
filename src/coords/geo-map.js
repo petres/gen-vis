@@ -8,6 +8,7 @@ import { named } from "@/utils/registry";
 import { annotationItem } from "@/coords/annotations";
 import { rect, placeLine } from "@/coords/hover";
 import { featureByKey } from "@/marks/geo";
+import { labelSize } from "@/marks/elements";
 
 // the projections of maps (`geo.projection.type`), e.g. mercator
 export const projections = {
@@ -21,10 +22,14 @@ export const projections = {
 
 // the projections which are centered on the map without a `rotate`: of the
 // central meridian (conic ones, the transverse Mercator) or of the center
-// (azimuthal ones); `albers` and `albersUsa` are the ones of the USA
+// (azimuthal ones), the cylindrical ones only of features across the
+// antimeridian (`crossing`) of less than three quarters of the earth, e.g.
+// Fiji or Russia, else the meridian 0 stays the one of the map; `albers`
+// and `albersUsa` are the ones of the USA
 const centered = {
     conicConformal: 'meridian', conicEqualArea: 'meridian', conicEquidistant: 'meridian', transverseMercator: 'meridian',
     azimuthalEqualArea: 'center', azimuthalEquidistant: 'center', orthographic: 'center', stereographic: 'center', gnomonic: 'center',
+    mercator: 'crossing', equalEarth: 'crossing', naturalEarth1: 'crossing', equirectangular: 'crossing',
 };
 
 // the keys of the features the projection is fitted to, `fit` are the ones of
@@ -72,9 +77,35 @@ const projection = (ctx, keys) => {
         const [[west, south], [east, north]] = geoBounds(collection);
         // (bounds across the antimeridian have a west east of their east)
         const lon = (west + (east < west ? east + 360 : east))/2;
-        p.rotate(centered[type] == 'center' ? [-lon, -(south + north)/2] : [-lon, 0]);
+        // (a map of the world, e.g. of the features of fit across the
+        // Pacific, but not the Atlantic, stays at the meridian 0)
+        if (centered[type] != 'crossing' || (east < west && east + 360 - west < 270))
+            p.rotate(centered[type] == 'center' ? [-lon, -(south + north)/2] : [-lon, 0]);
     }
-    return p.fitSize([ctx.innerWidth, ctx.innerHeight], collection);
+    const size = [ctx.innerWidth, ctx.innerHeight];
+    const scale = p.scale();
+    p.fitSize(size, collection);
+    // features of no extent, e.g. a single point, are fitted to all
+    // features, without an extent at the scale of the projection around them
+    if (!Number.isFinite(p.scale()))
+        p.fitSize(size, { type: 'FeatureCollection', features });
+    if (!Number.isFinite(p.scale())) {
+        p.scale(scale).translate([0, 0]);
+        const [x, y] = geoPath(p).centroid(collection);
+        p.translate([size[0]/2 - x, size[1]/2 - y]);
+    }
+    return p;
+};
+
+// the position of a point (`[lon, lat]`) in a projection, null if the
+// projection clips it, e.g. on the other side of an orthographic globe
+// (the projection itself has a position of every point)
+const visiblePoint = (projection, point) => {
+    let p = null;
+    const none = () => {};
+    projection.stream({ point: (x, y) => p = [x, y], lineStart: none, lineEnd: none, polygonStart: none, polygonEnd: none, sphere: none })
+        .point(...point);
+    return p;
 };
 
 // the features of a map are needed, an empty geometry or an `include` of no
@@ -266,28 +297,22 @@ const labelPlace = (ctx, f) => {
     return byFeature.get(f);
 };
 
-// the size of a text of an item, estimated: of its characters and its font
-// size (11 pixels by default), the marks are computed before they are drawn
-const textBox = v => {
-    const size = parseFloat(v['font-size']) || 11;
-    return { w: String(v.text ?? '').length*size*0.55, h: size };
-};
-
 // the items of labels (`x` and `y`) which do not fit into the area around
 // their place (`fit`, `placeOf(item)`, see labelPlace) or overlap the label
-// of a larger area (`"overlap": false`), of the larger areas first
-const fitLabels = (items, mark, x, y, placeOf) => {
+// of a larger area (`"overlap": false`), of the larger areas first, their
+// sizes measured (see labelSize), the marks are computed before they are drawn
+const fitLabels = (items, mark, x, y, placeOf, ctx) => {
     const kept = [];
     const dropped = new Set();
-    items.map(v => ({ v, box: textBox(v), place: placeOf(v) }))
+    items.map(v => ({ v, size: labelSize(v, ctx), place: placeOf(v) }))
         .sort((a, b) => (b.place?.area ?? 0) - (a.place?.area ?? 0))
-        .forEach(({ v, box, place }) => {
-            if (mark.fit && place && (box.w/2 > 1.5*place.d || box.h/2 > place.d)) {
+        .forEach(({ v, size: [w, h], place }) => {
+            if (mark.fit && place && (w/2 > 1.5*place.d || h/2 > place.d)) {
                 dropped.add(v);
                 return;
             }
             // 2 pixels around a label
-            const r = { x0: v[x] - box.w/2 - 2, x1: v[x] + box.w/2 + 2, y0: v[y] - box.h/2 - 2, y1: v[y] + box.h/2 + 2 };
+            const r = { x0: v[x] - w/2 - 2, x1: v[x] + w/2 + 2, y0: v[y] - h/2 - 2, y1: v[y] + h/2 + 2 };
             if (mark.overlap === false && kept.some(k => r.x0 < k.x1 && k.x0 < r.x1 && r.y0 < k.y1 && k.y0 < r.y1)) {
                 dropped.add(v);
                 return;
@@ -302,6 +327,7 @@ export default {
     // the places of the labels of maps, loaded with them, see marks/geo.js
     labelPlace,
     fitLabels,
+    visiblePoint,
     prepare(ctx) {
         if (!ctx.store.geo)
             throw new Error(`geo.data: a map needs a geometry, e.g. "geo": { "data": "regions.json" }`);
@@ -312,7 +338,7 @@ export default {
     },
     // a text or a circle at `lon` and `lat`, the items of a layer
     annotate(ctx, a) {
-        const p = ctx.projection([a.lon, a.lat]);
+        const p = visiblePoint(ctx.projection, [a.lon, a.lat]);
         if (!p)
             return [];
         if (a.type == 'text')
@@ -330,11 +356,13 @@ export default {
             return key === null ? null : { key };
         },
 
-        // no line, the hover is beside the center of the region
+        // no line, the hover is beside the center of the region, the place
+        // of its label (in it, unlike the centroid, e.g. of a C)
         marker(ctx, key, names, line) {
             placeLine(line, null);
             const f = featureByKey(ctx.store.geo, key);
-            const [x, y] = f ? ctx.path.centroid(f) : [ctx.innerWidth/2, ctx.innerHeight/2];
+            const place = f && labelPlace(ctx, f);
+            const [x, y] = place && Number.isFinite(place.x) ? [place.x, place.y] : [ctx.innerWidth/2, ctx.innerHeight/2];
             return { x, y, side: x > ctx.innerWidth/2 ? "left" : "right" };
         },
 

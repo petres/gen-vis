@@ -1,4 +1,4 @@
-export { curves, setProps, setAttrs, groupAttrs, groupKey, rowOf, keyOf, elementOf, directOf, childrenOf, shapeOf, replaceRow, drawLayer, motion, withMotion, reducedMotion, dataAttribute, fitText };
+export { curves, setProps, setAttrs, groupAttrs, groupAttribute, groupKey, rowOf, keyOf, elementOf, directOf, childrenOf, shapeOf, replaceRow, drawLayer, motion, withMotion, reducedMotion, dataAttribute, fitText };
 
 import * as d3 from "@/utils/d3";
 import { animate, create, interrupt, itemOf, join, scriptAttr, setAttr, targetOf } from "@/utils/dom";
@@ -141,14 +141,19 @@ const setProps = function(values) {
         animate(this, moving, { channel: 'vis', duration: motion.duration, tweens });
 };
 
+// the attribute of the key of a dim of a group, e.g. `data-group-land`; the
+// characters of the name which an attribute can not have as their codes
+// between dots, e.g. `data-group-my.20.land` of "my land"
+const groupAttribute = dim => `data-group-${dim.replace(/[^\w-]/g, c => `.${c.codePointAt(0).toString(16)}.`)}`;
+
 // the attributes of the keys of the categories of a group, e.g. for the highlight
-const groupAttrs = g => Object.fromEntries(Object.entries(g.categories).map(([dim, key]) => [`data-group-${dim}`, key]));
+const groupAttrs = g => Object.fromEntries(Object.entries(g.categories).map(([dim, key]) => [groupAttribute(dim), key]));
 
 // the keys of the categories of the group of an element, e.g. for the
 // highlight, and the custom properties of its highlight (`vars`, see
 // highlightVars of utils/highlight.js)
 const setGroupData = function(g) {
-    Object.entries(g.categories).forEach(([dim, key]) => setAttr(this, `data-group-${dim}`, key));
+    Object.entries(g.categories).forEach(([dim, key]) => setAttr(this, groupAttribute(dim), key));
     if (g.vars)
         Object.entries(g.vars).forEach(([k, v]) => {
             if (v === null)

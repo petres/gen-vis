@@ -3,7 +3,7 @@
 //   gen-vis export <def.json> <out.svg|out.png|out.pdf>... [<def.json> <out>...]... [options]
 //   gen-vis check <def.json>... [--data <file>] [--root <dir>] [--strict]
 import { parseArgs } from 'node:util';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createExporter, formats } from './export.js';
@@ -94,6 +94,16 @@ const filePaths = text => String(text).replace(/http:\/\/gen-vis\.local(\/fs)?(\
 const fail = (message, code = 2) => {
     process.stderr.write(`gen-vis: ${message}\n`);
     process.exit(code);
+};
+
+// the directory of --root, absolute, null without one, a file or a path
+// which does not exist ends the command
+const rootOf = root => {
+    if (root === undefined)
+        return null;
+    if (!statSync(root, { throwIfNoEntry: false })?.isDirectory())
+        fail(`the root ${root} is no directory`, 1);
+    return path.resolve(root);
 };
 
 const json = (value, name) => {
@@ -192,6 +202,7 @@ const exportCommand = async args => {
     }
     if (o.dpi !== undefined && o.scale !== undefined)
         fail('either --dpi or --scale');
+    const root = rootOf(o.root);
     const charts = chartsOf(positionals);
     const width = o.width === undefined ? undefined : /^\d+(\.\d+)?$/.test(o.width) ? Number(o.width) : o.width;
     const options = Object.fromEntries(Object.entries({
@@ -206,7 +217,7 @@ const exportCommand = async args => {
     let checker = null;
     if (!o['no-check']) {
         try {
-            checker = await createChecker({ root: o.root ? path.resolve(o.root) : null, schemes: options.schemes ?? {} });
+            checker = await createChecker({ root, schemes: options.schemes ?? {} });
         } catch (error) {
             // e.g. a checkout without the build of the package
             process.stderr.write(`gen-vis: the definitions are not checked, ${error.message}\n`);
@@ -277,11 +288,10 @@ const checkCommand = async args => {
         process.stdout.write(usage);
         return o.help ? 0 : 2;
     }
-    if (o.root && !(existsSync(o.root)))
-        fail(`the root ${o.root} is no directory`, 1);
+    const root = rootOf(o.root);
     let checker;
     try {
-        checker = await createChecker({ root: o.root ? path.resolve(o.root) : null, schemes: checkSchemesOf(o.scheme ?? []) });
+        checker = await createChecker({ root, schemes: checkSchemesOf(o.scheme ?? []) });
     } catch (error) {
         fail(error.message, 1);
     }
