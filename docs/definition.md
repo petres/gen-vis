@@ -247,8 +247,8 @@ is one of dates, the same time everywhere), dates (without a time) and timestamp
 [dims](#the-type-of-a-dim), times of the day too, e.g. `13:00:01` or
 `00:00:00.250` (categories), decimals (`DECIMAL`, e.g. doubles written as integers
 with a scale, less than half the size, also of bytes and of only the logical
-type) and floats of 32 bits are the numbers of their text, the
-same as the ones of csv, e.g. `22.1637`; missing values are `null`. Snappy, the default of arrow (R, Python), pandas and
+type, also of 18 digits) and floats of 32 and of 16 bits are the numbers of their text, the
+same as the ones of csv, e.g. `22.1637`, also in lists and structs; missing values are `null`. Snappy, the default of arrow (R, Python), pandas and
 duckdb, is read directly, other compressions load the decompressor of the
 ones of the file, e.g. zstd of polars (~3 kB gzipped). Data of a `.parquet`
 url (or of `"dataFormat": "parquet"`) which does not begin with `PAR1` is an
