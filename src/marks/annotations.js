@@ -1,6 +1,8 @@
 import { markPath, warnOnce } from "@/utils/warn";
 import { directOf } from "@/utils/draw";
 import { convert } from "@/utils/data";
+import { textWidth } from "@/utils/measure";
+import { labelSize } from "@/coords/annotations";
 import * as d3 from "@/utils/d3";
 
 // the annotations of the coordinate systems as mark types, a band, a line, a
@@ -57,30 +59,84 @@ const outsideOf = (ctx, row) => Object.keys(row).filter(k => ctx.scales[k] && ro
     return at.every(Number.isFinite) && (d3.max(at) < r0 - 0.5 || d3.min(at) > r1 + 0.5);
 });
 
+// the items of the annotation of a row (see annotate of the coordinate
+// systems), none of a row outside of the domain
+// (no warning: the domain changes with the data, e.g. of a filter or the
+// entries of a legend hidden)
+const rowItems = (ctx, mark, row, type) => outsideOf(ctx, row).length > 0 ? [] : ctx.store.coord.annotate(ctx, {
+    ...row,
+    type,
+    label: ctx.store.text(row.label),
+    text: ctx.store.text(row.text),
+    props: mark.props,
+    scope: { ...ctx.scope, ...row },
+});
+
+// the type of an annotation of a mark which the coordinate system draws, e.g.
+// "line" of annotation:line, else undefined
+const drawnType = (ctx, mark) => {
+    const type = /^annotation:(.+)$/.exec(String(mark.type))?.[1];
+    return ctx.store.coord.annotate && (ctx.store.coord.annotations ?? []).includes(type) ? type : undefined;
+};
+
+/**
+ * The labels of annotations (items, see labelItems of coords/annotations.js)
+ * moved apart, in their order: a label which overlaps one before (with 4
+ * pixels between them) moves by a line (its size and 2 pixels) away from
+ * the edge it is at, a label hanging from an edge (e.g. of a vertical line
+ * at the top of the plot area) down, the others up (e.g. of horizontal lines
+ * and the ones above the plot area), as far as it needs.
+ */
+const dodgeLabels = (labels, family) => {
+    const boxes = [];
+    labels.forEach(item => {
+        const v = item[directOf];
+        const width = textWidth(String(item.text), `${labelSize}px ${family || 'sans-serif'}`);
+        const anchor = v['text-anchor'], baseline = v['dominant-baseline'];
+        const left = anchor == 'middle' ? v.x - width/2 : anchor == 'end' ? v.x - width : v.x;
+        const top = baseline == 'hanging' ? v.y : baseline == 'middle' ? v.y - labelSize/2 : v.y - 0.8*labelSize;
+        const step = (baseline == 'hanging' ? 1 : -1)*(labelSize + 2);
+        const free = t => !boxes.some(b => left < b.right + 4 && b.left < left + width + 4 && t < b.bottom && b.top < t + labelSize);
+        let k = 0;
+        while (!free(top + k*step))
+            k++;
+        v.y += k*step;
+        boxes.push({ left, right: left + width, top: top + k*step, bottom: top + k*step + labelSize });
+    });
+};
+
+// the items of the annotations of the marks of the facet (`ctx.marks`) by
+// their rows, their labels moved apart (see dodgeLabels), once per draw of
+// the facet (of its context), also for the margins (see textBoxes of layout.js)
+const drawn = new WeakMap();
+const facetItems = ctx => {
+    if (!drawn.has(ctx)) {
+        const items = new Map();
+        (ctx.marks ?? []).forEach(mark => {
+            const type = drawnType(ctx, mark);
+            if (type)
+                ctx.groupsOf(mark.id).forEach(g => g.rows.forEach(row => items.set(row, rowItems(ctx, mark, row, type))));
+        });
+        dodgeLabels([...items.values()].filter(placed).flat().filter(item => item[directOf]?.class == 'vis-annotation-label'), ctx.store.fontFamily);
+        drawn.set(ctx, items);
+    }
+    return drawn.get(ctx);
+};
+
 const annotation = type => ({
     marks(groups, mark, ctx) {
         const coord = ctx.store.coord;
-        if (!coord.annotate || !(coord.annotations ?? []).includes(type)) {
+        if (!drawnType(ctx, mark)) {
             const name = ctx.store.def.coord ?? 'cartesian';
             const known = coord.annotations?.length ? `, only ${coord.annotations.map(t => `'${t}'`).join(', ')}` : '';
             warnOnce(ctx.store, `annotation:${type}`, `the coordinate system '${name}' has no annotations of the type '${type}'${known}, they are not drawn`);
             return null;
         }
+        const all = facetItems(ctx);
         return {
             class: "vis-annotations",
             items: groups.flatMap(g => g.rows.flatMap(row => {
-                // (no warning: the domain changes with the data, e.g. of a
-                // filter or the entries of a legend hidden)
-                if (outsideOf(ctx, row).length > 0)
-                    return [];
-                const items = coord.annotate(ctx, {
-                    ...row,
-                    type,
-                    label: ctx.store.text(row.label),
-                    text: ctx.store.text(row.text),
-                    props: mark.props,
-                    scope: { ...ctx.scope, ...row },
-                });
+                const items = all.get(row) ?? rowItems(ctx, mark, row, type);
                 if (placed(items))
                     return items;
                 // a value without a position: nothing is drawn, e.g. a text at

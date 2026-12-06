@@ -285,6 +285,17 @@ describe('the plot area keeps half of the size', () => {
         return layout(store, width).facets[0];
     };
 
+    test('labels outside of the plot area make the margins: two rows above it, right of it', async () => {
+        const def = annotations => ({ width: 640, height: 400, dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }], annotations });
+        const plain = await of(def([]), months);
+        const above = await of(def([{ type: 'line', x: '2024-02-01', label: 'Grenze alt', labelPosition: 'outside' },
+            { type: 'line', x: '2024-02-03', label: 'Grenze neu', labelPosition: 'outside' }]), months);
+        expect(above.margins.top).toBeGreaterThanOrEqual(4 + 13 + 11);
+        const right = await of(def([{ type: 'line', y: 2, label: 'Ziel', labelPosition: 'outside' }]), months);
+        expect(right.margins.right).toBeGreaterThanOrEqual(4 + 24);
+        expect(plain.margins.right).toBeLessThan(20);
+    });
+
     test('an annotation outside of the domain is not drawn and makes no margin, also not its label', async () => {
         for (const a of [{ type: 'line', y: 10, label: 'Ziel' }, { type: 'line', y: -20, label: 'Min' }, { type: 'line', x: '2030-01-01', label: 'out' },
             { type: 'text', x: '2024-06-01', y: 2, text: 'Event' }, { type: 'band', x: ['2024-06-01', '2024-07-01'], label: 'Sommer' }]) {

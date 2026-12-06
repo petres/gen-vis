@@ -2141,6 +2141,21 @@ globals, e.g. `"@target"`:
 - `text` (`text`) and `circle` at the values, without one (or with `null`)
   of an axis at the start of the other one.
 - `label` and `text` are templates of the globals, e.g. `"Ziel {target}"`.
+- The labels of the annotations of a facet do not overlap: in the order of
+  the annotations, a label which would overlap one before (with 4 pixels
+  between them) moves by a line, down from the top of the plot area (e.g.
+  of vertical lines close to each other), else up (e.g. of horizontal
+  lines, labels above the plot area). The boxes are measured in the size of
+  the labels of the styles (11px): with labels of another size of a house
+  style the gaps between them differ a little.
+- `"labelPosition": "outside"` (cartesian charts) puts the label outside of
+  the plot area: of a line or a band at a value or a range of x above the
+  plot area, centered on it (e.g. boundary lines with their labels above the
+  plot),
+  of y right of it, in the middle; the margins grow to fit it (and its rows).
+  `"inside"` (default) is the label in the plot area, at the top of a
+  vertical line beside it, at the right end of a horizontal line above it, at
+  the top left corner of a band.
 - An annotation at a value without a position is not drawn, e.g. at a
   category whose rows a filter leaves out; a category which is not in the
   data at all (or 0 of a log scale) warns in the console.

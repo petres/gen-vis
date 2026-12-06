@@ -1,4 +1,4 @@
-export { annotationKeys, constraints, span, position, annotationItem, labelItems };
+export { annotationKeys, constraints, span, position, annotationItem, labelItems, labelSize };
 
 import * as d3 from "@/utils/d3";
 import { convert } from "@/utils/data";
@@ -7,7 +7,7 @@ import { bandCenter } from "@/utils/scales";
 import { directOf, elementOf } from "@/utils/draw";
 
 // the keys of an annotation which are not dims
-const annotationKeys = ['type', 'props', 'label', 'text', 'above', 'layer', 'before', 'legend', 'facet', 'lon', 'lat'];
+const annotationKeys = ['type', 'props', 'label', 'labelPosition', 'text', 'above', 'layer', 'before', 'legend', 'facet', 'lon', 'lat'];
 
 // the dims of an annotation with their values, e.g. { "x": ["2025-07-01", null] },
 // the values are converted as the ones of the rows, e.g. dates, a dim
@@ -48,6 +48,10 @@ const span = (c, sorted = true) => {
 
 // the position of a constraint, of a range its center
 const position = c => Array.isArray(c.value) ? d3.mean(span(c)) : center(c.scale, c.value);
+
+// the size of the labels of annotations of the styles (styles.css), of
+// their boxes, see dodgeLabels of marks/annotations.js and textBoxes of layout.js
+const labelSize = 11;
 
 // the label of an annotation, e.g. the name of a band, its colors are the
 // ones of the styles, see comp/facet.js, the items of a layer (see drawLayer of

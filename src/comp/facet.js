@@ -262,8 +262,12 @@ const createFacet = (vis, initial) => {
         // the context of the mark types and the coordinate system, see
         // marks/index.js, the scales are only replaced with the facet
         const { key, rows, scales, axis, stackOf, isStacked, stackOrder, scope, dims, innerWidth, innerHeight, margins, outer, cell, sharing, slotKeys } = facet;
+        // the marks of the facet, the ones below the axes and grid lines, e.g.
+        // the bands of annotations, the ones above the other marks, e.g. labels
+        const marks = store.def.marks.filter(p => inFacet(store.def, p, facet));
         ctx = {
             store,
+            marks,
             // the id of the facet on the page, e.g. of the ids of elements
             uid,
             // the element of the marks and axes, the origin is the one of the coordinate system
@@ -300,10 +304,7 @@ const createFacet = (vis, initial) => {
         const drawnGroups = new Map();
 
         store.coord.prepare?.(ctx);
-        // the marks below the axes and grid lines, e.g. the bands of annotations,
-        // the ones above the other marks, e.g. labels, the elements of the
-        // draw before move with the transition of the view, see utils/draw.js
-        const marks = store.def.marks.filter(p => inFacet(store.def, p, facet));
+        // the elements of the draw before move with the transition of the view, see utils/draw.js
         withMotion(facet.transition ?? 0, () => {
             drawMarks(marks.filter(p => p.layer == 'below'));
             drawParts(store.coord.axes(ctx));

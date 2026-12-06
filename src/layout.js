@@ -14,6 +14,7 @@ import { textWidth } from "@/utils/measure";
 import { directOf, elementOf, replaceRow, rowOf } from "@/utils/draw";
 import { markTypes } from "@/marks";
 import { alongRows, propDim } from "@/marks/elements";
+import { labelSize } from "@/coords/annotations";
 
 // the warning of a condition of a filter of no dim, e.g. of a column
 // instead of the dim of it, which no row has, see rowFilter
@@ -840,7 +841,7 @@ const textBoxes = (store, f) => {
     if (marks.length == 0)
         return [];
     const groups = new Map();
-    const ctx = { ...f, store, groupsOf: id => {
+    const ctx = { ...f, store, marks: store.def.marks.filter(p => inFacet(store.def, p, f)), groupsOf: id => {
         if (!groups.has(id)) {
             const p = store.def.marks.find(q => q.id === id);
             groups.set(id, p ? markGroups(p, markRows(store, p, f), ctx) : []);
@@ -872,7 +873,7 @@ const textBoxes = (store, f) => {
         return items.filter(v => (v[elementOf] ?? layer.element) == 'text').map(item => {
             const v = { ...(item[directOf] ?? {}), ...item };
             if (String(v.class ?? '').includes('vis-annotation-label') && v['font-size'] === undefined)
-                v['font-size'] = 11;
+                v['font-size'] = labelSize;
             const text = v.text;
             if (text === null || text === undefined || text === '' || v.transform || v.visibility == 'hidden')
                 return null;

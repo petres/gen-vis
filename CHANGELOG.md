@@ -16,6 +16,14 @@ commits.
   repairs a definition): per definition its findings `{ severity, path, pointer, message, allowed }`
   (`pointer` the JSON pointer, e.g. `/marks/2/y`; `allowed` of an unknown key the keys of the schema
   at that place, of an unknown or wrong value the values of its enum) or its `error`.
+- The labels of annotations do not overlap: a label of a band or a line which would overlap the label of
+  an annotation before it in the same facet moves by a line, down from the top of the plot area (labels
+  of vertical lines close to each other), else up (of horizontal lines). Definitions whose labels did
+  not overlap draw as before.
+- `labelPosition` of an annotation: `"outside"` puts the label of a line or a band outside of the plot
+  area (cartesian charts), above it, centered, of a value or a range of x, right of it of y, the margins
+  grow to fit it; e.g. boundary lines with their labels above the plot, without `svg:line` and `text`
+  marks of pixel expressions.
 - The check (`gen-vis check`, also `--json`, `gen-vis export`, `validateDef`) warns of an expression text
   of only a number at a channel where a number is a value on the scale, e.g. `"y": "=-4"` of a text: the
   text is the number -4, a value of y, not 4 pixels above the plot area as an author who writes `=`

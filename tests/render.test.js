@@ -829,6 +829,34 @@ describe('annotations', () => {
         expect([...el.querySelectorAll('.vis-annotation-label')].map(l => l.textContent)).toEqual(['A', 'B']);
     });
 
+    test('the labels of the annotations of a facet do not overlap: a label moves by a line, down at the top of the plot area, else up; outside of the plot area', async () => {
+        const at = el => Object.fromEntries([...el.querySelectorAll('.vis-annotation-label')].map(l => [l.textContent,
+            [num(l, 'x'), num(l, 'y'), l.getAttribute('text-anchor') ?? 'start', l.getAttribute('dominant-baseline')]]));
+        // 2021 and 2021.2 are 37 pixels apart, the labels are 61 pixels wide (0.55 em per character in jsdom), 2023 is far
+        const lines = [{ type: 'line', x: 2021, label: 'Grenze 2021' }, { type: 'line', x: 2021.2, label: 'Grenze 2022' }, { type: 'line', x: 2023, label: 'Grenze 2023' }];
+        const x = v => (v - 2020)*550/3;
+        const inside = at(await mount({ def: annotated(lines), data: lineData }));
+        expect(inside['Grenze 2021'][1]).toBe(4);
+        expect(inside['Grenze 2022'][1]).toBe(17);
+        expect(inside['Grenze 2023'][1]).toBe(4);
+        expect(inside['Grenze 2022'][0]).toBeCloseTo(x(2021.2) + 4);
+        // horizontal lines: up from their line; a band and a line at its edge
+        const near = at(await mount({ def: annotated([{ type: 'line', y: 2, label: 'a' }, { type: 'line', y: 2.04, label: 'b' },
+            { type: 'band', x: [2022, null], label: 'Prognose' }, { type: 'line', x: 2022, label: 'Bruch' }]), data: lineData }));
+        expect(near.a[1]).toBe(121);
+        expect(near.b[1]).toBeCloseTo(125 - 2.5 - 4 - 13);
+        expect(near.Bruch[1]).toBe(near.Prognose[1] + 13);
+        // outside: above the plot area, centered, rows up; of y right of it, in the middle
+        const el = await mount({ def: annotated([...lines.map(l => ({ ...l, labelPosition: 'outside' })), { type: 'line', y: 2, label: 'Ziel', labelPosition: 'outside' }]), data: lineData });
+        const outside = at(el);
+        expect(outside['Grenze 2021']).toEqual([expect.closeTo(x(2021)), -4, 'middle', 'auto']);
+        expect(outside['Grenze 2022'][1]).toBe(-17);
+        expect(outside['Grenze 2023'][1]).toBe(-4);
+        expect(outside.Ziel[2]).toBe('start');
+        expect(outside.Ziel[3]).toBe('middle');
+        expect(errors).toEqual([]);
+    });
+
     test('sectors and rings of polar charts', async () => {
         const def = lineDef({ coord: 'polar', width: 400, height: 400, margins: { top: 50, right: 50, bottom: 50, left: 50 } });
         def.dims.x = { column: 'year', type: 'numeric', domain: [2020, 2024] };
