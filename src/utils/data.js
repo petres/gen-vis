@@ -707,24 +707,40 @@ const datesAsDates = (spec, dims) => {
 const typesKey = dims => Object.keys(dims).filter(n => dims[n]?.type == 'date').join('\0');
 
 /**
- * A filter expression without its conditions of the dims `names`: a
- * comparison which references one of them is true, e.g. of the domain of a
- * scale which ignores the filter of a slider (`domainIgnores`), see
- * domainRows of layout.js; the conditions of an object without their keys.
+ * A filter expression without its conditions of the dims `names`, the rows
+ * of any of their values, e.g. of the domain of a scale which ignores the
+ * filter of a slider (`domainIgnores`), see domainRows of layout.js: a
+ * comparison which references one of them is true (so an `or` of it keeps
+ * all rows), of an `if` of a condition of them the rows of either branch
+ * (an `or` of both), of a `match` of them the rows of any case or of its
+ * default; the conditions of an object without their keys.
  */
 const withoutConditions = (spec, names) => {
     if (isObject(spec) && !isOperator(spec))
         return Object.fromEntries(Object.entries(spec).filter(([k]) => !names.includes(k)));
-    const mentions = refNames(spec).some(n => names.includes(n) || names.includes(n.split(':')[0]));
+    const mentioned = v => refNames(v).some(n => names.includes(n) || names.includes(n.split(':')[0]));
+    const mentions = mentioned(spec);
     // (a reference is the condition of its value, e.g. "@keep" of a dim keep)
     if (!isOperator(spec))
         return typeof spec == 'string' && mentions ? true : spec;
     const op = Object.keys(spec)[0];
     const args = [spec[op]].flat();
+    const without = a => withoutConditions(a, names);
+    // the branches of an if from the condition `i` (without an else no row)
+    const branches = i => i + 1 >= args.length ? (i < args.length ? without(args[i]) : false)
+        : mentioned(args[i]) ? { or: [without(args[i + 1]), branches(i + 2)] } : { if: [args[i], without(args[i + 1]), branches(i + 2)] };
+    if (op == 'if')
+        return branches(0);
+    if (op == 'match' && isObject(args[1])) {
+        const [subject, cases, ...rest] = args;
+        if (mentioned(subject))
+            return { or: [...Object.values(cases), ...(rest.length > 0 ? rest : [false])].map(without) };
+        return { match: [subject, Object.fromEntries(Object.entries(cases).map(([k, v]) => [k, without(v)])), ...rest.map(without)] };
+    }
     if (comparisons.includes(op) || op == 'not' || op == 'match' || op == 'steps' || op == 'var')
         return mentions ? true : spec;
-    if (op == 'and' || op == 'or' || op == 'if')
-        return { [op]: args.map(a => withoutConditions(a, names)) };
+    if (op == 'and' || op == 'or')
+        return { [op]: args.map(without) };
     return spec;
 };
 

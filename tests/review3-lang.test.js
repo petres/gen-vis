@@ -5,6 +5,7 @@ import { describe, test, expect, beforeAll } from 'vitest';
 import { translate } from '@/utils/language.js';
 import { mergeAll } from '@/utils/def.js';
 import { validateDef } from '@/utils/validate.js';
+import { withoutConditions } from '@/utils/data.js';
 import { loadColors } from '@/utils/d3';
 import { errors, useDom, mount } from './dom.js';
 
@@ -84,6 +85,42 @@ describe('single marks and annotations of a parent and a child', () => {
         const el = await mount({ def, data: [{ c: 'a', v: 1 }, { c: 'b', v: 2 }] });
         expect(el.querySelectorAll('.vis-mark text')).toHaveLength(0);
         expect(el.querySelectorAll('.vis-mark rect')).toHaveLength(2);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('domainIgnores in an or, an if and a match', () => {
+    const month = { '==': ['@month', '@globals.month'] };
+    const big = { '>': ['@v', 10] };
+    const small = { '<': ['@v', 3] };
+
+    test('or: true, all rows (the union over the months)', () => {
+        expect(withoutConditions({ or: [month, big] }, ['month'])).toEqual({ or: [true, big] });
+    });
+
+    test('if of a condition of an ignored dim: the rows of either branch', () => {
+        expect(withoutConditions({ if: [month, big, small] }, ['month'])).toEqual({ or: [big, small] });
+        // without an else no row of it, a later condition of other dims stays
+        expect(withoutConditions({ if: [month, big] }, ['month'])).toEqual({ or: [big, false] });
+        const zone = { '==': ['@zone', 'AT'] };
+        expect(withoutConditions({ if: [zone, { and: [month, big] }, month, small, true] }, ['month']))
+            .toEqual({ if: [zone, { and: [true, big] }, { or: [small, true] }] });
+    });
+
+    test('match of an ignored dim: the rows of any case or of its default', () => {
+        expect(withoutConditions({ match: ['@month', { 1: big, 2: small }] }, ['month'])).toEqual({ or: [big, small, false] });
+        expect(withoutConditions({ match: ['@zone', { AT: month }, small] }, ['month'])).toEqual({ match: ['@zone', { AT: true }, small] });
+    });
+
+    test('the domain of an if of the month is the one of both branches', async () => {
+        const rows = [{ m: 1, v: 100 }, { m: 1, v: 5 }, { m: 2, v: 50 }, { m: 2, v: 1 }];
+        // in month 1 the large values, in the others the small ones
+        const def = { globals: { month: 2 }, filter: '=if(@month == @globals.month, @v > 10, @v < 10)',
+            dims: { month: 'm', x: 'm', y: { column: 'v', scale: { domainIgnores: ['month'], zero: false, nice: false } } }, marks: [{ type: 'point' }] };
+        const el = await mount({ def, data: rows });
+        const labels = [...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent);
+        // the domain of 1 to 100, not of the first branch only (50 and 100)
+        expect(Number(labels[0])).toBeLessThan(10);
         expect(errors).toEqual([]);
     });
 });
