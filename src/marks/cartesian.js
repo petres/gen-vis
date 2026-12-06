@@ -1,7 +1,7 @@
 export { barScale, barWidth };
 
 import * as d3 from "@/utils/d3";
-import { bandCenter } from "@/utils/scales";
+import { bandCenter, periodExtent } from "@/utils/scales";
 import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, bandOffset, once } from "@/marks/elements";
 import { pixelOffset } from "@/utils/axis";
 import { refOf, refNames } from "@/utils/expr";
@@ -20,6 +20,14 @@ const barWidth = (scale, type) => {
     if (!scale.step)
         throw new Error(`the ${type.split(':')[1]}s of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orient": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
     return scale.bandwidth() || scale.step()*(1 - scale.padding());
+};
+
+// the pixels of the period of the row of a bar on the periods of dates
+// (`interval` of the dim of the prop `prop` of its position, "@x:scaled",
+// the middle of the period), null of other scales and positions
+const periodOf = (mark, scale, prop) => {
+    const name = refOf(mark.props[prop])?.split(':');
+    return scale.period && name?.length == 2 && name[1] == 'scaled' ? row => periodExtent(scale, row[name[0]]) : null;
 };
 
 // the position of the base of the values of a scale: of 0, or of the end of
@@ -167,37 +175,36 @@ export default {
                     return { ...props, x: Math.min(x0, x1), width: Math.abs(x1 - x0), y: Math.min(y0, v.y1), height: Math.abs(v.y1 - y0) };
                 });
             }
+            // a horizontal bar from `x0` to `x1` at `y`, of the periods of
+            // dates (`interval` of the dim of y) in the middle of its period
+            // (@y:scaled), 80% of its length by default
             if ('x1' in mark.props) {
                 const yScale = once(() => barScale(mark, ctx, 'y', type));
+                const periods = once(() => periodOf(mark, yScale(), 'y'));
                 const thickness = once(() => barWidth(yScale(), type));
                 const base = once(() => baseOf(barScale(mark, ctx, 'x1', type)));
-                return perRow(groups, "rect", v => {
-                    const height = v.height ?? thickness();
+                return perRow(groups, "rect", (v, row) => {
+                    const period = periods()?.(row);
+                    const height = v.height ?? (period === undefined ? thickness() : 0.8*Math.abs(period));
                     const x0 = 'x0' in v ? v.x0 : base();
                     const { x0: _, x1: __, ...props } = v;
                     return {
                         ...props,
                         x: Math.min(x0, v.x1),
                         width: Math.abs(v.x1 - x0),
-                        y: v.y + bandCenter(yScale()) - height/2,
+                        y: v.y + (period === undefined ? bandCenter(yScale()) : 0) - height/2,
                         height,
                     };
                 });
             }
+            // a vertical bar at `x`, of periods as the horizontal ones
             const xScale = once(() => barScale(mark, ctx, 'x', type));
-            // of the periods of dates (`interval` of the dim of x): a bar
-            // in the middle of its period (@x:scaled), 80% of its length by default
-            const periodOf = once(() => {
-                const s = xScale();
-                const name = refOf(mark.props.x)?.split(':');
-                return s.period && name?.length == 2 && name[1] == 'scaled'
-                    ? row => (s(s.period.offset(row[name[0]])) - s(row[name[0]])) : null;
-            });
+            const periods = once(() => periodOf(mark, xScale(), 'x'));
             const thickness = once(() => barWidth(xScale(), type));
             const base = once(() => baseOf(barScale(mark, ctx, 'y1', type)));
             return perRow(groups, "rect", (v, row) => {
-                const period = periodOf()?.(row);
-                const width = v.width ?? (period === undefined ? thickness() : 0.8*period);
+                const period = periods()?.(row);
+                const width = v.width ?? (period === undefined ? thickness() : 0.8*Math.abs(period));
                 const y0 = 'y0' in v ? v.y0 : base();
                 const { y0: _, y1: __, ...props } = v;
                 return {

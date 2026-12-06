@@ -3,7 +3,7 @@ export { annotationKeys, constraints, span, position, annotationItem, labelItems
 import * as d3 from "@/utils/d3";
 import { convert } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
-import { bandCenter } from "@/utils/scales";
+import { bandCenter, periodExtent } from "@/utils/scales";
 import { directOf, elementOf } from "@/utils/draw";
 
 // the keys of an annotation which are not dims
@@ -34,14 +34,16 @@ const half = s => s.bandwidth ? (s.bandwidth() || s.step())/2 : 0;
 // the center of a value
 const center = (s, v) => s(v) + bandCenter(s);
 
-// the positions of a constraint, a range or a value (e.g. a category), null
-// is an edge of the domain, they are within the range of the scale and sorted,
-// unless `sorted` is false, e.g. for a range of angles across the top
+// the positions of a constraint, a range or a value (e.g. a category, the
+// period of a date of an `interval`), null is an edge of the domain, they
+// are within the range of the scale and sorted, unless `sorted` is false,
+// e.g. for a range of angles across the top
 const span = (c, sorted = true) => {
     const s = c.scale;
     const [first, last] = Array.isArray(c.value) ? c.value : [c.value, c.value];
     const [d0, d1] = edges(s);
-    const p = [center(s, first ?? d0) - half(s), center(s, last ?? d1) + half(s)];
+    const period = !Array.isArray(c.value) && s.period && c.value !== null ? periodExtent(s, c.value) : 0;
+    const p = [center(s, first ?? d0) - half(s), center(s, last ?? d1) + half(s) + period];
     const [r0, r1] = d3.extent(s.range());
     return (sorted ? d3.extent(p) : p).map(v => Math.max(r0, Math.min(r1, v)));
 };

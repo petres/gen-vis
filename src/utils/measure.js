@@ -1,4 +1,4 @@
-export { textWidth, clearMeasures };
+export { textWidth, textFont, clearMeasures };
 
 // the width of a text in a font (a css font, e.g. "12px Inter, sans-serif")
 // in pixels, measured on a canvas, kept per text and font (the labels of
@@ -28,4 +28,12 @@ const textWidth = (text, font) => {
         cache.clear();
     cache.set(key, width);
     return width;
+};
+
+// the css font of a text of the props `v` (its `font-weight` and
+// `font-size`, e.g. of a label), of the size `size` without one, in the
+// font of the visualisation (`family`), e.g. "600 12px Inter", see textWidth
+const textFont = (v, size, family) => {
+    const own = parseFloat(v?.['font-size']);
+    return `${v?.['font-weight'] ?? ''} ${own > 0 ? own : size}px ${family || 'sans-serif'}`.trim();
 };

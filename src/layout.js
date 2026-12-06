@@ -5,12 +5,12 @@ import * as d3 from "@/utils/d3";
 import { bind, constant, evaluate, isOperator, refNames } from "@/utils/expr";
 import { isObject } from "@/utils/values";
 import { autoMargins } from "@/utils/margins";
-import { bandCenter, logProblems, makeScale } from "@/utils/scales";
+import { centerOf, logProblems, makeScale, periodExtent } from "@/utils/scales";
 import { compareCategories } from "@/utils/values";
 import { facetBy } from "@/utils/normalize";
 import { markPath, sizeOf, warnOnce, withPath } from "@/utils/warn";
 import { highlightVars } from "@/utils/highlight";
-import { textWidth } from "@/utils/measure";
+import { textFont, textWidth } from "@/utils/measure";
 import { directOf, elementOf, replaceRow, rowOf } from "@/utils/draw";
 import { markTypes } from "@/marks";
 import { alongRows, propDim } from "@/marks/elements";
@@ -97,8 +97,6 @@ const visibleRows = visible => visible.map(({ dim, key }) => {
 // undefined for other values
 const ownProp = (props, key) => props && Object.hasOwn(props, key) ? props[key] : undefined;
 
-// the facets in the order of the categories of their dim, not of the
-// rows, only the ones with rows
 /**
  * The dims of the rows and the columns of a grid of facets
  * (`"facets": { "by": { "rows": "band", "cols": "group" } }`), null
@@ -168,6 +166,8 @@ const gridEntries = (store, rows, grid) => {
     }));
 };
 
+// the facets in the order of the categories of their dim, not of the
+// rows, only the ones with rows
 const facetEntries = (store, rows) => {
     const grid = gridOf(store.def);
     if (grid)
@@ -244,6 +244,19 @@ const aroundOf = (def, axis) => def.dims[axis.v]?.scale?.orientation == 'angular
 // utils/language.js), a stack per position and slot
 const stackGroups = (def, axis) => [...facetDims(def), ...(def.dims[axis.v]?.stackGroups ?? [])];
 
+// the stacks of the stacked dim (`axis.v`) of the rows of the conditions of
+// `stacked` (all of `true`, e.g. { "type": { "not": "load" } }), per
+// position, facet and the dims of `stackGroups` and of `more` (e.g. the
+// ignored conditions of a domain, see domainRows), in the order of the
+// categories (`stackOrder`): the stacked `rows`, `has(row)` and `stackOf(row)`,
+// the start and the end of the stacked value of a row, the others have their
+// own value as start and end, e.g. a line of a total on stacked areas
+const stacksOf = (store, def, axis, scope, stacked, rows, stackOrder, more = []) => {
+    const stackedRows = stacked !== true ? filterRows(rows, stacked, def.dims, scope, { columns: store.columns, path: `dims.${axis.v}.stacked` }) : rows;
+    const stacks = stack(...stackSource(def, axis, stackedRows), [...stackGroups(def, axis), ...more], stackOrder);
+    return { rows: stackedRows, has: row => stacks.has(row), stackOf: row => stacks.get(row) ?? [row[axis.v], row[axis.v]] };
+};
+
 // the rows of a view, see layout
 const rowsOf = (store, def, axis, scope, stacked) => {
     // the rows of the conditions of `filter`, e.g. of a global of a form
@@ -254,19 +267,14 @@ const rowsOf = (store, def, axis, scope, stacked) => {
     const rows = shown.length > 0 ? filter(filtered, shown) : filtered;
 
     // the start and the end of the stacked values of the rows, stacked in the
-    // order of the categories, not of the rows, the rows of the conditions of
-    // `stacked` (all of `true`), e.g. { "type": { "not": "load" } }, the
-    // others have their own value as start and end, e.g. a line of a total
-    // on stacked areas
+    // order of the categories, not of the rows, see stacksOf
     const stackOrder = categoryOrder(visible.map(f => ({ dim: f.dim, keys: f.key })));
-    const stackedRows = stacked && stacked !== true
-        ? filterRows(rows, stacked, def.dims, scope, { columns: store.columns, path: `dims.${axis.v}.stacked` }) : rows;
-    const stacks = stacked ? stack(...stackSource(def, axis, stackedRows), stackGroups(def, axis), stackOrder) : null;
-    const negative = stacks && aroundOf(def, axis) ? stackedRows.filter(r => r[axis.v] < 0).length : 0;
+    const stacks = stacked ? stacksOf(store, def, axis, scope, stacked, rows, stackOrder) : null;
+    const negative = stacks && aroundOf(def, axis) ? stacks.rows.filter(r => r[axis.v] < 0).length : 0;
     if (negative > 0)
         warnOnce(store, `around:${axis.v}`, `dims.${axis.v}: ${negative} negative values of dim '${axis.v}' are left out of the stacks around the circle (e.g. the slices of a pie), a slice has no negative size`);
-    const stackOf = stacks ? row => stacks.get(row) ?? [row[axis.v], row[axis.v]] : null;
-    const isStacked = stacks ? row => stacks.has(row) : null;
+    const stackOf = stacks?.stackOf ?? null;
+    const isStacked = stacks?.has ?? null;
 
     // without facets, or if no facet has rows, one of all rows
     const entries = def.facets ? facetEntries(store, rows) : [];
@@ -309,12 +317,7 @@ const domainRows = (store, def, axis, scope, stacked, shown, stackOrder) => {
         }
         const rows = kept.get(key);
         const dims = facetDims(def);
-        let stackOf = null;
-        if (n == axis.v && stacked) {
-            const stackedRows = stacked !== true ? filterRows(rows, stacked, def.dims, scope, { columns: store.columns, path: `dims.${n}.stacked` }) : rows;
-            const stacks = stack(...stackSource(def, axis, stackedRows), [...stackGroups(def, axis), ...names], stackOrder);
-            stackOf = row => stacks.get(row) ?? [row[n], row[n]];
-        }
+        const stackOf = n == axis.v && stacked ? stacksOf(store, def, axis, scope, stacked, rows, stackOrder, names).stackOf : null;
         const facets = def.facets ? new Map(groupBy(rows, dims).map(g => [String(facetKey(def, g.group)), g.entries])) : null;
         domains[n] = { rows, stackOf, facets };
     });
@@ -718,15 +721,16 @@ const rowValue = (ctx, name, rows) => {
         'formatted': format,
         // the position of the value, of the period of a date (`interval`) its
         // middle, `scaled:start` its start
-        'scaled': () => s && (s.period ? row => (s(row[m]) + s(s.period.offset(row[m])))/2 : row => s(row[m])),
+        'scaled': () => s && (s.period ? row => centerOf(s, row[m]) : row => s(row[m])),
         'scaled:start': () => s?.period && (row => s(row[m])),
         // the center of a band, e.g. of a label of a bar, or of the period of
         // a date (`interval`), its end
-        'scaled:center': () => s && (s.period ? row => (s(row[m]) + s(s.period.offset(row[m])))/2 : row => s(row[m]) + bandCenter(s)),
-        'scaled:end': () => s?.period && (row => s(s.period.offset(row[m]))),
+        'scaled:center': () => s && (row => centerOf(s, row[m])),
+        'scaled:end': () => s?.period && (row => s(row[m]) + periodExtent(s, row[m])),
         'scaled:min': () => s && constant(s(s.domain()[0])),
         'scaled:max': () => s && constant(s(s.domain().at(-1))),
-        // the size of a band and the distance of the categories, e.g. of a band scale
+        // the size of a band and the distance of the categories, e.g. of a
+        // band scale (0 of scales without bands, e.g. of the periods of dates)
         'bandwidth': () => s && constant(s.bandwidth?.() ?? 0),
         // the start of the first band and the end of the last band of the
         // group of the category, see `groups` of scales, of other scales the
@@ -734,7 +738,7 @@ const rowValue = (ctx, name, rows) => {
         'group:start': () => s?.step && (row => s.groupExtent ? s.groupExtent(row[m])[0] : s(row[m])),
         'group:end': () => s?.step && (row => s.groupExtent ? s.groupExtent(row[m])[1] : s(row[m]) + (s.bandwidth?.() ?? 0)),
         // the pixels of a category, of the period of a date its length
-        'step': () => s && (s.period ? row => s(s.period.offset(row[m])) - s(row[m]) : constant(s.step?.() ?? 0)),
+        'step': () => s && (s.period ? row => periodExtent(s, row[m]) : constant(s.step?.() ?? 0)),
         'start': () => stackOf && start,
         'end': () => stackOf && end,
         'start:scaled': () => stackOf && s && (row => s(start(row))),
@@ -804,16 +808,6 @@ const withColor = parts => {
 // of the end of the scale, a row needs no value of their dim, see rowValue
 const ofScale = /^(scaled:(min|max|-?\d+(\.\d+)?)|bandwidth|step)$/;
 
-/**
- * The groups of the rows of a mark by its categories, see marks/index.js:
- * the props of their categories (`props`), their `rows`, the values of the
- * props of the mark of a row (`at(row)`, `prop(name)(row)` of one prop) and
- * the ones which are the same for all rows (`attrs`), e.g. the color of a
- * line. The names of the props are the props of the categories, the names
- * of the rows (see rowValue) and the ones of the facet (`ctx.scope`), in
- * this order. `complete(row)` is false if a dim of the props has no
- * value, e.g. a point is not drawn.
- */
 // the length of an attribute of a text in pixels, e.g. dy of "0.35em"
 const lengthOf = (v, fontSize) => {
     if (v === undefined || v === null || v === '')
@@ -831,7 +825,7 @@ const lengthOf = (v, fontSize) => {
  * baselines, `max-width`), not the rotated ones (a transform).
  */
 const textBoxes = (store, f) => {
-    const family = store.fontFamily || 'sans-serif';
+    const family = store.fontFamily;
     // of cartesian charts (the positions of polar ones are around the center, maps have no margins)
     if ((store.def.coord ?? 'cartesian') != 'cartesian')
         return [];
@@ -879,7 +873,7 @@ const textBoxes = (store, f) => {
                 return null;
             const size = parseFloat(v['font-size']) || store.fontSize || 12;
             const max = parseFloat(v['max-width']);
-            const width = Math.min(textWidth(String(text), `${v['font-weight'] ?? ''} ${size}px ${family}`.trim()), max > 0 ? max : Infinity);
+            const width = Math.min(textWidth(String(text), textFont(v, size, family)), max > 0 ? max : Infinity);
             const x = parseFloat(v.x) + lengthOf(v.dx, size), y = parseFloat(v.y) + lengthOf(v.dy, size);
             if (!Number.isFinite(x) || !Number.isFinite(y) || beyond(item[rowOf]))
                 return null;
@@ -912,6 +906,16 @@ const perRowTypes = new Set(['cartesian:rule', 'cartesian:bar', 'svg:circle', 's
 const sameForAll = mark => perRowTypes.has(mark.type) && mark.once === undefined && mark.by.length == 0
     && mark.data === undefined && !mark.dodge && mark.place === undefined;
 
+/**
+ * The groups of the rows of a mark by its categories, see marks/index.js:
+ * the props of their categories (`props`), their `rows`, the values of the
+ * props of the mark of a row (`at(row)`, `prop(name)(row)` of one prop) and
+ * the ones which are the same for all rows (`attrs`), e.g. the color of a
+ * line. The names of the props are the props of the categories, the names
+ * of the rows (see rowValue) and the ones of the facet (`ctx.scope`), in
+ * this order. `complete(row)` is false if a dim of the props has no
+ * value, e.g. a point is not drawn.
+ */
 const markGroups = (mark, rows, ctx) => {
     const dims = ctx.store.def.dims;
     const needed = [...new Set(refNames(mark.props).filter(n => !ofScale.test(n.split(':').slice(1).join(':')))
