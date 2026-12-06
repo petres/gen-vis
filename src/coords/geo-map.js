@@ -2,7 +2,7 @@
 import {
     geoAlbers, geoAlbersUsa, geoAzimuthalEqualArea, geoAzimuthalEquidistant, geoBounds, geoConicConformal,
     geoConicEqualArea, geoConicEquidistant, geoContains, geoEqualEarth, geoEquirectangular, geoGnomonic,
-    geoIdentity, geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoStereographic, geoTransverseMercator,
+    geoIdentity, geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoStereographic, geoStream, geoTransverseMercator,
 } from 'd3-geo';
 import { named } from "@/utils/registry";
 import { annotationItem } from "@/coords/annotations";
@@ -275,10 +275,58 @@ export const pole = (rings, precision = 1) => {
     return best;
 };
 
+// the signed area of a projected ring, of the other sign of the other orientation
+const ringArea = r => r.reduce((s, [x, y], i) => s + x*r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0]*y, 0)/2;
+
+// the polygons of a geometry in the projection (projected rings, the first
+// one the outer one, then its holes); of a projection which clips (e.g. the
+// visible side of a globe, `clipAngle`) the part its path draws: through
+// the stream of the projection, the rings of a polygon of the stream are
+// its outer rings and its holes (of the other orientation, a hole of the
+// outer ring it is in); of the others the rings as they are (the stream
+// costs about twice the time)
+const projectedPolygons = (projection, geometry) => {
+    if (!(projection.clipAngle?.() > 0)) {
+        const polygons = geometry.type == 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+        return polygons.map(p => p.map(ring => ring.map(c => projection(c)).filter(Boolean))).filter(p => p[0]?.length > 2);
+    }
+    const polygons = [];
+    let rings = null, ring = null;
+    const sink = {
+        point: (x, y) => ring?.push([x, y]),
+        lineStart: () => ring = rings && [],
+        lineEnd: () => {
+            if (ring?.length > 2)
+                rings.push(ring);
+            ring = null;
+        },
+        polygonStart: () => rings = [],
+        polygonEnd: () => {
+            const areas = rings.map(ringArea);
+            const sign = Math.sign(areas.reduce((a, b) => a + b, 0));
+            const outer = rings.filter((r, i) => Math.sign(areas[i]) == sign);
+            const holes = rings.filter((r, i) => Math.sign(areas[i]) == -sign);
+            polygons.push(...outer.map(o => [o, ...holes.filter(h => ringDistance(...h[0], [o]) > 0)]));
+            rings = null;
+        },
+        sphere: () => {},
+    };
+    // (without the resampling of the path, its points cost the pole more than they move it)
+    const precision = projection.precision();
+    projection.precision(0);
+    try {
+        geoStream(geometry, projection.stream(sink));
+    } finally {
+        projection.precision(precision);
+    }
+    return polygons;
+};
+
 // the place of the label of a feature: the pole of inaccessibility of its
 // largest polygon in the projection (the area of the largest circle in it
-// is around it, `d` its radius), the centroid of other geometries, kept
-// per projection
+// is around it, `d` its radius), of the part which is drawn of a clipped
+// projection (see projectedPolygons), the centroid of other geometries,
+// kept per projection
 const poles = new WeakMap();
 const labelPlace = (ctx, f) => {
     let byFeature = poles.get(ctx.projection);
@@ -286,9 +334,8 @@ const labelPlace = (ctx, f) => {
         poles.set(ctx.projection, byFeature = new WeakMap());
     if (!byFeature.has(f)) {
         const g = f.geometry;
-        const polygons = g?.type == 'Polygon' ? [g.coordinates] : g?.type == 'MultiPolygon' ? g.coordinates : [];
-        const projected = polygons.map(p => p.map(ring => ring.map(c => ctx.projection(c)).filter(Boolean))).filter(p => p[0]?.length > 2);
-        const area = rings => Math.abs(rings[0].reduce((s, [x, y], i, r) => s + x*r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0]*y, 0))/2;
+        const projected = g?.type == 'Polygon' || g?.type == 'MultiPolygon' ? projectedPolygons(ctx.projection, g) : [];
+        const area = rings => Math.abs(ringArea(rings[0]));
         const largest = projected.reduce((a, b) => !a || area(b) > area(a) ? b : a, null);
         const p = largest ? pole(largest) : null;
         const c = ctx.path.centroid(f);

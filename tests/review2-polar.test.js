@@ -92,3 +92,33 @@ describe('the check of labels inside the wedges of a rose', () => {
         expect(validateDef({ coord: 'polar', dims: { x: 'dir', y: 'v' }, marks })).toHaveLength(1);
     });
 });
+
+describe('the labels of features partly hidden by a clipped projection', () => {
+    const feature = (id, coordinates) => ({ type: 'Feature', id, properties: { name: id }, geometry: { type: 'Polygon', coordinates } });
+    const box = (id, x0, y0, x1, y1) => feature(id, [[[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]]);
+    // the rings of the path of an element (only M, L and Z)
+    const rings = d => d.split('M').filter(Boolean).map(r => [...r.matchAll(/(-?[\d.]+(?:e-?\d+)?),(-?[\d.]+(?:e-?\d+)?)/g)].map(m => [+m[1], +m[2]]));
+    const inside = ([x, y], list) => list.reduce((c, ring) => ring.reduce((c, [ax, ay], i) => {
+        const [bx, by] = ring[(i + ring.length - 1) % ring.length];
+        return (ay > y) != (by > y) && x < (bx - ax)*(y - ay)/(by - ay) + ax ? !c : c;
+    }, c), false);
+
+    test('the label is in the part on the visible side of a globe', async () => {
+        // centered on a at 10° east: w reaches from 60° to 170° east, the
+        // half beyond 100° is behind the globe
+        const features = [box('a', 9, -1, 11, 1), box('w', 60, -30, 170, 30)];
+        const def = {
+            coord: 'geo', width: 300, height: 300, margins: { top: 0, right: 0, bottom: 0, left: 0 },
+            geo: { data: { type: 'FeatureCollection', features }, join: 'region', fit: ['a'], projection: { type: 'orthographic' } },
+            dims: { region: { column: 'region', type: 'categorical' } },
+            marks: [{ type: 'base', fill: '#EEE' }, { type: 'label', by: 'region', text: '@region' }],
+        };
+        const el = await mount({ def, data: 'region\na\nw' });
+        const path = el.querySelector('g.vis-mark.mark-0 path[data-geo-key="w"]') ?? [...el.querySelectorAll('g.vis-mark.mark-0 path')][1];
+        const label = [...el.querySelectorAll('g.vis-mark.mark-1 text')].find(t => t.textContent == 'w');
+        const at = [+label.getAttribute('x'), +label.getAttribute('y')];
+        expect(at.every(Number.isFinite)).toBe(true);
+        expect(inside(at, rings(path.getAttribute('d')))).toBe(true);
+        expect(errors).toEqual([]);
+    });
+});
