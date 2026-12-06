@@ -3,8 +3,8 @@ export { perRow, perGroup, linePerGroup, finite, curve, points, areaPoints, alon
 import * as d3 from "@/utils/d3";
 import { refOf, refNames } from '@/utils/expr';
 import { curves, groupAttrs, groupKey, keyOf, rowOf } from "@/utils/draw";
-import { bandCenter } from "@/utils/scales";
-import { textWidth } from "@/utils/measure";
+import { bandCenter, periodExtent } from "@/utils/scales";
+import { textFont, textWidth } from "@/utils/measure";
 
 const finite = (...values) => values.every(v => Number.isFinite(v));
 
@@ -265,27 +265,46 @@ const element = type => ({ update: true, marks: groups => perRow(groups, type) }
 // in the font of the visualisation, see textWidth of utils/measure.js
 const labelSize = (v, ctx) => {
     const size = parseFloat(v['font-size']) || ctx.store.fontSize || 12;
-    const font = `${v['font-weight'] ?? ''} ${size}px ${ctx.store.fontFamily || 'sans-serif'}`.trim();
-    return [textWidth(v.text === null || v.text === undefined ? '' : String(v.text), font), size];
+    return [textWidth(v.text === null || v.text === undefined ? '' : String(v.text), textFont(v, size, ctx.store.fontFamily)), size];
 };
 
 // the space between a label and the edges of its bar or slice, of a label
 // beside its bar the distance to its end (as the anchors of labels)
 const insidePadding = 3, outsideDistance = 4;
 
+// the width of a bar across the scale of the position `path` of a mark
+// without bands (its bandwidth is 0), as the bars (see marks/cartesian.js):
+// of the period of a date of the row (`interval`) 80% of it, of a point
+// scale the step without its padding, undefined of other scales
+const barAcross = (mark, ctx, path, row) => {
+    const dim = propDim(mark, ctx, path);
+    const s = dim?.scale;
+    if (s?.period)
+        return 0.8*Math.abs(periodExtent(s, row[dim.name]));
+    return s?.step ? s.step()*(1 - s.padding()) : undefined;
+};
+
 // a label in the middle of its bar (`"anchor": "inside"`, see translate of
 // utils/language.js): `inside` of the props are the `start` and the `end`
 // of the bar along its value in pixels (of a stack the ones of the segment),
-// `horizontal` of horizontal bars, `across` the width of the band; a text
-// which does not fit is left out, of `"text-overflow": "outside"` it is
-// beyond the end of the bar, as the labels of `anchor` `end` or `top`
-const insideBar = (v, ctx) => {
+// `horizontal` of horizontal bars, `across` the width of the band (of a
+// scale without bands, e.g. the periods of dates, the one of the bar of the
+// row, see barAcross); the start within the range of its scale, as the base
+// of the bars (e.g. 0 below a fixed domain, see baseOf of
+// marks/cartesian.js); a text which does not fit is left out, of
+// `"text-overflow": "outside"` it is beyond the end of the bar, as the
+// labels of `anchor` `end` or `top`
+const insideBar = (v, ctx, mark, row) => {
     const { inside, 'text-overflow': overflow, ...props } = v;
-    const [start, end] = [parseFloat(inside.start), parseFloat(inside.end)];
-    if (!Number.isFinite(start) || !Number.isFinite(end))
+    const [from, end] = [parseFloat(inside.start), parseFloat(inside.end)];
+    if (!Number.isFinite(from) || !Number.isFinite(end))
         return null;
+    const range = propScale(mark, ctx, 'inside.start')?.range();
+    const [lo, hi] = range ? d3.extent(range) : [-Infinity, Infinity];
+    const start = Math.max(lo, Math.min(hi, from));
     const [width, height] = labelSize(props, ctx);
-    const length = Math.abs(end - start), across = parseFloat(inside.across);
+    const band = parseFloat(inside.across);
+    const length = Math.abs(end - start), across = band > 0 ? band : barAcross(mark, ctx, inside.horizontal ? 'y' : 'x', row) ?? band;
     const [along, side] = inside.horizontal ? [width, height] : [height, width];
     const at = inside.horizontal ? 'x' : 'y';
     if (along + 2*insidePadding <= length && !(side > across))
@@ -325,7 +344,7 @@ export default {
             }
             // in the middle of its bar, if it fits (`"anchor": "inside"`)
             if (!mark.dodge)
-                return { ...perRow(groups, "text", v => v.inside ? insideBar({ ...props, ...v }, ctx) : { ...props, ...v }), fit: true };
+                return { ...perRow(groups, "text", (v, row) => v.inside ? insideBar({ ...props, ...v }, ctx, mark, row) : { ...props, ...v }), fit: true };
             // the positions of the texts of all groups, moved apart
             const rows = groups.flatMap(g => g.rows.filter(g.complete).map(row => [row, parseFloat(g.at(row).y)]));
             const moved = dodge(rows.map(([, y]) => y), mark.dodge);

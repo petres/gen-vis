@@ -1,4 +1,4 @@
-export { drawAxis, pixelOffset, tickPosition, tickInset };
+export { drawAxis, pixelOffset, tickPosition, markExtent };
 
 import { animate, create, interrupt, itemOf, join, onEnd, setAttr } from "@/utils/dom";
 import { fitText, motion, setAttrs } from "@/utils/draw";
@@ -43,6 +43,19 @@ const center = (scale, offset) => {
 // the parts of the tick marks inside the plot area of the styles without a
 // --gen-vis-tick-inset, see styles.css
 const tickInset = { bottom: 4, top: 5, right: 4, left: 5 };
+
+// the length of the tick marks of an axis at `position` and the part of it
+// inside the plot area (`inset`), the labels are at the end of the rest:
+// of its tick marks (`marks`, false without them, see tickMarks of
+// coords/ticks.js), else of the defaults of the axis (`markSize`,
+// `markInset`; the labels of an axis without tick marks keep their places),
+// the inset of the styles of the page (`styleInset`, --gen-vis-tick-inset,
+// read with the sizes of the chart, see measure of comp/vis.js) or of the
+// styles, see drawAxis and autoMargins of utils/margins.js
+const markExtent = ({ position, marks, markSize, markInset, styleInset }) => ({
+    size: marks?.size ?? markSize ?? builtInDefaults.axis.tickMarks.size,
+    inset: [marks?.inset, markInset, styleInset].find(Number.isFinite) ?? tickInset[position] ?? 0,
+});
 
 // an axis whose labels were rotated or shifted in its last draw
 const labelsMoved = Symbol('labelsMoved');
@@ -177,15 +190,13 @@ const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickP
  * stroke-opacity), the tick marks (`marks`, false without them, their
  * `size` across the line of the axis, the labels are moved by it, the part
  * of it inside the plot area, `inset`, the css variable
- * --gen-vis-tick-inset, null of the one of the styles (`styleInset`, the
- * one of the chart, read once with its sizes, see measure of comp/vis.js,
- * without one 4 pixels of bottom and right axes, 5 of top and left ones),
- * and their `props`), the length of the tick marks without a `size` of their own, also
- * the space of the labels without tick marks (`markSize`, the built-in
- * default of axes without one) and the size of the plot area (`width`,
- * `height`).
+ * --gen-vis-tick-inset, and their `props`), the ones of the defaults of
+ * the axis (`markSize`, `markInset`, also the space of the labels without
+ * tick marks) and of the styles of the page (`styleInset`), see markExtent,
+ * and the size of the plot area (`width`, `height`).
  */
-const drawAxis = (ga, { name, position, scale, values, format, labels, padding, rotate, domain, marks, markSize, width, height, at = null, labelShift = 0, styleInset = null }) => {
+const drawAxis = (ga, axis) => {
+    const { name, position, scale, values, format, labels, padding, rotate, domain, marks, width, height, at = null, labelShift = 0 } = axis;
     // an axis at a value of the other axis is in the plot area (vis-axis-at)
     setAttr(ga, "class", `vis-axis vis-axis-${position}${at === null ? '' : ' vis-axis-at'}`);
     setAttr(ga, "data-dim", name);
@@ -202,12 +213,8 @@ const drawAxis = (ga, { name, position, scale, values, format, labels, padding, 
     else if (ga.style.length)
         ga.style.removeProperty("--gen-vis-tick-inset");
     // the labels at `padding` from the end of the part of the marks outside
-    // of the plot area (their length without the inset, of the definition,
-    // a style of the page or the built-in one), also without marks
-    const size = marks?.size ?? markSize ?? builtInDefaults.axis.tickMarks.size;
-    // (the style is the one of the chart: the one of the element of the
-    // axis would be a style recalculation between the writes of every draw)
-    const inset = Number.isFinite(marks?.inset) ? marks.inset : (Number.isFinite(styleInset) ? styleInset : tickInset[position] ?? 0);
+    // of the plot area (their length without the inset), also without marks
+    const { size, inset } = markExtent(axis);
     ticks(ga, moving, position, scale, { values, format, tickSizeInner: size, tickPadding: +(padding ?? builtInDefaults.axis.padding),
         labelSize: size - inset });
     // the props of the line and of the labels at once, the animations of

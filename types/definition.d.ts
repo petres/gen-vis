@@ -1060,9 +1060,9 @@ export interface Axis {
         props?: Props;
     };
     /**
-     * The angle of the labels in degrees, positive counterclockwise, negative clockwise.
+     * A number, a reference "@name", e.g. to a global, or an expression, e.g. of totalWidth.
      */
-    rotate?: number;
+    rotate?: number | `=${string}` | `@${string}` | Expression;
     /**
      * Lines at the ticks; also `grid` of the dim.
      */

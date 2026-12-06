@@ -1,12 +1,12 @@
 export { autoMargins };
 
-import { tickCount, tickValues, tickFormat, labelProps } from '@/coords/ticks';
-import { textWidth } from '@/utils/measure';
+import { axisLabels } from '@/coords/ticks';
+import { textFont, textWidth } from '@/utils/measure';
 import { bandCenter } from '@/utils/scales';
-import { tickInset } from '@/utils/axis';
+import { markExtent } from '@/utils/axis';
 
-// the font sizes of the labels of the ticks and of the titles of the axes,
-// the ones of the styles (see styles.css)
+// the font sizes of the labels of the ticks (without one of their props)
+// and of the titles of the axes, the ones of the styles (see styles.css)
 const labelFontSize = 12;
 const titleFontSize = 12;
 
@@ -28,8 +28,6 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
     const sides = ['top', 'right', 'bottom', 'left'];
     const need = Object.fromEntries(sides.map(k => [k, 0]));
     const more = (side, v) => need[side] = Math.max(need[side], v);
-    const family = store.fontFamily || 'sans-serif';
-    const font = `${labelFontSize}px ${family}`;
     const hasAxes = (store.coord?.positions ?? []).length > 0;
     // the texts along the width of the plot area, see below
     const spans = [];
@@ -41,40 +39,30 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             return;
         const pos = i.position;
         const range = s.range();
-        const length = Math.abs(range[range.length - 1] - range[0]);
-        const ticks = tickCount(i, f.scope, length, s);
-        const format = tickFormat(store, n, s, ticks) || (s.tickFormat ? s.tickFormat(ticks) : (d => d));
-        const values = tickValues(i, s, ticks, m, f.scope, def.dims);
-        // the labels of a shared scale only at the outer facets of a grid, see axes of coords/cartesian.js
-        const across = ['left', 'right'].includes(pos) ? 'row' : 'col';
-        const hidden = f.cell && ['all', across].includes(f.sharing?.[n]) && f.outer?.[pos] === false;
-        // the props of the labels, e.g. their texts (`"text": "@name"`) and
-        // their `max-width`, see labelProps of coords/ticks.js
-        const labelsOf = labelProps({ store, rows: f.rows ?? [], scope: f.scope }, n, i.labels);
+        // the labels as the axis draws them, see axisLabels of coords/ticks.js
+        // (not the ones of a shared scale at inner facets of a grid, `hidden`)
+        const labels = axisLabels({ ...f, store, rows: f.rows ?? [] }, n);
+        const { values, labelsOf, hidden } = labels;
+        // the props of the labels, e.g. their texts (`"text": "@name"`), their
+        // `max-width` and their font size and weight, e.g. a bold header
         const props = labelsOf ? values.map(v => labelsOf(v) ?? {}) : [];
-        const texts = hidden ? [] : values.map((v, j) => {
-            const t = labelsOf && 'text' in i.labels.props ? props[j].text : format(v);
+        const texts = hidden ? [] : values.map(v => {
+            const t = labels.format(v);
             return t === null || t === undefined ? '' : String(t);
         });
-        // of the font size and weight of the props of a label, e.g. a bold header
-        const fontOf = j => {
-            const size = parseFloat(props[j]?.['font-size']);
-            const weight = props[j]?.['font-weight'];
-            return size > 0 || weight ? `${weight ?? ''} ${size > 0 ? size : labelFontSize}px ${family}`.trim() : font;
-        };
         const widths = texts.map((t, j) => {
             const max = Number(props[j]?.['max-width']);
-            return Math.min(textWidth(t, fontOf(j)), max > 0 ? max : Infinity);
+            return Math.min(textWidth(t, textFont(props[j], labelFontSize, store.fontFamily)), max > 0 ? max : Infinity);
         });
         const widest = Math.max(0, ...widths);
-        const d = store.axisDefaults(pos, m.scale?.type);
+        // the height of the labels, of the largest font size of their props
+        const height = Math.max(labelFontSize, ...texts.map((t, j) => t ? parseFloat(props[j]?.['font-size']) || 0 : 0));
         // the labels are at the end of the part of the tick marks outside of
         // the plot area (their size less the inset, also without marks) plus
         // the padding, see drawAxis of utils/axis.js
-        const size = (i.tickMarks !== false ? i.tickMarks?.size : undefined) ?? d.tickMarks?.size ?? 9;
-        const inset = Number.isFinite(i.tickMarks?.inset) ? i.tickMarks.inset : (Number.isFinite(d.tickMarks?.inset) ? d.tickMarks.inset : (tickInset[pos] ?? 0));
+        const { size, inset } = markExtent({ position: pos, ...labels });
         const marks = Math.max(size - inset, 0);
-        const padding = Number(i.padding ?? d.padding ?? 3);
+        const padding = Number(labels.padding ?? 3);
         const titled = i.title && (def.facets?.axisTitles != 'outer' || f.outer?.[pos] !== false);
         // the title at the distance of the margin less 8 pixels from the
         // axis, see axes of coords/cartesian.js; the one of a vertical axis
@@ -83,17 +71,17 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
         if (above)
             more('top', (i.title.gap ?? 8) + titleFontSize + 2);
         const title = titled && !above ? titleFontSize + 8 : 2;
-        const angle = (Number(i.rotate) || 0)*Math.PI/180;
+        const angle = labels.rotate*Math.PI/180;
         if (pos == 'left' || pos == 'right') {
-            const extent = angle ? widest*Math.abs(Math.cos(angle)) + labelFontSize*Math.abs(Math.sin(angle)) : widest;
+            const extent = angle ? widest*Math.abs(Math.cos(angle)) + height*Math.abs(Math.sin(angle)) : widest;
             more(pos, marks + padding + extent + title);
             // the labels of the ends of the axis reach beyond the plot area
             if (texts.length > 0) {
-                more('top', labelFontSize/2 + 2);
-                more('bottom', labelFontSize/2 + 2);
+                more('top', height/2 + 2);
+                more('bottom', height/2 + 2);
             }
         } else if (pos == 'top' || pos == 'bottom') {
-            const extent = angle ? widest*Math.abs(Math.sin(angle)) + labelFontSize*Math.abs(Math.cos(angle)) : labelFontSize;
+            const extent = angle ? widest*Math.abs(Math.sin(angle)) + height*Math.abs(Math.cos(angle)) : height;
             more(pos, marks + padding + extent + title);
             // the labels, centered on their ticks or rotated (ending at
             // their tick of a positive angle, starting at it of a negative
@@ -103,7 +91,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             const [lo, hi] = [Math.min(range[0], range[range.length - 1]), Math.max(range[0], range[range.length - 1])];
             if (texts.length > 0 && hi > lo) {
                 const at = v => s(v) + bandCenter(s);
-                const across = labelFontSize/2*Math.abs(Math.sin(angle));
+                const across = height/2*Math.abs(Math.sin(angle));
                 const along = w => w*Math.abs(Math.cos(angle));
                 values.forEach((v, j) => {
                     const p = at(v);
@@ -119,8 +107,8 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             const space = marks + padding + 2;
             more('left', space + widest);
             more('right', space + widest);
-            more('top', space + labelFontSize);
-            more('bottom', space + labelFontSize);
+            more('top', space + height);
+            more('bottom', space + height);
         }
     }));
     // the texts of marks beyond the plot area, e.g. labels at the ends of

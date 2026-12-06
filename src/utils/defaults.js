@@ -66,21 +66,33 @@ const symbolDefaults = own => mergeAll([builtInDefaults, registered, own].map(d 
  * categories of bars, `pointAxis`, `linearAxis`, `timeAxis`) and the ones of
  * the axes of the position (`<position>Axis`, e.g. `angularAxis` or
  * `leftAxis`). `tickMarks: false` is `tickMarks.hidden` (the size stays the
- * space of the labels), an object of a later part shows them again.
+ * space of the labels), an object of a later part of the same or a more
+ * specific kind (all axes, the type of the scale, the position) shows them
+ * again, e.g. `bandAxis` or `bottomAxis` the ones of bars, not the tick
+ * marks of all axes of a house style.
  */
 const axisDefaults = (own, position, scaleType) => {
+    // the parts with their kind, 0 of all axes, 1 of the type, 2 of the position
     const parts = [builtInDefaults, registered, own]
-        .flatMap(d => [d?.axis, scaleType ? d?.[`${scaleType}Axis`] : undefined, d?.[`${position}Axis`]]).filter(isObject);
-    // `tickMarks: false` leaves them out, a later object of them shows them
-    // again; the size of the marks stays, the labels keep their places
-    const shown = parts.reduce((s, p) => p.tickMarks === false ? false : isObject(p.tickMarks) ? true : s, true);
-    const merged = mergeAll(parts.map(p => {
+        .flatMap(d => [[d?.axis, 0], [scaleType ? d?.[`${scaleType}Axis`] : undefined, 1], [d?.[`${position}Axis`], 2]])
+        .filter(([p]) => isObject(p));
+    // `tickMarks: false` leaves them out, a later object of them of the same
+    // or a more specific kind shows them again; the size of the marks stays,
+    // the labels keep their places
+    let hidden = null;
+    parts.forEach(([p, kind]) => {
+        if (p.tickMarks === false)
+            hidden = Math.max(hidden ?? 0, kind);
+        else if (isObject(p.tickMarks) && hidden !== null && kind >= hidden)
+            hidden = null;
+    });
+    const merged = mergeAll(parts.map(([p]) => {
         if (p.tickMarks !== false)
             return p;
         const { tickMarks: _, ...rest } = p;
         return rest;
     }));
-    if (!shown)
+    if (hidden !== null)
         merged.tickMarks = { ...merged.tickMarks, hidden: true };
     return merged;
 };

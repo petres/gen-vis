@@ -1,4 +1,4 @@
-export { makeScale, bandCenter, intervalOf, centerOf, logProblems };
+export { makeScale, bandCenter, intervalOf, centerOf, periodExtent, logProblems };
 
 import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
@@ -50,9 +50,13 @@ const intervalOf = (spec, utc = false) => {
 // the offset of the center of a band, the position of band scales is its start
 const bandCenter = s => s.bandwidth ? s.bandwidth()/2 : 0;
 
+// the pixels of the period of a date of a scale of periods (`interval`, see
+// makeScale) from its start, negative of a reversed range
+const periodExtent = (s, v) => s(s.period.offset(v)) - s(v);
+
 // the position of the center of a value: of a band, or of the period of a
 // date (`interval`, see makeScale), its position otherwise
-const centerOf = (s, v) => s.period ? (s(v) + s(s.period.offset(v)))/2 : s(v) + bandCenter(s);
+const centerOf = (s, v) => s(v) + (s.period ? periodExtent(s, v)/2 : bandCenter(s));
 
 // the colors of a scheme of d3, e.g. "Blues", schemes of several sizes have
 // `classes` colors, by default the number of classes of a threshold scale or 5
@@ -139,6 +143,8 @@ const grouped = (s, rows, name, { by, padding: gap = 1 }) => {
         round: () => false,
         paddingInner: () => inner,
         paddingOuter: () => outer,
+        // as d3's: the inner one of a band scale, the outer one of a point scale
+        padding: () => s.paddingInner ? inner : outer,
         copy: () => f,
         groupExtent: d => extents.get(groupOf.get(String(d)) ?? '') ?? [f(d), f(d) + bandwidth],
         nearest: p => d3.least(domain, d => Math.abs(f(d) + bandwidth/2 - p)),
@@ -338,6 +344,10 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
         if (!extent && new Set(included).size < 2)
             included.push(...(log ? [1, 10] : [0, 1]));
         extent = d3.extent([...(extent ?? []), ...included]);
+        // positions of values which are all 0 (and nothing else to include)
+        // are at the start of 0 to 1, not in the middle of a domain of no size
+        if (scaleDef.orientation && extent[0] === 0 && extent[1] === 0)
+            extent = [0, 1];
     }
     if (continuous(dim) && scaleDef.center !== undefined) {
         const c = valueOf(evaluate(scaleDef.center, scope));

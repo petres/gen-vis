@@ -608,7 +608,8 @@ definitions give only the sides which differ:
 A measured side is the space of the axes of every facet: the tick marks,
 the padding of the labels, the widest label of a left or right axis (the
 text of `labels.props` if it has one, at most its `max-width`), the
-height of the labels of a top or bottom one, rotated labels by their
+height of the labels of a top or bottom one (the largest `font-size` of
+their props, 12 pixels without), rotated labels by their
 projection, the title of the axis (of a vertical axis at the top above the
 plot area), the labels of a horizontal axis which reach beyond the plot
 area at its ends (the left and the right side, also rotated ones), the labels of an angular axis around the circle; at least 8 pixels
@@ -691,8 +692,12 @@ wherever 0 is in the domain of the values, else at its edge. A house style
 shows them at the categories of bars and columns, whichever side they are
 on: `{"bandAxis": {"tickMarks": {}}}`; `tickMarks: false` of
 the defaults leaves them out of the axes without `tickMarks` of their own
-(the labels stay at their places), an object of a later entry or of the
-definition shows them again. An `inset` of `null` is the one of the styles (the css variable
+(the labels stay at their places), an object of a later entry of the same
+or a more specific kind (`axis`, then `<scaleType>Axis`, then
+`<position>Axis`) or of the definition shows them again: `{"axis":
+{"tickMarks": {"size": 6}}}` of a house style is the size of all tick marks
+and keeps the band axes of bars without them, `bandAxis` or `bottomAxis`
+show them. An `inset` of `null` is the one of the styles (the css variable
 `--gen-vis-tick-inset`, 4 pixels of bottom and right axes, 5 of top and
 left ones), a `title.offset` of `null` of cartesian axes 8 pixels inside
 the edge of the margin. Defaults of the same shape replace them without
@@ -938,7 +943,9 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   and cuts off data, `validateDef` warns of it).
 - A `log` scale has the positive values only (the negative ones if there
   are none), a value of 0 is not drawn, a domain without values is `[0,
-  1]` (`[1, 10]` of a `log` scale) or the one of `include`.
+  1]` (`[1, 10]` of a `log` scale) or the one of `include`, the one of a
+  position of values which are all 0 is `[0, 1]` too (0 at its start,
+  not in the middle).
 - `include` (also of the dim) are values the domain taken from the data
   includes, e.g. `0` or `[0, 100]`, around `center` it is symmetric, e.g.
   `0` of changes, e.g. `"include": 0, "pad": 0.4` is the domain of the
@@ -1067,16 +1074,19 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   months"`, the starts of the periods from the first one, not the months
   between, also with a `pad` or an earlier start of the `domain`).
 - `format`: a d3 number or time format. Without one numbers have the
-  decimals of the distance of the ticks (none of whole numbers) and
-  thousands separators only if the domain reaches 10 000, as the hover, so
-  years are e.g. 2024; dates the format of their interval (`timeTicks`).
+  decimals of the distance of the ticks (none of whole numbers), fixed
+  `values` the decimals they have (as the hover, e.g. `2000` and `3500,5`),
+  and thousands separators only if the domain reaches 10 000, as the hover, so
+  years are e.g. 2024; dates the format of their interval (`timeTicks`),
+  all in the `locale`.
   A category with a `name` of its own is labelled by it, as in the legend,
   e.g. `"categories": {"1": {"name": "Mon"}}` of weekdays; the others by
   their key in the format. `labels.props.text` comes before both.
 - `rotate`: the angle of the labels in degrees, positive counterclockwise,
   negative clockwise, about their place beyond the tick mark: a label
   ends (positive) or starts (negative) at its tick, centered on it across
-  the text, e.g. of 90° below the tick.
+  the text, e.g. of 90° below the tick; also an expression of the names of
+  the facet, e.g. `"=@innerWidth < 400 ? 45 : 0"`.
 - `labels` (of all axes, also of polar charts): the `props` of the labels,
   svg attributes and `text`, e.g. `{"font-weight": "@weight", "text":
   "@short", "max-width": 300}`, their names are the ones of the facet, the
@@ -2157,7 +2167,8 @@ globals, e.g. `"@target"`:
 - `band`: a rectangle, a dim without value is over the whole plot area,
   e.g. a band of the horizontal axis has the height of the plot area, `null`
   in a range is the edge of the domain, a category of a `band` or `point`
-  scale is its band, `label` is its name.
+  scale is its band, a date of an `interval` (not a range) its period,
+  `label` is its name.
 - `line`: a value of the horizontal axis is a vertical line, of the vertical
   one a horizontal line, with a `label` at its end. The line is at the
   position of the tick of its value, like the axes at the half pixel on
@@ -2732,7 +2743,7 @@ The values of a row of a dim `x`:
 | `@x:scaled:start`, `@x:scaled:end` | of an `interval` the start and the end of the period of the row |
 | `@x:scaled:0`, `@x:scaled:100` | the position of a value, e.g. of 0 |
 | `@x:scaled:min`, `@x:scaled:max` | the position of the start and the end of the domain |
-| `@x:bandwidth`, `@x:step` | the size of a band and the distance of the categories, of an `interval` the pixels of the period of the row |
+| `@x:bandwidth`, `@x:step` | the size of a band and the distance of the categories; of an `interval` `@x:step` is the pixels of the period of the row, `@x:bandwidth` 0 (no bands, as of a point scale) |
 | `@x:group:start`, `@x:group:end` | the extent of the group of the row, see `groups` of [scales](#scales) |
 | `@x:index`, `@x:count` | the place of the category of the row among the visible categories of the dim (from 0) and their number, of a dim without categories the distinct values of the rows of the chart (all facets, before the filters of the marks) in the order of the rows, so the slots of dodged bars are the same in all facets and marks; a row without a value has no place |
 | `@y:start`, `@y:end`, `@y:mid` | of a stacked value its start, its end and its middle |
