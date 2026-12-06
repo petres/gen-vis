@@ -1,4 +1,4 @@
-export { arrowheads, defsOf };
+export { arrowheads, defsOf, unused };
 
 import { create } from "@/utils/dom";
 import { directOf } from "@/utils/draw";
@@ -25,7 +25,6 @@ const markerProps = ['marker-start', 'marker-end'];
 const arrowheads = (layer, svg, uid) => {
     if (!layer || !svg)
         return layer;
-    unused(svg);
     const items = [...(layer.items ?? []), ...(layer.groups ?? []).flatMap(g => g.items)];
     items.filter(item => markerProps.some(k => item[k] == 'arrow')).forEach(item => {
         const own = item.stroke;
@@ -39,9 +38,8 @@ const arrowheads = (layer, svg, uid) => {
 };
 
 // removes the markers of the svg which no element refers to, e.g. of the
-// color of a category no longer shown; the elements of a mark have the
-// ones of the draw before until the mark is drawn, so a marker is removed
-// at the next draw after its last use, they do not pile up
+// color of a category no longer shown, after the draw of the facet (see
+// comp/facet.js), so they do not pile up
 const unused = svg => {
     const markers = svg.querySelectorAll(':scope > defs.vis-defs > marker.vis-arrow');
     if (markers.length == 0)

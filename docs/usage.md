@@ -107,9 +107,9 @@ A change only draws what it needs: a new state, new globals and a toggle of
 a legend draw a new view of the rows already loaded (without loading or
 transforming them again), a new width (it fills its element unless the
 definition has a `width`) draws the plots again, the hover draws only
-itself. A state, globals or defaults object which the page changes in place is a new
-one only with `update` (the chart keeps a copy of the ones it applied; a
-watched prop of the Vue component is updated by Vue).
+itself. A definition, state, globals or defaults object which the page changes in place
+is a new one only with `update` (the chart keeps a copy of the ones it applied, also the
+images and exports are of them; a watched prop of the Vue component is updated by Vue).
 
 The package has the types of TypeScript, e.g. of the props, the events, the
 visualisation and the methods, and of the definitions (`Definition` and its
@@ -232,7 +232,11 @@ buttons of the page at the right of the footer, before the ones of `table`, `cop
 `csv`, `svg` and `download`, e.g. own icons, with `save()`, `copy()` and
 `canCopy` of the [PNG](#png), `svg()` of the [SVG](export.md#static-export),
 `csv()` and `table(on)` (`tableShown` while the table is shown) of the
-[data](#accessibility-and-the-data):
+[data](#accessibility-and-the-data); `save`, `csv` and `svg` take the name of
+the file without its extension, as `exportPng(name)` (e.g. `save('chart')`,
+by default the one of the prop of the button or the title; an event of a
+listener, e.g. `@click="save"`, is no name), `table` without true or false
+(e.g. `@click="table"`) shows the other one:
 
 ```html
 <GenVis def-file="/data/bev/def.json" @select="open">

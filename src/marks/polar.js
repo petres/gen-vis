@@ -43,7 +43,8 @@ const dodgedRadii = (groups, gap, r0) => {
 
 // the labels in the middle of their slices (`"anchor": "inside"`, see
 // translate of utils/language.js): `inside` of the props of a row are the
-// `startAngle` and the `endAngle` of its slice and its `innerRadius` and
+// `startAngle` and the `endAngle` of its slice, or its `angle` of a band
+// (the wedge of a rose, as the one of an arc), and its `innerRadius` and
 // `outerRadius` (by default the radii of the plot, `r0` and `r1`), a slice
 // of the whole circle without a hole has it in its center; a text which
 // does not fit into its slice is left out, of `"text-overflow": "outside"`
@@ -51,14 +52,22 @@ const dodgedRadii = (groups, gap, r0) => {
 // on the right side and before it on the left one, the ones of a side moved
 // apart vertically, not into the circle; a slice of no angle has none; the
 // props of the rows by their row
-const insideSlices = (groups, ctx, r0, r1) => {
+const insideSlices = (groups, mark, ctx, r0, r1) => {
     const placed = new Map(), outside = [];
+    // the center and the width of the band of an angle, see polar:arc
+    const band = once(() => {
+        const scale = barScale(mark, ctx, 'inside.angle', 'polar:arc');
+        return [bandCenter(scale), barWidth(scale, 'polar:arc')];
+    });
     groups.forEach(g => g.rows.filter(g.complete).forEach(row => {
         const { inside: slice, 'text-overflow': overflow, ...props } = g.at(row);
+        const [center, size] = 'angle' in slice ? band() : [];
         // (the angles of a counterclockwise scale decrease)
-        const [a0, a1] = d3.extent([parseFloat(slice.startAngle), parseFloat(slice.endAngle)]);
-        const inner = slice.innerRadius === undefined ? r0 : parseFloat(slice.innerRadius);
-        const outer = slice.outerRadius === undefined ? r1 : parseFloat(slice.outerRadius);
+        const [a0, a1] = d3.extent('angle' in slice ? [-1, 1].map(s => parseFloat(slice.angle) + center + s*size/2)
+            : [parseFloat(slice.startAngle), parseFloat(slice.endAngle)]);
+        // (a negative value of a rose is inside of its base)
+        const [inner, outer] = d3.extent([slice.innerRadius === undefined ? r0 : parseFloat(slice.innerRadius),
+            slice.outerRadius === undefined ? r1 : parseFloat(slice.outerRadius)].map(r => clampRadius(r, r0)));
         if (!finite(a0, a1, inner, outer) || !(a1 > a0))
             return;
         const middle = (a0 + a1)/2;
@@ -162,7 +171,7 @@ const positioned = (name, type, x, y) => ({
         }
         // in the middle of their slices, if they fit (`"anchor": "inside"`)
         if (text && groups.some(g => g.rows.some(row => g.complete(row) && g.at(row).inside))) {
-            const placed = insideSlices(groups, ctx, ...radiusRange(ctx));
+            const placed = insideSlices(groups, mark, ctx, ...radiusRange(ctx));
             return { ...perRow(groups, type, (v, row) => placed.has(row) ? { ...below, ...placed.get(row) } : null), fit: true };
         }
         const radii = text && mark.dodge ? dodgedRadii(groups, mark.dodge, r0) : null;

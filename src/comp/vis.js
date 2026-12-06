@@ -192,7 +192,9 @@ const createVis = (app, failed = null) => {
     // the table instead of the plots (see app.table), its module, loaded
     // with the first one, and the view drawn in it
     let table = null, tableModule = null, tableLoad = null, tableView = null;
-    const toggleTable = on => app.table.show(on);
+    // (of the slot of the buttons: true or false, else the other one, e.g.
+    // of the event of a listener, `onclick: table`)
+    const toggleTable = on => app.table.show(typeof on == 'boolean' ? on : undefined);
     const headerSlot = slotPart(), footerSlot = slotPart(), buttonsSlot = slotPart();
     root.appendChild(footer);
 

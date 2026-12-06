@@ -61,7 +61,7 @@ describe('stacks of labels, points and lines', () => {
             'marks[2].dodge: no effect on a line mark, the bars of cartesian charts are dodged, points, texts and rules beside them of a dim or true',
         ]);
         expect(validateDef({ coord: 'polar', dims, marks: [{ type: 'arc' }, { type: 'text', anchor: 'inside', text: '@y' }] }))
-            .toContain('marks[1].anchor: inside of a polar text needs "stack" (its slice of a pie or its segment of a stacked rose), without it is centered on its position');
+            .toContain('marks[1].anchor: inside of a polar text needs "stack" (its slice of a pie) or a categorical x (its wedge of a rose), without them it is centered on its position');
         // the ones with an effect
         expect(validateDef({ dims, marks: [{ type: 'bar', by: 'c', stack: true, dodge: true }, { type: 'label', by: 'c', stack: true, anchor: 'center', text: '@y' },
             { type: 'point', by: 'c', dodge: true }] })).toEqual([]);

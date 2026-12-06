@@ -767,6 +767,14 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 props.innerRadius ??= baseOf(y);
             } else if (y && raw.y !== undefined)
                 props.outerRadius = y.value;
+        } else if (kind == 'text' && anchor == 'inside' && rose && y) {
+            // in the middle of its wedge of a rose: the band of its category,
+            // from the base of `y` (of a stack the start of its segment) to its
+            // value (the end), shown if it fits, see insideSlices of marks/polar.js
+            const along = onStack(y);
+            props.inside = { angle: x.value, innerRadius: along !== undefined ? ref(y.dim, 'start:scaled') : baseOf(y),
+                outerRadius: along !== undefined ? ref(y.dim, 'end:scaled') : y.value };
+            anchorAt('center');
         } else if (kind == 'text' && anchor == 'inside' && stack && x && !rose) {
             // in the middle of its slice of stacked angles (a pie), between
             // its `innerRadius` and `outerRadius` (by default the ones of the

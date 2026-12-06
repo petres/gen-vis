@@ -211,10 +211,11 @@ const createHover = (store, slots) => {
             mode = kind;
             drawn = null;
         }
-        if (drawn && drawn.data === hover.data && drawn.title === hover.title && drawn.payload === hover.payload)
+        // (and of the same slot, a new one of the page draws them again)
+        if (drawn && drawn.data === hover.data && drawn.title === hover.title && drawn.payload === hover.payload && drawn.slot === own?.hover)
             return false;
         const first = !drawn;
-        drawn = { data: hover.data, title: hover.title, payload: hover.payload };
+        drawn = { data: hover.data, title: hover.title, payload: hover.payload, slot: own?.hover };
         const sorted = sortedOf(hover.data);
         if (kind == 'slot') {
             // the rows and their formatted values, as the ones of the default table

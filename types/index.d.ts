@@ -214,8 +214,8 @@ export interface GenVisSlotFunctions {
     footer?(props: { footer?: string }): SlotContent;
     /** The content of the hover instead of the table or the templates of `hover`. */
     hover?(props: HoverSlotProps): SlotContent;
-    /** Buttons of the PNG, the CSV, the SVG and the table, `canCopy` if the clipboard takes images, `table(on?)` shows the rows as a table (true) or the chart (false), without an argument the other one, `tableShown` while the table is shown. */
-    buttons?(props: { save: () => Promise<void>; copy: () => Promise<void>; csv: () => Promise<void>; svg: () => Promise<void>; canCopy: boolean; table: (on?: boolean) => void; tableShown: boolean }): SlotContent;
+    /** Buttons of the PNG, the CSV, the SVG and the table (`save(name?)`, `csv(name?)`, `svg(name?)` of the name of the file without its extension, by default the one of the prop of the button or the title), `canCopy` if the clipboard takes images, `table(on?)` shows the rows as a table (true) or the chart (false), without a boolean (e.g. an event) the other one, `tableShown` while the table is shown. */
+    buttons?(props: { save: (name?: string) => Promise<void>; copy: () => Promise<void>; csv: (name?: string) => Promise<void>; svg: (name?: string) => Promise<void>; canCopy: boolean; table: (on?: boolean) => void; tableShown: boolean }): SlotContent;
 }
 
 /** The listeners of the events as props, e.g. `{ onSelect: e => … }` of mountGenVisElement. */

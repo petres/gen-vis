@@ -561,15 +561,19 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             const all = [...prepared().rowsByKey.values()].map(rows => ({ key: rows[0][names.h], rows: sortedByOrder(rows, row => orderOf(row, rows, stacks)) }));
             return positionsInOrder(all, ctx.scales[names.h], titleOf);
         };
-        // the position of an index, of a key before, e.g. of the draw before
-        // with other positions, at its index if it has none anymore
+        // a position of the draw before in this one: of its key, of a point
+        // also of the value and the categories of its row (the points of the
+        // same x have the same key)
+        const positionId = ({ key, rows }) => pointMode ? JSON.stringify([key, rows[0][v], ...categories.map(n => rows[0][n])].map(String)) : String(key);
+        // the position of an index, of a key before (`positionId`), e.g. of
+        // the draw before with other positions, at its index if it has none anymore
         const showKey = (index, row, before) => {
             positions ??= positionsOf();
             if (positions.length == 0) {
                 hide();
                 return;
             }
-            const same = before === undefined ? -1 : positions.findIndex(p => String(p.key) === String(before));
+            const same = before === undefined ? -1 : positions.findIndex(p => positionId(p) === before);
             const i = same >= 0 ? same : clamp(index, positions.length);
             const { key, rows, point } = positions[i];
             const r = clamp(row, rows.length);
@@ -577,7 +581,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             pointerAt = null;
             // the hover of the keyboard is read by screen readers
             announced = true;
-            lastKey = { index: i, row: r, key };
+            lastKey = { index: i, row: r, key: positionId(positions[i]) };
             show({ key, rows, nearest: rows[r], point });
         };
         selectShown = () => {
