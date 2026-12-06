@@ -31,6 +31,10 @@ const typed = node => {
         const branches = [then, otherwise].filter(Boolean).flatMap(b => b.anyOf && Object.keys(b).length == 1 ? b.anyOf : [b]);
         return { ...rest, anyOf: branches };
     }
+    // a reference with only a default (an annotation, e.g. of the legend
+    // symbol) is the named type of the part, as a reference without one
+    if (out.$ref && Object.keys(out).every(k => k == '$ref' || k == 'default'))
+        return { $ref: out.$ref };
     if (out.type == 'string' && out.pattern == '^=')
         return { ...out, tsType: '`=${string}`' };
     if (out.type == 'string' && out.pattern == '^[=@]')

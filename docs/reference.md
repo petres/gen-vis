@@ -23,10 +23,10 @@ See [definition.md](definition.md#definition).
 | `title` | string \| text |  | The title above the chart, a template of the globals, e.g. "Population {year}". |
 | `subtitle` | string \| text |  | The text below the title, e.g. the unit, a template of the globals. |
 | `source` | string \| text |  | The source of the data below the chart, HTML, e.g. a link, a template of the globals, their values are text. |
-| `height` | number |  | The height of a facet in pixels, 400 by default, e.g. steps of totalWidth. |
+| `height` | number | `400` | The height of a facet in pixels, 400 by default, e.g. steps of totalWidth. |
 | `width` | number |  | The width of the image of the export without one given, the one of the container otherwise. |
 | `margins` | margins |  | The space around the plot area of a facet in pixels, of the axes and their titles, measured by default: leave it out (a fixed side cuts a longer text, gen-vis check notes it), set a side only to align charts, e.g. { "left": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured ("auto") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of "auto" (an expression without a value is no side). |
-| `coord` | expression \| `"cartesian"`, `"polar"`, `"geo"` \| string \| `"cartesian"`, `"polar"`, `"geo"` |  | The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map). |
+| `coord` | expression \| `"cartesian"`, `"polar"`, `"geo"` \| string \| `"cartesian"`, `"polar"`, `"geo"` | `"cartesian"` | The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map). |
 | `locale` | locale |  | Number and date formats, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one. |
 | `language` | string |  | The language of the texts in several languages (e.g. { "de": "Bevölkerung", "en": "Population" }), a tag, e.g. en, or a global, e.g. @lang of a control or of the page; the locale of the numbers and dates without `locale`; by default the language of `locale`. |
 | `transition` | number \| boolean |  | The elements move to their new values in this many milliseconds (true for 300) after a change of a legend, a control or the state. |
@@ -113,7 +113,7 @@ See [definition.md](definition.md#axes).
 |-----|------|---------|-|
 | `position` | expression \| `"top"`, `"bottom"`, `"left"`, `"right"`, `"angular"`, `"radial"` |  | top, bottom, left or right of the cartesian coordinate system, angular (around the circle) or radial (from the center) of the polar one. |
 | `at` | domainValue |  | Cartesian axes: the line of the axis at this value of the dim of the other axis, e.g. 0 of an axis of x at y = 0 or a date of an axis of y, converted as the values of the data, also a reference to a global (e.g. "@base"), null at the edge, by default the one of the defaults (e.g. "bandAxis": { "at": 0 }); a value outside of the domain of the other scale leaves it at its edge (`position`, also the side of its labels and tick marks). |
-| `angle` | number |  | The angle of a radial axis in degrees, clockwise from the top, 0 by default. |
+| `angle` | number | `0` | The angle of a radial axis in degrees, clockwise from the top, 0 by default. |
 | `gridShape` | expression \| `"circle"`, `"polygon"` |  | The grid lines of a radial axis, circles or polygons through the ticks of the angle, e.g. of radar charts. |
 | `ticks` | number \| null |  | The number of the ticks, null for the ones of tickSpacing, e.g. of a parent; also `ticks` of the dim. |
 | `tickSpacing` | number |  | Without ticks, a tick per this many pixels of the length of the axis, e.g. 80; also `tickSpacing` of the dim. |
@@ -142,7 +142,7 @@ See [definition.md](definition.md#legends).
 | `labels` | expression \| `"before"`, `"after"` | `"after"` | The labels of the scale of colors after it (below, right of a vertical one) or before it. |
 | `format` | string \| text |  | The format of the values of the colors of a scale, by default the one of the hover. |
 | `missing` | object |  | An entry of the regions without a value beside the colors of a scale, e.g. { "name": "no data", "color": "#EEE" }. |
-| `symbol` | legendSymbol |  | The symbol before the name of a category: auto (the default) of the marks of the categories (a box of their bars or areas, a line of their lines, a dot of their points), line, rect or circle in its color with the style of the first mark of its kind of the categories (e.g. the dash and the width of the lines), or the svg elements, drawn in a box of width x height pixels (size both, by default the one of the defaults of the chart, 16) from 0, 0, at the middle of the capitals of the name; null (or an object without elements) is none, e.g. instead of the one of a parent. |
+| `symbol` | legendSymbol | `"auto"` | The symbol before the name of a category: auto (the default) of the marks of the categories (a box of their bars or areas, a line of their lines, a dot of their points), line, rect or circle in its color with the style of the first mark of its kind of the categories (e.g. the dash and the width of the lines), or the svg elements, drawn in a box of width x height pixels (size both, by default the one of the defaults of the chart, 16) from 0, 0, at the middle of the capitals of the name; null (or an object without elements) is none, e.g. instead of the one of a parent. |
 | `props` | map |  | HTML attributes of the entries, e.g. a title, props of the categories. |
 
 ## The hover of a dim (`dims.<name>.hover`)<a id="dimHover"></a>
@@ -177,7 +177,7 @@ See [definition.md](definition.md#marks).
 | `lat` | dim, number or expression |  | Of a map: the dim of the latitude, or an expression of the row. |
 | `stack` | boolean \| `"diverging"` \| expression \| condition |  | Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves. |
 | `dodge` | boolean \| string \| number |  | Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars; texts (a number): the texts are moved apart vertically to at least this distance, e.g. labels at the ends of lines. |
-| `size` | number |  | tick: its length, the share of the band of its category (or of the slot of a dodged one), 1 by default, e.g. 0.5 of a target narrower than its bar. |
+| `size` | number | `1` | tick: its length, the share of the band of its category (or of the slot of a dodged one), 1 by default, e.g. 0.5 of a target narrower than its bar. |
 | `orient` | expression \| `"horizontal"`, `"vertical"` |  | Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not. |
 | `anchor` | expression \| `"start"`, `"end"`, `"top"`, `"bottom"`, `"center"`, `"top-start"`, `"top-end"`, `"bottom-start"`, `"bottom-end"`, `"inside"` |  | Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`. |
 | `filter` | boolean \| expression \| condition |  | The rows of the mark, an expression of the row or the values of dims, see filter of the definition. |
@@ -210,10 +210,10 @@ See [definition.md](definition.md#annotations).
 | `type` | `"band"`, `"line"`, `"text"`, `"circle"` |  |  |
 | `props` | attributes |  | Svg attributes (and text), values, references "@name", expressions or nested props, e.g. d of a path. |
 | `label` | string \| text |  | A label of a band or a line, a template of the globals; the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up). |
-| `labelPosition` | `"inside"`, `"outside"` |  | Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it. |
+| `labelPosition` | `"inside"`, `"outside"` | `"inside"` | Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it. |
 | `text` | string \| text |  | The text of a text, a template of the globals. |
-| `above` | boolean |  | Above the marks, below them by default, as layer above. |
-| `layer` | `"below"`, `"above"` |  | Below the marks and the axes (default) or above all marks. |
+| `above` | boolean | `false` | Above the marks, below them by default, as layer above. |
+| `layer` | `"below"`, `"above"` | `"below"` | Below the marks and the axes (default) or above all marks. |
 | `legend` | string |  | The name of the annotation in the legend (a template of the globals), with a symbol of it: a vertical line of a line at a value of x, a horizontal one of y, a box of a band, a dot of a circle; one entry per name, after the legends of the dims. |
 | `before` | string |  | Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them. |
 | `facet` |  |  | The facets of the annotation, a key or a list of them, all by default; of a grid also the values of the dims of its rows and columns, e.g. { "group": "Bau" } (a column, a row or a cell). |
@@ -227,10 +227,10 @@ See [definition.md](definition.md#hover).
 | Key | Type | Default | |
 |-----|------|---------|-|
 | `columns` | list of string |  | The dims of the hover beside the value of the position (its rows of their values, in this order), by default the dims the marks use, of their `by` and their positions x and y (not the ends of ranges, not the ones of the facets); a dim with a `hover` of its own is in it as well, [] only those. |
-| `value` | boolean |  | The value of the position (e.g. y of a line, x of horizontal bars) as a cell of the rows, true by default; false shows only the categories and the dims of the columns, e.g. the unsigned values of a population pyramid. |
+| `value` | boolean | `true` | The value of the position (e.g. y of a line, x of horizontal bars) as a cell of the rows, true by default; false shows only the categories and the dims of the columns, e.g. the unsigned values of a population pyramid. |
 | `total` | boolean \| string \| text |  | A row of the sum of the stacked values of the position below the rows (true, or its name, e.g. Gesamt), in the format of the values; also {total} of the title. |
-| `mode` | expression \| `"position"`, `"point"` |  | The rows of the nearest position of the axis (position, by default) or the row of the nearest point, e.g. of a scatter plot. |
-| `radius` | number |  | The distance of the nearest point in pixels, 30 by default. |
+| `mode` | expression \| `"position"`, `"point"` | `"position"` | The rows of the nearest position of the axis (position, by default) or the row of the nearest point, e.g. of a scatter plot. |
+| `radius` | number | `30` | The distance of the nearest point in pixels, 30 by default. |
 | `filter` | boolean \| expression \| condition |  | The rows with a hover, e.g. not the ones of headers, an expression of the row or the values of dims. |
 | `box` | boolean | `true` | false: no box of the hover, its highlight and the events stay, e.g. a hover of the highlight only. |
 | `marker` | boolean | `true` | false: no line of the position of the hover. |
@@ -263,7 +263,7 @@ See [definition.md](definition.md#facets).
 | `rowHeaders` | expression \| `"left"`, `"right"` \| object | `"right"` | The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { "side": "left", "vertical": true }, e.g. as a title of an axis. |
 | `axisTitles` | expression \| `"all"`, `"outer"` | `"all"` | The titles of the axes in every facet (all) or only at the outer ones (outer): of the bottom axis in the bottom row, of the left one in the first column, of the right one in the last column, of the top one in the first row. |
 | `title` | object |  | The titles of the facets (.vis-facet-title). |
-| `scales` | expression \| `"own"`, `"shared"` \| list of string \| map \| expression |  | The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and all, row or col, or an expression of a global. |
+| `scales` | expression \| `"own"`, `"shared"` \| list of string \| map \| expression | `"own"` | The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and all, row or col, or an expression of a global. |
 
 ## A map (`geo`)<a id="geo"></a>
 
@@ -273,13 +273,13 @@ See [definition.md](definition.md#maps).
 |-----|------|---------|-|
 | `data` | string \| map |  | Url of GeoJSON or TopoJSON, relative to the definition, or the GeoJSON or TopoJSON itself. |
 | `object` | string |  | The object of TopoJSON, the first one by default. |
-| `key` | string |  | The key of the features, id (default) or a property, e.g. NUTS_ID. |
-| `name` | string |  | The property of the names of the features, name by default. |
+| `key` | string | `"id"` | The key of the features, id (default) or a property, e.g. NUTS_ID. |
+| `name` | string | `"name"` | The property of the names of the features, name by default. |
 | `join` | string |  | The dim whose values are the keys of the features. |
 | `include` | list of key |  | Only the features of these keys, e.g. the countries of the EU. |
 | `exclude` | list of key |  | The features of these keys are not drawn at all, e.g. ["RU", "BY"]. |
 | `projection` | object |  | A d3 projection (type, mercator by default) and its parameters, e.g. rotate, center or parallels. |
-| `fit` | expression \| `"all"`, `"data"` \| list of key |  | The features the projection is fitted to, all (default), the ones with data or a list of keys. |
+| `fit` | expression \| `"all"`, `"data"` \| list of key | `"all"` | The features the projection is fitted to, all (default), the ones with data or a list of keys. |
 
 ## A control (`controls[]`)<a id="control"></a>
 

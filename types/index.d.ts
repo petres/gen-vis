@@ -141,7 +141,8 @@ export interface ExportSvgOptions {
 export interface GenVisExportOptions {
     def?: Definition | string;
     defUrl?: string;
-    data?: Row[] | string | { base64: string };
+    /** Rows, a CSV/JSON text or bytes, of the DevTools protocol as `{ base64 }`. */
+    data?: Row[] | string | ArrayBuffer | Uint8Array | { base64: string };
     dataUrl?: string;
     baseUrl?: string;
     width?: number | string;
@@ -251,19 +252,22 @@ export interface GenVisInstance extends GenVisMethods {
 /** A visualisation at the end of `element` (in a new element `.vis-outer`), `root` makes `element` the one of the visualisation (`destroy()` leaves it without its content, its classes and the space it held). */
 export declare function createGenVis(element: Element, props?: GenVisOptions, options?: { root?: boolean }): GenVisInstance;
 
+/** The values of the props of a mark of a row, plain values, e.g. numbers of the scaled positions (`x`, `y`) or texts, any as the ones of the type of a mark. */
+export type MarkValues = Record<string, any>;
+
 /** A group of the rows of a mark, see docs/extensions.md. */
 export interface MarkGroup {
     categories: Record<string, unknown>;
     props: Record<string, unknown>;
     rows: Row[];
-    at(row: Row): Record<string, unknown>;
-    prop(name: string): (row: Row) => unknown;
-    attrs: Record<string, unknown>;
+    at(row: Row): MarkValues;
+    prop(name: string): (row: Row) => any;
+    attrs: MarkValues;
     complete(row: Row): boolean;
 }
 
 /** An element of a layer, the values of its attributes (`text` is its text). */
-export type LayerItem = Record<string, unknown>;
+export type LayerItem = MarkValues;
 
 /** The shapes of a mark, drawn by the package, see docs/extensions.md and drawLayer of src/utils/draw.js. */
 export interface Layer {
@@ -340,7 +344,7 @@ export declare function registerScheme(name: string, colors: string[] | (string[
 export declare function registerDefaults(defaults: GenVisDefaults | null): void;
 /** The marks of an element of `element` per row, the elements of the draw before are updated. */
 export declare function perRow(groups: MarkGroup[], element: string,
-    translate?: (values: Record<string, unknown>, row: Row, group: MarkGroup) => Record<string, unknown>,
+    translate?: (values: MarkValues, row: Row, group: MarkGroup) => MarkValues,
     key?: (item: LayerItem) => unknown): Layer;
 /** The marks of a path per group with the `attrs` of the group and the path `d(group)`. */
 export declare function perGroup(groups: MarkGroup[], d?: (group: MarkGroup) => string | null): Layer;

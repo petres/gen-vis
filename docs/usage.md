@@ -114,7 +114,8 @@ images and exports are of them; a watched prop of the Vue component is updated b
 The package has the types of TypeScript, e.g. of the props, the events, the
 visualisation and the methods, and of the definitions (`Definition` and its
 parts, e.g. `Dim`, `Mark` and `Control`), of the [schema](definition.md#schema), so an
-editor checks a definition of the code:
+editor checks a definition of the code (TypeScript 5.0 or newer, of every
+`moduleResolution`: `bundler`, `node16`/`nodenext` and the older `node`):
 
 ```ts
 import type { Definition, Mark } from '@preschen/gen-vis';
