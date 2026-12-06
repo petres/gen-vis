@@ -253,16 +253,17 @@ const scaleOf = width => Math.max(2, Math.ceil(defaultWidth / width));
  * The PNG (a Blob, see scaleOf) of the static copy of a visualisation of
  * the given `width` next to `outer` (see placeNear and staticCopy): the SVG of the copy
  * (see renderSvg, the same image as the SVG file) drawn on a canvas, see
- * utils/raster.js.
+ * utils/raster.js; `nonce` is the one of a content security policy of the
+ * page, see composeSvg of utils/export-svg.js.
  */
-const renderImage = async (outer, mount, { width, fixed = false }) => {
+const renderImage = async (outer, mount, { width, fixed = false, nonce = null }) => {
     const [{ composeSvg }, { rasterize }] = await Promise.all([lazy.svg(), lazy.raster()]);
     const { copy, remove } = await staticCopy(placeNear(outer), mount, { width, fixed });
     try {
         const background = backgroundOf(copy);
         copy.style.background = background;
         const box = partsBox(copy, null);
-        const svg = composeSvg(copy, { box });
+        const svg = composeSvg(copy, { box, nonce });
         return await rasterize({ svg, width: box.width, height: box.height, scale: scaleOf(width), background });
     } finally {
         remove();
@@ -273,15 +274,16 @@ const renderImage = async (outer, mount, { width, fixed = false }) => {
  * The SVG (a string) of the static copy of a visualisation of the given
  * `width` next to `outer` (see placeNear and staticCopy), of the `parts` chosen (default
  * all), its size in `unit`, on its `background` (by default the one of the
- * PNG, null none), see docs/export.md and utils/export-svg.js.
+ * PNG, null none), see docs/export.md and utils/export-svg.js; `nonce` is
+ * the one of a content security policy of the page, as of renderImage.
  */
-const renderSvg = async (outer, mount, { width, fixed = false, parts = null, unit = 'px', background }) => {
+const renderSvg = async (outer, mount, { width, fixed = false, parts = null, unit = 'px', background, nonce = null }) => {
     const { composeSvg } = await lazy.svg();
     const { copy, remove } = await staticCopy(placeNear(outer), mount, { width, fixed });
     try {
         selectParts(copy, parts);
         copy.style.background = background === undefined ? backgroundOf(copy) : (background ?? 'none');
-        return composeSvg(copy, { box: partsBox(copy, parts), unit });
+        return composeSvg(copy, { box: partsBox(copy, parts), unit, nonce });
     } finally {
         remove();
     }

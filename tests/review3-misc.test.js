@@ -112,3 +112,66 @@ describe('the defaults of marks', () => {
         expect(withMarkDefaults(markTypes, null)).toBe(markTypes);
     });
 });
+
+describe('a content security policy of styles', () => {
+    test('the styles of the html of a definition are properties of its elements, no attributes the page parses', async () => {
+        const imported = [];
+        const importNode = document.importNode;
+        document.importNode = function (node, deep) {
+            imported.push(node.querySelectorAll?.('[style]').length ?? 0);
+            return importNode.call(this, node, deep);
+        };
+        onTestFinished(() => document.importNode = importNode);
+        const { el, vis } = await mountVis({ def: { ...lineDef, source: 'Quelle: <span style="color: red; position: fixed">Statistik</span> <b>2024</b>' }, data: lineData });
+        const span = el.querySelector('.vis-footer span span');
+        expect(span.style.color).toBe('red');
+        // (not of the position, see cleanAttributes)
+        expect(span.style.position).toBe('');
+        expect(imported.length).toBeGreaterThan(0);
+        expect(imported.every(n => n == 0)).toBe(true);
+        // the same html again (a draw of a new prop) is not drawn anew
+        const count = imported.length;
+        vis.update({ csv: true });
+        await nextTick();
+        expect(el.querySelector('.vis-csv')).not.toBeNull();
+        expect(el.querySelector('.vis-footer span span')).toBe(span);
+        expect(imported.length).toBe(count);
+        expect(errors).toEqual([]);
+    });
+
+    test('the stylesheets of the exports have the nonce of the chart', async () => {
+        const styles = [];
+        const append = document.head.appendChild;
+        document.head.appendChild = function (node) {
+            if (node.localName == 'style')
+                styles.push(node);
+            return append.call(this, node);
+        };
+        onTestFinished(() => document.head.appendChild = append);
+        const { vis } = await mountVis({ def: lineDef, data: lineData, nonce: 'abc' });
+        await vis.exportSvg();
+        // the one of the pseudo-elements of the copy, see utils/export-svg.js
+        expect(styles.length).toBeGreaterThan(0);
+        styles.forEach(s => expect(s.nonce).toBe('abc'));
+        expect(errors).toEqual([]);
+    });
+
+    test('genVisExport: the stylesheets of css and of gen-vis have the nonce of the options', async () => {
+        await import('@/export.js');
+        const styles = [];
+        const append = document.head.appendChild;
+        document.head.appendChild = function (node) {
+            if (node.localName == 'style' || node.localName == 'link')
+                styles.push(node);
+            return append.call(this, node);
+        };
+        onTestFinished(() => document.head.appendChild = append);
+        const { svg } = await window.genVisExport({ def: lineDef, data: lineData, css: '.vis-title { color: red; }', nonce: 'abc' });
+        expect(svg).toMatch(/^<svg/);
+        expect(styles.map(s => s.className)).toContain('gen-vis-export');
+        styles.forEach(s => expect(s.nonce).toBe('abc'));
+        // and the one of the highlights of the chart
+        expect(document.querySelector('.vis > style').nonce).toBe('abc');
+        expect(errors).toEqual([]);
+    });
+});

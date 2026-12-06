@@ -19,7 +19,7 @@ const version = 1;
 
 // the options of genVisExport, see docs/export.md
 const known = ['def', 'defUrl', 'data', 'dataUrl', 'baseUrl', 'width', 'padding', 'unit', 'css', 'classes', 'globals',
-    'state', 'defaults', 'parts', 'fontSize', 'background', 'schemes', 'timeout'];
+    'state', 'defaults', 'parts', 'fontSize', 'background', 'schemes', 'timeout', 'nonce'];
 
 // the CSS pixels of a length, e.g. 800, "800px", "16cm", "160mm", "6in" or
 // "8pt", and its unit
@@ -94,18 +94,24 @@ const ofMerged = async (value, name, merged) => {
 const listOf = v => v == null ? [] : Array.isArray(v) ? v : [v];
 
 // the stylesheets of the options, a text with a { is one, others are urls,
-// loaded before the chart is drawn
-const addStyles = (css, fontSize) => Promise.all([...listOf(css), ...(fontSize == null ? [] : [fontCss(lengthOf(fontSize, 'fontSize').px)])].map(c => {
+// loaded before the chart is drawn, with the `nonce` of a content security
+// policy of the page
+const addStyles = (css, fontSize, nonce) => Promise.all([...listOf(css), ...(fontSize == null ? [] : [fontCss(lengthOf(fontSize, 'fontSize').px)])].map(c => {
     if (typeof c != 'string')
         throw new Error('genVisExport: css is a stylesheet (a text or an url) or a list of them.');
     if (c.includes('{')) {
-        const style = document.head.appendChild(document.createElement('style'));
+        const style = document.createElement('style');
         style.className = 'gen-vis-export';
+        if (nonce)
+            style.nonce = String(nonce);
         style.textContent = c;
+        document.head.appendChild(style);
         return null;
     }
     const link = document.head.appendChild(document.createElement('link'));
     link.className = 'gen-vis-export';
+    if (nonce)
+        link.nonce = String(nonce);
     link.rel = 'stylesheet';
     return new Promise((resolve, reject) => {
         link.onload = resolve;
@@ -189,7 +195,7 @@ const genVisExport = async (options = {}) => {
     const merged = [options.schemes, options.defaults].some(o => typeof o == 'function') ? await mergedOf(options) : null;
     Object.entries(await ofMerged(options.schemes, 'schemes', merged) ?? {}).forEach(([name, colors]) => restoreSchemes.push(registerScheme(name, colors)));
     const defaults = await ofMerged(options.defaults, 'defaults', merged);
-    await addStyles(options.css, options.fontSize);
+    await addStyles(options.css, options.fontSize, options.nonce);
     // the fonts of the page (e.g. Inter of the package, the ones of `css`)
     // before the chart is drawn: the margins and the legends are measured in
     // them, a font face loads only when a text uses it
@@ -203,7 +209,7 @@ const genVisExport = async (options = {}) => {
     const mount = (holder, done) => {
         const shown = createGenVis(holder, {
             def: options.def ?? null, defFile: options.defUrl ?? null, data,
-            globals: options.globals ?? null, state: options.state ?? null, defaults,
+            globals: options.globals ?? null, state: options.state ?? null, defaults, nonce: options.nonce ?? null,
             onRendered: done.resolve, onError: done.reject,
         });
         shown.el.classList.add(...classes);
@@ -223,7 +229,7 @@ const genVisExport = async (options = {}) => {
     await frame();
 
     const b = partsBox(copy, options.parts ?? null, space);
-    const svg = composeSvg(copy, { box: b, unit, width: fixed ? width.px : chart + 2 * space });
+    const svg = composeSvg(copy, { box: b, unit, width: fixed ? width.px : chart + 2 * space, nonce: options.nonce });
     return { version, svg, width: b.width, height: b.height, box: { x: b.left + scrollX, y: b.top + scrollY, width: b.width, height: b.height } };
 };
 genVisExport.version = version;
