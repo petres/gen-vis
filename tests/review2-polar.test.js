@@ -150,6 +150,18 @@ describe('the slot of the buttons', () => {
         expect(saved.at(-1)).toBe('Titel.svg');
         expect(errors).toEqual([]);
     });
+
+    test('table of a listener (an event, no boolean) shows the table and the chart in turn', async () => {
+        const buttons = ({ table }) => Object.assign(document.createElement('button'), { className: 'own', onclick: table });
+        const { el } = await mountVis({ def: lineDef, data: lineData, slots: { buttons } });
+        const own = () => el.querySelector('.vis-buttons button.own');
+        own().click();
+        await vi.waitFor(() => expect(el.querySelector('table.vis-table')).not.toBeNull());
+        own().click();
+        await vi.waitFor(() => expect(el.querySelector('svg.vis-svg')).not.toBeNull());
+        expect(el.querySelector('table.vis-table')).toBeNull();
+        expect(errors).toEqual([]);
+    });
 });
 
 describe('a definition changed in place without update', () => {
@@ -244,5 +256,25 @@ describe('genVisExport called directly', () => {
         expect(document.body.children).toHaveLength(1);
         // (the error of the chart is logged)
         expect(errors).toEqual([expect.stringContaining("unknown mark type 'nope'")]);
+    });
+});
+
+describe('the slots of the core without Vue', () => {
+    const lineDef = { width: 400, height: 200, margins: { top: 10, right: 10, bottom: 40, left: 40 }, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' }, marks: [{ type: 'line' }] };
+    const lineData = 'year,value\n2020,1\n2021,2';
+
+    test('a new slot of the hover draws the hover of the same row (at the next move)', async () => {
+        const { el, vis } = await mountVis({ def: lineDef, data: lineData, slots: { hover: ({ title }) => `A ${title}` } });
+        const move = async () => {
+            el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 10, clientY: 50 }));
+            await nextTick();
+        };
+        await move();
+        expect(el.querySelector('.vis-hover').textContent).toBe('A 2020');
+        vis.update({ slots: { hover: ({ title }) => `B ${title}` } });
+        await nextTick();
+        await move();
+        expect(el.querySelector('.vis-hover').textContent).toBe('B 2020');
+        expect(errors).toEqual([]);
     });
 });

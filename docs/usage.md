@@ -235,7 +235,8 @@ buttons of the page at the right of the footer, before the ones of `table`, `cop
 [data](#accessibility-and-the-data); `save`, `csv` and `svg` take the name of
 the file without its extension, as `exportPng(name)` (e.g. `save('chart')`,
 by default the one of the prop of the button or the title; an event of a
-listener, e.g. `@click="save"`, is no name):
+listener, e.g. `@click="save"`, is no name), `table` without true or false
+(e.g. `@click="table"`) shows the other one:
 
 ```html
 <GenVis def-file="/data/bev/def.json" @select="open">
