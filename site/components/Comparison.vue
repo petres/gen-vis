@@ -30,6 +30,7 @@
 
 <script>
 // gen-vis and other libraries of charts in the browser, the cells in the order of the libraries
+/** @type {{ name: string, url?: string }[]} */
 const libraries = [
     { name: 'gen-vis' },
     { name: 'Vega-Lite', url: 'https://vega.github.io/vega-lite/' },
