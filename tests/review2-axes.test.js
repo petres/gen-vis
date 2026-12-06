@@ -173,13 +173,13 @@ describe('the labels of vertical axes and rotated labels which overlap are thinn
     const vertical = (n, rotate) => ({ width: 400, height: 300, margins: { top: 10, right: 10, bottom: 90, left: 40 },
         dims: { x: { column: 'k', type: 'categorical', axis: { rotate } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar' }] });
 
-    test('a vertical band axis: by the height of the labels and 2 pixels', async () => {
+    test('a vertical band axis: by the height of the labels', async () => {
         // 40 categories in 260 pixels, a step of 6.5
         const el = await mount({ def: horizontal(40, 300), data: data(40) });
         const ps = shown(el, 'left');
         expect(ps.length).toBeLessThan(40);
         expect(ps.length).toBeGreaterThan(10);
-        gaps(ps).forEach(g => expect(g).toBeGreaterThanOrEqual(14 - 1e-9));
+        gaps(ps).forEach(g => expect(g).toBeGreaterThanOrEqual(12 - 1e-9));
         // the first one is shown
         expect(el.querySelector('.vis-axis-left .tick text').textContent).toBe('Kategorie 01');
         expect(errors).toEqual([]);
@@ -195,9 +195,9 @@ describe('the labels of vertical axes and rotated labels which overlap are thinn
         const up = await mount({ def: vertical(40, 90), data: data(40) });
         const ps = shown(up, 'bottom');
         expect(ps.length).toBeLessThan(40);
-        gaps(ps).forEach(g => expect(g).toBeGreaterThanOrEqual(14 - 1e-9));
+        gaps(ps).forEach(g => expect(g).toBeGreaterThanOrEqual(12 - 1e-9));
         const diagonal = await mount({ def: vertical(40, 45), data: data(40) });
-        gaps(shown(diagonal, 'bottom')).forEach(g => expect(g*Math.sin(Math.PI/4)).toBeGreaterThanOrEqual(14 - 1e-9));
+        gaps(shown(diagonal, 'bottom')).forEach(g => expect(g*Math.sin(Math.PI/4)).toBeGreaterThanOrEqual(12 - 1e-9));
     });
 
     test('rotated labels which do not overlap are all shown', async () => {
@@ -205,5 +205,19 @@ describe('the labels of vertical axes and rotated labels which overlap are thinn
         expect(shown(await mount({ def: vertical(12, 45), data: data(12) }), 'bottom').length).toBe(12);
         expect(shown(await mount({ def: vertical(12, 90), data: data(12) }), 'bottom').length).toBe(12);
         expect(shown(await mount({ def: vertical(12, -30), data: data(12) }), 'bottom').length).toBe(12);
+    });
+});
+
+describe('the labels of a vertical band axis as close as the lines of a text', () => {
+    useDom();
+    // 30 categories in 400 pixels, a step of 13.3 at a font of 12: all shown (as the regions of renewables)
+    test('are all shown', async () => {
+        const n = 30;
+        const def = { width: 400, height: 410, margins: { top: 5, right: 10, bottom: 5, left: 90 },
+            dims: { y: { column: 'k', type: 'categorical', scale: { padding: 0.2 } }, x: { column: 'v', zero: true } }, marks: [{ type: 'bar', orient: 'horizontal' }] };
+        const data = Array.from({ length: n }, (_, i) => ({ k: `Kategorie ${String(i + 1).padStart(2, '0')}`, v: i + 1 }));
+        const el = await mount({ def, data });
+        const texts = [...el.querySelectorAll('.vis-axis-left .tick text')].filter(t => t.textContent);
+        expect(texts.length).toBe(n);
     });
 });

@@ -22,6 +22,14 @@ version, or need an alias for a while.
   error of the draw ("need a width"), `x` of numbers with `y` of names is one unless `y` has a
   categorical part. Decide after the types are known and give bars of a continuous position a
   default width. (Medium.)
+- **Two single mark or annotation objects without ids** of a parent and a child are merged key by key
+  (a spec fixture), e.g. a line annotation and a band one become one band of the line's `y`: is an
+  object a list of one? A child can not remove a mark of an `id` of its parent's list. (Small; review of 2026-12-06)
+- **`domainIgnores` in an `or` or an `if`**: the ignored comparison is `true`, an `or` keeps all rows, an
+  `if` takes its first branch; not documented. (Small; review of 2026-12-06)
+- **`=match(var('v'), …)`** is no switch of the merge, only `@v`. (Small; review of 2026-12-06)
+- **`labels.between` only of periods**: month labels between the coarser ticks of a continuous axis
+  (daily lines, monthly ticks) are not centered. (Small to medium; review of 2026-12-06)
 
 ## One way to say it
 
@@ -58,11 +66,6 @@ version, or need an alias for a while.
   today the check warns of keys which are no attribute of the element.
 - Without the check most mistakes are silent in the browser (a page without `data-check`). The
   warnings of the draw could name the check once when a chart is empty.
-- **A stacked label of another filter** than the bars it reads is not warned. (Small; (review of 2026-12-06))
-- **Exponents in `@dim:scaled:<number>`**: the engine (`at` and `ofScale` of `layout.js`) and `MarkNames.has`
-  of the check accept none; the translation writes none. One shared pattern. (Small; (review of 2026-12-06))
-- **Epoch milliseconds as texts** (`"1704067200000"`) are no dates: texts of digits are ambiguous
-  (yyyymmdd, ids); only with an explicit format of the dim. (Small; (review of 2026-12-06))
 
 ## Other implementations
 

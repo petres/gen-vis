@@ -24,15 +24,15 @@ in the CHANGELOG.
   thousands) or a function `replace()` of the expressions. (Small to medium.)
 - **`{group:name}` fields of the controls in the `text` of a mark** are not filled, the globals are.
   (Small.)
-- **The texts of a pie beyond its slices** (`"text-overflow": "outside"`) are not counted in the
-  margins: they run under the legend or past the edges. `autoMargins` (or `textBoxes` of `layout.js`)
-  could count them as the labels of the angular axis (6 and the widest text beside, 6 and a line above
-  and below). (Small to medium; (review of 2026-12-06))
-- **The place of the label of a region partly hidden** of a clipped projection is computed of its
-  unclipped rings. (Small; (review of 2026-12-06))
-- **The inside labels of an unstacked rose** are only centered on their position: there is no slice of
-  arcs of a categorical x. (Small; (review of 2026-12-06))
-- **An area of an expression `y` without a dim `y`** has no base. (Small; (review of 2026-12-06))
+- **An unstacked `arc` of an untyped `x` of names** (`"x": "dir"` without `type: categorical`) is no
+  rose: every wedge reaches the whole radius, `y` is not read. The translation knows no rows; an untyped
+  dim may be numbers (the `x` of a pie). A check of the rows, or a decision. (Small; review of 2026-12-06)
+- **Parquet**: float16 values are not shortened as float32 ones; DECIMAL(18) values above 2^53 are off
+  by about 1 ulp (hyparquet scales them); a struct of a single field skips its types. (Small; review of 2026-12-06)
+- **`parse` of a dim** is not read by the date transforms (`year`, `align`, `format`); d3's parse is
+  lenient (`20241301` of `%Y%m%d` is 2025-01-01). (Small; review of 2026-12-06)
+- **Thinning of labels** takes every n-th one, right for evenly spaced ticks: a vertical symlog axis
+  still overlaps near its compressed end (a greedy rule would do). (Small; review of 2026-12-06)
 
 ## Live behaviour
 
@@ -51,11 +51,8 @@ in the CHANGELOG.
 - **With defaults of marks of the page or the chart, the compiled definition is not kept** at a
   change of a control (`withMarkDefaults` returns a new object per call): the cost of before, no
   wrong result.
-- **Markers of arrowheads** which no mark refers to any more are removed at the next draw of a mark,
-  one draw late: `unused(svg)` of `utils/arrows.js` called after the draw of a facet (`comp/facet.js`)
-  removes them at once. (Small; (review of 2026-12-06))
-- **A `def` changed in place without `update`** reaches the copy of the image (`imageSource` passes
-  `props.def`) but not the chart. (Small; (review of 2026-12-06))
+- **A hover slot changed by `update`** while the hover is shown is drawn at the next move of the pointer
+  (`vis.invalidate` does not draw the hovers of the facets again). (Small, little gain; review of 2026-12-06)
 
 ## Not reproduced, or by design
 

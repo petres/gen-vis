@@ -8,10 +8,12 @@ commits.
 
 Definitions of 5.1.0 are read as before; a review of the whole library (2026-12-06, the data, the
 language and its check, the layout and the axes, polar charts, maps and exports, the components) found the
-fixes below. Charts are drawn differently where the defaults changed (see Changed drawing): the axes of bars
-and cells have no tick marks, the hover of bars marks their band, maps of a conic or an azimuthal projection
-without a `rotate` are no longer turned, grid lines sit on the half pixel of their ticks. What a page or a
-script may notice besides:
+fixes below, a second round the items left open and the parts no review had looked at. Charts are drawn
+differently where the defaults changed (see Changed drawing): the axes of bars and cells have no tick marks,
+nor the axes of the periods of dates of bars, whose labels are in the middle of their periods, the hover of
+bars marks their band, maps of a conic or an azimuthal projection without a `rotate` are no longer turned,
+grid lines sit on the half pixel of their ticks, labels of vertical axes of categories which overlap are
+thinned. What a page or a script may notice besides:
 
 - A `globals` or `defaults` object which the page changes in place is applied by `update` (and by the deep
   watcher of Vue); the chart keeps a copy of what it applied.
@@ -20,8 +22,12 @@ script may notice besides:
   `label`, `cell`, `tick` no longer apply to `circle`, `text`, `rect`, `rule`, and the other way round.
 - `defaults.axis.tickMarks` no longer brings back the tick marks of band axes (only `bandAxis`, an axis
   of a position or the axis itself does).
+- The slots of the buttons take a file name (`save(name)`, `csv(name)`, `svg(name)`), `table` of the
+  buttons as a listener of a click switches; the browser module imports without a `window` (on a server).
+- The types are checked (`npm run typecheck`, part of `npm test`), the subpaths `/vue`, `/check` and `/esm`
+  have types also of `moduleResolution: "node"`.
 
-The first load is 108.7 kB gzip (5.1.0: 106.8 kB).
+The first load is 110.1 kB gzip (5.1.0: 106.8 kB).
 
 ### Features
 
@@ -43,6 +49,21 @@ The first load is 108.7 kB gzip (5.1.0: 106.8 kB).
   all of them.
 - `gen-vis check` warns of a `stack`, an `anchor` or a `dodge` which has no effect, of an unknown global in
   the `text` of a mark, checks `width` as `height`, and the lower and upper bounds of the schema.
+- `parse` of a dim: the time format of the dates of its column in the locale of the chart, e.g. `"%Q"`
+  (milliseconds as texts of a CSV), `"%s"`, `"%Y%m%d"`; a dim of `parse` is one of dates.
+- `labels.between` of an axis of the periods of dates: its labels in the middle of their periods (`true`),
+  or at their starts (`false`, the axis of before of bars).
+- `"anchor": "inside"` of texts of a rose: in the middle of the wedge of its category (from the 0 of `y`
+  to its value, with `stack` of its segment), beyond its outer radius with `"text-overflow": "outside"`.
+- Annotations have an `id`, merged by it as the ones of marks.
+- The slots of the buttons `save(name)`, `csv(name)`, `svg(name)` take the name of the file as
+  `exportPng(name)` does.
+- `gen-vis check` warns of a stacked label, point or line of another `filter` than the bars it reads, of a
+  dim of `domainIgnores` which is no condition of the `filter` of the definition, of a label `place: {in}`
+  without a dim of the `by` of the area, of a bad `parse`.
+- `npm run typecheck` (part of `npm test`): the types compiled as an app sees them (the module resolutions
+  bundler, nodenext and node10), every definition of `data/` and of the site as a `Definition`. The schema
+  has the defaults of the keys of a fixed default (the Default column of the reference, editors).
 
 ### Changed drawing
 
@@ -71,6 +92,13 @@ The first load is 108.7 kB gzip (5.1.0: 106.8 kB).
 - `align` gives a date without a time for every date at midnight (also `01.06.2022` and the year `2024`);
   the 29th of February is the 28th in a `year` which is no leap year.
 - Points of a map with a `by` have the colors of their categories.
+- The axis of the periods of dates of bars is a band axis: its labels in the middle of their periods, none
+  at the end of the domain, no tick marks (the defaults of `bandAxis`; `"labels": {"between": false}` keeps
+  the axis of before).
+- Labels of a vertical axis of categories which overlap are thinned (by their heights), rotated ones by the
+  distance across them.
+- The texts of a pie beyond its slices (`"text-overflow": "outside"`) and other polar texts beyond the
+  circle count in the automatic margins (they ran under the legend or past the edges).
 
 ### Fixes
 
@@ -104,6 +132,21 @@ The first load is 108.7 kB gzip (5.1.0: 106.8 kB).
   position). The vertical row headers of a grid lose a property of `facets.title.props` which has no
   value any more. Markers of arrowheads no longer pile up in `<defs>`.
 - `gen-vis check` and `export` require a directory of `--root`.
+- Second round: an area of an expression `y` without a dim `y` is drawn from the 0 of the dim of its
+  scaled value, else of the bottom of the plot (polar: its inner edge). `@dim:scaled:<number>` takes
+  exponents (`2.5e-3`). `domainIgnores` takes a reference (`"@keep"`) as a condition. `place.near` of a dim
+  of dates is a date. A mark or an annotation of an `id` as an object merges with a list of ids instead of
+  replacing it; a switch written with spaces is a switch. The check no longer warns of the `id` of an
+  annotation as an unknown dim, nor of `anchor: inside` of a polar text of a categorical `x`.
+- Second round, live: unused markers of arrowheads are removed at the draw itself. On a clipped projection
+  the label and the hover of a region partly hidden are in its visible part. The image of a definition
+  object changed in place without `update` is the one of the chart. After a draw the keyboard hover of
+  `mode: point` stays on its point when other points have its x. A new `hover` slot is used for the row
+  already shown. `genVisExport`: a `timeout` which is no positive number is an error.
+- Second round, package: the types of the values of mark types are `any` (`MarkValues`, the example of
+  extensions.md compiles), the `data` of `genVisExport` may be bytes. Parquet: times of day are texts,
+  missing lists and structs null, an ArrayBuffer of another realm is read, data which is no parquet and
+  broken files give errors which say so.
 
 ### Simplified
 
@@ -112,12 +155,15 @@ The first load is 108.7 kB gzip (5.1.0: 106.8 kB).
   orientations, one rule `drawsColors` of the translation and the hover; one table of the buttons of the
   footer, one save of PNG, CSV and SVG; `filter` of `data.js` of tests only, one FNV-1a, one function of
   the names of the columns.
+- The code of the rows of marks of `layout.js` is in `utils/rows.js` (`layout.js` 954 → 517 lines),
+  `textBoxes` in `utils/margins.js`; one pattern `scaledNumber`.
 
 ### Gallery
 
 - The pies have their shares, the bars of the survey theirs, the heatmap white labels on its dark cells and
   the name of its states in the hover, the densities the range of the class and one format in the hover,
-  the rose a gap at the top for the labels of its radial axis; the recipe "Boundary lines with labels above
+  the rose a gap at the top for the labels of its radial axis, the lines with labels their mark at 900 000
+  below the lines; the recipe "Boundary lines with labels above
   the plot" is in the gallery.
 
 ## 5.1.0

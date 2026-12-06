@@ -136,7 +136,8 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
  * `texts` their texts, empty ones take no place, `font(i)` the one of the
  * label i, measured in it, `height(i)` its font size. Two labels
  * overlap if they are less than `gap` pixels apart along their texts and
- * less than `across` pixels across them: of a horizontal axis
+ * less than `across` pixels across them (0: their font sizes overlap, lines
+ * of labels as close as the lines of a text are apart): of a horizontal axis
  * (`vertical` false) the texts are along the axis, of a vertical one
  * across it (only their heights count), turned by `rotate` (degrees,
  * positive counterclockwise, the labels end at their tick, negative ones
@@ -145,7 +146,7 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
  * their ticks across them (not their boxes, parallel labels of a box
  * which overlaps are apart).
  */
-const labelStep = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = 4, across = 2 } = {}) => {
+const labelStep = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = 4, across = 0 } = {}) => {
     const n = texts.length;
     if (n < 3)
         return 1;
