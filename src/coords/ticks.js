@@ -1,7 +1,8 @@
-export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, labelStep, axisLabels };
+export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, labelStep, axisLabels, axisDefaultsOf };
 
 import { formatOf } from "@/utils/def";
-import { evaluate } from "@/utils/expr";
+import { evaluate, refOf } from "@/utils/expr";
+import { bandCenter, centerOf, periodExtent } from "@/utils/scales";
 import { convert } from "@/utils/data";
 import { textWidth } from "@/utils/measure";
 
@@ -158,6 +159,35 @@ const labelStep = (texts, positions, font, gap = 4) => {
 };
 
 /**
+ * Whether the cartesian axis of the dim `n` is one of the periods of the
+ * dates of bars (`interval`, the dim of the position of a bar, e.g.
+ * "@x:scaled" of vertical ones): the periods are bands, as the categories
+ * of bars, its labels are in the middle of their period (not at the end of
+ * the domain, no period starts there) and it has the defaults of the axes
+ * of bands (`bandAxis`, no tick marks); `labels.between` of the axis:
+ * false keeps the labels at the starts of the periods (the axis of other
+ * marks), true has them in the middle also of other marks, e.g. of lines.
+ */
+const periodAxis = (store, n) => {
+    const m = store.dim(n);
+    const i = m?.axis;
+    if (!i || m.type != 'date' || m.interval === undefined || !['top', 'bottom', 'left', 'right'].includes(i.position))
+        return false;
+    if (typeof i.labels?.between == 'boolean')
+        return i.labels.between;
+    return [store.def.marks ?? []].flat().some(p => p?.type == 'cartesian:bar' && p.props
+        && refOf(p.props['x1' in p.props ? 'y' : 'x']) == `${n}:scaled`);
+};
+
+// the defaults of the axis of the dim `n` (see axisDefaults of
+// utils/defaults.js): of its position and the type of its scale, of the
+// periods of bars also the ones of bands, see periodAxis
+const axisDefaultsOf = (store, n) => {
+    const m = store.dim(n);
+    return store.axisDefaults(m.axis.position, periodAxis(store, n) ? [m.scale?.type, 'band'] : m.scale?.type);
+};
+
+/**
  * The ticks of the axis of the dim `n` of a facet (`ctx`: the store, its
  * scales, scope and rows, its place in a grid), of the axes (see axes of
  * coords/cartesian.js) and of the margins measured of them (see autoMargins
@@ -168,7 +198,11 @@ const labelStep = (texts, positions, font, gap = 4) => {
  * `padding`, the tick marks (`marks`, see tickMarks) and the defaults of
  * the axis (`defaults`, see utils/defaults.js), the size and the inset of
  * the tick marks of the defaults (`markSize`, `markInset`) and the inset of
- * the styles of the page (`styleInset`), see markExtent of utils/axis.js.
+ * the styles of the page (`styleInset`), see markExtent of utils/axis.js;
+ * the place of the label of a value along the axis (`along(value)`, of a
+ * band its center) and the offset of the label from its tick (`shift`, of
+ * the periods of bars half of the period of the tick, null of other axes),
+ * see periodAxis.
  */
 const axisLabels = (ctx, n) => {
     const store = ctx.store;
@@ -177,7 +211,10 @@ const axisLabels = (ctx, n) => {
     const s = ctx.scales[n];
     const range = s.range();
     const ticks = tickCount(i, ctx.scope, Math.abs(range[range.length - 1] - range[0]), s);
-    const values = tickValues(i, s, ticks, m, ctx.scope, store.def.dims);
+    // of the periods of bars the ones whose period is in the domain, not its end
+    const between = Boolean(s.period) && periodAxis(store, n);
+    const end = between ? Math.max(...s.domain().map(Number)) : Infinity;
+    const values = tickValues(i, s, ticks, m, ctx.scope, store.def.dims).filter(v => !between || +s.period.offset(v) <= end);
     // the format of the labels, the one of d3 of the scale without one of the locale
     let format = tickFormat(store, n, s, ticks) || (s.tickFormat ? s.tickFormat(ticks) : d => d);
     // the props of the labels, e.g. their texts, see labelProps
@@ -191,9 +228,11 @@ const axisLabels = (ctx, n) => {
     // all facets, only at the outer facets, e.g. of y at the left column
     const across = ['left', 'right'].includes(i.position) ? 'row' : 'col';
     const hidden = Boolean(ctx.cell && ['all', across].includes(ctx.sharing?.[n]) && ctx.outer?.[i.position] === false);
-    const defaults = store.axisDefaults(i.position, m.scale?.type);
+    const defaults = axisDefaultsOf(store, n);
     return {
         values,
+        along: between ? v => centerOf(s, v) : v => s(v) + bandCenter(s),
+        shift: between ? v => periodExtent(s, v)/2 : null,
         format: hidden ? () => '' : format,
         hidden,
         labelsOf,

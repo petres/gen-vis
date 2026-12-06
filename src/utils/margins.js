@@ -2,7 +2,6 @@ export { autoMargins };
 
 import { axisLabels } from '@/coords/ticks';
 import { textFont, textWidth } from '@/utils/measure';
-import { bandCenter } from '@/utils/scales';
 import { markExtent } from '@/utils/axis';
 
 // the font sizes of the labels of the ticks (without one of their props)
@@ -94,7 +93,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             // place along the axis, see spans
             const [lo, hi] = [Math.min(range[0], range[range.length - 1]), Math.max(range[0], range[range.length - 1])];
             if (texts.length > 0 && hi > lo) {
-                const at = v => s(v) + bandCenter(s);
+                const at = labels.along;
                 const across = height/2*Math.abs(Math.sin(angle));
                 const along = w => w*Math.abs(Math.cos(angle));
                 values.forEach((v, j) => {

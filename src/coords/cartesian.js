@@ -1,7 +1,7 @@
 import * as d3 from "@/utils/d3";
 import { bandCenter, centerOf, periodExtent } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
-import { axisLabels, domainProps, labelStep } from "@/coords/ticks";
+import { axisDefaultsOf, axisLabels, domainProps, labelStep } from "@/coords/ticks";
 import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
 import { rect, placeLine, placeBand } from "@/coords/hover";
 import { pixelOffset, tickPosition } from "@/utils/axis";
@@ -31,7 +31,7 @@ const atValue = (ctx, n, at) => {
 // dim's `"at": null` is at the edge
 const axisAt = (store, n) => {
     const m = store.dim(n);
-    return m.axis.at !== undefined ? m.axis.at : store.axisDefaults(m.axis.position, m.scale?.type).at;
+    return m.axis.at !== undefined ? m.axis.at : axisDefaultsOf(store, n).at;
 };
 
 // the position of the line of an axis at a value of the other axis
@@ -148,7 +148,7 @@ const axes = ctx => {
                 return t === null || t === undefined ? '' : String(t);
             });
             const font = j => textFont(labelsOf ? labelsOf(values[j]) : null, 12, store.fontFamily);
-            const step = labelStep(texts, values.map(v => s(v) + bandCenter(s)), font);
+            const step = labelStep(texts, values.map(labels.along), font);
             if (step > 1) {
                 const shown = format;
                 const index = new Map(values.map((v, j) => [String(+v === +v ? +v : v), j]));
@@ -177,6 +177,7 @@ const axes = ctx => {
                     return attrs;
                 }),
                 padding: labels.padding,
+                labelAlong: labels.shift,
                 rotate,
                 domain: domainProps(ctx, i),
                 marks: labels.marks,

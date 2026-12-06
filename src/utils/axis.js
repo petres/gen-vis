@@ -88,10 +88,12 @@ const change = (node, attrs, moving) => {
 // into the element of the axis `ga`, `moving` with the animation of the
 // draw, the sizes of the ticks are the ones of `tickSizeInner` and
 // `tickPadding` (no outer ticks: the line of the axis is straight)
-const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickPadding, labelSize = tickSizeInner }) => {
+const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickPadding, labelSize = tickSizeInner, labelAlong = null }) => {
     const offset = pixelOffset();
     const k = orient == "top" || orient == "left" ? -1 : 1;
     const x = orient == "left" || orient == "right" ? "x" : "y";
+    // the attribute of the labels along the axis, see `labelAlong` of drawAxis
+    const along = x == "x" ? "y" : "x";
     const transform = orient == "top" || orient == "bottom" ? translateX : translateY;
     const spacing = Math.max(labelSize, 0) + tickPadding;
     const range = scale.range();
@@ -162,7 +164,9 @@ const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickP
             change(line, { [x + "2"]: k * tickSizeInner }, moving);
         const text = node.querySelector("text");
         if (text) {
-            change(text, { [x]: k * spacing }, moving);
+            change(text, { [x]: k * spacing, ...(labelAlong ? { [along]: labelAlong(d) } : {}) }, moving);
+            if (!labelAlong && text.hasAttribute(along))
+                text.removeAttribute(along);
             const label = format(d);
             text.textContent = label === null || label === undefined ? "" : label;
         }
@@ -193,10 +197,12 @@ const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickP
  * --gen-vis-tick-inset, and their `props`), the ones of the defaults of
  * the axis (`markSize`, `markInset`, also the space of the labels without
  * tick marks) and of the styles of the page (`styleInset`), see markExtent,
- * and the size of the plot area (`width`, `height`).
+ * the offset of the labels from their ticks along the axis (`labelAlong(value)`,
+ * e.g. half of the period of a tick of the periods of bars, the tick marks
+ * at its start), and the size of the plot area (`width`, `height`).
  */
 const drawAxis = (ga, axis) => {
-    const { name, position, scale, values, format, labels, padding, rotate, domain, marks, width, height, at = null, labelShift = 0 } = axis;
+    const { name, position, scale, values, format, labels, padding, rotate, domain, marks, width, height, at = null, labelShift = 0, labelAlong = null } = axis;
     // an axis at a value of the other axis is in the plot area (vis-axis-at)
     setAttr(ga, "class", `vis-axis vis-axis-${position}${at === null ? '' : ' vis-axis-at'}`);
     setAttr(ga, "data-dim", name);
@@ -216,7 +222,7 @@ const drawAxis = (ga, axis) => {
     // of the plot area (their length without the inset), also without marks
     const { size, inset } = markExtent(axis);
     ticks(ga, moving, position, scale, { values, format, tickSizeInner: size, tickPadding: +(padding ?? builtInDefaults.axis.padding),
-        labelSize: size - inset });
+        labelSize: size - inset, labelAlong });
     // the props of the line and of the labels at once, the animations of
     // the path and of the texts (their positions) go on
     if (domain)

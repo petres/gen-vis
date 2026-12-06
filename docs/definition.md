@@ -686,7 +686,8 @@ number of pixels or `"auto"`), see [margins](#margins).
 
 `axis` are the ones of all axes, `<scaleType>Axis` the ones of the axes of a
 type of scale before them, e.g. `bandAxis` (the categories of bars and
-cells, built in without tick marks: a band is a range, a tick mark a point),
+cells, also the periods of dates of bars, see `labels.between` of
+[axes](#axes), built in without tick marks: a band is a range, a tick mark a point),
 `pointAxis` (other categories), `linearAxis`, `logAxis` or `timeAxis`, and
 `<position>Axis` the ones of the axes of a position before both, e.g.
 `angularAxis` and `radialAxis` of polar charts or `leftAxis`. Besides the
@@ -1101,6 +1102,16 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   (pixels) cuts a label with an ellipsis, the full text is its title (the
   tooltip of the browser), or wraps it into lines with `"text-overflow":
   "wrap"`, of the `line-height` in em (1.2 by default).
+  `"between"` of a cartesian axis of the periods of dates (`interval`):
+  the label of a tick in the middle of its period (`true`) or at its start
+  (`false`). The periods of bars (the dim of the position of `bar` marks)
+  are bands, as the categories of bars: by default their labels are in the
+  middle of the bars, the end of the domain (the start of no period) has
+  none, and the axis has the defaults of `bandAxis` (no tick marks;
+  `tickMarks` of the axis draws them at the starts of the periods, between
+  the labels); `"labels": {"between": false}` keeps the axis of other marks,
+  e.g. of lines: the labels at the starts of the periods, also the end of
+  the domain, with tick marks.
 - `domain`: the `props` of the line of the axis, svg attributes of the
   names of the facet, e.g. `{"props": {"stroke-opacity": 0.4}}`, of an
   angular axis the circle.

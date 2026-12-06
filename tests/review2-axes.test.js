@@ -95,3 +95,69 @@ describe('exponents in "@dim:scaled:<number>"', () => {
         expect(validateDef({ dims, marks: [{ type: 'svg:line', y1: '@y:scaled:1e3', y2: '@y:scaled:-2.5E-3' }] })).toEqual([]);
     });
 });
+
+describe('the axis of the periods of bars: labels in the middle of their period', () => {
+    const data = 'd,v\n2018,1\n2019,2\n2020,3\n2021,4';
+    const def = (axis, marks = [{ type: 'bar' }], horizontal = false) => ({ width: 400, height: 240, margins: { top: 10, right: 10, bottom: 30, left: 40 },
+        dims: horizontal ? { y: { column: 'd', interval: 'year', axis }, x: { column: 'v', zero: true } } : { x: { column: 'd', interval: 'year', axis }, y: { column: 'v', zero: true } },
+        marks: marks.map(m => horizontal && m.type == 'bar' ? { ...m, orient: 'horizontal' } : m) });
+    const along = (node, vertical) => {
+        const m = /translate\(([-\d.e]+),\s*([-\d.e]+)\)/.exec(node.getAttribute('transform'));
+        const text = node.querySelector('text');
+        return vertical ? +m[2] + +(text.getAttribute('y') ?? 0) : +m[1] + +(text.getAttribute('x') ?? 0);
+    };
+    const ticks = (el, position) => [...el.querySelectorAll(`.vis-axis-${position} .tick`)];
+    const texts = (el, position) => ticks(el, position).map(t => t.querySelector('text').textContent);
+
+    test('vertical bars: a label per bar in its middle, none at the end of the domain, no tick marks', async () => {
+        const el = await mount({ def: def(), data });
+        expect(texts(el, 'bottom')).toEqual(['2018', '2019', '2020', '2021']);
+        const bars = [...el.querySelectorAll('g.vis-mark rect')].map(r => +r.getAttribute('x') + +r.getAttribute('width')/2);
+        // (the ticks at the half pixel of their lines)
+        ticks(el, 'bottom').forEach((t, i) => expect(Math.abs(along(t) - bars[i])).toBeLessThanOrEqual(0.5 + 1e-9));
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(0);
+        expect(errors).toEqual([]);
+    });
+
+    test('horizontal bars: in the middle of their period too', async () => {
+        const el = await mount({ def: def(undefined, [{ type: 'bar' }], true), data });
+        expect(texts(el, 'left')).toEqual(['2018', '2019', '2020', '2021']);
+        const bars = [...el.querySelectorAll('g.vis-mark rect')].map(r => +r.getAttribute('y') + +r.getAttribute('height')/2);
+        ticks(el, 'left').forEach((t, i) => expect(Math.abs(along(t, true) - bars[i])).toBeLessThanOrEqual(0.5 + 1e-9));
+    });
+
+    test('tick marks of the axis are at the starts of the periods, the labels between them', async () => {
+        const el = await mount({ def: def({ tickMarks: {} }), data });
+        const t = ticks(el, 'bottom');
+        expect(t.map(n => n.querySelectorAll('line').length)).toEqual([1, 1, 1, 1]);
+        // the tick (its group) at the start of the period, the label half a period after it
+        expect(+/translate\(([-\d.e]+)/.exec(t[0].getAttribute('transform'))[1]).toBeCloseTo(0.5, 6);
+        expect(+t[0].querySelector('text').getAttribute('x')).toBeGreaterThan(40);
+    });
+
+    test('"labels": {"between": false} keeps them at the starts of the periods, also the end of the domain, with tick marks', async () => {
+        const el = await mount({ def: def({ labels: { between: false } }), data });
+        expect(texts(el, 'bottom')).toEqual(['2018', '2019', '2020', '2021', '2022']);
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(5);
+        expect(ticks(el, 'bottom').every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
+    });
+
+    test('the check knows "between"', () => {
+        expect(validateDef(def({ labels: { between: false } }))).toEqual([]);
+    });
+
+    test('lines of periods keep their axis', async () => {
+        const el = await mount({ def: def(undefined, [{ type: 'line' }]), data });
+        expect(texts(el, 'bottom')).toEqual(['2018', '2019', '2020', '2021', '2022']);
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(5);
+    });
+
+    test('the margins measure the labels at their places', async () => {
+        // a long label of the last period in its middle reaches less far beyond the plot area
+        const long = { ...def({ format: '%Y (provisional)' }), margins: undefined };
+        const right = (await view(long, data)).facets[0].margins.right;
+        const width = textWidth('2021 (provisional)', '12px sans-serif');
+        expect(right).toBeLessThan(width/2);
+        expect(right).toBeGreaterThanOrEqual(8);
+    });
+});
