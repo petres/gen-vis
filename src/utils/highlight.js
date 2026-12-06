@@ -1,7 +1,7 @@
 export { highlighter, highlightStyle, highlightVars, symbolVars };
 
 import { itemOf } from '@/utils/dom';
-import { rowOf } from '@/utils/draw';
+import { groupAttribute, rowOf } from '@/utils/draw';
 import { evaluate, refNames } from '@/utils/expr';
 
 /**
@@ -184,7 +184,7 @@ const highlighter = (markDefs, nodeOf, inner) => {
 
     const build = () => marks.map(mark => {
         const node = nodeOf(mark);
-        const attrs = mark.by.map(c => `data-group-${c}`);
+        const attrs = mark.by.map(groupAttribute);
         return {
             mark,
             node,
