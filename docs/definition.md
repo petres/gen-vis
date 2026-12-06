@@ -986,7 +986,11 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   one of the rows of the other conditions and the visible categories, e.g.
   of all months of the selected fuel, the marks draw the rows of the month.
   So the scale and its legend stay the same while the slider moves. Of a
-  filter which is an expression its comparisons of the dims are left out.
+  filter which is an expression its comparisons of the dims are left out
+  (and the references of them, e.g. `"@keep"`). The `filter` of a mark is
+  not ignored, nor a condition of the column of the dim (`"@Monat == 7"`
+  of a dim `month` of the column `Monat`): `gen-vis check` warns of a dim
+  which is no condition of the `filter` of the definition.
   Fixed entries of `domain` still win, `include`, `center`, `pad`,
   `domainAbs` and `nice` apply to the wider domain, of a `band` or `point`
   scale it has the categories of all months, of stacked values the stacks

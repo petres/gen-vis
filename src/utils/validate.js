@@ -535,6 +535,8 @@ const checkScale = (ctx, n, m, path) => {
         warn(`${path}.scale.domainIgnores`, `expected the dims of conditions of 'filter', e.g. ["month"], or true (all)`);
     else if (Array.isArray(ignores))
         ignores.filter(c => !Object.hasOwn(def.dims ?? {}, c)).forEach(c => warn(`${path}.scale.domainIgnores`, `unknown dim '${c}'`));
+    if (ignores !== undefined && ignores !== false)
+        checkIgnores(def, ignores, `${path}.scale.domainIgnores`, warn);
     // a positive start of domainAbs moves the start up, the domain shrinks and cuts off data, e.g. of bars below the plot area
     if (Array.isArray(m.scale.domainAbs) && m.scale.domainAbs[0] > 0)
         warn(`${path}.scale.domainAbs`, `a positive start shrinks the domain at its start and cuts off data (the value is added), it extends with a negative one, e.g. [-1, 1]; "pad": 0.1 extends both ends`);
@@ -585,6 +587,26 @@ const formatMessage = (f, type) => {
 // "%,.0f" (see Store.format), of a date dim (of a time scale) time
 // formats; a format with a template or an expression is known when it is
 // drawn
+// the dims of `domainIgnores` of a scale are conditions of the `filter` of
+// the definition (the keys of an object, the names of an expression), see
+// domainRows of layout.js: a dim of none, or no filter, has no effect, e.g.
+// a filter of the column of the dim, or the filter of a mark
+const checkIgnores = (def, ignores, path, warn) => {
+    const f = def.filter;
+    if (f === undefined || f === null || typeof f == 'boolean') {
+        warn(path, `the definition has no 'filter', it has no effect (the 'filter' of a mark is not ignored)`);
+        return;
+    }
+    const names = isObject(f) && !isOperator(f) ? Object.keys(f) : [...new Set(refNames(f).map(r => r.split(':')[0]))];
+    const dims = isObject(def.dims) ? def.dims : {};
+    (Array.isArray(ignores) ? ignores : []).filter(c => Object.hasOwn(dims, c) && !names.includes(c)).forEach(c => {
+        const column = isObject(dims[c]) && names.includes(dims[c].column) ? dims[c].column : undefined;
+        const of = names.filter(k => Object.hasOwn(dims, k));
+        warn(path, `'${c}' is no condition of the 'filter' of the definition (${column !== undefined
+            ? `it names the column '${column}' of the dim, the dim is '@${c}'` : `its dims: ${of.length > 0 ? of.join(', ') : 'none'}`}), it has no effect`);
+    });
+};
+
 const checkFormats = (n, m, path, warn) => {
     const type = m.type == 'date' || ['time', 'utc'].includes(m.scale?.type) ? 'date' : m.type;
     [['format', m.format], ['axis.format', m.axis?.format], ['hover.format', m.hover?.format], ['legend.format', m.legend?.format]]

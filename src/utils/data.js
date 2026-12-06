@@ -715,12 +715,13 @@ const typesKey = dims => Object.keys(dims).filter(n => dims[n]?.type == 'date').
 const withoutConditions = (spec, names) => {
     if (isObject(spec) && !isOperator(spec))
         return Object.fromEntries(Object.entries(spec).filter(([k]) => !names.includes(k)));
+    const mentions = refNames(spec).some(n => names.includes(n) || names.includes(n.split(':')[0]));
+    // (a reference is the condition of its value, e.g. "@keep" of a dim keep)
     if (!isOperator(spec))
-        return spec;
+        return typeof spec == 'string' && mentions ? true : spec;
     const op = Object.keys(spec)[0];
     const args = [spec[op]].flat();
-    const mentions = args.some(a => refNames(a).some(n => names.includes(n) || names.includes(n.split(':')[0])));
-    if (comparisons.includes(op) || op == 'not' || op == 'match' || op == 'steps')
+    if (comparisons.includes(op) || op == 'not' || op == 'match' || op == 'steps' || op == 'var')
         return mentions ? true : spec;
     if (op == 'and' || op == 'or' || op == 'if')
         return { [op]: args.map(a => withoutConditions(a, names)) };

@@ -4,7 +4,7 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import { translate } from '@/utils/language.js';
 import { validateDef } from '@/utils/validate.js';
-import { prepareData } from '@/utils/data.js';
+import { prepareData, withoutConditions } from '@/utils/data.js';
 import { loadColors } from '@/utils/d3';
 import { errors, useDom, mount } from './dom.js';
 
@@ -108,5 +108,29 @@ describe('dates written in a time format of the dim (parse)', () => {
             .toEqual([`dims.x.parse: '%J' is no d3 time format (unknown directive '%J'), e.g. "%Q" of milliseconds since 1970`]);
         expect(warnings({ dims: { x: { column: 't', type: 'numeric', parse: '%Q' }, y: 'v' }, marks: [{ type: 'point' }] }))
             .toEqual([expect.stringMatching(/^dims\.x\.parse: the format of the dates of the column, a numeric dim has none/)]);
+    });
+});
+
+describe('domainIgnores', () => {
+    const def = (filter, ignores) => ({ filter, dims: { month: { column: 'month', type: 'categorical' }, keep: 'keep', x: 'zone', y: { column: 'price', scale: { domainIgnores: ignores } } },
+        marks: [{ type: 'point' }] });
+    const warnings = d => validateDef(d).filter(w => w.includes('domainIgnores'));
+
+    test('a reference of a dim of the filter is one of its conditions, as a comparison', () => {
+        expect(withoutConditions('@keep', ['keep'])).toBe(true);
+        expect(withoutConditions({ and: ['@keep', { '==': ['@month', 7] }] }, ['keep'])).toEqual({ and: [true, { '==': ['@month', 7] }] });
+        expect(withoutConditions({ var: 'keep' }, ['keep'])).toBe(true);
+        expect(withoutConditions('@month', ['keep'])).toBe('@month');
+    });
+
+    test('the check warns of a dim which is no condition of the filter of the definition', () => {
+        expect(warnings(def({ month: 7 }, ['month']))).toEqual([]);
+        expect(warnings(def('@month == 7 and @keep', ['month', 'keep']))).toEqual([]);
+        expect(warnings(def({ month: 7 }, ['keep'])))
+            .toEqual([`dims.y.scale.domainIgnores: 'keep' is no condition of the 'filter' of the definition (its dims: month), it has no effect`]);
+        // a column of the filter is not the dim of the column
+        expect(warnings(def('@zone == "AT"', ['x'])))
+            .toEqual([`dims.y.scale.domainIgnores: 'x' is no condition of the 'filter' of the definition (it names the column 'zone' of the dim, the dim is '@x'), it has no effect`]);
+        expect(warnings(def(undefined, true))).toEqual([`dims.y.scale.domainIgnores: the definition has no 'filter', it has no effect (the 'filter' of a mark is not ignored)`]);
     });
 });
