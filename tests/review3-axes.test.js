@@ -128,3 +128,78 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(layout(store, 700).facets[0].margins.right).toBeLessThan(20);
     });
 });
+
+describe('"@x:band": the width of a bar across its position', () => {
+    const data = 'd,k,v\n2024-01-01,a,1\n2024-01-01,b,2\n2024-02-01,a,3\n2024-02-01,b,4\n2024-03-01,a,2\n2024-03-01,b,1';
+    const margins = { top: 10, right: 10, bottom: 30, left: 40 };
+    const bars = el => [...el.querySelectorAll('g.vis-mark.mark-0 rect')].map(r => ({ x: +r.getAttribute('x'), width: +r.getAttribute('width') }));
+
+    test('of an interval: 80% of the period of the row, as the bar', async () => {
+        const def = { width: 400, height: 200, margins,
+            dims: { x: { column: 'd', interval: 'month' }, y: { column: 'v', zero: true } },
+            marks: [{ type: 'bar', filter: "@k == 'a'" }, { type: 'svg:rect', filter: "@k == 'a'", x: '=@x:scaled - @x:band/2', width: '@x:band', y: 0, height: 5, class: 'band' }] };
+        const el = await mount({ def, data });
+        const own = [...el.querySelectorAll('rect.band')].map(r => ({ x: +r.getAttribute('x'), width: +r.getAttribute('width') }));
+        expect(own.length).toBe(3);
+        bars(el).forEach((b, i) => {
+            expect(own[i].width).toBeCloseTo(b.width, 6);
+            expect(own[i].x).toBeCloseTo(b.x, 6);
+        });
+        // January has 31 days, February 29
+        expect(own[0].width).toBeGreaterThan(own[1].width);
+        expect(errors).toEqual([]);
+    });
+
+    test('of a band scale its bandwidth, of a point scale the width of its bars', async () => {
+        for (const type of ['band', 'point']) {
+            const def = { width: 400, height: 200, margins,
+                dims: { x: { column: 'k', scale: { type } }, y: { column: 'v', zero: true } },
+                marks: [{ type: 'bar' }, { type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 5, class: 'band' }] };
+            const el = await mount({ def, data: 'k,v\na,1\nb,2' });
+            const own = [...el.querySelectorAll('rect.band')].map(r => +r.getAttribute('width'));
+            expect(own.length).toBe(2);
+            bars(el).forEach((b, i) => expect(own[i]).toBeCloseTo(b.width, 6));
+        }
+        expect(errors).toEqual([]);
+    });
+
+    test('dodged bars, their labels and ticks of an interval: side by side in 80% of the period', async () => {
+        const def = { width: 400, height: 200, margins,
+            dims: { x: { column: 'd', interval: 'month' }, y: { column: 'v', zero: true }, k: 'k' },
+            marks: [{ type: 'bar', by: 'k', dodge: true }, { type: 'label', by: 'k', dodge: true, text: '@y', anchor: 'inside' },
+                { type: 'tick', by: 'k', dodge: true }] };
+        const el = await mount({ def, data });
+        const b = bars(el).sort((p, q) => p.x - q.x);
+        expect(b.length).toBe(6);
+        // the two bars of January next to each other, 80% of its period
+        // (January of 31 days, February of 29)
+        expect((b[0].width + b[1].width)/(b[2].width + b[3].width)).toBeCloseTo(31/29, 6);
+        const single = bars(await mount({ def: { ...def, marks: [{ type: 'bar', filter: "@k == 'a'" }] }, data }))[0];
+        expect(b[0].width + b[1].width).toBeCloseTo(single.width, 6);
+        expect(b[1].x).toBeCloseTo(b[0].x + b[0].width, 6);
+        const centers = b.map(r => r.x + r.width/2);
+        const labels = [...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => +t.getAttribute('x')).sort((p, q) => p - q);
+        expect(labels.length).toBe(6);
+        labels.forEach((x, i) => expect(x).toBeCloseTo(centers[i], 6));
+        const ticks = [...el.querySelectorAll('g.vis-mark.mark-2 line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('x2')]).sort((p, q) => p[0] - q[0]);
+        ticks.forEach(([x1, x2], i) => {
+            expect(x1).toBeCloseTo(b[i].x, 6);
+            expect(x2).toBeCloseTo(b[i].x + b[i].width, 6);
+        });
+        expect(errors).toEqual([]);
+    });
+
+    test('dodged bars of a point scale are as wide as its bars', async () => {
+        const def = dodge => ({ width: 400, height: 200, margins,
+            dims: { x: { column: 'd', type: 'categorical', scale: { type: 'point' } }, y: { column: 'v', zero: true }, k: 'k' },
+            marks: [{ type: 'bar', by: 'k', ...(dodge ? { dodge: true } : { filter: "@k == 'a'" }) }] });
+        const one = bars(await mount({ def: def(false), data }))[0].width;
+        const two = bars(await mount({ def: def(true), data })).slice(0, 2).reduce((a, r) => a + r.width, 0);
+        expect(two).toBeCloseTo(one, 6);
+    });
+
+    test('the check knows it', async () => {
+        const { validateDef } = await import('@/utils/validate');
+        expect(validateDef({ dims: { x: 'x', y: 'y' }, marks: [{ type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 4 }] })).toEqual([]);
+    });
+});

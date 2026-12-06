@@ -258,13 +258,12 @@ const typeOf = (type, coord) => {
 // the expressions of a dodged bar: the band of the position dim `pos` split
 // among the categories of `group`, its position (the bar mark adds half a
 // band, see marks/cartesian.js) and its width; `center` is the middle of
-// the slot of the category, e.g. of a label on a dodged bar. The band of a
-// scale without one (a date of an `interval`, a point scale) is 80% of the
-// period or the step, as the width of a bar, around the middle of the period
-const bandOf = pos => ({ if: [ref(pos, 'bandwidth'), ref(pos, 'bandwidth'), { '*': [0.8, ref(pos, 'step')] }] });
+// the slot of the category, e.g. of a label on a dodged bar. The band is
+// the width of a bar (`@x:band`), around the center of the category (of
+// the period of a date of an `interval`)
 const dodged = (pos, group) => {
-    const band = bandOf(pos);
-    const start = { if: [ref(pos, 'bandwidth'), ref(pos), { '-': [ref(pos), { '/': [band, 2] }] }] };
+    const band = ref(pos, 'band');
+    const start = { '-': [ref(pos, 'scaled:center'), { '/': [band, 2] }] };
     const slot = { '/': [{ '+': [ref(group, 'index'), 0.5] }, ref(group, 'count')] };
     return {
         position: { '+': [ref(pos), { '*': [band, { '-': [slot, 0.5] }] }] },
@@ -275,13 +274,11 @@ const dodged = (pos, group) => {
 
 // the ends of a tick across the band of the categorical position `pos`
 // (`size` of it, 1 by default), of a dodged mark across the slot of the
-// category of `group`: a scale without bands (a point scale, a date of an
-// `interval`) has the band of a bar, 80% of the step, see dodged
+// category of `group`: the band is the width of a bar (`@x:band`), see
+// dodged
 const tickOf = (pos, size = 1, group) => {
-    const band = bandOf(pos);
-    const center = group !== undefined ? dodged(pos, group).center
-        : { if: [ref(pos, 'bandwidth'), { '+': [ref(pos), { '/': [band, 2] }] }, ref(pos)] };
-    const half = { '*': [size / 2, group !== undefined ? dodged(pos, group).size : band] };
+    const center = group !== undefined ? dodged(pos, group).center : ref(pos, 'scaled:center');
+    const half = { '*': [size / 2, group !== undefined ? dodged(pos, group).size : ref(pos, 'band')] };
     return [{ '-': [center, half] }, { '+': [center, half] }];
 };
 
@@ -697,7 +694,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                         [start, end] = [ref(value.dim, 'start:scaled'), ref(value.dim, 'end:scaled')];
                     } else
                         [start, end] = [v0 ? v0.value : based(top) ?? ref(top.dim, 'scaled:0'), (v1 ?? value).value];
-                    const across = band?.dim === undefined ? undefined : dodgeGroup !== undefined ? dodged(band.dim, dodgeGroup).size : ref(band.dim, 'bandwidth');
+                    const across = band?.dim === undefined ? undefined : dodgeGroup !== undefined ? dodged(band.dim, dodgeGroup).size : ref(band.dim, 'band');
                     props.inside = { start, end, horizontal, ...(across !== undefined ? { across } : {}) };
                 }
                 anchorAt('center');

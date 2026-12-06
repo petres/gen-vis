@@ -138,8 +138,8 @@ describe('the language of 5.0', () => {
                 { type: 'point', x: 'lo', fill: 'c' },
             ],
         });
-        // the band, of a scale without bands 80% of the step or the period
-        const band = { if: ['@x:bandwidth', '@x:bandwidth', { '*': [0.8, '@x:step'] }] };
+        // the band: the width of a bar, of a scale without bands e.g. 80% of the period
+        const band = '@x:band';
         expect(def.marks[0].props).toEqual({
             x: { '+': ['@x:scaled', { '*': [band, { '-': [{ '/': [{ '+': ['@c:index', 0.5] }, '@c:count'] }, 0.5] }] }] },
             width: { '/': [band, '@c:count'] },

@@ -371,7 +371,7 @@ describe('ticks', () => {
         expect(errors).toEqual([]);
     });
 
-    test('a vertical tick across the band of a categorical y, e.g. a target of horizontal bars; of a point scale 80% of the step', async () => {
+    test('a vertical tick across the band of a categorical y, e.g. a target of horizontal bars; of a point scale the width of its bars', async () => {
         const rows = 'land,value,target\nW,2,3\nT,5,4';
         const def = {
             dims: { y: { column: 'land', type: 'categorical' }, x: { column: 'value', domain: [0, 10] }, t: 'target' },
@@ -389,7 +389,8 @@ describe('ticks', () => {
         const strip = await mount({ def: { dims: { x: { column: 'type', type: 'categorical' }, y: 'value' }, marks: { type: 'tick' } }, data });
         const [t] = lines(strip);
         const step = Math.abs(num(lines(strip).find(l => l[itemOf][rowOf].x == 'b'), 'x1') - num(t, 'x1'));
-        expect(num(t, 'x2') - num(t, 'x1')).toBeCloseTo(0.8*step);
+        // (the step without the padding of the scale, 0.4 by default)
+        expect(num(t, 'x2') - num(t, 'x1')).toBeCloseTo(0.6*step);
         expect(errors).toEqual([]);
     });
 });

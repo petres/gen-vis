@@ -926,7 +926,7 @@ other positions), so bars at the ends fit; `@x:scaled` (also
 `@x:scaled:center`) is the middle of the period of a row, so bars, points
 and lines are in the middle of their periods, `@x:scaled:start` and
 `@x:scaled:end` are its start and end, `@x:step` its length in pixels, e.g.
-`"width": "=@x:step * 0.6"` of a bar (80% of it by default); the hover is
+`"width": "=@x:step * 0.6"` of a bar (80% of it by default, `@x:band`); the hover is
 at the middle of the period under the pointer (ticks, grid lines and
 annotations are at their dates, the ticks at the starts of the units, e.g.
 whole days) and shows the period (`%x %H:%M` of minutes and hours, `%b %Y` of months,
@@ -1621,8 +1621,9 @@ attributes are merged into the defaults, e.g. `d` of a path.
   this dim beside each other in the band of their position, a hidden
   category leaves its place to the others (a dim without categories has
   a slot per value of the rows of the chart, the same in all facets); of a
-  date `x` with an `interval` (or a point scale) the slots share 80% of
-  the period (the step); with `stack` a stack per slot,
+  date `x` with an `interval` (or a point scale) the slots share the width
+  of its bar (`@x:band`), 80% of the period (of a point scale the step
+  without its padding); with `stack` a stack per slot,
   e.g. `"by": ["type", "source"], "dodge": "type", "stack": true` stacks the
   sources of each type beside the ones of the other types; of a `text` or a `label` (`true`
   or a dim) the text at the middle of the slot of its category, as its bar,
@@ -1774,7 +1775,8 @@ category of `x` (of a categorical `y` and an `x` which is not, as the
 bars, a vertical one at `x` across the band of `y`), `size` is its share
 of the band (1 by default), a dodged one (`dodge`) is across the slot of
 its category; a scale without bands (a point scale, a date of an
-`interval`) has the band of a bar, 80% of its step. E.g. the median of a
+`interval`) has the band of a bar (`@x:band`), 80% of the period of a
+date, of a point scale its step without its padding. E.g. the median of a
 box plot, the target of a bullet chart or a strip plot of ticks:
 
 ```json
@@ -2847,6 +2849,7 @@ The values of a row of a dim `x`:
 | `@x:scaled:0`, `@x:scaled:100` | the position of a value, e.g. of 0 (a number as in JSON, also `@y:scaled:-5`, `@y:scaled:2.5e-3`) |
 | `@x:scaled:min`, `@x:scaled:max` | the position of the start and the end of the domain |
 | `@x:bandwidth`, `@x:step` | the size of a band and the distance of the categories; of an `interval` `@x:step` is the pixels of the period of the row, `@x:bandwidth` 0 (no bands, as of a point scale) |
+| `@x:band` | the width of a bar across the position of the row, of a dodged bar and a tick (their slots share it): the bandwidth of a band scale, of an `interval` 80% of the period of the row, of a point scale its step without its padding, 0 of continuous scales, e.g. `"x": "=@x:scaled - @x:band/2", "width": "@x:band"` of a `rect` of a bar |
 | `@x:group:start`, `@x:group:end` | the extent of the group of the row, see `groups` of [scales](#scales) |
 | `@x:index`, `@x:count` | the place of the category of the row among the visible categories of the dim (from 0) and their number, of a dim without categories the distinct values of the rows of the chart (all facets, before the filters of the marks) in the order of the rows, so the slots of dodged bars are the same in all facets and marks; a row without a value has no place |
 | `@y:start`, `@y:end`, `@y:mid` | of a stacked value its start, its end and its middle |

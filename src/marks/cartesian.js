@@ -1,7 +1,7 @@
 export { barScale, barWidth };
 
 import * as d3 from "@/utils/d3";
-import { bandCenter, periodExtent } from "@/utils/scales";
+import { bandCenter, barBand, periodExtent } from "@/utils/scales";
 import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, bandOffset, once } from "@/marks/elements";
 import { pixelOffset } from "@/utils/axis";
 import { refOf, refNames } from "@/utils/expr";
@@ -19,7 +19,7 @@ const barScale = (mark, ctx, prop, type) => {
 const barWidth = (scale, type) => {
     if (!scale.step)
         throw new Error(`the ${type.split(':')[1]}s of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orient": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
-    return scale.bandwidth() || scale.step()*(1 - scale.padding());
+    return barBand(scale);
 };
 
 // the pixels of the period of the row of a bar on the periods of dates
@@ -143,7 +143,7 @@ export default {
             // continuous scale, which has no bands
             const [a, b] = vertical ? ['y1', 'y2'] : ['x1', 'x2'];
             const items = [...(layer.items ?? []), ...(layer.groups ?? []).flatMap(g => g.items)];
-            const tick = refNames(mark.props[a]).some(n => /:bandwidth$/.test(n));
+            const tick = refNames(mark.props[a]).some(n => /:band$/.test(n));
             if (tick && items.length && items.every(e => !(Math.abs(e[a] - e[b]) > 0)))
                 warnOnce(ctx.store, `rule:${mark.id}`, `${markPath(ctx.store?.def, mark, true)}: the rules have no length, e.g. ticks across a continuous ${vertical ? 'y' : 'x'}: a tick runs across the band of a categorical dim or the period of an "interval" of dates`);
             return layer;

@@ -1,4 +1,4 @@
-export { scaledNumber, makeScale, bandCenter, intervalOf, centerOf, periodExtent, logProblems };
+export { scaledNumber, makeScale, bandCenter, intervalOf, centerOf, periodExtent, barBand, logProblems };
 
 import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
@@ -59,6 +59,13 @@ const bandCenter = s => s.bandwidth ? s.bandwidth()/2 : 0;
 // the pixels of the period of a date of a scale of periods (`interval`, see
 // makeScale) from its start, negative of a reversed range
 const periodExtent = (s, v) => s(s.period.offset(v)) - s(v);
+
+// the width of a bar across the scale of its position at the value `v`
+// (`@x:band`): the band of a band scale, of a point scale its step without
+// its padding, of the period of a date (`interval`) 80% of it, 0 of other
+// scales
+const barBand = (s, v) => s.period ? 0.8*Math.abs(periodExtent(s, v))
+    : s.step ? s.bandwidth?.() || s.step()*(1 - s.padding()) : 0;
 
 // the position of the center of a value: of a band, or of the period of a
 // date (`interval`, see makeScale), its position otherwise
