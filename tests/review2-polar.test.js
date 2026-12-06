@@ -278,3 +278,33 @@ describe('the slots of the core without Vue', () => {
         expect(errors).toEqual([]);
     });
 });
+
+describe('legends of onlyData', () => {
+    test('a double click (and shift+enter) hides the categories not shown too, they stay hidden when they are in the rows again', async () => {
+        const def = {
+            width: 400, height: 200, globals: { from: 2020 }, filter: '@x >= @from',
+            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: { column: 'land', legend: { onlyData: true }, categories: { Wien: 'red', Tirol: 'blue', Salzburg: 'green' } } },
+            controls: [{ type: 'radio', global: 'from', name: 'Ab', values: [{ id: 'a', name: '2020', value: 2020 }, { id: 'b', name: '2022', value: 2022 }] }],
+            marks: [{ type: 'line', by: 'c' }],
+        };
+        const data = 'year,value,land\n2020,1,Salzburg\n2021,2,Salzburg\n2022,1,Wien\n2023,2,Wien\n2022,3,Tirol\n2023,4,Tirol';
+        const el = await mount({ def, data });
+        const entries = () => [...el.querySelectorAll('.vis-legend-entry')].map(e => [e.dataset.key, e.dataset.visible]);
+        const control = async id => {
+            el.querySelector(`.vis-control input[value="${id}"]`).click();
+            await nextTick();
+        };
+        await control('b');
+        expect(entries()).toEqual([['Wien', 'true'], ['Tirol', 'true']]);
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        await nextTick();
+        expect(entries()).toEqual([['Wien', 'true'], ['Tirol', 'false']]);
+        await control('a');
+        expect(entries()).toEqual([['Wien', 'true'], ['Tirol', 'false'], ['Salzburg', 'false']]);
+        // again: all of them
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
+        await nextTick();
+        expect(entries()).toEqual([['Wien', 'true'], ['Tirol', 'true'], ['Salzburg', 'true']]);
+        expect(errors).toEqual([]);
+    });
+});
