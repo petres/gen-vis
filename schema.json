@@ -389,6 +389,7 @@
         },
         "filter": {
             "anyOf": [
+                { "type": "boolean" },
                 {
                     "type": "string",
                     "pattern": "^[=@]",
@@ -512,6 +513,7 @@
                 "radius": { "type": "number", "description": "The distance of the nearest point in pixels, 30 by default." },
                 "filter": {
                     "anyOf": [
+                        { "type": "boolean" },
                         {
                             "type": "string",
                             "pattern": "^[=@]",
@@ -1598,7 +1600,7 @@
                         { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
                     ],
-                    "description": "Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; \"diverging\" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale."
+                    "description": "Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; \"diverging\" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves."
                 },
                 "dodge": {
                     "anyOf": [{ "type": "boolean" }, { "type": "string" }, { "type": "number" }],
@@ -1632,10 +1634,11 @@
                             "inside"
                         ]
                     },
-                    "description": "Labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment) or of its slice of a pie (with `stack`), shown if it fits, else left out, or beyond the bar or the slice with `\"text-overflow\": \"outside\"`."
+                    "description": "Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment) or of its slice of a pie (with `stack`), shown if it fits, else left out, or beyond the bar or the slice with `\"text-overflow\": \"outside\"`."
                 },
                 "filter": {
                     "anyOf": [
+                        { "type": "boolean" },
                         {
                             "type": "string",
                             "pattern": "^[=@]",

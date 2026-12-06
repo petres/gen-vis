@@ -95,8 +95,11 @@ const checkProp = (value, path, warn, names = null) => {
             return checkProp(args[2], `${at}[2]`, warn, names);
         case 'format':
             checkProp(args[0], `${at}[0]`, warn, names);
-            if (typeof args[1] != 'string')
+            // the format may be computed, e.g. of a global
+            if (args[1] === undefined || (typeof args[1] != 'string' && !isOperator(args[1])))
                 warn(at, `expected a value and a d3 format, e.g. ["@y", ",.1f"]`);
+            else if (typeof args[1] != 'string' || args[1].startsWith('@'))
+                checkProp(args[1], `${at}[1]`, warn, names);
             else if (!/[{@=]/.test(args[1]) && formatMessage(args[1]))
                 warn(at, formatMessage(args[1]));
             return;
@@ -282,6 +285,12 @@ const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
         return at(`expected ${describe(node)}`);
     if (typeof v == 'number' && v < node.minimum)
         return at(`expected at least ${node.minimum}`);
+    if (typeof v == 'number' && v <= node.exclusiveMinimum)
+        return at(`expected more than ${node.exclusiveMinimum}`);
+    if (typeof v == 'number' && v > node.maximum)
+        return at(`expected at most ${node.maximum}`);
+    if (typeof v == 'number' && v >= node.exclusiveMaximum)
+        return at(`expected less than ${node.exclusiveMaximum}`);
     const branches = node.anyOf ?? node.oneOf;
     if (branches) {
         const fitting = branches.filter(b => fits(v, b));
@@ -417,7 +426,7 @@ const checkDims = ctx => {
             .forEach(([k, f]) => checkProp(f, `${path}.${k}`, warn, new Set([...names.global, n])));
     });
     // the rows which are stacked, `true` all, the conditions of dims, e.g. { "type": { "not": "load" } }
-    Object.entries(dims).filter(([, m]) => m.stacked !== undefined && typeof m.stacked != 'boolean').forEach(([n, m]) => isObject(m.stacked)
+    Object.entries(dims).filter(([, m]) => m.stacked !== undefined && typeof m.stacked != 'boolean').forEach(([n, m]) => isObject(m.stacked) || String(m.stacked).startsWith('@')
         ? checkFilter(ctx, m.stacked, `dims.${n}.stacked`, names.global)
         : warn(`dims.${n}.stacked`, `expected true or the conditions of the rows which are stacked, e.g. { "type": { "not": "load" } }`));
     Object.entries(dims).filter(([, m]) => m.interval !== undefined).forEach(([n, m]) => {
@@ -655,11 +664,12 @@ const checkCondition = (ctx, c, path, known) => {
     checkProp(c, path, ctx.warn, known);
 };
 // null removes the conditions, e.g. of a parent, an expression of the
-// values of the rows (`@dim`) and the globals is the condition of every row
+// values of the rows (`@dim`) and the globals is the condition of every row,
+// also a reference (`"@keep"`) or a boolean (true all rows, false none)
 const checkFilter = (ctx, conditions, path, known) => {
-    if (conditions === undefined || conditions === null)
+    if (conditions === undefined || conditions === null || typeof conditions == 'boolean')
         return;
-    if (isOperator(conditions))
+    if (isOperator(conditions) || (typeof conditions == 'string' && conditions.startsWith('@')))
         return checkProp(conditions, path, ctx.warn, ctx.names.rows);
     if (!isObject(conditions))
         return ctx.warn(path, `expected the conditions of dims, e.g. { "year": "@year" }, or an expression`);
@@ -725,7 +735,9 @@ const checkMarks = ctx => {
             warn(`${path}.once`, `true: an element per facet, of no row, e.g. a header`);
         else if (p.once && (p.data !== undefined || [p.by ?? []].flat().length > 0 || p.filter !== undefined))
             warn(`${path}.once`, `a mark once per facet has no rows, no 'data', 'by' or 'filter'`);
-        if (p.dodge !== undefined && (typeof p.dodge != 'number' || !['svg:text', 'polar:text'].includes(p.type)))
+        // (the dodge of other marks of the built-in types has a warning of the definition, see optionWarnings)
+        if (p.dodge !== undefined && (typeof p.dodge != 'number' || !['svg:text', 'polar:text'].includes(p.type))
+            && !(typeof p.dodge != 'number' && Object.hasOwn(elementOf, p.type)))
             warn(`${path}.dodge`, `the distance of the texts of a mark of 'svg:text' or 'polar:text', a number`);
         // a text or label mark without a text draws empty texts
         if (['text', 'svg:text', 'polar:text', 'geo:text'].includes(p.type) && (!isObject(p.props) || p.props.text === undefined)
@@ -1021,7 +1033,7 @@ const checkFacets = ({ def, dims, names, warn }) => {
 };
 
 // the templates of the columns, the texts and the hover
-const checkTexts = ({ def, dims, globals, warn, annotations }) => {
+const checkTexts = ({ def, dims, globals, warn, annotations, authored }) => {
     // column templates, e.g. "{values}{share}", need the globals, also the
     // ones of controls, e.g. of the values of a column
     Object.entries(dims).forEach(([n, m]) => templateRefs(m.column).filter(r => !globals.has(r)).forEach(r =>
@@ -1048,6 +1060,8 @@ const checkTexts = ({ def, dims, globals, warn, annotations }) => {
         Object.entries(m.categories ?? {}).forEach(([k, e]) => checkText(e?.name, `dims.${n}.categories.${k}.name`));
     });
     annotations.forEach(([i, a]) => ['label', 'text'].forEach(k => checkText(a[k], `annotations[${i}].${k}`)));
+    // the texts of the marks as written, e.g. "in {unit}" (not an expression, see templated of utils/language.js)
+    [authored?.marks ?? []].flat().forEach((m, i) => typeof m?.text == 'string' && !/^[=@]/.test(m.text) && checkText(m.text, `marks[${i}].text`));
 };
 
 // the options: the locale and the sizes
@@ -1065,6 +1079,7 @@ const checkOptions = ({ def, names, warn }) => {
         }
     }
     checkProp(def.height, 'height', warn, names.global);
+    checkProp(def.width, 'width', warn, names.global);
     // a size is a number of pixels, a text of one is read as it (see sizeOf of utils/warn.js)
     [['height', 300], ['width', 800]].filter(([k]) => typeof def[k] == 'string' && !/^[=@]/.test(def[k])).forEach(([k, e]) => {
         const px = pixelsOf(def[k]);
@@ -1516,7 +1531,7 @@ const defaultProps = (def, normalized, marks = []) => {
         const props = isObject(raw[i].props) ? raw[i].props : {};
         const d = markTypes[p.type].defaults;
         const typed = typeof d == 'function' ? d(props) : d;
-        const own = { ...positions[p.type]?.(isObject(p.props) && p.props.inside ? p.props : props), ...(isObject(typed) ? typed : {}) };
+        const own = { ...positions[p.type]?.(props), ...(isObject(typed) ? typed : {}) };
         // the defaults which the mark does not replace
         defaults.set(i, Object.fromEntries(Object.entries(own).filter(([k]) => !Object.hasOwn(props, k))));
     });
@@ -1601,7 +1616,7 @@ const polarAttributes = ['angle', 'radius', 'startAngle', 'endAngle', 'innerRadi
 // a wish of another language, e.g. "size" of a point or "color" of a line by
 // a column (`value`, of the dims `dims` and the columns `columns` of the
 // data), the attribute of the color of its groups `paint` (see
-// colorAttribute of utils/language.js)
+// the defaults of marks/defaults.js)
 const wishHint = (k, value, element, paint, dims, columns) => {
     const named = typeof value == 'string' && (Object.hasOwn(dims, value) || columns?.has(value));
     if ((k == 'color' || k == 'colour' || ((k == 'fill' || k == 'stroke') && !Object.hasOwn(dims, value))) && named)
@@ -1702,9 +1717,35 @@ const markKeyWarnings = (resolved, columns = null) => {
                     ? `no attribute of the ${element} of a ${m.type} mark (it is one of other elements), it has no effect`
                     : `no key of a mark and no attribute of svg, it has no effect (the other keys of a mark are attributes of its elements)`]];
             });
-        return [...keyWarnings(m, `marks[${i}]`, markOptionKeys),
+        return [...keyWarnings(m, `marks[${i}]`, markOptionKeys), ...(element ? optionWarnings(m, i, kind, coord) : []),
             ...['highlight', 'others'].filter(h => isObject(m[h])).flatMap(h => keyWarnings(m[h], `marks[${i}].${h}`, h == 'highlight' ? ['mode'] : []))];
     });
+};
+
+// the options of a mark of a built-in type (of the kind `kind` of its
+// element) which have no effect on it, see mark of utils/language.js:
+// `stack` of other marks than bars, areas, arcs, lines, points and texts,
+// `anchor` of other marks than texts, `dodge` of other marks than bars,
+// points, texts and rules (of them a dim or true), `anchor: "inside"` of
+// a polar text without `stack` (its slice of a pie) and of a map
+const optionWarnings = (m, i, kind, coord) => {
+    const path = `marks[${i}]`;
+    const none = (k, why) => [`${path}.${k}`, `no effect on a ${m.type} mark, ${why}`];
+    const out = [];
+    const off = v => v === undefined || v === null || v === false;
+    if (!off(m.stack) && (coord == 'geo' || !['bar', 'area', 'arc', 'line', 'circle', 'text'].includes(kind)))
+        out.push(none('stack', `the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked`));
+    if (!off(m.anchor) && kind != 'text')
+        out.push(none('anchor', `it places texts beside their position`));
+    else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack))
+        out.push([`${path}.anchor`, `inside of a polar text needs "stack" (its slice of a pie or its segment of a stacked rose), without it is centered on its position`]);
+    else if (m.anchor == 'inside' && coord == 'geo')
+        out.push([`${path}.anchor`, `inside is the place in a bar or a slice of a pie, a map has none, e.g. "center"`]);
+    // (a number is the distance of texts, see checkMarks)
+    const dodged = kind == 'bar' || (['circle', 'text', 'rule'].includes(kind) && (m.dodge === true || typeof m.dodge == 'string'));
+    if (!off(m.dodge) && typeof m.dodge != 'number' && (coord != 'cartesian' || !dodged))
+        out.push(none('dodge', `the bars of cartesian charts are dodged, points, texts and rules beside them of a dim or true`));
+    return out;
 };
 
 /**

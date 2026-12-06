@@ -36,9 +36,11 @@ import { isOperator } from '@/utils/expr';
  * "@..." }, so it is no reference; the argument of literal is data, in it
  * quoted texts are texts, and the first argument of var is the name.
  *
- * The name of a reference is letters (of any script), digits, "_", ":" and
- * ".", and a "-" if a letter follows it, so "@stroke-width" is one name,
- * "@a-1" is @a minus 1 and "@a-@b" is @a minus @b.
+ * The name of a reference is letters (of any script), digits, "_", "." and
+ * ":" (if a part of the name follows it), and a "-" if a letter follows it
+ * (after ":" also a digit), so "@stroke-width" is one name, "@a-1" is @a
+ * minus 1, "@a-@b" is @a minus @b, "@y:scaled:-5" is one name and the ":"
+ * of "@c ? @a: 0" is the one of the condition.
  *
  * formatExpression is the inverse, a text of an AST with as few parentheses
  * as needed, parseExpression of it is the AST again, with the arguments of
@@ -58,9 +60,11 @@ const constants = { true: true, false: false, null: null };
 const equality = new Set(['==', '!=']);
 const levels = { 'or': 1, 'and': 2, '==': 4, '!=': 4, '<': 4, '<=': 4, '>': 4, '>=': 4, '+': 5, '-': 5, '*': 6, '/': 6 };
 
-// the name of a reference after "@", also a "-" if a letter follows it
-const namePattern = /(?:[\p{L}\d_:.]|-(?=\p{L}))+/uy;
-const wholeName = /^(?:[\p{L}\d_:.]|-(?=\p{L}))+$/u;
+// the name of a reference after "@", a ":" if a part follows it, also a
+// "-" if a letter follows it, after ":" also a digit, e.g. "y:scaled:-5"
+const nameParts = String.raw`(?:[\p{L}\d_.]|:(?=[\p{L}\d_.]|-[\p{L}\d])|(?<=:)-(?=\d)|-(?=\p{L}))+`;
+const namePattern = new RegExp(nameParts, 'uy');
+const wholeName = new RegExp(`^${nameParts}$`, 'u');
 // a word: a call, `and`, `or`, `not`, a constant or a key of an object
 const wordPattern = /[\p{L}_][\p{L}\d_]*/uy;
 const wholeWord = /^[\p{L}_][\p{L}\d_]*$/u;
@@ -233,6 +237,10 @@ const parseExpression = text => {
             return c;
         next();
         const a = ternary(raw);
+        // (a ":" right after a name is a part of it, e.g. "@a:0")
+        const before = tokens[i - 1];
+        if (!isPunct(':') && before.type == 'ref' && before.value.includes(':'))
+            fail(`expected ":", the ":" of "@${before.value}" is a part of the name, a space before it ends the name`, peek().pos);
         expect(':');
         const b = ternary(raw);
         return { if: [c, a, b] };
