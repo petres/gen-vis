@@ -118,12 +118,22 @@ const matchOf = (v, globals) => {
             return null;
         }
     }
-    if (!isMatch(ast) || typeof ast.match[0] != 'string' || !ast.match[0].startsWith('@') || !isObject(ast.match[1]))
+    if (!isMatch(ast) || !isObject(ast.match[1]))
         return null;
     const [ref, cases, ...rest] = ast.match;
-    if (!globals?.has(globalOfRef(ref)))
+    const key = refOf(ref);
+    if (key === undefined || !globals?.has(globalOfRef(key)))
         return null;
-    return { ref, cases, hasDefault: rest.length > 0, default: rest[0] };
+    return { ref, key, cases, hasDefault: rest.length > 0, default: rest[0] };
+};
+// the reference of the subject of a match, of "@name" and of var('name')
+// (without a fallback), of "@globals.name" as of "@name", so two matches of
+// the same global are one switch; a field, e.g. "@name:field", is another
+// reference
+const refOf = v => {
+    const name = typeof v == 'string' && v.startsWith('@') ? v.slice(1)
+        : isObject(v) && Object.keys(v).length == 1 && [v.var].flat().length == 1 && typeof [v.var].flat()[0] == 'string' ? [v.var].flat()[0] : undefined;
+    return name === undefined ? undefined : `@${name.replace(/^globals\./, '')}`;
 };
 const matchExpression = (ref, cases, hasDefault, value) => ({ match: hasDefault ? [ref, cases, value] : [ref, cases] });
 const isLiteral = v => isObject(v) && Object.keys(v).length == 1 && Object.hasOwn(v, 'literal');
@@ -179,7 +189,7 @@ const leafMerge = (target, source, options = {}) => {
     const s = matchOf(source, globals);
     const t = target === undefined || target === null ? null : matchOf(target, globals);
     if (s) {
-        if (t && t.ref == s.ref)
+        if (t && t.key == s.key)
             return matchExpression(s.ref, { ...t.cases, ...s.cases }, s.hasDefault || t.hasDefault, s.hasDefault ? s.default : t.default);
         if (!s.hasDefault && target !== undefined && target !== null)
             return matchExpression(s.ref, s.cases, true, asDefault(target, globals));

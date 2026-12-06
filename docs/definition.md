@@ -2711,7 +2711,8 @@ control of the kind of the chart:
   expression of the string syntax; an object of an operator is `null`, which
   the options and the parts of dims read as none):
   `"title": "=match(@lang, {en: 'Population'})"` has no title in German.
-  A `match` of a global without a default is a switch over the value of
+  A `match` of a global (`@name`, `@globals.name` or `var('name')`)
+  without a default is a switch over the value of
   the other parts of the definition (see [parents and
   mixins](#parents-and-mixins)): `"column": "=match(@values, {share:
   'value.share'})"` of a mixin over `"column": "value"` of a parent or a

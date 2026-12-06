@@ -124,3 +124,26 @@ describe('domainIgnores in an or, an if and a match', () => {
         expect(errors).toEqual([]);
     });
 });
+
+describe('a switch of the merge of var()', () => {
+    test("=match(var('v'), …) of a global is a switch over the value below it, as of @v", () => {
+        expect(mergeAll([{ globals: { v: 'a' }, dims: { y: { column: 'value' } } }, { dims: { y: { column: "=match(var('v'), {b: 'other'})" } } }]).dims.y.column)
+            .toEqual({ match: [{ var: ['v'] }, { b: 'other' }, 'value'] });
+        // a global of a space in its name, the object form
+        expect(mergeAll([{ globals: { 'the v': 'a' }, dims: { y: { column: 'value' } } }, { dims: { y: { column: { match: [{ var: 'the v' }, { b: 'other' }] } } } }]).dims.y.column)
+            .toEqual({ match: [{ var: 'the v' }, { b: 'other' }, 'value'] });
+    });
+
+    test('two matches of the same global, of @v, @globals.v and var(), merge their cases', () => {
+        const parts = [{ globals: { v: 'a' }, dims: { y: { format: "=match(@v, {a: '.1f'})" } } }, { dims: { y: { format: "=match(var('v'), {b: '.0%'})" } } },
+            { dims: { y: { format: "=match(@globals.v, {c: ','})" } } }];
+        expect(mergeAll(parts).dims.y.format).toEqual({ match: ['@globals.v', { a: '.1f', b: '.0%', c: ',' }] });
+        // a field is another value than the global: no merge of the cases
+        expect(mergeAll([parts[0], { dims: { y: { format: "=match(@v:name, {b: '.0%'})" } } }]).dims.y.format)
+            .toEqual({ match: ['@v:name', { b: '.0%' }, { match: ['@v', { a: '.1f' }] }] });
+        // var() of a fallback is no switch, a value: the default of the switch below it
+        const fallback = mergeAll([parts[0], { dims: { y: { format: "=match(var('v', 'x'), {b: '.0%'})" } } }]).dims.y.format;
+        expect(fallback.match.slice(0, 2)).toEqual(['@v', { a: '.1f' }]);
+        expect(fallback.match[2].match[0]).toEqual({ var: ['v', 'x'] });
+    });
+});

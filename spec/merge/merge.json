@@ -764,6 +764,78 @@
     }
   },
   {
+    "name": "a match of var() of a global (of one argument) is a switch, and of @globals.name: matches of the same global merge their cases",
+    "parts": [
+      {
+        "globals": {
+          "v": "a"
+        },
+        "dims": {
+          "y": {
+            "column": "value",
+            "format": "=match(@v, {a: '.1f'})"
+          }
+        }
+      },
+      {
+        "dims": {
+          "y": {
+            "column": "=match(var('v'), {b: 'other'})",
+            "format": {
+              "match": [
+                {
+                  "var": "v"
+                },
+                {
+                  "b": ".0%"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "dims": {
+          "y": {
+            "format": "=match(@globals.v, {c: ','})"
+          }
+        }
+      }
+    ],
+    "result": {
+      "globals": {
+        "v": "a"
+      },
+      "dims": {
+        "y": {
+          "column": {
+            "match": [
+              {
+                "var": [
+                  "v"
+                ]
+              },
+              {
+                "b": "other"
+              },
+              "value"
+            ]
+          },
+          "format": {
+            "match": [
+              "@globals.v",
+              {
+                "a": ".1f",
+                "b": ".0%",
+                "c": ","
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
     "name": "a match without a default over no value stays without one (no value unless a case holds)",
     "parts": [
       {
