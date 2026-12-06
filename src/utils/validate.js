@@ -1,6 +1,6 @@
 export { validateDef, curveNames };
 
-import { intervalOf, makeScale } from "@/utils/scales";
+import { intervalOf, makeScale, scaledNumber } from "@/utils/scales";
 import * as d3 from "@/utils/d3";
 import { scales as moreScales } from "@/utils/more";
 import { checkLocale } from "@/utils/locale";
@@ -150,8 +150,9 @@ class MarkNames extends Set {
         return new MarkNames([...this, ...more, ...(this.anyProp ? [anyProp] : [])]);
     }
     has(name) {
-        const at = /^(.+):scaled:-?\d+(?:\.\d+)?$/.exec(name);
-        return super.has(name) || (at !== null && super.has(`${at[1]}:scaled`))
+        // the position of a value, e.g. "y:scaled:2.5e-3", see scaledNumber of utils/scales.js
+        const at = typeof name == 'string' ? name.indexOf(':scaled:') : -1;
+        return super.has(name) || (at > 0 && scaledNumber.test(name.slice(at + 1)) && super.has(`${name.slice(0, at)}:scaled`))
             || (this.anyProp && typeof name == 'string' && !name.includes(':') && !name.startsWith('globals.'));
     }
 }

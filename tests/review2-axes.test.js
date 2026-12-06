@@ -6,6 +6,8 @@ import { loadColors } from '@/utils/d3';
 import { createStore } from '@/store';
 import { layout } from '@/layout';
 import { textWidth } from '@/utils/measure';
+import { validateDef } from '@/utils/validate';
+import { parseExpression } from '@/utils/expr-parse';
 import { errors, useDom, mount } from './dom.js';
 
 beforeAll(loadColors);
@@ -62,5 +64,34 @@ describe('the texts of a pie beyond its slices count in the margins', () => {
         delete inside.marks[1]['text-overflow'];
         const none = { ...inside, marks: [inside.marks[0]] };
         expect((await view(inside, data)).facets[0].margins).toEqual((await view(none, data)).facets[0].margins);
+    });
+});
+
+describe('exponents in "@dim:scaled:<number>"', () => {
+    const data = 'x,y\n0,0\n1,0.004';
+    const def = y => ({ width: 300, height: 200, margins: { top: 10, right: 10, bottom: 10, left: 10 },
+        dims: { x: { column: 'x', axis: false }, y: { column: 'y', axis: false } },
+        marks: [{ type: 'line' }, { type: 'svg:line', x1: 0, x2: 100, y1: y, y2: y, class: 'at' }] });
+    const yOf = async y => +(await mount({ def: def(y), data })).querySelector('line.at').getAttribute('y1');
+
+    test('the position of the number of an exponent, as of the number without it', async () => {
+        const plain = await yOf('@y:scaled:0.0025');
+        expect(Number.isFinite(plain)).toBe(true);
+        expect(await yOf('@y:scaled:2.5e-3')).toBeCloseTo(plain, 9);
+        expect(await yOf('@y:scaled:25E-4')).toBeCloseTo(plain, 9);
+        expect(await yOf('=@y:scaled:2.5e-3 + 0')).toBeCloseTo(plain, 9);
+        expect(errors).toEqual([]);
+    });
+
+    test('one name of the string syntax', () => {
+        expect(parseExpression('@y:scaled:2.5e-3')).toBe('@y:scaled:2.5e-3');
+        expect(parseExpression('=@y:scaled:-1e+3 - 1')).toEqual({ '-': ['@y:scaled:-1e+3', 1] });
+        // (a name of an "e" before a minus is a subtraction as before)
+        expect(parseExpression('=@a1e-3')).toEqual({ '-': ['@a1e', 3] });
+    });
+
+    test('the check knows them', () => {
+        const dims = { x: 'x', y: 'y' };
+        expect(validateDef({ dims, marks: [{ type: 'svg:line', y1: '@y:scaled:1e3', y2: '@y:scaled:-2.5E-3' }] })).toEqual([]);
     });
 });

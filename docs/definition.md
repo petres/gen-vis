@@ -2780,7 +2780,7 @@ The values of a row of a dim `x`:
 | `@x:scaled` | the position of the value; of a date dim with an `interval` the middle of the period of the row |
 | `@x:scaled:center` | the center of the band of a category; of an `interval` the middle of the period |
 | `@x:scaled:start`, `@x:scaled:end` | of an `interval` the start and the end of the period of the row |
-| `@x:scaled:0`, `@x:scaled:100` | the position of a value, e.g. of 0 |
+| `@x:scaled:0`, `@x:scaled:100` | the position of a value, e.g. of 0 (a number as in JSON, also `@y:scaled:-5`, `@y:scaled:2.5e-3`) |
 | `@x:scaled:min`, `@x:scaled:max` | the position of the start and the end of the domain |
 | `@x:bandwidth`, `@x:step` | the size of a band and the distance of the categories; of an `interval` `@x:step` is the pixels of the period of the row, `@x:bandwidth` 0 (no bands, as of a point scale) |
 | `@x:group:start`, `@x:group:end` | the extent of the group of the row, see `groups` of [scales](#scales) |

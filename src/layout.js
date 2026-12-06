@@ -5,7 +5,7 @@ import * as d3 from "@/utils/d3";
 import { bind, constant, evaluate, isOperator, refNames } from "@/utils/expr";
 import { isObject } from "@/utils/values";
 import { autoMargins } from "@/utils/margins";
-import { centerOf, logProblems, makeScale, periodExtent } from "@/utils/scales";
+import { centerOf, logProblems, makeScale, periodExtent, scaledNumber } from "@/utils/scales";
 import { compareCategories } from "@/utils/values";
 import { facetBy } from "@/utils/normalize";
 import { markPath, sizeOf, warnOnce, withPath } from "@/utils/warn";
@@ -773,7 +773,7 @@ const rowValue = (ctx, name, rows) => {
     };
     const kind = parts.join(':');
     // the position of a value, e.g. "@x:scaled:0" or "@y:scaled:100"
-    const at = /^scaled:(-?\d+(?:\.\d+)?)$/.exec(kind);
+    const at = scaledNumber.exec(kind);
     if (at)
         return s ? constant(s(convert(ctx.store.dim(m), at[1]))) : undefined;
     return Object.hasOwn(values, kind) ? values[kind]() || undefined : undefined;
@@ -806,7 +806,7 @@ const withColor = parts => {
 
 // the names of the rows which are not values of the row, e.g. "@y:scaled:max"
 // of the end of the scale, a row needs no value of their dim, see rowValue
-const ofScale = /^(scaled:(min|max|-?\d+(\.\d+)?)|bandwidth|step)$/;
+const ofScale = kind => /^(scaled:(min|max)|bandwidth|step)$/.test(kind) || scaledNumber.test(kind);
 
 // the length of an attribute of a text in pixels, e.g. dy of "0.35em"
 const lengthOf = (v, fontSize) => {
@@ -924,7 +924,7 @@ const sameForAll = mark => perRowTypes.has(mark.type) && mark.once === undefined
  */
 const markGroups = (mark, rows, ctx) => {
     const dims = ctx.store.def.dims;
-    const needed = [...new Set(refNames(mark.props).filter(n => !ofScale.test(n.split(':').slice(1).join(':')))
+    const needed = [...new Set(refNames(mark.props).filter(n => !ofScale(n.split(':').slice(1).join(':')))
         .map(n => n.split(':')[0]))].filter(m => Object.hasOwn(dims, m));
     // (a row of the data of a mark may lack a dim, e.g. { "y": 2 } of a point)
     const missing = (row, m) => row[m] === null || row[m] === undefined;

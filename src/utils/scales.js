@@ -1,9 +1,15 @@
-export { makeScale, bandCenter, intervalOf, centerOf, periodExtent, logProblems };
+export { scaledNumber, makeScale, bandCenter, intervalOf, centerOf, periodExtent, logProblems };
 
 import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
 import { continuous, convert } from "@/utils/data";
 import { comparison } from "@/utils/values";
+
+// the position of a value of the name of a reference, the part after the
+// dim, e.g. "scaled:-5" or "scaled:2.5e-3" of "@y:scaled:2.5e-3": a number
+// with a sign and an exponent, as in JSON, see rowValue of layout.js, the
+// names of the check (utils/validate.js) and of the string syntax
+const scaledNumber = /^scaled:(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)$/;
 
 // the periods of the dates of a dim (`interval`): minute, hour, day,
 // week, month, quarter, half (a year), year or a number of them, e.g.
