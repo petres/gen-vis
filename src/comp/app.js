@@ -210,8 +210,12 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         if (held && outer.style.minHeight === held.value)
             outer.style.minHeight = held.before;
         held = null;
-        if (outer.hasAttribute('style') && !outer.getAttribute('style'))
-            outer.removeAttribute('style');
+        dropEmpty('style');
+    };
+    // an attribute of the root which is empty, as before the visualisation
+    const dropEmpty = name => {
+        if (outer.hasAttribute(name) && !outer.getAttribute(name))
+            outer.removeAttribute(name);
     };
 
     // the prepared definition and the one of the file, e.g. while it is written
@@ -242,12 +246,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         if (vis && visLoads === store.loads)
             return;
         dropVis();
-        visLoads = store.loads;
         // errors of the draw are shown instead of it
         try {
-            vis = createVis(visApp);
-            outer.insertBefore(vis.el, debugEl && debugEl.parentNode === outer ? debugEl : null);
-            vis.mounted();
+            placeVis();
         } catch (e) {
             showError(e, true);
             return;
@@ -258,6 +259,14 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
             if (vis === drawn)
                 rendered();
         });
+    };
+    // the visualisation of the definition loaded in the root, before the
+    // debug, with `failed` its controls and the error of its draw
+    const placeVis = (failed = null) => {
+        vis = createVis(visApp, failed);
+        visLoads = store.loads;
+        outer.insertBefore(vis.el, debugEl && debugEl.parentNode === outer ? debugEl : null);
+        vis.mounted();
     };
     // (also of a listener of the last `hover` which destroys it meanwhile)
     const dropVis = () => {
@@ -495,10 +504,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         drawFailed = drawn && store.loaded && !again;
         if (drawFailed) {
             try {
-                vis = createVis(visApp, error);
-                visLoads = store.loads;
-                outer.insertBefore(vis.el, debugEl && debugEl.parentNode === outer ? debugEl : null);
-                vis.mounted();
+                placeVis(error);
             } catch {
                 dropVis();
                 drawFailed = false;
@@ -575,19 +581,21 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         return typeof prop == 'string' && prop ? prop : (title ? store.text(title) : 'gen-vis');
     };
 
-    // the name of the file is the argument or the one of fileName
-    const exportPng = async name => {
-        const png = await image();
+    // a file of its extension, the name is the argument or the one of
+    // fileName of the prop of its button
+    const saveAs = async (blob, ext, prop, name) => {
         const { saveFile } = await lazy.exporting();
-        saveFile(png, `${name ?? fileName(props.download)}.png`);
+        saveFile(blob, `${name ?? fileName(prop)}.${ext}`);
     };
+    const exportPng = async name => saveAs(await image(), 'png', props.download, name);
     // the rows shown in the columns of their dims, see utils/export.js
     const exportCsv = async name => {
         assertLoaded();
-        const { saveFile, csvOf } = await lazy.exporting();
+        const { csvOf } = await lazy.exporting();
         const rows = layout(store, store.totalWidth).rows;
-        saveFile(new Blob([csvOf(store, rows)], { type: 'text/csv' }), `${name ?? fileName(props.csv)}.csv`);
+        await saveAs(new Blob([csvOf(store, rows)], { type: 'text/csv' }), 'csv', props.csv, name);
     };
+    const saveSvg = async name => saveAs(new Blob([await exportSvg()], { type: 'image/svg+xml' }), 'svg', props.svg, name);
     const copyPng = () => copyImage(image());
 
     // the rows shown as a table instead of the plots (true) or the chart
@@ -596,11 +604,6 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
     const showTable = (on = !tableShown) => {
         tableShown = Boolean(on);
         vis?.invalidate();
-    };
-    const saveSvg = async () => {
-        const svg = await exportSvg();
-        const { saveFile } = await lazy.exporting();
-        saveFile(new Blob([svg], { type: 'image/svg+xml' }), `${fileName(props.svg)}.svg`);
     };
 
     // the props given since the last update, applied together: a new
@@ -698,8 +701,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
                 outer.replaceChildren();
                 outer.classList.remove('vis-outer', 'vis-loading');
                 release();
-                if (outer.hasAttribute('class') && !outer.getAttribute('class'))
-                    outer.removeAttribute('class');
+                dropEmpty('class');
             } else
                 outer.remove();
         },

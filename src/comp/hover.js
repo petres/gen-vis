@@ -1,4 +1,4 @@
-export { createHover, byOrder, space, fitted };
+export { createHover, byOrder, fitted };
 
 import { create, join, setAttr } from "@/utils/dom";
 import { fillHtml } from "@/utils/def";

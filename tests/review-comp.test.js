@@ -8,6 +8,11 @@ import { createApp, h, nextTick as vueTick, reactive } from 'vue';
 import { GenVis } from '@/vue.js';
 import { errors, useDom, rendered, mount, mountVis, pointer, nextTick } from './dom.js';
 
+// the PNG without a canvas
+vi.mock('@/utils/raster.js', () => ({
+    rasterize: async () => new Blob(['png'], { type: 'image/png' }),
+}));
+
 useDom();
 
 const lineDef = (options = {}) => ({
@@ -199,6 +204,57 @@ describe('the legend of the keyboard', () => {
         // without shift a toggle
         await press('Wien', { key: ' ' });
         expect(visible()).toEqual(['false', 'true', 'true']);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('the buttons of the footer (one table of them)', () => {
+    test('their elements, order, kept elements and the names of their files', async () => {
+        vi.stubGlobal('ClipboardItem', class { constructor(items) { this.items = items; } });
+        vi.stubGlobal('navigator', { ...navigator, clipboard: { write: async () => {} } });
+        URL.createObjectURL = () => 'blob:file';
+        URL.revokeObjectURL = () => {};
+        const saved = [];
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { saved.push(this.download); });
+        const { el, vis } = await mountVis({ def: lineDef({ title: 'Titel' }), data, table: true, copy: true, csv: 'daten', svg: true, download: 'bild' });
+        const buttons = () => [...el.querySelectorAll('.vis-buttons button')];
+        const markup = () => buttons().map(b => b.outerHTML.replace(/<path d="[^"]*"/, m => `<path d="${m.length}"`));
+        expect(markup()).toEqual([
+            '<button type="button" class="vis-button vis-table" title="Als Tabelle zeigen" aria-label="Als Tabelle zeigen" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14"><path d="104"></path></svg></button>',
+            '<button type="button" class="vis-button vis-copy" title="Als PNG in die Zwischenablage kopieren" aria-label="Als PNG in die Zwischenablage kopieren"><svg viewBox="0 0 24 24" width="14" height="14"><path d="137"></path></svg></button>',
+            '<button type="button" class="vis-button vis-csv" title="Die Daten als CSV speichern" aria-label="Die Daten als CSV speichern"><svg viewBox="0 0 24 24" width="14" height="14"><path d="100"></path></svg></button>',
+            '<button type="button" class="vis-button vis-download-svg" title="Als SVG speichern" aria-label="Als SVG speichern"><svg viewBox="0 0 24 24" width="14" height="14"><path d="141"></path></svg></button>',
+            '<button type="button" class="vis-button vis-download" title="Als PNG speichern" aria-label="Als PNG speichern"><svg viewBox="0 0 24 24" width="14" height="14"><path d="72"></path></svg></button>',
+        ]);
+        const [table, copy] = buttons();
+        table.click();
+        await nextTick();
+        expect([table.title, table.getAttribute('aria-pressed')]).toEqual(['Als Diagramm zeigen', 'true']);
+        table.click();
+        await vi.waitFor(() => expect(el.querySelector('svg.vis-svg')).not.toBeNull());
+        // the elements are kept, one which is not wanted anymore is removed, a new one in its place
+        vis.update({ csv: false });
+        await nextTick();
+        expect(buttons().map(b => b.className)).toEqual(['vis-button vis-table', 'vis-button vis-copy', 'vis-button vis-download-svg', 'vis-button vis-download']);
+        expect(buttons()[1]).toBe(copy);
+        vis.update({ csv: 'daten', table: false });
+        await nextTick();
+        expect(buttons().map(b => b.className)).toEqual(['vis-button vis-copy', 'vis-button vis-csv', 'vis-button vis-download-svg', 'vis-button vis-download']);
+        copy.click();
+        await vi.waitFor(() => expect(copy.title).toBe('Kopiert'));
+        expect(copy.querySelector('path').getAttribute('d')).toBe('M20 6L9 17l-5-5');
+        // the files of the buttons by their props, of the methods by their argument
+        buttons()[1].click();
+        buttons()[2].click();
+        buttons()[3].click();
+        await vi.waitFor(() => expect(saved).toHaveLength(3));
+        await vis.exportCsv('eigene');
+        await vis.exportPng();
+        expect(saved.sort()).toEqual(['Titel.svg', 'bild.png', 'bild.png', 'daten.csv', 'eigene.csv'].sort());
+        // none: no container
+        vis.update({ csv: false, svg: false, download: false, copy: false });
+        await nextTick();
+        expect(el.querySelector('.vis-buttons')).toBeNull();
         expect(errors).toEqual([]);
     });
 });
