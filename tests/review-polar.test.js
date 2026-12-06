@@ -210,3 +210,40 @@ describe('the projections and the labels of maps', () => {
         expect(geoContains(c, projection.invert([x, y]))).toBe(true);
     });
 });
+
+describe('the baselines of the texts of the svg of the exports', () => {
+    test('a text along a path is shifted perpendicular to it (dy), others by a translate', async () => {
+        const { composeSvg } = await import('@/utils/export-svg.js');
+        const root = document.body.appendChild(document.createElement('div'));
+        root.innerHTML = '<svg width="100" height="100"><path id="p" d="M0,50A50,50 0 0,0 100,50"/>'
+            + '<text dominant-baseline="hanging"><textPath href="#p">Juli</textPath></text>'
+            + '<text dominant-baseline="hanging" x="5" y="5">A</text></svg>';
+        // jsdom has no layout and no baselines: a hanging text is 9 pixels lower
+        // than an alphabetic one, of the attribute or of the style which the export sets
+        const baselineOf = e => e.style.dominantBaseline || e.getAttribute('dominant-baseline') || 'auto';
+        const proto = Object.getPrototypeOf(root.querySelector('text'));
+        const computed = window.getComputedStyle;
+        const restore = [];
+        try {
+            proto.getBBox = function() { return { x: 0, y: baselineOf(this) == 'hanging' ? 9 : 0, width: 10, height: 10 }; };
+            restore.push(() => delete proto.getBBox);
+            window.getComputedStyle = (e, pseudo) => {
+                const cs = computed(e, pseudo);
+                return e.localName == 'text' && !pseudo ? new Proxy(cs, { get: (o, k) => k == 'dominantBaseline' ? baselineOf(e) : k == 'alignmentBaseline' ? 'auto'
+                    : typeof o[k] == 'function' ? o[k].bind(o) : o[k] }) : cs;
+            };
+            restore.push(() => window.getComputedStyle = computed);
+            const out = new DOMParser().parseFromString(composeSvg(root), 'image/svg+xml').documentElement;
+            const [curved, straight] = out.querySelectorAll('text');
+            expect(curved.getAttribute('dy')).toBe('9');
+            expect(curved.hasAttribute('transform')).toBe(false);
+            expect(straight.getAttribute('transform')).toBe('translate(0 9)');
+            expect(straight.hasAttribute('dy')).toBe(false);
+            // the texts measured are gone
+            expect(root.querySelectorAll('text')).toHaveLength(2);
+        } finally {
+            restore.forEach(f => f());
+            root.remove();
+        }
+    });
+});
