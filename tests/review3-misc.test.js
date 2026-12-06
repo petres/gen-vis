@@ -3,6 +3,8 @@
 // content security policy) and the defaults of marks, see their describes
 import { describe, test, expect, onTestFinished, vi } from 'vitest';
 import { useDom, mount, mountVis, errors, nextTick, pointer, resize } from './dom.js';
+import { withMarkDefaults, registerDefaults } from '@/utils/defaults.js';
+import { markTypes, registerMarkType } from '@/marks/index.js';
 
 useDom();
 
@@ -69,5 +71,44 @@ describe('the buttons of the files', () => {
         await nextTick();
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelector('svg.vis-svg')).not.toBeNull();
+    });
+});
+
+describe('the legend', () => {
+    test('measures each name in its own font (an entry of a font size of its own)', async () => {
+        const def = {
+            width: 400, height: 200,
+            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', land: { column: 'land', legend: { props: { style: "=match(@name, {Wien: 'font-size: 30px'}, 'font-size: 10px')" } } } },
+            marks: [{ type: 'line', by: 'land' }],
+        };
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,3,Graz\n2021,4,Graz' });
+        const widths = Object.fromEntries([...el.querySelectorAll('.vis-legend-entry')].map(e => [e.dataset.key, parseFloat(e.querySelector('span').style.minWidth)]));
+        // 0.55 of the font size per character without a canvas (see textWidth)
+        expect(widths).toEqual({ Wien: Math.ceil(0.55*30*4), Graz: Math.ceil(0.55*10*4) });
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('the defaults of marks', () => {
+    test('the types with the defaults of the page or the chart are the same object of the same defaults, so the compiled definition is kept', () => {
+        onTestFinished(() => registerDefaults(null));
+        const own = { marks: { line: { 'stroke-width': 3 } } };
+        const types = withMarkDefaults(markTypes, own);
+        expect(types).not.toBe(markTypes);
+        expect(types['cartesian:line'].defaults({})['stroke-width']).toBe(3);
+        expect(withMarkDefaults(markTypes, own)).toBe(types);
+        // other defaults of the chart, of the page
+        expect(withMarkDefaults(markTypes, { marks: { line: { 'stroke-width': 3 } } })).not.toBe(types);
+        registerDefaults({ marks: { point: { r: 2 } } });
+        const page = withMarkDefaults(markTypes, own);
+        expect(page).not.toBe(types);
+        expect(page['svg:circle'].defaults({}, 'point').r).toBe(2);
+        expect(withMarkDefaults(markTypes, null)).toBe(withMarkDefaults(markTypes, null));
+        // a type registered since
+        registerMarkType('review3:dot', { ...markTypes['svg:circle'] });
+        onTestFinished(() => delete markTypes['review3:dot']);
+        expect(withMarkDefaults(markTypes, own)['review3:dot']).toBeDefined();
+        registerDefaults(null);
+        expect(withMarkDefaults(markTypes, null)).toBe(markTypes);
     });
 });

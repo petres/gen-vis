@@ -183,15 +183,18 @@ const createLegend = (vis, legend) => {
             names.push([span, name]);
         });
         // as wide as the bold name of the highlight, so no entry moves, see
-        // styles.css; the font of the names is the one of the legend, read
-        // once after the writes of the entries (a read between them is a
-        // style recalculation per entry, also per frame of a slider)
-        const first = names[0]?.[0];
-        const cs = typeof getComputedStyle == 'function' && first?.isConnected ? getComputedStyle(first) : null;
-        if (cs?.fontSize) {
-            const font = `600 ${cs.fontSize} ${cs.fontFamily}`;
-            names.forEach(([span, name]) => span.style.minWidth = `${Math.ceil(textWidth(name, font))}px`);
-        }
+        // styles.css; the font of each name (an entry may have one of its
+        // own, props), all read after the writes of the entries and before
+        // the widths are written (a read between writes is a style
+        // recalculation per entry, also per frame of a slider)
+        const fonts = names.map(([span]) => {
+            const cs = typeof getComputedStyle == 'function' && span.isConnected ? getComputedStyle(span) : null;
+            return cs?.fontSize ? `${cs.fontStyle || 'normal'} 600 ${cs.fontSize} ${cs.fontFamily}` : null;
+        });
+        names.forEach(([span, name], i) => {
+            if (fonts[i])
+                span.style.minWidth = `${Math.ceil(textWidth(name, fonts[i]))}px`;
+        });
     };
 
     return { el: root, update };
