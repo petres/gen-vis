@@ -1,6 +1,7 @@
 export { createVis };
 
-import { gridOf, layout } from "@/layout";
+import { layout } from "@/layout";
+import { gridOf } from "@/utils/rows";
 import { clearMeasures } from '@/utils/measure';
 import { rowHeadersOf } from "@/utils/normalize";
 import { evaluate } from "@/utils/expr";
@@ -293,7 +294,7 @@ const createVis = (app, failed = null) => {
         // the font of the texts of the chart (`.vis span`, see styles.css: the
         // variable of the page or Inter), not the one of the page around it
         store.fontFamily = typeof getComputedStyle == 'function' ? getComputedStyle(fontProbe).fontFamily || null : null;
-        // the size of the texts of the marks without one of their own (they inherit it), see textBoxes of layout.js
+        // the size of the texts of the marks without one of their own (they inherit it), see textBoxes of utils/margins.js
         store.fontSize = parseFloat(styles?.fontSize) || null;
         // the part of the tick marks inside the plot area of the styles of the
         // page (--gen-vis-tick-inset), null without one, see drawAxis of utils/axis.js

@@ -1,8 +1,14 @@
-export { autoMargins };
+export { autoMargins, textBoxes };
 
+import * as d3 from '@/utils/d3';
 import { axisLabels } from '@/coords/ticks';
 import { textFont, textWidth } from '@/utils/measure';
 import { markExtent } from '@/utils/axis';
+import { directOf, elementOf, rowOf } from '@/utils/draw';
+import { inFacet, markGroups, markRows } from '@/utils/rows';
+import { markTypes } from '@/marks';
+import { propDim } from '@/marks/elements';
+import { labelSize } from '@/coords/annotations';
 
 // the font sizes of the labels of the ticks (without one of their props)
 // and of the titles of the axes, the ones of the styles (see styles.css)
@@ -18,8 +24,8 @@ const titleFontSize = 12;
  * rotated labels their projection, the title of the axis, the labels of
  * the ends of a horizontal axis which reach beyond the plot area (the left
  * and the right margin), the labels of an angular axis around the circle,
- * the texts of marks beyond the plot area (`texts`, see textBoxes of
- * layout.js), of polar charts beyond the circle;
+ * the texts of marks beyond the plot area (`texts`, see textBoxes), of
+ * polar charts beyond the circle;
  * at least 8 pixels beside axes (e.g. a point at the end of a line), none
  * of a map; at most half of the width and of the height (not of a height of
  * steps, `stepped`) of a direction together.
@@ -115,7 +121,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
         }
     }));
     // the texts of marks beyond the plot area, e.g. labels at the ends of
-    // lines or bars, a unit at the top (see textBoxes of layout.js), along
+    // lines or bars, a unit at the top (see textBoxes), along
     // the width of their place in the plot area (`x`), see spans
     facets.forEach(f => texts(f).forEach(b => {
         // of a polar chart around the center of the circle, see around
@@ -210,4 +216,88 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             }
         });
     return margins;
+};
+
+// the length of an attribute of a text in pixels, e.g. dy of "0.35em"
+const lengthOf = (v, fontSize) => {
+    if (v === undefined || v === null || v === '')
+        return 0;
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? (/em$/.test(String(v).trim()) ? n*fontSize : n) : 0;
+};
+
+/**
+ * The boxes of the texts of the text marks of a facet of the layout (the
+ * ones of `svg:text`, e.g. labels at the ends of lines or bars), in the
+ * coordinates of the plot area, `{ left, right, top, bottom }`, measured in
+ * the font of the visualisation, see autoMargins of utils/margins.js: texts
+ * of the mark types as they are drawn (positions, `dx`, `dy`, anchors and
+ * baselines, `max-width`), not the rotated ones (a transform). Of polar
+ * charts (`polar:text`, e.g. the labels of a pie beyond its slices) around
+ * the center of the circle, with its `radius` and the place of the text
+ * (`at`, without `dx` and `dy`).
+ */
+const textBoxes = (store, f) => {
+    const family = store.fontFamily;
+    // of cartesian and polar charts (maps have no margins)
+    const coord = store.def.coord ?? 'cartesian';
+    if (coord != 'cartesian' && coord != 'polar')
+        return [];
+    const type = coord == 'polar' ? 'polar:text' : 'svg:text';
+    // (not of a mark with `clip`, its texts end at the edges of the plot area)
+    const marks = (store.def.marks ?? []).filter(p => (p.type == type || String(p.type).startsWith('annotation:'))
+        && p.place?.in === undefined && !p.clip && inFacet(store.def, p, f));
+    if (marks.length == 0)
+        return [];
+    const groups = new Map();
+    const ctx = { ...f, store, marks: store.def.marks.filter(p => inFacet(store.def, p, f)), groupsOf: id => {
+        if (!groups.has(id)) {
+            const p = store.def.marks.find(q => q.id === id);
+            groups.set(id, p ? markGroups(p, markRows(store, p, f), ctx) : []);
+        }
+        return groups.get(id);
+    } };
+    return marks.flatMap(p => {
+        let layer;
+        try {
+            layer = markTypes[p.type].marks(ctx.groupsOf(p.id), p, ctx);
+        } catch {
+            return [];
+        }
+        // the texts of the layer: of a text mark all, of annotations their
+        // texts and labels (their position and anchor in the attributes set at
+        // once, a label in the size of its style, see styles.css)
+        const items = layer?.groups ? layer.groups.flatMap(g => g.items) : layer?.items ?? [];
+        // a text at a value of its row outside of the domain of its scale
+        // (e.g. a label of a point beyond a fixed domain, a zoom) is beyond
+        // the plot area whatever the margins, it makes none; a text at a
+        // place of the facet (e.g. a unit at "=@plot:top - 6") or moved
+        // beyond it (`dodge`, `dy`) does
+        const dims = ['x', 'y'].map(k => propDim(p, ctx, k)).filter(d => d && !d.scale.step);
+        const beyond = row => row && dims.some(({ name, scale }) => {
+            const at = scale(row[name]);
+            const [r0, r1] = d3.extent(scale.range());
+            return at < r0 - 0.5 || at > r1 + 0.5;
+        });
+        return items.filter(v => (v[elementOf] ?? layer.element) == 'text').map(item => {
+            const v = { ...(item[directOf] ?? {}), ...item };
+            if (String(v.class ?? '').includes('vis-annotation-label') && v['font-size'] === undefined)
+                v['font-size'] = labelSize;
+            const text = v.text;
+            if (text === null || text === undefined || text === '' || v.transform || v.visibility == 'hidden')
+                return null;
+            const size = parseFloat(v['font-size']) || store.fontSize || 12;
+            const max = parseFloat(v['max-width']);
+            const width = Math.min(textWidth(String(text), textFont(v, size, family)), max > 0 ? max : Infinity);
+            const x = parseFloat(v.x) + lengthOf(v.dx, size), y = parseFloat(v.y) + lengthOf(v.dy, size);
+            if (!Number.isFinite(x) || !Number.isFinite(y) || beyond(item[rowOf]))
+                return null;
+            const anchor = v['text-anchor'], baseline = v['dominant-baseline'];
+            const left = anchor == 'middle' ? x - width/2 : anchor == 'end' ? x - width : x;
+            const top = ['middle', 'central'].includes(baseline) ? y - size/2 : ['hanging', 'text-before-edge'].includes(baseline) ? y : y - 0.8*size;
+            // the place of the text in the plot area (without `dx`), e.g. the end of a line
+            return coord == 'polar' ? { left, right: left + width, top, bottom: top + size, radius: f.dims.radius, at: [parseFloat(v.x), parseFloat(v.y)] }
+                : { left, right: left + width, top, bottom: top + size, x: parseFloat(v.x) };
+        }).filter(Boolean);
+    });
 };

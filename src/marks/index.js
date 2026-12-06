@@ -17,7 +17,7 @@ import { publicType } from "@/marks/public";
  *   row, `at(row)`, of one prop `prop(name)(row)`, the ones which are the
  *   same for all rows (`attrs`), e.g. the color of a line, and
  *   `complete(row)`, false if a dim of the props has no value, see
- *   markGroups of layout.js. The values are plain values, e.g. numbers of
+ *   markGroups of utils/rows.js. The values are plain values, e.g. numbers of
  *   positions. `ctx` is the facet: the `store`, `inner` (the element `g`
  *   of the marks and axes, a DOM element), the `rows`, the `scales` by
  *   the names of the dims, `axis` (the names of the positions and the

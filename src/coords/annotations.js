@@ -54,7 +54,7 @@ const span = (c, sorted = true) => {
 const position = c => Array.isArray(c.value) ? d3.mean(span(c)) : center(c.scale, c.value);
 
 // the size of the labels of annotations of the styles (styles.css), of
-// their boxes, see dodgeLabels of marks/annotations.js and textBoxes of layout.js
+// their boxes, see dodgeLabels of marks/annotations.js and textBoxes of utils/margins.js
 const labelSize = 11;
 
 // the label of an annotation, e.g. the name of a band, its colors are the

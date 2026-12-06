@@ -2,7 +2,8 @@ import { loadColors } from '@/utils/d3';
 import { describe, test, expect, beforeAll, vi } from 'vitest';
 import { createStore } from '@/store';
 import { filterRows } from '@/utils/data';
-import { layout, markGroups } from '@/layout';
+import { layout } from '@/layout';
+import { markGroups, markRows } from '@/utils/rows';
 
 // the colors of d3 are loaded by the store, see loadColors
 beforeAll(loadColors);
@@ -274,7 +275,7 @@ describe('filters of columns', () => {
         await store.init({ def: { height: 200, dims: dims(), marks: { ...mark, filter: '@year == 2020' } }, data });
         const v = layout(store, 400);
         const p = store.def.marks[0];
-        const groups = markGroups(p, (await import('@/layout')).markRows(store, p, v.facets[0]), { store, ...v.facets[0] });
+        const groups = markGroups(p, markRows(store, p, v.facets[0]), { store, ...v.facets[0] });
         expect(groups.flatMap(g => g.rows).every(r => r.x == 2020)).toBe(true);
         expect(groups.flatMap(g => g.rows).length).toBeGreaterThan(0);
     });
