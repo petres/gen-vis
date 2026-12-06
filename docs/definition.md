@@ -1593,7 +1593,8 @@ attributes are merged into the defaults, e.g. `d` of a path.
   the other side), or beyond its slice (6 pixels from the circle, as the
   corner of the text is nearer), horizontal, after the circle on the right
   side, before it on the left one, above and below it at the top and the
-  bottom, the ones of a side moved apart, not into the circle. The margins
+  bottom, the ones of a side moved apart, not into the circle, the ones
+  above and below it beyond the ones beside it they would overlap. The margins
   do not count the texts beyond the slices, `margins` of the definition
   make room for them. Its color is the one of the
   mark: a `label` in the color of the text (also in polar charts), a
