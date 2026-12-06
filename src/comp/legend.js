@@ -180,17 +180,21 @@ const createLegend = (vis, legend) => {
             span ??= div.appendChild(el('span'));
             const name = store.text(filled.name);
             setText(span, name);
-            names.push([span, name]);
+            // (a style or a class of its own may give it another font)
+            names.push([span, name, ['style', 'class'].some(k => filled[k] !== null && filled[k] !== undefined && filled[k] !== '')]);
         });
         // as wide as the bold name of the highlight, so no entry moves, see
-        // styles.css; the font of each name (an entry may have one of its
-        // own, props), all read after the writes of the entries and before
-        // the widths are written (a read between writes is a style
+        // styles.css; the font of the names is the one of the legend, of an
+        // entry of a style or a class of its own its own one, all read after
+        // the writes of the entries (a read between them is a style
         // recalculation per entry, also per frame of a slider)
-        const fonts = names.map(([span]) => {
+        const fontOf = span => {
             const cs = typeof getComputedStyle == 'function' && span.isConnected ? getComputedStyle(span) : null;
             return cs?.fontSize ? `${cs.fontStyle || 'normal'} 600 ${cs.fontSize} ${cs.fontFamily}` : null;
-        });
+        };
+        const plain = names.find(([, , own]) => !own);
+        const shared = plain ? fontOf(plain[0]) : null;
+        const fonts = names.map(([span, , own]) => own ? fontOf(span) : shared);
         names.forEach(([span, name], i) => {
             if (fonts[i])
                 span.style.minWidth = `${Math.ceil(textWidth(name, fonts[i]))}px`;
