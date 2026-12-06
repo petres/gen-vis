@@ -1,6 +1,6 @@
 // the parts of maps with d3-geo, loaded with the first map, see coords/geo.js
 import {
-    geoAlbers, geoAlbersUsa, geoAzimuthalEqualArea, geoAzimuthalEquidistant, geoConicConformal,
+    geoAlbers, geoAlbersUsa, geoAzimuthalEqualArea, geoAzimuthalEquidistant, geoBounds, geoConicConformal,
     geoConicEqualArea, geoConicEquidistant, geoContains, geoEqualEarth, geoEquirectangular, geoGnomonic,
     geoIdentity, geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoStereographic, geoTransverseMercator,
 } from 'd3-geo';
@@ -17,6 +17,14 @@ export const projections = {
     equirectangular: geoEquirectangular, gnomonic: geoGnomonic, identity: geoIdentity, mercator: geoMercator,
     naturalEarth1: geoNaturalEarth1, orthographic: geoOrthographic, stereographic: geoStereographic,
     transverseMercator: geoTransverseMercator,
+};
+
+// the projections which are centered on the map without a `rotate`: of the
+// central meridian (conic ones, the transverse Mercator) or of the center
+// (azimuthal ones); `albers` and `albersUsa` are the ones of the USA
+const centered = {
+    conicConformal: 'meridian', conicEqualArea: 'meridian', conicEquidistant: 'meridian', transverseMercator: 'meridian',
+    azimuthalEqualArea: 'center', azimuthalEquidistant: 'center', orthographic: 'center', stereographic: 'center', gnomonic: 'center',
 };
 
 // the keys of the features the projection is fitted to, `fit` are the ones of
@@ -55,7 +63,18 @@ const projection = (ctx, keys) => {
     const fitted = set ? features.filter(f => set.has(key(f))) : features;
     if (!features.length)
         return p;
-    return p.fitSize([ctx.innerWidth, ctx.innerHeight], { type: 'FeatureCollection', features: fitted.length ? fitted : features });
+    const collection = { type: 'FeatureCollection', features: fitted.length ? fitted : features };
+    // a conic or an azimuthal projection without a `rotate` of its own is
+    // centered on the map: its central meridian (and of an azimuthal one
+    // its center) at the middle of the features, so the map is not turned
+    // (d3's default is the meridian 0, e.g. Austria turned by 13 degrees)
+    if (params.rotate === undefined && centered[type]) {
+        const [[west, south], [east, north]] = geoBounds(collection);
+        // (bounds across the antimeridian have a west east of their east)
+        const lon = (west + (east < west ? east + 360 : east))/2;
+        p.rotate(centered[type] == 'center' ? [-lon, -(south + north)/2] : [-lon, 0]);
+    }
+    return p.fitSize([ctx.innerWidth, ctx.innerHeight], collection);
 };
 
 // the features of a map are needed, an empty geometry or an `include` of no

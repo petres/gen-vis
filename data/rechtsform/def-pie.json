@@ -1,6 +1,7 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "data.csv",
+    "transform": { "type": "share", "column": "Anzahl", "as": "share", "by": ["Geo", "Jahr"] },
     "title": "Wohnungsbestände nach Rechtsform {year}",
     "subtitle": "Anteile der Wohnungen",
     "source": "<strong>Q:</strong> GWZ/HWZ 1971-2001, RZ 2011, MZ 2020",
@@ -15,8 +16,13 @@
         "type": { "column": "Type", "legend": {}, "categories": {
             "Hauseigentum": "#BBD7EE", "Wohnungseigentum": "#5BC5F2", "GBV Miete": "#559BD5",
             "Gemeinde Miete": "#C7DF71", "Private Miete": "#4B9847", "Sonstige": "#9CE1F8" } },
-        "geo": "Geo"
+        "geo": "Geo",
+        "share": { "column": "share", "format": ".0%" }
     },
     "facets": { "by": "geo", "cols": "=steps(@totalWidth, {0: 1, 600: 2})" },
-    "marks": { "type": "arc", "by": "type", "stack": true, "stroke": "white", "stroke-width": 1, "innerRadius": "@radius * 0.55", "highlight": { "opacity": 0.8 } }
+    "marks": [
+        { "type": "arc", "by": "type", "stack": true, "stroke": "white", "stroke-width": 1, "innerRadius": "@radius * 0.55", "highlight": { "opacity": 0.8 } },
+        { "type": "label", "by": "type", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.55", "text-overflow": "outside",
+          "text": "@share:formatted", "font-size": 11, "pointer-events": "none" }
+    ]
 }

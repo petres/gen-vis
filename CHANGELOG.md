@@ -4,6 +4,50 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
+## 5.2.0 (unreleased)
+
+Charts are drawn differently where the defaults changed (see Changed drawing): the axes of bars and cells
+have no tick marks, the hover of bars marks their band, maps of a conic or an azimuthal projection without
+a `rotate` are no longer turned.
+
+### Features
+
+- `"anchor": "inside"` of texts and labels: the text in the middle of its bar, from its base to its value
+  (with the `stack` of the bars: of its segment), or of its slice of a pie (polar, stacked angles, with
+  `stack`; between `innerRadius` and `outerRadius`), shown if it fits (measured in the font of the chart);
+  `"text-overflow": "outside"` puts the one which does not fit beyond its bar, or beyond its slice,
+  horizontal, after or before the circle, the ones of a side moved apart. E.g. the shares in the segments
+  of the diverging bars of a survey, the shares of a donut (recipe "A diverging stacked bar of a survey",
+  `data/rechtsform/def-pie.json`).
+
+### Changed drawing
+
+- The axes of bands (the categories of bars and cells, `bandAxis` of the defaults) have no tick marks: a
+  band is a range, a tick mark a point. The labels stay at their places; `tickMarks` of the axis or
+  `{"bandAxis": {"tickMarks": {}}}` of the defaults shows them.
+- The marker of the hover of a band (the category of bars, the period of a date of bars) is a background
+  of the band, wider by a quarter of the space to the next band on each side, behind the marks
+  (`rect.vis-hover-band`, `--gen-vis-marker-band-color`, `--gen-vis-marker-band-opacity`), instead of a
+  line through its middle; the hover is beside the band. Lines and points of a continuous position keep
+  the line.
+- A conic projection (also `transverseMercator`) without a `rotate` has its central meridian at the middle
+  of the features, an azimuthal one (also `orthographic`, `stereographic`, `gnomonic`) its center: d3's
+  meridian 0 turned the maps east or west of it, e.g. Austria by 13 degrees (`"rotate": [0, 0]` keeps it).
+
+### Fixes
+
+- The swatch of a row of the hover has the default color of its category only if a mark draws its
+  categories in their colors: points by country of one `fill` of their own showed a color of the scheme
+  which is nowhere in the chart.
+- A `label` of a polar chart is in the color of the text, as in cartesian ones (it had the color of its
+  category, e.g. of its slice, so it was not seen on it).
+
+### Gallery
+
+- The pies have their shares, the bars of the survey theirs, the heatmap white labels on its dark cells and
+  the name of its states in the hover, the densities the range of the class and one format in the hover;
+  the recipe "Boundary lines with labels above the plot" is in the gallery.
+
 ## 5.1.0
 
 Definitions of 5.0.0 are read and drawn as before. What a page or a script may notice:

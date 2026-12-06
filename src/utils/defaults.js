@@ -26,6 +26,10 @@ const builtInDefaults = {
     // the box of the symbols of the legends, all and per shortcut, e.g.
     // { "line": { "width": 18, "height": 9, "props": { "stroke-width": 1.6 } } }
     legend: { symbol: { size: 16 } },
+    // the categories of bars and cells are bands, not points: their axes
+    // have no tick marks (the space of the marks stays, the labels keep
+    // their places), `tickMarks` of an axis or of later defaults shows them
+    bandAxis: { tickMarks: false },
     angularAxis: { tickMarks: { size: 6, inset: 0 } },
     radialAxis: { title: { offset: 16 } },
 };

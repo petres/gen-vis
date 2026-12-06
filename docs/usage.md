@@ -542,6 +542,8 @@ page (the default in brackets):
 ```
 
 The others are `--gen-vis-marker-color` (`#9AA0A8`, the line of the hover),
+`--gen-vis-marker-band-color` and `--gen-vis-marker-band-opacity` (the text
+color at 0.07, the background of the band of the hover of bars),
 `--gen-vis-cross-color` (the marker color, the crosshair of `hover.cross`),
 `--gen-vis-band-color` (`#F1F2F4`), `--gen-vis-line-color` (`#9AA0A8`),
 `--gen-vis-annotation-color` (`#444` of texts, `#5F6670` of labels, `#666`

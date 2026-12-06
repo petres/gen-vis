@@ -678,15 +678,16 @@ definition win. `margins` are the sides of the charts without one (a
 number of pixels or `"auto"`), see [margins](#margins).
 
 `axis` are the ones of all axes, `<scaleType>Axis` the ones of the axes of a
-type of scale before them, e.g. `bandAxis` (the categories of bars),
+type of scale before them, e.g. `bandAxis` (the categories of bars and
+cells, built in without tick marks: a band is a range, a tick mark a point),
 `pointAxis` (other categories), `linearAxis`, `logAxis` or `timeAxis`, and
 `<position>Axis` the ones of the axes of a position before both, e.g.
 `angularAxis` and `radialAxis` of polar charts or `leftAxis`. Besides the
 built-in ones the defaults of a cartesian axis can have its `at` (see
 [axes](#axes)), e.g. `{"bandAxis": {"at": 0}}`: the category axis at 0
 wherever 0 is in the domain of the values, else at its edge. A house style
-without tick marks at the categories of bars and columns, whichever side
-they are on: `{"bandAxis": {"tickMarks": false}}`; `tickMarks: false` of
+shows them at the categories of bars and columns, whichever side they are
+on: `{"bandAxis": {"tickMarks": {}}}`; `tickMarks: false` of
 the defaults leaves them out of the axes without `tickMarks` of their own
 (the labels stay at their places), an object of a later entry or of the
 definition shows them again. An `inset` of `null` is the one of the styles (the css variable
@@ -1577,6 +1578,22 @@ attributes are merged into the defaults, e.g. `d` of a path.
   there, e.g. `top` is below a bar down from 0; not of points and other
   positions without bands, nor of a mark with the `dx` (`dy`) of the
   side.
+  `inside` puts the text in the middle of its bar, from its base to its
+  value (with the `stack` of the bars: of its segment, e.g. `{"type":
+  "text", "by": "answer", "stack": true, "anchor": "inside", "text":
+  "=format(@share, '.0%')"}`), or of its slice of a pie (a polar chart of
+  stacked angles, with `stack`; between its `innerRadius` and
+  `outerRadius`, by default the ones of the plot, e.g. `"innerRadius":
+  "@radius * 0.55"` of a donut). A text which does not fit (measured in
+  the font of the chart, 3 pixels from the edges of a bar, 2 of a slice)
+  is left out; `"text-overflow": "outside"` puts it beyond the end of its
+  bar instead (as `end` or `top`, of a negative value on the other side),
+  or beyond its slice, horizontal, after the circle on the right side,
+  before it on the left one, above and below it at the top and the
+  bottom, the ones of a side moved apart. Its color is the one of the
+  mark: a `label` in the color of the text (also in polar charts), a
+  `text` of the category, or `"fill": "@text"` of a color of its own of
+  the categories (e.g. white on the dark ones).
 
 ### Examples
 
@@ -2060,7 +2077,12 @@ dim (`join`) whose values are the keys of the features:
   azimuthal projection, `"rotate": [-10, -52]` of `azimuthalEqualArea` is the
   common projection of Europe (EPSG:3035), `parallels` are the ones of a
   conic projection, e.g. `"parallels": [46, 49]` of `conicConformal` for
-  Austria, `rotate` of `mercator` its central meridian.
+  Austria, `rotate` of `mercator` its central meridian. Without a
+  `rotate` a conic projection (and `transverseMercator`) has its central
+  meridian at the middle of the features of `fit`, an azimuthal one (and
+  `orthographic`, `stereographic`, `gnomonic`) its center, so the map is
+  not turned; d3's default is the meridian 0 (`"rotate": [0, 0]` keeps
+  it).
 - The mark types (`region` is `geo:region` of maps, they have no default
   attributes): `base` (all features, e.g. as background, the attributes are
   fixed), `region` (the feature of every row), `point` and `text` (an
@@ -2282,7 +2304,10 @@ of a scatter plot above its x and y.
 - `box`: `false` leaves out the box of the hover, the highlight of its
   elements (see [highlight](#highlight-and-others)) and the events stay,
   e.g. a larger circle with its value as the hover of a row of bars.
-- `marker`: `false` leaves out the line of the position.
+- `marker`: `false` leaves out the line of the position (of a band, the
+  category of bars or the period of a date, a background of the band, a
+  quarter of the space to the next band wider on each side, the hover
+  beside it).
 - `cross`: `true` draws a crosshair instead of the line of the position: a
   horizontal and a vertical line across the plot area through the point of
   the nearest row (of a stacked value the end of its stack), e.g. to read

@@ -284,6 +284,7 @@ const anchors = {
     top: { dy: -4, 'text-anchor': 'middle', 'dominant-baseline': 'auto' },
     bottom: { dy: 4, 'text-anchor': 'middle', 'dominant-baseline': 'hanging' },
     center: { 'text-anchor': 'middle', 'dominant-baseline': 'middle' },
+    // `inside`: in the middle of its bar or its slice, see translate
     // the corners: above or below the position and after it (end) or before it (start)
     'top-end': { dx: 4, dy: -4, 'text-anchor': 'start', 'dominant-baseline': 'auto' },
     'top-start': { dx: -4, dy: -4, 'text-anchor': 'end', 'dominant-baseline': 'auto' },
@@ -647,7 +648,24 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 else if (x)
                     props.x = dodged(x.dim, dodgeGroup).center;
             }
-            if (anchor) {
+            if (anchor == 'inside') {
+                // in the middle of its bar (of a stack: of its segment), from
+                // the base to the value, the text shown if it fits, see
+                // insideBar of marks/elements.js
+                const horizontal = horizontalOf(x, y);
+                const [value, band] = horizontal ? [x, y] : [y, x];
+                if (value?.dim !== undefined) {
+                    let start, end;
+                    if (stack) {
+                        stacked(value.dim, undefined, stack, dodgeGroup);
+                        [start, end] = [ref(value.dim, 'start:scaled'), ref(value.dim, 'end:scaled')];
+                    } else
+                        [start, end] = [based(value) ?? ref(value.dim, 'scaled:0'), value.value];
+                    const across = band?.dim === undefined ? undefined : dodgeGroup !== undefined ? dodged(band.dim, dodgeGroup).size : ref(band.dim, 'bandwidth');
+                    props.inside = { start, end, horizontal, ...(across !== undefined ? { across } : {}) };
+                }
+                Object.entries(anchors.center).forEach(([k, v]) => props[k] ??= v);
+            } else if (anchor) {
                 // the label of a bar of a negative value (before the 0 of its
                 // scale) is beyond its end as well: `end` and `start` of a
                 // horizontal bar, `top` and `bottom` of a vertical one are
@@ -708,13 +726,31 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 props.angle = x.value;
             if (y && raw.y !== undefined)
                 props.outerRadius = y.value;
+        } else if (kind == 'text' && anchor == 'inside' && stack && x && !centered(x.dim)) {
+            // in the middle of its slice of stacked angles (a pie), between
+            // its `innerRadius` and `outerRadius` (by default the ones of the
+            // plot), the text shown if it fits, see insideSlice of marks/polar.js
+            stacked(x.dim, undefined, stack);
+            const inside = { startAngle: ref(x.dim, 'start:scaled'), endAngle: ref(x.dim, 'end:scaled') };
+            ['innerRadius', 'outerRadius'].forEach(k => {
+                if (props[k] !== undefined)
+                    inside[k] = props[k];
+                delete props[k];
+            });
+            props.inside = inside;
+            Object.entries(anchors.center).forEach(([k, v]) => props[k] ??= v);
+            if (raw.type == 'label' && props.fill === undefined)
+                props.fill = null;
         } else {
             if (x)
                 props.angle ??= at(x);
             if (y)
                 props.radius ??= y.value;
             if (anchor)
-                Object.entries(anchors[anchor] ?? {}).forEach(([k, v]) => props[k] ??= v);
+                Object.entries(anchors[anchor == 'inside' ? 'center' : anchor] ?? {}).forEach(([k, v]) => props[k] ??= v);
+            // a label in the color of the text, as in cartesian charts
+            if (kind == 'text' && raw.type == 'label' && props.fill === undefined)
+                props.fill = null;
         }
     } else if (coord == 'geo') {
         const lon = raw.lon !== undefined ? ch('lon', null) : undefined;

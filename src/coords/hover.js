@@ -1,4 +1,4 @@
-export { rect, placeLine };
+export { rect, placeLine, placeBand };
 
 import { create } from "@/utils/dom";
 
@@ -32,4 +32,26 @@ const placeLine = (line, x1, y1, x2, y2) => {
     line.setAttribute("x2", x2);
     line.setAttribute("y1", y1);
     line.setAttribute("y2", y2);
+};
+
+// the marker of a band (a category of bars, a period of a date), a rect
+// behind the marks from `x`, `y` of the size `width`, `height`, beside the
+// marker line `line` (in its group, before it); without a position (null)
+// none (the rect is removed)
+const placeBand = (line, x, y, width, height) => {
+    const group = line.parentNode;
+    let band = group?.querySelector(':scope > rect.vis-hover-band');
+    if (x === null) {
+        band?.remove();
+        return;
+    }
+    if (!band) {
+        band = create('rect');
+        band.setAttribute('class', 'vis-hover-band');
+        group.insertBefore(band, group.firstChild);
+    }
+    band.setAttribute('x', x);
+    band.setAttribute('y', y);
+    band.setAttribute('width', width);
+    band.setAttribute('height', height);
 };

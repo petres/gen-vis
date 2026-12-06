@@ -1442,11 +1442,22 @@ export interface Mark {
      */
     orient?: `=${string}` | ('horizontal' | 'vertical');
     /**
-     * Labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ....
+     * Labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment) or of its slice of a pie (with `stack`), shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.
      */
     anchor?:
         | `=${string}`
-        | ('start' | 'end' | 'top' | 'bottom' | 'center' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end');
+        | (
+              | 'start'
+              | 'end'
+              | 'top'
+              | 'bottom'
+              | 'center'
+              | 'top-start'
+              | 'top-end'
+              | 'bottom-start'
+              | 'bottom-end'
+              | 'inside'
+          );
     /**
      * The rows of the mark, an expression of the row or the values of dims, see filter of the definition.
      */
@@ -1631,6 +1642,7 @@ export interface Mark {
         | 'top-end'
         | 'bottom-start'
         | 'bottom-end'
+        | 'inside'
         | 'linear'
         | 'monotoneX'
         | 'natural'

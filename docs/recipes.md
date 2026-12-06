@@ -592,7 +592,11 @@ stack runs through the answers in their order from the left end to the
 right one: the negative values are stacked in the reverse order, so the
 neutral answers meet in the middle and the strong ones are outside. The
 labels of the axis are the shares without their sign, the hover shows each
-answer once (`filter`).
+answer once (`filter`). The shares are written into their segments where
+they fit (`"anchor": "inside"` of a text with the stack of the bars, the
+ones which do not fit are left out), in a color of each answer (`text` of
+the categories, white on the dark ones); the neutral share once, in the
+middle (a text at `"x": 0` of the rows of the right side).
 
 <!-- data/recipes/likert.json -->
 ```json
@@ -614,12 +618,20 @@ answer once (`filter`).
         "x": {"column": "part", "format": ".0%", "grid": true, "axis": {"labels": {"props": {"text": "=format(max(@x, -@x), '.0%')"}}}},
         "y": {"column": "statement", "type": "categorical", "order": "rows"},
         "answer": {"column": "answer", "legend": {"symbol": "rect"}, "categories": {
-            "Strongly disagree": "#C3423F", "Disagree": "#E8A09A", "Neutral": "#D3D8DD", "Agree": "#9EC5E8", "Strongly agree": "#1E4F77"}},
+            "Strongly disagree": {"color": "#C3423F", "text": "white"}, "Disagree": {"color": "#E8A09A", "text": "#222"},
+            "Neutral": {"color": "#D3D8DD", "text": "#222"}, "Agree": {"color": "#9EC5E8", "text": "#222"},
+            "Strongly agree": {"color": "#1E4F77", "text": "white"}}},
         "share": {"column": "share", "name": "Share", "format": ".0%"}
     },
     "hover": {"value": false, "columns": ["answer", "share"], "filter": "@side == 'right' or @answer != 'Neutral'"},
     "annotations": {"type": "line", "x": 0, "layer": "above", "props": {"stroke": "#5F6670"}},
-    "marks": {"type": "bar", "by": "answer", "stack": "diverging", "stroke": "white", "stroke-width": 0.5}
+    "marks": [
+        {"type": "bar", "by": "answer", "stack": "diverging", "stroke": "white", "stroke-width": 0.5},
+        {"type": "text", "by": "answer", "stack": "diverging", "anchor": "inside", "font-size": 10, "fill": "@text", "pointer-events": "none",
+         "text": "=if(@answer == 'Neutral', '', format(@share, '.0%'))"},
+        {"type": "text", "filter": "@answer == 'Neutral' and @side == 'right'", "x": 0, "anchor": "center", "font-size": 10, "fill": "#222",
+         "pointer-events": "none", "text": "=format(@share, '.0%')"}
+    ]
 }
 ```
 

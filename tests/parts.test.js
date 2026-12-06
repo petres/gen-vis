@@ -1303,6 +1303,7 @@ describe('the defaults of the parts', () => {
         expect(builtInDefaults).toEqual({
             axis: { padding: 3, tickMarks: { size: 9, inset: null }, title: { offset: null } },
             margins: {},
+            bandAxis: { tickMarks: false },
             angularAxis: { tickMarks: { size: 6, inset: 0 } },
             radialAxis: { title: { offset: 16 } },
             legend: { symbol: { size: 16 } },

@@ -1492,11 +1492,12 @@ const positions = {
     'cartesian:bar': props => 'x1' in props && 'y1' in props ? {} : ('x1' in props ? { x1: '@x:scaled', y: '@y:scaled' } : { x: '@x:scaled', y1: '@y:scaled' }),
     'cartesian:rule': props => 'y' in props && !('x' in props) ? { y: '@y:scaled' } : { x: '@x:scaled' },
     'svg:circle': () => ({ cx: '@x:scaled', cy: '@y:scaled' }),
-    'svg:text': () => ({ x: '@x:scaled', y: '@y:scaled' }),
+    // (a label inside its bar or its slice has its place of `inside`)
+    'svg:text': props => props.inside ? {} : { x: '@x:scaled', y: '@y:scaled' },
     'polar:line': () => ({ d: { angle: '@x:scaled', radius: '@y:scaled' } }),
     'polar:area': () => ({ d: { angle: '@x:scaled', innerRadius: '@y:scaled:0', outerRadius: '@y:scaled' } }),
     'polar:circle': () => ({ angle: '@x:scaled', radius: '@y:scaled' }),
-    'polar:text': () => ({ angle: '@x:scaled', radius: '@y:scaled' }),
+    'polar:text': props => props.inside ? {} : { angle: '@x:scaled', radius: '@y:scaled' },
 };
 
 // the marks of a registered type: their default props and positions (see
@@ -1515,7 +1516,7 @@ const defaultProps = (def, normalized, marks = []) => {
         const props = isObject(raw[i].props) ? raw[i].props : {};
         const d = markTypes[p.type].defaults;
         const typed = typeof d == 'function' ? d(props) : d;
-        const own = { ...positions[p.type]?.(props), ...(isObject(typed) ? typed : {}) };
+        const own = { ...positions[p.type]?.(isObject(p.props) && p.props.inside ? p.props : props), ...(isObject(typed) ? typed : {}) };
         // the defaults which the mark does not replace
         defaults.set(i, Object.fromEntries(Object.entries(own).filter(([k]) => !Object.hasOwn(props, k))));
     });

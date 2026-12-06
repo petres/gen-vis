@@ -2,7 +2,7 @@
 import { arc, areaRadial, lineRadial, pointRadial } from 'd3-shape';
 import * as d3 from "@/utils/d3";
 import { bandCenter } from "@/utils/scales";
-import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, once, dodge, halo, inside, centered } from "@/marks/elements";
+import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, once, dodge, halo, inside, centered, labelSize } from "@/marks/elements";
 import { barScale, barWidth } from "@/marks/cartesian";
 import { radiusRange } from "@/coords/polar-plot";
 import { defaults } from "@/marks/defaults";
@@ -41,6 +41,76 @@ const dodgedRadii = (groups, gap, r0) => {
     return radii;
 };
 
+// the labels in the middle of their slices (`"anchor": "inside"`, see
+// translate of utils/language.js): `inside` of the props of a row are the
+// `startAngle` and the `endAngle` of its slice and its `innerRadius` and
+// `outerRadius` (by default the radii of the plot, `r0` and `r1`); a text
+// which does not fit into its slice is left out, of `"text-overflow":
+// "outside"` it is beyond the slice at its middle angle, horizontal, after
+// the circle on the right side and before it on the left one, the ones of
+// a side moved apart vertically; the props of the rows by their row
+const insideSlices = (groups, ctx, r0, r1) => {
+    const placed = new Map(), outside = [];
+    groups.forEach(g => g.rows.filter(g.complete).forEach(row => {
+        const { inside: slice, 'text-overflow': overflow, ...props } = g.at(row);
+        const [a0, a1] = [parseFloat(slice.startAngle), parseFloat(slice.endAngle)];
+        const inner = slice.innerRadius === undefined ? r0 : parseFloat(slice.innerRadius);
+        const outer = slice.outerRadius === undefined ? r1 : parseFloat(slice.outerRadius);
+        if (!finite(a0, a1, inner, outer))
+            return;
+        const middle = (a0 + a1)/2;
+        const [width, height] = labelSize(props, ctx);
+        const [cx, cy] = pointRadial(middle, (inner + outer)/2);
+        if (fitsSlice(cx, cy, width, height, a0, a1, inner, outer)) {
+            placed.set(row, { ...props, x: cx, y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+            return;
+        }
+        if (overflow != 'outside')
+            return;
+        const [ox, oy] = pointRadial(middle, outer + sliceDistance);
+        const sin = Math.sin(middle), cos = Math.cos(middle);
+        // beside the circle, at the top and the bottom above and below it
+        const anchor = sin > 0.3 ? 'start' : sin < -0.3 ? 'end' : 'middle';
+        const baseline = anchor != 'middle' ? 'central' : cos > 0 ? 'auto' : 'hanging';
+        const label = { ...props, x: ox, y: oy, 'text-anchor': anchor, 'dominant-baseline': baseline };
+        placed.set(row, label);
+        outside.push(label);
+    }));
+    // the labels of a side apart by their height, the ones above and below
+    // the circle only outwards (up and down), not into it
+    d3.group(outside, l => `${l['text-anchor']} ${l['text-anchor'] == 'middle' ? l['dominant-baseline'] : ''}`).forEach(side => {
+        const ys = dodge(side.map(l => l.y), (parseFloat(side[0]['font-size']) || ctx.store.fontSize || 12) + 1);
+        const anchor = side[0]['text-anchor'], baseline = side[0]['dominant-baseline'];
+        const shift = anchor != 'middle' ? 0 : baseline == 'auto'
+            ? Math.min(0, ...side.map((l, i) => l.y - ys[i])) : Math.max(0, ...side.map((l, i) => l.y - ys[i]));
+        side.forEach((l, i) => l.y = ys[i] + shift);
+    });
+    return placed;
+};
+
+// the distance of a label beyond its slice
+const sliceDistance = 6;
+
+// a box of the size `width`, `height` around `x`, `y` (with a margin) inside
+// the slice of the angles `a0` to `a1` (clockwise from the top) and the radii
+// `inner` to `outer`: its corners in it
+const fitsSlice = (x, y, width, height, a0, a1, inner, outer) => {
+    const pad = 2;
+    const full = a1 - a0 >= tau - 1e-9;
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([sx, sy]) => {
+        const px = x + sx*(width/2 + pad), py = y + sy*(height/2 + pad);
+        const r = Math.hypot(px, py);
+        if (r < inner || r > outer)
+            return false;
+        if (full)
+            return true;
+        // the angle of the corner, from the top clockwise, in the turn of a0
+        const a = Math.atan2(px, -py);
+        const turned = a0 + ((a - a0)%tau + tau)%tau;
+        return turned <= a1;
+    });
+};
+
 // an element of `type` per row at the `angle` and `radius` of the props, as
 // `x` and `y`, texts with a `halo` and the ones of the same angle moved apart
 // along the radius (`dodge`)
@@ -59,6 +129,11 @@ const positioned = (name, type, x, y) => ({
                 const { angle, radius, ...props } = v;
                 return { ...below, ...props, ...centered, [x]: spots.get(row).x, [y]: spots.get(row).y };
             });
+        }
+        // in the middle of their slices, if they fit (`"anchor": "inside"`)
+        if (text && groups.some(g => g.rows.some(row => g.complete(row) && g.at(row).inside))) {
+            const placed = insideSlices(groups, ctx, ...radiusRange(ctx));
+            return { ...perRow(groups, type, (v, row) => placed.has(row) ? { ...below, ...placed.get(row) } : null), fit: true };
         }
         const radii = text && mark.dodge ? dodgedRadii(groups, mark.dodge, r0) : null;
         return perRow(groups, type, (v, row) => {

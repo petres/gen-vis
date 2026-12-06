@@ -3,7 +3,7 @@ import { bandCenter, centerOf } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
 import { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, labelStep } from "@/coords/ticks";
 import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
-import { rect, placeLine } from "@/coords/hover";
+import { rect, placeLine, placeBand } from "@/coords/hover";
 import { pixelOffset, tickPosition } from "@/utils/axis";
 import { convert } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
@@ -50,6 +50,25 @@ const crossing = (ctx, n, at) => {
 };
 
 // the positions of the hover are vertical, e.g. of horizontal bars
+// the extent of the band of a value in pixels, with a margin of a quarter
+// of the space between the bands on each side: of a band scale or of the
+// period of a date (`interval`), null of other scales
+const bandOf = (s, v) => {
+    let a, b, gap;
+    if (s.bandwidth && s.bandwidth() > 0) {
+        a = s(v);
+        b = a + s.bandwidth();
+        gap = s.step() - s.bandwidth();
+    } else if (s.period) {
+        [a, b] = [s(v), s(s.period.offset(v))].sort((p, q) => p - q);
+        gap = 0;
+    } else
+        return null;
+    if (!Number.isFinite(a) || !Number.isFinite(b))
+        return null;
+    return [a - gap/4, b + gap/4];
+};
+
 const isVertical = (ctx, names) => ctx.store.dim(names.h).scale?.orientation == 'vertical';
 
 // horizontal lines for a vertical axis and vice versa, the part of the
@@ -327,17 +346,36 @@ export default {
 
         // a vertical line, the hover is beside it, on the side with more
         // space, of vertical positions a horizontal line, the hover above or
-        // below it
+        // below it; of a band (the categories of bars, the period of a date)
+        // a background of the band instead of the line, wider by a quarter of
+        // the space to the next band on each side
         marker(ctx, key, names, line) {
             const s = ctx.scales[names.h];
+            const vertical = isVertical(ctx, names);
             // e.g. the middle of a class of stackBy, see facet-hover.js
             const p = ctx.markerAt?.(key) ?? centerOf(s, key);
-            if (isVertical(ctx, names)) {
-                placeLine(line, 0, p, ctx.innerWidth, p);
-                return { x: ctx.innerWidth/2, y: p, side: p > ctx.innerHeight/2 ? "above" : "below" };
+            const band = ctx.markerAt ? null : bandOf(s, key);
+            if (band) {
+                placeLine(line, null);
+                const [a, b] = band;
+                if (vertical)
+                    placeBand(line, 0, a, ctx.innerWidth, b - a);
+                else
+                    placeBand(line, a, 0, b - a, ctx.innerHeight);
+            } else {
+                placeBand(line, null);
+                if (vertical)
+                    placeLine(line, 0, p, ctx.innerWidth, p);
+                else
+                    placeLine(line, p, 0, p, ctx.innerHeight);
             }
-            placeLine(line, p, 0, p, ctx.innerHeight);
-            return { x: p, y: ctx.innerHeight/2, side: p > ctx.innerWidth/2 ? "left" : "right" };
+            // the hover beside the band, not over its bars
+            if (vertical) {
+                const side = p > ctx.innerHeight/2 ? "above" : "below";
+                return { x: ctx.innerWidth/2, y: band ? band[side == "above" ? 0 : 1] : p, side };
+            }
+            const side = p > ctx.innerWidth/2 ? "left" : "right";
+            return { x: band ? band[side == "left" ? 0 : 1] : p, y: ctx.innerHeight/2, side };
         },
     },
 };

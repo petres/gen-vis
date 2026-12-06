@@ -1,0 +1,265 @@
+// @vitest-environment jsdom
+// the parts of bars and pies of 5.2: band axes without tick marks, the
+// marker of the hover of a band, the swatch of the hover only of colors a
+// mark draws, labels inside their bars and slices (`"anchor": "inside"`),
+// maps of conic and azimuthal projections centered on their features;
+// without a canvas (jsdom) a character of a text is 0.55 em wide, see
+// utils/measure.js
+import { describe, test, expect } from 'vitest';
+import { errors, useDom, mount, pointer, nextTick } from './dom.js';
+
+useDom();
+
+const margins = { top: 10, right: 10, bottom: 30, left: 40 };
+const barData = 'region,value,year\nNorth,60,2024\nSouth,40,2024\nNorth,50,2025\nSouth,45,2025';
+const barDef = (options = {}) => ({
+    width: 400, height: 240, margins,
+    dims: {
+        x: { column: 'region', type: 'categorical' },
+        y: { column: 'value', zero: true, domain: [0, 100] },
+        year: { column: 'year', legend: {}, categories: { 2024: '#9EC5E8', 2025: '#1E4F77' } },
+    },
+    marks: [{ type: 'bar', by: 'year', dodge: true }],
+    ...options,
+});
+const move = async (el, x, y = 100) => {
+    el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: x, clientY: y }));
+    await nextTick();
+};
+const tickLines = (el, position) => el.querySelectorAll(`.vis-axis-${position} .tick line`).length;
+
+describe('the axes of bands (bars, cells) have no tick marks', () => {
+    test('the band axis without, the value axis with them; the labels stay', async () => {
+        const el = await mount({ def: barDef(), data: barData });
+        expect(tickLines(el, 'bottom')).toBe(0);
+        expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['North', 'South']);
+        expect(tickLines(el, 'left')).toBeGreaterThan(0);
+        expect(errors).toEqual([]);
+    });
+
+    test('tickMarks of the axis or of the defaults show them again', async () => {
+        const def = barDef();
+        def.dims.x.axis = { tickMarks: { size: 6 } };
+        expect(tickLines(await mount({ def, data: barData }), 'bottom')).toBe(2);
+        expect(tickLines(await mount({ def: barDef(), data: barData, defaults: { bandAxis: { tickMarks: {} } } }), 'bottom')).toBe(2);
+    });
+
+    test('a point scale keeps them, e.g. of a line of categories', async () => {
+        const def = barDef({ marks: [{ type: 'line', by: 'year' }] });
+        expect(tickLines(await mount({ def, data: barData }), 'bottom')).toBe(2);
+    });
+});
+
+describe('the marker of the hover of a band', () => {
+    // the plot area is 350 wide, two bands of a step of 175
+    test('a rect of the band with a quarter of the space to the next band on each side, no line', async () => {
+        const el = await mount({ def: barDef(), data: barData });
+        await move(el, 100);
+        const band = el.querySelector('g.vis-hover-marker rect.vis-hover-band');
+        expect(band).not.toBeNull();
+        const [x, width, height] = ['x', 'width', 'height'].map(a => +band.getAttribute(a));
+        // the band of the category of the bars of North (its two bars side by
+        // side), the gap the one to the band of South
+        const rects = [...el.querySelectorAll('g.vis-mark rect')].map(r => [+r.getAttribute('x'), +r.getAttribute('width')]);
+        const starts = [...new Set(rects.map(([a]) => a))].sort((a, b) => a - b);
+        const [north, south] = [[starts[0], starts[1]], [starts[2], starts[3]]];
+        const bandwidth = north[1] + rects.find(([a]) => a == north[1])[1] - north[0], gap = south[0] - north[0] - bandwidth;
+        expect(gap).toBeGreaterThan(0);
+        expect(x).toBeCloseTo(north[0] - gap/4, 3);
+        expect(width).toBeCloseTo(bandwidth + gap/2, 3);
+        expect(height).toBe(240 - margins.top - margins.bottom);
+        expect(el.querySelector('g.vis-hover-marker line').hasAttribute('x1')).toBe(false);
+        // the hover beside the band, not over its bars
+        expect(el.querySelector('.vis-hover-title').textContent).toBe('North');
+        // gone with the hover
+        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointerleave'));
+        await nextTick();
+        expect(el.querySelector('rect.vis-hover-band')).toBeNull();
+    });
+
+    test('horizontal bars: a band across the plot area', async () => {
+        const def = barDef();
+        def.dims = { x: { column: 'value', zero: true }, y: { column: 'region', type: 'categorical' } };
+        def.marks = [{ type: 'bar', filter: '@year == 2024' }];
+        const el = await mount({ def, data: barData });
+        await move(el, 200, 40);
+        const band = el.querySelector('rect.vis-hover-band');
+        expect(+band.getAttribute('x')).toBe(0);
+        expect(+band.getAttribute('width')).toBe(400 - margins.left - margins.right);
+        expect(+band.getAttribute('height')).toBeGreaterThan(0);
+    });
+
+    test('a line of a continuous position keeps its line', async () => {
+        const def = barDef({ marks: [{ type: 'line', by: 'year' }] });
+        def.dims.x = { column: 'value', type: 'numeric' };
+        def.dims.y = { column: 'value' };
+        const el = await mount({ def, data: barData });
+        await move(el, 200);
+        expect(el.querySelector('rect.vis-hover-band')).toBeNull();
+        expect(el.querySelector('g.vis-hover-marker line').hasAttribute('x1')).toBe(true);
+    });
+});
+
+describe('the swatch of the hover', () => {
+    const scatter = 'country,gdp,growth\nItaly,37,0.5\nPoland,22,3.3';
+    const scatterDef = point => ({
+        width: 400, height: 240, margins,
+        dims: {
+            x: { column: 'gdp', type: 'numeric' }, y: { column: 'growth', type: 'numeric' },
+            country: { column: 'country', fromData: 'rows', hover: {} },
+        },
+        hover: { mode: 'point' },
+        marks: [{ type: 'point', by: 'country', r: 5, ...point }],
+    });
+    const swatch = async point => {
+        const el = await mount({ def: scatterDef(point), data: scatter });
+        const circle = el.querySelector('g.vis-mark circle');
+        await move(el, +circle.getAttribute('cx'), +circle.getAttribute('cy'));
+        expect(el.querySelector('.vis-hover-title')?.textContent).toBeTruthy();
+        return el.querySelector('.vis-hover td.vis-swatch span, .vis-hover td.vis-swatch svg');
+    };
+
+    test('of the default colors of the categories only if a mark draws them', async () => {
+        // points of one fill of their own: the default color of a country is drawn nowhere
+        expect(await swatch({ fill: '#4269D0' })).toBeNull();
+        // in the colors of the countries
+        expect(await swatch({})).not.toBeNull();
+        expect(await swatch({ fill: '@color' })).not.toBeNull();
+    });
+});
+
+describe('labels inside their bars (anchor inside)', () => {
+    const shares = 'item,answer,share\nA,no,0.05\nA,yes,0.6\nB,no,0.3\nB,yes,0.2';
+    const stackDef = (label = {}) => ({
+        width: 400, height: 200, margins,
+        dims: {
+            x: { column: 'share', zero: true, domain: [0, 1] },
+            y: { column: 'item', type: 'categorical' },
+            answer: { column: 'answer', categories: { no: '#C3423F', yes: '#1E4F77' } },
+        },
+        marks: [
+            { type: 'bar', by: 'answer', stack: true },
+            { type: 'label', by: 'answer', stack: true, anchor: 'inside', text: "=format(@x, '.0%')", 'font-size': 10, ...label },
+        ],
+    });
+    const labels = el => [...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => ({
+        text: t.textContent, x: +(+t.getAttribute('x')).toFixed(1), anchor: t.getAttribute('text-anchor'),
+    }));
+
+    test('in the middle of the segments of a stack, the ones which do not fit left out', async () => {
+        const el = await mount({ def: stackDef(), data: shares });
+        // 350 pixels of 1: "5%" (2 characters of 5.5 pixels and 3 of padding on
+        // each side) needs 17 pixels, its segment has 17.5; the others are wider
+        expect(labels(el)).toEqual([
+            { text: '5%', x: 8.8, anchor: 'middle' },
+            { text: '30%', x: 52.5, anchor: 'middle' },
+            { text: '60%', x: 122.5, anchor: 'middle' },
+            { text: '20%', x: 140, anchor: 'middle' },
+        ]);
+        const narrow = await mount({ def: { ...stackDef(), width: 300 }, data: shares });
+        expect(labels(narrow).map(l => l.text)).toEqual(['30%', '60%', '20%']);
+        expect(errors).toEqual([]);
+    });
+
+    test('"text-overflow": "outside": beyond the end of a bar', async () => {
+        const def = stackDef({ 'text-overflow': 'outside' });
+        def.marks = [{ type: 'bar', filter: "@answer == 'no'" }, { ...def.marks[1], stack: undefined, filter: "@answer == 'no'" }];
+        const el = await mount({ def: { ...def, width: 300 }, data: shares });
+        // 250 pixels of 1: the bar of A ends at 12.5, "5%" after it, B's 30% in it
+        expect(labels(el)).toEqual([
+            { text: '5%', x: 16.5, anchor: 'start' },
+            { text: '30%', x: 37.5, anchor: 'middle' },
+        ]);
+    });
+
+    test('vertical bars: the height of the bar, beyond it above the bar', async () => {
+        const def = barDef();
+        def.marks = [{ type: 'bar', filter: '@year == 2024' },
+            { type: 'label', filter: '@year == 2024', anchor: 'inside', text: '@y', 'font-size': 10, 'text-overflow': 'outside' }];
+        def.dims.y.domain = [0, 1000];
+        const el = await mount({ def, data: barData });
+        const texts = [...el.querySelectorAll('g.vis-mark.mark-1 text')];
+        // 200 pixels of 1000: bars of 12 and 8 pixels, lower than a text of 10 and its padding
+        expect(texts.map(t => [t.textContent, +(+t.getAttribute('y')).toFixed(1), t.getAttribute('dominant-baseline')]))
+            .toEqual([['60', 184, 'auto'], ['40', 188, 'auto']]);
+    });
+});
+
+describe('labels inside the slices of a pie', () => {
+    const pieData = 'type,value\na,60\nb,36\nc,2\nd,2';
+    const pieDef = (label = {}) => ({
+        coord: 'polar', width: 300, height: 300, margins: { top: 50, right: 50, bottom: 50, left: 50 },
+        dims: { x: { column: 'value', axis: false }, type: { column: 'type', categories: { a: 'red', b: 'blue', c: 'green', d: 'gray' } } },
+        marks: [
+            { type: 'arc', by: 'type', stack: true },
+            { type: 'label', by: 'type', stack: true, anchor: 'inside', text: '@type', 'font-size': 10, ...label },
+        ],
+    });
+    const texts = el => [...el.querySelectorAll('g.vis-mark.mark-1 text')];
+
+    test('in the middle of their slices, in the color of the text; a slice too small leaves its label out', async () => {
+        const el = await mount({ def: pieDef(), data: pieData });
+        const [a, b] = texts(el);
+        expect(texts(el).map(t => t.textContent)).toEqual(['a', 'b']);
+        // a of 60 of 100: the middle angle 0.6π, at the half of the radius 100
+        expect(+a.getAttribute('x')).toBeCloseTo(50*Math.sin(0.6*Math.PI), 3);
+        expect(+a.getAttribute('y')).toBeCloseTo(-50*Math.cos(0.6*Math.PI), 3);
+        expect(a.getAttribute('text-anchor')).toBe('middle');
+        expect(a.hasAttribute('fill')).toBe(false);
+        expect(b.textContent).toBe('b');
+        expect(errors).toEqual([]);
+    });
+
+    test('"text-overflow": "outside": beyond the slice, horizontal, the ones of a side apart', async () => {
+        const el = await mount({ def: pieDef({ 'text-overflow': 'outside' }), data: pieData });
+        const [, , c, d] = texts(el);
+        expect([c.textContent, d.textContent]).toEqual(['c', 'd']);
+        // at 1.96π and 1.98π, at the top: centered above the circle, moved
+        // apart by the height of a text, outwards
+        [c, d].forEach(t => expect(t.getAttribute('text-anchor')).toBe('middle'));
+        [c, d].forEach(t => expect(t.getAttribute('dominant-baseline')).toBe('auto'));
+        const ys = [c, d].map(t => +t.getAttribute('y'));
+        expect(Math.abs(ys[0] - ys[1])).toBeCloseTo(11, 3);
+        // (the radius of the plot is about 99: the lower one stays at its place, above it)
+        expect(Math.max(...ys)).toBeLessThan(-100);
+    });
+
+    test('of a donut between its radii', async () => {
+        const el = await mount({ def: pieDef({ innerRadius: '@radius * 0.6' }), data: pieData });
+        const a = texts(el)[0];
+        // the middle of 60 and 100
+        expect(Math.hypot(+a.getAttribute('x'), +a.getAttribute('y'))).toBeCloseTo(80, 3);
+    });
+});
+
+describe('the projections of maps', () => {
+    // a square of 6 by 3 degrees east of Greenwich, e.g. Austria at 13 degrees
+    const square = { type: 'FeatureCollection', features: [{ type: 'Feature', id: 'at', properties: {},
+        geometry: { type: 'Polygon', coordinates: [[[10, 46], [10, 49], [16, 49], [16, 46], [10, 46]]] } }] };
+    const mapDef = projection => ({
+        coord: 'geo', width: 300, height: 200, margins: { top: 0, right: 0, bottom: 0, left: 0 },
+        geo: { data: square, projection },
+        dims: {},
+        marks: [{ type: 'base', fill: '#EEE' }],
+    });
+    // the points of the outline, its westmost and its eastmost one at the
+    // same height of a map which is not turned (the square is symmetric to
+    // its central meridian)
+    const tilt = async projection => {
+        const el = await mount({ def: mapDef(projection), data: 'a\n1' });
+        const d = el.querySelector('g.vis-mark path').getAttribute('d');
+        const points = [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m => [+m[1], +m[2]]);
+        const left = points.reduce((a, b) => b[0] < a[0] ? b : a), right = points.reduce((a, b) => b[0] > a[0] ? b : a);
+        return left[1] - right[1];
+    };
+
+    test('a conic or an azimuthal projection without a rotate is centered on the map', async () => {
+        expect(Math.abs(await tilt({ type: 'conicConformal', parallels: [46, 49] }))).toBeLessThan(0.01);
+        expect(Math.abs(await tilt({ type: 'azimuthalEqualArea' }))).toBeLessThan(0.01);
+        expect(errors).toEqual([]);
+    });
+
+    test('a rotate of the definition is kept, e.g. of the meridian 0', async () => {
+        expect(Math.abs(await tilt({ type: 'conicConformal', parallels: [46, 49], rotate: [0, 0] }))).toBeGreaterThan(5);
+    });
+});

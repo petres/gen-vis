@@ -1,9 +1,10 @@
-export { perRow, perGroup, linePerGroup, finite, curve, points, areaPoints, alongRows, propDim, propScale, bandOffset, once, dodge, halo, inside, centered };
+export { perRow, perGroup, linePerGroup, finite, curve, points, areaPoints, alongRows, propDim, propScale, bandOffset, once, dodge, halo, inside, centered, labelSize };
 
 import * as d3 from "@/utils/d3";
 import { refOf, refNames } from '@/utils/expr';
 import { curves, groupAttrs, groupKey, keyOf, rowOf } from "@/utils/draw";
 import { bandCenter } from "@/utils/scales";
+import { textWidth } from "@/utils/measure";
 
 const finite = (...values) => values.every(v => Number.isFinite(v));
 
@@ -260,6 +261,45 @@ const halo = mark => !mark.halo ? {} : {
 
 const element = type => ({ update: true, marks: groups => perRow(groups, type) });
 
+// the width and the height of the text of the props `v` of a text in pixels,
+// in the font of the visualisation, see textWidth of utils/measure.js
+const labelSize = (v, ctx) => {
+    const size = parseFloat(v['font-size']) || ctx.store.fontSize || 12;
+    const font = `${v['font-weight'] ?? ''} ${size}px ${ctx.store.fontFamily || 'sans-serif'}`.trim();
+    return [textWidth(v.text === null || v.text === undefined ? '' : String(v.text), font), size];
+};
+
+// the space between a label and the edges of its bar or slice, of a label
+// beside its bar the distance to its end (as the anchors of labels)
+const insidePadding = 3, outsideDistance = 4;
+
+// a label in the middle of its bar (`"anchor": "inside"`, see translate of
+// utils/language.js): `inside` of the props are the `start` and the `end`
+// of the bar along its value in pixels (of a stack the ones of the segment),
+// `horizontal` of horizontal bars, `across` the width of the band; a text
+// which does not fit is left out, of `"text-overflow": "outside"` it is
+// beyond the end of the bar, as the labels of `anchor` `end` or `top`
+const insideBar = (v, ctx) => {
+    const { inside, 'text-overflow': overflow, ...props } = v;
+    const [start, end] = [parseFloat(inside.start), parseFloat(inside.end)];
+    if (!Number.isFinite(start) || !Number.isFinite(end))
+        return null;
+    const [width, height] = labelSize(props, ctx);
+    const length = Math.abs(end - start), across = parseFloat(inside.across);
+    const [along, side] = inside.horizontal ? [width, height] : [height, width];
+    const at = inside.horizontal ? 'x' : 'y';
+    if (along + 2*insidePadding <= length && !(side > across))
+        return { ...props, [at]: (start + end)/2, 'text-anchor': 'middle', 'dominant-baseline': 'central' };
+    if (overflow != 'outside')
+        return null;
+    // beyond the end, of a bar of a negative value (an end before its
+    // start) on the other side
+    const ahead = end >= start;
+    return inside.horizontal
+        ? { ...props, x: end + (ahead ? outsideDistance : -outsideDistance), 'text-anchor': ahead ? 'start' : 'end', 'dominant-baseline': 'central' }
+        : { ...props, y: end + (ahead ? outsideDistance : -outsideDistance), 'text-anchor': 'middle', 'dominant-baseline': ahead ? 'hanging' : 'auto' };
+};
+
 // the labels placed inside of bands (see placeInside of marks/inside.js):
 // a group of the row of each label and the spots by the rows, centered
 const centered = { 'text-anchor': 'middle', 'dominant-baseline': 'central' };
@@ -283,8 +323,9 @@ export default {
                 const { groups: placed, spots } = inside(ctx.store.inside.placeInside(groups, mark, ctx, false));
                 return { ...perRow(placed, "text", (v, row) => ({ ...props, ...v, ...centered, x: spots.get(row).x, y: spots.get(row).y })), fit: true };
             }
+            // in the middle of its bar, if it fits (`"anchor": "inside"`)
             if (!mark.dodge)
-                return { ...perRow(groups, "text", v => ({ ...props, ...v })), fit: true };
+                return { ...perRow(groups, "text", v => v.inside ? insideBar({ ...props, ...v }, ctx) : { ...props, ...v }), fit: true };
             // the positions of the texts of all groups, moved apart
             const rows = groups.flatMap(g => g.rows.filter(g.complete).map(row => [row, parseFloat(g.at(row).y)]));
             const moved = dodge(rows.map(([, y]) => y), mark.dodge);
