@@ -1066,10 +1066,15 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   of a band scale of years, the ones outside of the domain are left out,
   also the ones which are no category of a `band` or `point` scale, also an
   expression of the names of the facet, e.g. steps of `totalWidth`. A band
-  or point scale has a tick per category. The labels of a horizontal axis
-  which overlap (measured) are thinned: every n-th one is shown, the tick
-  marks stay, e.g. the years of a heatmap in a narrow chart; not the ones
-  of fixed `values` or rotated labels. The ticks of a numeric dim whose
+  or point scale has a tick per category. The labels which overlap
+  (measured) are thinned: every n-th one is shown, the tick marks stay,
+  e.g. the years of a heatmap in a narrow chart: of a horizontal axis by
+  their widths (4 pixels apart), of a vertical axis of categories by their
+  heights (2 pixels apart, e.g. the many categories of horizontal bars in
+  a low chart; the ticks of a continuous one are apart), rotated labels by
+  the distance of their ticks across them (parallel labels which are 2
+  pixels apart do not overlap, though their boxes do); not the ones of
+  fixed `values`. The ticks of a numeric dim whose
   values are all whole numbers (e.g. years) are whole numbers (not with a
   fixed end of the `domain` or values of a dim of the same scale which
   are none, e.g. `"domain": [0, 0.5]`), the ones

@@ -140,15 +140,19 @@ const axes = ctx => {
             if (kept.size < values.length)
                 format = d => kept.has(+d) ? shown(d) : '';
         }
-        // the labels of a horizontal axis which overlap: every n-th one, not
-        // of values given (`values`) nor rotated labels, see labelStep
-        if (['top', 'bottom'].includes(i.position) && !i.values && !rotate && values.length > 2) {
+        // the labels which overlap: every n-th one, not of values given
+        // (`values`), of a vertical axis of categories by their heights (the
+        // ticks of a continuous one are apart, see tickCount), rotated ones
+        // by the distance across them, see labelStep
+        const vertical = ['left', 'right'].includes(i.position);
+        if (!i.values && values.length > 2 && (!vertical || s.step)) {
             const texts = values.map(v => {
                 const t = format(v);
                 return t === null || t === undefined ? '' : String(t);
             });
             const font = j => textFont(labelsOf ? labelsOf(values[j]) : null, 12, store.fontFamily);
-            const step = labelStep(texts, values.map(labels.along), font);
+            const height = j => (size => size > 0 ? size : 12)(parseFloat(labelsOf?.(values[j])?.['font-size']));
+            const step = labelStep(texts, values.map(labels.along), font, { height, rotate, vertical });
             if (step > 1) {
                 const shown = format;
                 const index = new Map(values.map((v, j) => [String(+v === +v ? +v : v), j]));
@@ -161,7 +165,7 @@ const axes = ctx => {
         const parts = [];
         // the grid lines are at the ticks of the axis
         if (i.grid)
-            parts.push(grid(ctx, n, s, values, ['left', 'right'].includes(i.position)));
+            parts.push(grid(ctx, n, s, values, vertical));
 
         // the axis of the draw before, its ticks are moved with a transition
         parts.push({
@@ -201,7 +205,6 @@ const axes = ctx => {
             // upper part of the plot area
             const [lo, hi] = d3.extent(s.range());
             const middle = (lo + hi)/2;
-            const vertical = ['left', 'right'].includes(i.position);
             // a title of a vertical axis at the top: horizontal, above the
             // range of the scale, starting at the distance of the title from
             // the axis, e.g. the unit at the top left

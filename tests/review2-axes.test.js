@@ -161,3 +161,49 @@ describe('the axis of the periods of bars: labels in the middle of their period'
         expect(right).toBeGreaterThanOrEqual(8);
     });
 });
+
+describe('the labels of vertical axes and rotated labels which overlap are thinned', () => {
+    const categories = n => Array.from({ length: n }, (_, i) => `Kategorie ${String(i + 1).padStart(2, '0')}`);
+    const data = n => 'k,v\n' + categories(n).map((k, i) => `${k},${i + 1}`).join('\n');
+    const shown = (el, position) => [...el.querySelectorAll(`.vis-axis-${position} .tick`)].filter(t => t.querySelector('text').textContent)
+        .map(t => +/translate\(([-\d.e]+),\s*([-\d.e]+)\)/.exec(t.getAttribute('transform'))[position == 'left' ? 2 : 1]);
+    const gaps = ps => ps.slice(1).map((p, i) => Math.abs(p - ps[i]));
+    const horizontal = (n, height) => ({ width: 400, height, margins: { top: 10, right: 10, bottom: 30, left: 90 },
+        dims: { y: { column: 'k', type: 'categorical' }, x: { column: 'v', zero: true } }, marks: [{ type: 'bar', orient: 'horizontal' }] });
+    const vertical = (n, rotate) => ({ width: 400, height: 300, margins: { top: 10, right: 10, bottom: 90, left: 40 },
+        dims: { x: { column: 'k', type: 'categorical', axis: { rotate } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar' }] });
+
+    test('a vertical band axis: by the height of the labels and 2 pixels', async () => {
+        // 40 categories in 260 pixels, a step of 6.5
+        const el = await mount({ def: horizontal(40, 300), data: data(40) });
+        const ps = shown(el, 'left');
+        expect(ps.length).toBeLessThan(40);
+        expect(ps.length).toBeGreaterThan(10);
+        gaps(ps).forEach(g => expect(g).toBeGreaterThanOrEqual(14 - 1e-9));
+        // the first one is shown
+        expect(el.querySelector('.vis-axis-left .tick text').textContent).toBe('Kategorie 01');
+        expect(errors).toEqual([]);
+    });
+
+    test('a vertical band axis whose labels do not overlap shows all of them', async () => {
+        const el = await mount({ def: horizontal(15, 300), data: data(15) });
+        expect(shown(el, 'left').length).toBe(15);
+    });
+
+    test('rotated labels: of 90 degrees by their height, of 45 by the distance across them', async () => {
+        // 40 categories in 350 pixels, a step of 8.75
+        const up = await mount({ def: vertical(40, 90), data: data(40) });
+        const ps = shown(up, 'bottom');
+        expect(ps.length).toBeLessThan(40);
+        gaps(ps).forEach(g => expect(g).toBeGreaterThanOrEqual(14 - 1e-9));
+        const diagonal = await mount({ def: vertical(40, 45), data: data(40) });
+        gaps(shown(diagonal, 'bottom')).forEach(g => expect(g*Math.sin(Math.PI/4)).toBeGreaterThanOrEqual(14 - 1e-9));
+    });
+
+    test('rotated labels which do not overlap are all shown', async () => {
+        // 12 categories in 350 pixels, a step of 29: 20 pixels across at 45 degrees
+        expect(shown(await mount({ def: vertical(12, 45), data: data(12) }), 'bottom').length).toBe(12);
+        expect(shown(await mount({ def: vertical(12, 90), data: data(12) }), 'bottom').length).toBe(12);
+        expect(shown(await mount({ def: vertical(12, -30), data: data(12) }), 'bottom').length).toBe(12);
+    });
+});
