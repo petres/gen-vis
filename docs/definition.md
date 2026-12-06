@@ -78,8 +78,9 @@ loaded definition. A definition is deep merged into its `parent` (and its
 parent into its own parent): objects key by key, other values and lists are
 replaced, except lists whose entries all have an `id` (e.g. the marks), all a
 `global` (the controls) or all a `value` (the entries of a control): these
-are merged by that key, an entry with a new key is appended, see
-[spec/merge.md](../spec/merge.md). A `null` removes a part of a parent, e.g.
+are merged by that key, an entry with a new key is appended (also a mark
+of an `id` as an object, e.g. a child's `"marks": {"id": "bars", "fill":
+"red"}`), see [spec/merge.md](../spec/merge.md). A `null` removes a part of a parent, e.g.
 `"dims": {"y": null}` or `"geo": null`.
 
 `parent` can also be a list of definitions (mixins), merged in their order,

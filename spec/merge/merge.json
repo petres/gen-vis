@@ -449,6 +449,54 @@
     }
   },
   {
+    "name": "a mark of an id as an object onto marks of ids is merged by its id, and the other way round",
+    "parts": [
+      {
+        "marks": [
+          {
+            "id": "a",
+            "type": "line"
+          },
+          {
+            "id": "b",
+            "type": "point"
+          }
+        ]
+      },
+      {
+        "marks": {
+          "id": "b",
+          "r": 5
+        }
+      },
+      {
+        "marks": [
+          {
+            "id": "c",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "result": {
+      "marks": [
+        {
+          "id": "a",
+          "type": "line"
+        },
+        {
+          "id": "b",
+          "type": "point",
+          "r": 5
+        },
+        {
+          "id": "c",
+          "type": "text"
+        }
+      ]
+    }
+  },
+  {
     "name": "the parts after the first one are not changed by a merge, three parts",
     "parts": [
       {

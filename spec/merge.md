@@ -26,6 +26,10 @@ The parts are merged in their order, a later part overrides an earlier one
   the entry of the later array of the same key (compared as strings, `1`
   and `"1"` are the same), then the entries of the later one with new keys
   are appended.
+- A mark or an annotation of an `id` as an object (`"marks": {"id": "b",
+  "r": 5}`) onto a list whose entries all have an `id` is the list of it,
+  merged by the ids, and the other way round; two objects are merged key
+  by key, an object without an `id` replaces a list.
 - The `values` of a control are entries: if
   one of the two lists has an object, a value of the other one (e.g.
   `"2024"`) is the entry `{"value": "2024"}`, so a child's

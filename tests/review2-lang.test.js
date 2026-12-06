@@ -3,6 +3,7 @@
 // check (utils/language.js, utils/validate.js, utils/data.js, the docs)
 import { describe, test, expect, beforeAll } from 'vitest';
 import { translate } from '@/utils/language.js';
+import { mergeAll } from '@/utils/def.js';
 import { validateDef } from '@/utils/validate.js';
 import { prepareData, withoutConditions } from '@/utils/data.js';
 import { loadColors } from '@/utils/d3';
@@ -156,5 +157,22 @@ describe('labels inside the bands of areas (place: {in})', () => {
         const warnings = d => validateDef(d).filter(w => w.startsWith('marks[1].place'));
         expect(warnings(def({ column: 'n' }, {}))).toEqual([]);
         expect(warnings(def({ column: 'n' }, {}, { by: undefined }))).toEqual([`marks[1].place.in: a label per group of the mark in the band of the same categories of 'areas': without one of its dims of "by" (t) one label in its first band`]);
+    });
+});
+
+describe('parents and mixins', () => {
+    test('a mark of an id as an object merges into the marks of ids of a parent, it does not replace them', () => {
+        expect(mergeAll([{ marks: [{ id: 'a', type: 'line' }, { id: 'b', type: 'point' }] }, { marks: { id: 'b', r: 5 } }]).marks)
+            .toEqual([{ id: 'a', type: 'line' }, { id: 'b', type: 'point', r: 5 }]);
+        expect(mergeAll([{ annotations: { id: 'a', type: 'line', y: 1 } }, { annotations: [{ id: 'a', label: 'Ziel' }, { id: 'c', type: 'band', x: [1, 2] }] }]).annotations)
+            .toEqual([{ id: 'a', type: 'line', y: 1, label: 'Ziel' }, { id: 'c', type: 'band', x: [1, 2] }]);
+        // the defaults of the marks of the types are no marks (merged key by key)
+        expect(mergeAll([{ defaults: { marks: { line: { 'stroke-width': 2 } } } }, { defaults: { marks: { point: { r: 2 } } } }]).defaults.marks)
+            .toEqual({ line: { 'stroke-width': 2 }, point: { r: 2 } });
+    });
+
+    test('a switch of a global with spaces in its text', () => {
+        const merged = mergeAll([{ globals: { v: 'a' }, dims: { y: { column: 'x' } } }, { dims: { y: { column: "= match (@v, {b: 'B'})" } } }]);
+        expect(merged.dims.y.column).toEqual({ match: ['@v', { b: 'B' }, 'x'] });
     });
 });

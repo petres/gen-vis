@@ -72,7 +72,16 @@ const withoutOtherTicks = (target, source) => {
 };
 // the attributes of marks and annotations are expressions of the rows, a
 // `match` of them is no switch of a global: no leaf merge in them
-const withoutLeaves = (t, s, options) => (Array.isArray(t) && Array.isArray(s) ? arrayMerge : deepMerge)(t, s, { ...options, leafMerge: undefined });
+// (a mark of an `id` as an object onto a list of marks of ids, or the
+// other way round, is the list of it, merged by the ids, e.g. a child's
+// `{ "id": "bars", "fill": "red" }`; two objects are merged key by key, an
+// object without an id replaces a list)
+const withoutLeaves = (t, s, options) => {
+    const ided = (v, other) => isObject(v) && Object.hasOwn(v, 'id') && Array.isArray(other) && other.length > 0
+        && other.every(e => isObject(e) && Object.hasOwn(e, 'id')) ? [v] : v;
+    const [a, b] = [ided(t, s), ided(s, t)];
+    return (Array.isArray(a) && Array.isArray(b) ? arrayMerge : deepMerge)(a, b, { ...options, leafMerge: undefined });
+};
 const customMerge = key => key == 'dims' ? mergeDims : key == 'marks' || key == 'annotations' ? withoutLeaves
     : key == 'controls' ? controlsMerge : undefined;
 // the controls merged by their keys, their
@@ -94,7 +103,7 @@ const globalOfRef = ref => ref.slice(1).replace(/^globals\./, '').split(':')[0];
 // `stacked`, it is a value
 const matchOf = (v, globals) => {
     let ast = v;
-    if (typeof v == 'string' && v.startsWith('=match(')) {
+    if (typeof v == 'string' && /^=\s*match\s*\(/.test(v)) {
         try {
             ast = parseExpression(v);
         } catch {
