@@ -9,12 +9,20 @@ import { bandCenter } from "@/utils/scales";
 import { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks } from "@/coords/ticks";
 import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
 import { rect, placeLine } from "@/coords/hover";
-import { childrenOf, directOf, elementOf } from "@/utils/draw";
+import { childrenOf, directOf, elementOf, shapeOf } from "@/utils/draw";
+import { itemOf } from "@/utils/dom";
 
 const tau = 2*Math.PI;
 
 // the angle of a value, in the center of a band, clockwise from the top in radians
 const angleOf = (scale, value) => scale(value) + bandCenter(scale);
+
+// the direction of the angles of increasing values (of categories their
+// order), -1 counterclockwise, e.g. of a decreasing range or a reversed domain
+const angleDirection = s => {
+    const [d0, d1] = s.bandwidth ? [s.domain()[0], s.domain().at(-1)] : d3.extent(s.domain());
+    return s(d1) < s(d0) ? -1 : 1;
+};
 
 // the distance of two angles, also across the top
 const angleDistance = (a, b) => {
@@ -50,6 +58,11 @@ const sliceOf = (ctx, row, names) => {
     }
     return { a0, a1, inner, outer };
 };
+
+// the radius of the hole of the slices drawn, e.g. of a donut, the smallest
+// inner radius of their arcs (see polar:arc of marks/polar.js), 0 without
+const holeOf = ctx => d3.min([...ctx.inner.querySelectorAll('g.vis-mark path')],
+    node => node[itemOf]?.[shapeOf]?.d?.values.innerRadius) ?? 0;
 
 // the angles of the ticks, the values at the end of a cyclic domain are at the
 // angle of the start, e.g. 0 and 360 degrees, they are omitted
@@ -277,10 +290,13 @@ const annotate = (ctx, a) => {
     const [inner, outer] = radiusRange(ctx);
 
     if (a.type == 'band') {
-        // a range of angles can be across the top, e.g. from November to February
+        // a range of angles from the first value to the last one in the
+        // direction of the values, also across the top, e.g. from November
+        // to February
         let [a0, a1] = angle ? span(angle, false) : [0, tau];
-        if (a1 < a0)
-            a1 += tau;
+        const direction = angle ? angleDirection(angle.scale) : 1;
+        if ((a1 - a0)*direction < 0)
+            a1 += direction*tau;
         const [r0, r1] = radius ? span(radius) : [inner, outer];
         const arc = arcShape().innerRadius(r0).outerRadius(r1).startAngle(a0).endAngle(a1);
         const [x, y] = arc.centroid();
@@ -323,12 +339,13 @@ export default {
         // the nearest angle with data (of the hover with rows, `ctx.nearest`),
         // also across the top, and the radius,
         // of stacked angles the ring of the radius and the angle, e.g. the
-        // slice of a pie under the pointer, not outside of the circle
+        // slice of a pie under the pointer, not outside of the circle and
+        // not in the hole of a donut
         locate(ctx, [px, py], names) {
             const a = (Math.atan2(px, -py) + tau) % tau;
             if (flipped(ctx, names)) {
                 const r = Math.hypot(px, py);
-                if (!names.h && r > radiusRange(ctx)[1])
+                if (!names.h && (r > radiusRange(ctx)[1] || r < holeOf(ctx)))
                     return null;
                 const key = names.h ? (ctx.nearest ?? ctx.scales[names.h].nearest)?.(r) : undefined;
                 if (names.h && key === undefined)

@@ -36,12 +36,14 @@ const center = (s, v) => s(v) + bandCenter(s);
 
 // the positions of a constraint, a range or a value (e.g. a category), null
 // is an edge of the domain, they are within the range of the scale and sorted,
-// unless `sorted` is false, e.g. for a range of angles across the top
+// unless `sorted` is false, e.g. for a range of angles across the top; the
+// outer edges of the categories also of a decreasing range of a band scale
 const span = (c, sorted = true) => {
     const s = c.scale;
     const [first, last] = Array.isArray(c.value) ? c.value : [c.value, c.value];
     const [d0, d1] = edges(s);
-    const p = [center(s, first ?? d0) - half(s), center(s, last ?? d1) + half(s)];
+    const h = (s(d1) < s(d0) ? -1 : 1)*half(s);
+    const p = [center(s, first ?? d0) - h, center(s, last ?? d1) + h];
     const [r0, r1] = d3.extent(s.range());
     return (sorted ? d3.extent(p) : p).map(v => Math.max(r0, Math.min(r1, v)));
 };
