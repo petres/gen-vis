@@ -1,0 +1,22 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "contracts.csv",
+    "title": "Direct awards by contract value",
+    "subtitle": "number of contracts per class of 10,000 EUR, before and after the higher limit",
+    "source": "Illustrative data",
+    "locale": "en",
+    "height": 300,
+    "transform": [{"type": "bin", "column": "value", "edges": [{"from": 50, "to": 250, "step": 10}], "by": ["period"], "as": "n", "start": "lo", "end": "hi"}],
+    "dims": {
+        "x": {"column": "lo", "name": "Class from", "domain": [50, 250], "axis": {"title": "Contract value in 1,000 EUR"}},
+        "y": {"column": "n", "zero": true, "grid": true, "format": ",.0f"},
+        "period": {"column": "period", "legend": {"symbol": "line"}, "categories": {
+            "before": {"name": "before the reform", "color": "#6DCBF3"}, "after": {"name": "after the reform", "color": "#3F766B"}}}
+    },
+    "annotations": [
+        {"type": "line", "x": 100, "label": "limit until 2025", "labelPosition": "outside", "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
+        {"type": "line", "x": 140, "label": "limit since 2025", "labelPosition": "outside", "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
+        {"type": "line", "x": 200, "label": "EU threshold", "labelPosition": "outside", "props": {"stroke": "#999", "stroke-dasharray": "4 2"}}
+    ],
+    "marks": {"type": "line", "by": "period", "x0": "lo", "x1": "hi", "stroke-width": 2}
+}

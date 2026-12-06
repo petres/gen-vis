@@ -663,6 +663,44 @@ years (`"format": "%Y"`) once, at their first tick.
 }
 ```
 
+## Boundary lines with labels above the plot
+
+Legal limits, thresholds or breaks of a series as vertical lines, each
+with its label above the plot area: annotation `line`s with a `label` and
+`"labelPosition": "outside"`. The labels are centered on their lines, the
+margin at the top grows to fit them; labels which would overlap (lines close
+together, e.g. 100 and 140 in a narrow chart) stack in rows, so no pixel
+expressions are needed. The lines are below the marks; `"above": true`
+draws one above them, `facet` limits one to some facets. The bins of the
+values are a `bin` transform, a line from `lo` to `hi` per class draws
+their steps.
+
+<!-- data/recipes/limits.json -->
+```json
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "contracts.csv",
+    "title": "Direct awards by contract value",
+    "subtitle": "number of contracts per class of 10,000 EUR, before and after the higher limit",
+    "source": "Illustrative data",
+    "locale": "en",
+    "height": 300,
+    "transform": [{"type": "bin", "column": "value", "edges": [{"from": 50, "to": 250, "step": 10}], "by": ["period"], "as": "n", "start": "lo", "end": "hi"}],
+    "dims": {
+        "x": {"column": "lo", "name": "Class from", "domain": [50, 250], "axis": {"title": "Contract value in 1,000 EUR"}},
+        "y": {"column": "n", "zero": true, "grid": true, "format": ",.0f"},
+        "period": {"column": "period", "legend": {"symbol": "line"}, "categories": {
+            "before": {"name": "before the reform", "color": "#6DCBF3"}, "after": {"name": "after the reform", "color": "#3F766B"}}}
+    },
+    "annotations": [
+        {"type": "line", "x": 100, "label": "limit until 2025", "labelPosition": "outside", "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
+        {"type": "line", "x": 140, "label": "limit since 2025", "labelPosition": "outside", "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
+        {"type": "line", "x": 200, "label": "EU threshold", "labelPosition": "outside", "props": {"stroke": "#999", "stroke-dasharray": "4 2"}}
+    ],
+    "marks": {"type": "line", "by": "period", "x0": "lo", "x1": "hi", "stroke-width": 2}
+}
+```
+
 ## Things to know
 
 - The default locale is `de` (decimal commas, `1.234,5`): `"locale": "en"`

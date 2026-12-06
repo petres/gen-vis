@@ -2151,7 +2151,7 @@ globals, e.g. `"@target"`:
 - `"labelPosition": "outside"` (cartesian charts) puts the label outside of
   the plot area: of a line or a band at a value or a range of x above the
   plot area, centered on it (e.g. boundary lines with their labels above the
-  plot),
+  plot, see the [recipe](recipes.md#boundary-lines-with-labels-above-the-plot)),
   of y right of it, in the middle; the margins grow to fit it (and its rows).
   `"inside"` (default) is the label in the plot area, at the top of a
   vertical line beside it, at the right end of a horizontal line above it, at

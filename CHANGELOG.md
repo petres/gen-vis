@@ -23,7 +23,7 @@ commits.
 - `labelPosition` of an annotation: `"outside"` puts the label of a line or a band outside of the plot
   area (cartesian charts), above it, centered, of a value or a range of x, right of it of y, the margins
   grow to fit it; e.g. boundary lines with their labels above the plot, without `svg:line` and `text`
-  marks of pixel expressions.
+  marks of pixel expressions (recipe "Boundary lines with labels above the plot").
 - The check (`gen-vis check`, also `--json`, `gen-vis export`, `validateDef`) warns of an expression text
   of only a number at a channel where a number is a value on the scale, e.g. `"y": "=-4"` of a text: the
   text is the number -4, a value of y, not 4 pixels above the plot area as an author who writes `=`
