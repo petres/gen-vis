@@ -2,7 +2,7 @@ export { createStore };
 
 import { distinctValues, prepareData, scaleDef, sourceRows, updateData, updateDataValues } from "@/utils/data";
 import { warnOnce } from "@/utils/warn";
-import { applyTransforms, utcColumns } from "@/utils/transform";
+import { applyTransforms, dateColumns } from "@/utils/transform";
 import { applyResolved, fillHtml, fillText, formatOf, languageOf, templateNames } from "@/utils/def";
 import { inferTypes } from "@/utils/data";
 import { escapeHtml } from "@/utils/values";
@@ -267,7 +267,7 @@ class Store {
     applyControls(keepVisible = true, kept = []) {
         const changedColumns = new Set();
         const transform = () => {
-            const columns = applyTransforms(this.rows, this.def.transform, this.def.globals, utcColumns(this.def), this.columns, this.files, this.def.locale);
+            const columns = applyTransforms(this.rows, this.def.transform, this.def.globals, dateColumns(this.def), this.columns, this.files, this.def.locale);
             if (columns !== this.columns) {
                 this.columns = columns;
                 columns.changed.forEach(c => changedColumns.add(c));

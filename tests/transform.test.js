@@ -38,7 +38,7 @@ describe('transforms', () => {
             const transforms = [{ type: 'year', column: 'd', as: 'year' }, { type: 'align', column: 'd', as: 'day' }];
             const local = applyTransforms(dates, transforms);
             expect(local.get('year')).toEqual([2024, 2024, 2024]);
-            const utc = applyTransforms(dates, transforms, {}, new Set(['d']));
+            const utc = applyTransforms(dates, transforms, {}, new Map([['d', { utc: true, parse: null }]]));
             expect(utc.get('year')).toEqual([2023, 2024, 2024]);
             expect(utc.get('day')).toEqual(['2020-12-31T23:30:00', '2020-03-30T23:30:00', '2020-06-01T13:00:00']);
         } finally {
@@ -67,8 +67,8 @@ describe('transforms', () => {
             { type: 'cumulative', column: 'index', as: 'sum', by: 'type' },
         ];
         const before = applyTransforms(rows, transforms, { base: 2019 });
-        expect(applyTransforms(rows, transforms, { base: 2019 }, new Set(), before)).toBe(before);
-        const after = applyTransforms(rows, transforms, { base: 2020 }, new Set(), before);
+        expect(applyTransforms(rows, transforms, { base: 2019 }, new Map(), before)).toBe(before);
+        const after = applyTransforms(rows, transforms, { base: 2020 }, new Map(), before);
         expect(after.get('year')).toBe(before.get('year'));
         expect([...after.changed]).toEqual(['index', 'sum']);
         expect(after.get('sum')).toEqual(applyTransforms(rows, transforms, { base: 2020 }).get('sum'));
@@ -84,11 +84,11 @@ describe('transforms', () => {
         const before = applyTransforms(rows, transforms, { f: 1, min: 0, year: 1 });
         expect(before.get('w')).toEqual([10, 30, 40, 5, null, 15]);
         // `year` is a column of a transform before, not the global
-        expect(applyTransforms(rows, transforms, { f: 1, min: 0, year: 2 }, new Set(), before)).toBe(before);
-        const after = applyTransforms(rows, transforms, { f: 10, min: 0, year: 1 }, new Set(), before);
+        expect(applyTransforms(rows, transforms, { f: 1, min: 0, year: 2 }, new Map(), before)).toBe(before);
+        const after = applyTransforms(rows, transforms, { f: 10, min: 0, year: 1 }, new Map(), before);
         expect(after.get('year')).toBe(before.get('year'));
         expect(after.get('w')).toEqual([100, 300, 400, 50, null, 150]);
-        const filtered = applyTransforms(rows, transforms, { f: 10, min: 20, year: 1 }, new Set(), after);
+        const filtered = applyTransforms(rows, transforms, { f: 10, min: 20, year: 1 }, new Map(), after);
         expect(filtered.get('w')).toBe(after.get('w'));
         expect(filtered.kept).toEqual([1, 2]);
     });
@@ -180,8 +180,8 @@ describe('transforms', () => {
         const files = new Map([['countries.json', countries]]);
         const data = [{ c: 'SE' }, { c: 'AT' }, { c: 'XX' }, { c: '' }];
         const lookup = { type: 'lookup', column: 'c', data: 'countries.json', key: 'code', value: 'name_{lang}', as: 'name' };
-        expect(applyTransforms(data, lookup, { lang: 'en' }, new Set(), null, files).get('name')).toEqual(['Sweden', 'Austria', null, null]);
-        expect(applyTransforms(data, lookup, { lang: 'de' }, new Set(), null, files).get('name')).toEqual(['Schweden', 'Österreich', null, null]);
+        expect(applyTransforms(data, lookup, { lang: 'en' }, new Map(), null, files).get('name')).toEqual(['Sweden', 'Austria', null, null]);
+        expect(applyTransforms(data, lookup, { lang: 'de' }, new Map(), null, files).get('name')).toEqual(['Schweden', 'Österreich', null, null]);
         expect(() => applyTransforms(data, lookup, { lang: 'de' })).toThrow("lookup: the rows of 'countries.json' are not loaded");
     });
 
@@ -401,7 +401,7 @@ describe('fold, aggregate and window', () => {
         // a later transform reads them, a change of the ops computes them again
         const before = applyTransforms(rows, [{ type: 'aggregate', column: 'value', op: ['min', 'max'], as: ['lo', 'hi'] }, { type: 'calc', as: 'range', expr: { '-': ['@hi', '@lo'] } }]);
         expect(before.get('range')).toEqual([35, 35, 35, 35, 35, 35]);
-        const after = applyTransforms(rows, [{ type: 'aggregate', column: 'value', op: ['min', 'mean'], as: ['lo', 'hi'] }, { type: 'calc', as: 'range', expr: { '-': ['@hi', '@lo'] } }], {}, new Set(), before);
+        const after = applyTransforms(rows, [{ type: 'aggregate', column: 'value', op: ['min', 'mean'], as: ['lo', 'hi'] }, { type: 'calc', as: 'range', expr: { '-': ['@hi', '@lo'] } }], {}, new Map(), before);
         expect(after.get('range')).toEqual([15, 15, 15, 15, 15, 15]);
         expect([...after.changed].sort()).toEqual(['hi', 'lo', 'range']);
         expect(() => applyTransforms(rows, { type: 'aggregate', column: 'value', op: ['min', 'max'], as: 'x' })).toThrow("aggregate: 'as' is a list");
@@ -581,13 +581,13 @@ describe('the names of an expression after a transform of rows (review of 5.0)',
         const before = applyTransforms(data, transforms, { year: 'GLOBAL', k: 1 });
         expect(before.get('out')).toEqual(['2019-1', '2020-1']);
         const fresh = applyTransforms(data, transforms, { year: 'GLOBAL', k: 2 });
-        const next = applyTransforms(data, transforms, { year: 'GLOBAL', k: 2 }, new Set(), before);
+        const next = applyTransforms(data, transforms, { year: 'GLOBAL', k: 2 }, new Map(), before);
         expect(fresh.get('out')).toEqual(['2019-2', '2020-2']);
         expect(next.get('out')).toEqual(['2019-2', '2020-2']);
         // the fold is kept
         expect(next.rows).toBe(before.rows);
         // and of the transforms after the next ones
-        const again = applyTransforms(data, transforms, { year: 'GLOBAL', k: 3 }, new Set(), next);
+        const again = applyTransforms(data, transforms, { year: 'GLOBAL', k: 3 }, new Map(), next);
         expect(again.get('out')).toEqual(['2019-3', '2020-3']);
     });
 
@@ -595,10 +595,10 @@ describe('the names of an expression after a transform of rows (review of 5.0)',
         const data = [{ v: 1, g: 'a' }, { v: 3, g: 'a' }, { v: 7, g: 'b' }];
         const bin = [{ type: 'bin', column: 'v', step: 5, replace: true }, { type: 'calc', expr: { '*': ['@count', '@k'] }, as: 'out' }];
         const binned = applyTransforms(data, bin, { count: 100, k: 1 });
-        expect(applyTransforms(data, bin, { count: 100, k: 2 }, new Set(), binned).get('out')).toEqual([4, 2]);
+        expect(applyTransforms(data, bin, { count: 100, k: 2 }, new Map(), binned).get('out')).toEqual([4, 2]);
         const aggregate = [{ type: 'aggregate', column: 'v', op: 'sum', by: 'g', rows: true, as: 'total' }, { type: 'calc', expr: { '*': ['@total', '@k'] }, as: 'out' }];
         const sums = applyTransforms(data, aggregate, { total: 100, k: 1 });
-        expect(applyTransforms(data, aggregate, { total: 100, k: 2 }, new Set(), sums).get('out')).toEqual([8, 14]);
+        expect(applyTransforms(data, aggregate, { total: 100, k: 2 }, new Map(), sums).get('out')).toEqual([8, 14]);
     });
 
     test('a column of a later row of JSON is one, not the global of its name', () => {

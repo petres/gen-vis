@@ -1,4 +1,4 @@
-export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataFormats, isBinary, prepareData, updateData, convert, continuous, scaleDef, filter, stack, categoryOrder, toDate, dateReader, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, timeFormat };
+export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataFormats, isBinary, prepareData, updateData, convert, continuous, scaleDef, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, timeFormat };
 
 import * as d3 from "@/utils/d3";
 import { fillTemplate, inLanguage, sameValue, templateKeys, variants } from "@/utils/def";
@@ -358,20 +358,47 @@ const dateReader = (utc = false, read = v => toDate(v, utc)) => {
 
 // the time of a value of a column of dates written in the time format
 // `format` (`parse` of the dim, of d3-time-format, the names of months and
-// days of the locale `locale`), e.g. "%Q" of milliseconds since 1970 (as
-// texts, e.g. "1704067200000" of a CSV, which toDate does not read: texts
-// of digits are also years, days as "20240601" or ids), "%s" of seconds
-// (also of numbers of JSON), "%Y%m%d"; a value of another format is none
-const parsedDate = (format, utc, locale) => {
-    const time = getLocale(locale ?? undefined).time;
+// days of the time formats `time` of a locale), e.g. "%Q" of milliseconds
+// since 1970 (as texts, e.g. "1704067200000" of a CSV, which toDate does not
+// read: texts of digits are also years, days as "20240601" or ids), "%s" of
+// seconds (also of numbers of JSON), "%Y%m%d"; a value of another format is
+// none, also one which d3 reads as another date, e.g. the 13th month of
+// "20241301" (the 1st of January 2025), see sameDate
+const parsedDate = (format, utc, time) => {
     const parse = (utc ? time.utcParse : time.parse)(format);
+    const same = sameDate(format, time);
     return v => {
         if (missing(v))
             return null;
-        const t = v instanceof Date ? v.getTime() : +(parse(String(v).trim()) ?? NaN);
-        return isNaN(t) ? null : t;
+        if (v instanceof Date)
+            return v.getTime();
+        const text = String(v).trim();
+        const t = +(parse(text) ?? NaN);
+        return isNaN(t) || !same(text) ? null : t;
     };
 };
+
+// whether the date d3 reads of a text in a time format is the one written:
+// its text in the format is the same one, as tokens (see dateTokens), so a
+// day without the padding of the format is the same one ("1/6/2024" of
+// "%d/%m/%Y"), a 13th month or a 30th of February is not. Of UTC, so of
+// every time zone (also of a local time skipped at the change to summer
+// time); a format of an offset of a time zone (%Z, a local time of another
+// one) or of microseconds (%f, d3 keeps milliseconds) is not compared.
+const sameDate = (format, time) => {
+    if (/%[-_0]?[Zf]/.test(format))
+        return () => true;
+    const parse = time.utcParse(format);
+    const write = time.utcFormat(format);
+    return text => {
+        const date = parse(text);
+        return date !== null && dateTokens(write(date)) === dateTokens(text);
+    };
+};
+// the digits of a text without leading zeros and the other characters in
+// lower case, without spaces, e.g. "1|jun|2024" of " 01 Jun 2024"
+const dateTokens = text => (text.toLowerCase().match(/\d+|[^\d\s]+/g) ?? [])
+    .map(t => /\d/.test(t[0]) ? t.replace(/^0+(?=\d)/, '') : t).join('|');
 
 // the values of the dim are numbers or dates (timestamps), the others,
 // also of a dim without a type, are categories
@@ -400,10 +427,18 @@ const converter = (dim, dims, column = false, locale = undefined) => {
     if (dim?.type == 'date') {
         const utc = scaleDef(dims, dim)?.type == 'utc';
         if (column && typeof dim.parse == 'string')
-            return dateReader(utc, parsedDate(dim.parse, utc, locale));
+            return dateReader(utc, parsedDate(dim.parse, utc, getLocale(locale ?? undefined).time));
         return column ? dateReader(utc) : v => toDate(v, utc);
     }
     return toCategory;
+};
+
+// the conversion of the values of the column of the dim `n`, of a column of
+// the data in the time format `parse` of the dim, of a column of a transform
+// (`columns`) as usual, e.g. the dates of an `align` which replaces it
+const columnConverter = (def, n, columns) => {
+    const m = def.dims[n];
+    return converter(columns?.has(m.column) ? { ...m, parse: undefined } : m, def.dims, true, def.locale);
 };
 
 // a value as the ones of the rows of a dim, e.g. "2022-06-01" of a date,
@@ -460,7 +495,7 @@ const updateData = (rows, data, def, names, columns = null) => {
     const dims = names.map(n => ({
         name: n,
         value: columnValues(rows, columns, def.dims[n].column),
-        convert: converter(def.dims[n], def.dims, true, def.locale),
+        convert: columnConverter(def, n, columns),
     }));
     sourceRows(rows, columns).forEach((r, i) => {
         const e = data[i];
@@ -500,7 +535,7 @@ const prepareData = (data, def, columns = null, odd = null) => {
     const dims = Object.keys(def.dims).map(n => ({
         name: n,
         value: columnValues(data, columns, def.dims[n].column),
-        convert: odd ? checked(n, def.dims[n], converter(def.dims[n], def.dims, true, def.locale), odd) : converter(def.dims[n], def.dims, true, def.locale),
+        convert: odd ? checked(n, def.dims[n], columnConverter(def, n, columns), odd) : columnConverter(def, n, columns),
     }));
 
     return sourceRows(data, columns).map((d, i) => {

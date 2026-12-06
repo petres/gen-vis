@@ -41,8 +41,8 @@ describe('the globals of the expressions of transforms', () => {
         const rows = [{ v: 10 }];
         const transform = { type: 'calc', expr: { '*': ['@v', '@globals.f'] }, as: 'r' };
         const before = applyTransforms(rows, transform, { f: 2 });
-        expect(applyTransforms(rows, transform, { f: 3 }, new Set(), before).get('r')).toEqual([30]);
-        expect(applyTransforms(rows, transform, { f: 2 }, new Set(), before)).toBe(before);
+        expect(applyTransforms(rows, transform, { f: 3 }, new Map(), before).get('r')).toEqual([30]);
+        expect(applyTransforms(rows, transform, { f: 2 }, new Map(), before)).toBe(before);
     });
 });
 

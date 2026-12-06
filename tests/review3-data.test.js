@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
 // the data (third review of 5.2): parquet of floats of 16 bits, of large
-// decimals and of structs of a single field (tests/parquet/fixtures.py)
-import { describe, test, expect } from 'vitest';
+// decimals and of structs of a single field (tests/parquet/fixtures.py), the
+// time format of a dim (parse) of the transforms and its strictness
+import { describe, test, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseParquet } from '@/utils/parquet';
-import { useDom, root } from './dom.js';
+import { prepareData } from '@/utils/data';
+import { loadTransforms } from '@/utils/transform';
+import { useDom, root, mount, errors } from './dom.js';
 
 useDom();
+beforeAll(loadTransforms);
+
+const storeOf = async (def, data) => {
+    const { createStore } = await import('@/store');
+    const store = createStore();
+    await store.init({ def, data });
+    return store;
+};
 
 const fixture = name => new Uint8Array(readFileSync(path.join(root, 'tests', 'parquet', name)));
 
@@ -33,5 +44,71 @@ describe('parquet data', () => {
             { day: { d: null }, amount: { a: -0.0001 }, days: [], nested: [null] },
             { day: { d: '2020-02-29' }, amount: { a: 1 }, days: [{ d: null }], nested: [[null, -1]] },
         ]);
+    });
+});
+
+describe('the time format of a dim (parse)', () => {
+    test('the transforms of dates read its column in it', async () => {
+        const data = [{ d: '20240601', v: 1 }, { d: '20250115', v: 2 }, { d: '', v: 3 }];
+        const store = await storeOf({
+            transform: [{ type: 'year', column: 'd', as: 'year' }, { type: 'format', column: 'd', format: '%m', as: 'month' },
+                { type: 'align', column: 'd', as: 'aligned' }],
+            dims: { x: { column: 'd', parse: '%Y%m%d' }, y: 'v' }, marks: [{ type: 'point' }] }, data);
+        expect(store.columns.get('year')).toEqual([2024, 2025, null]);
+        expect(store.columns.get('month')).toEqual(['06', '01', null]);
+        expect(store.columns.get('aligned')).toEqual(['2020-06-01', '2020-01-15', null]);
+    });
+
+    test('a column a transform replaces is read as usual, e.g. the dates of align', async () => {
+        const store = await storeOf({ transform: { type: 'align', column: 'd' },
+            dims: { x: { column: 'd', parse: '%Y%m%d' }, y: 'v' }, marks: [{ type: 'point' }] }, [{ d: '20240601', v: 1 }]);
+        expect(store.data.map(r => r.x)).toEqual([new Date(2020, 5, 1).getTime()]);
+    });
+
+    test('the order of a transform and the x of a regression are its dates', async () => {
+        const data = [{ d: '02/01/2024', v: 1 }, { d: '01/02/2024', v: 2 }, { d: '15/01/2024', v: 4 }];
+        const store = await storeOf({ transform: [{ type: 'cumulative', column: 'v', order: 'd', as: 'c' }, { type: 'regression', x: 'd', column: 'v', as: 'r' }],
+            dims: { x: { column: 'd', parse: '%d/%m/%Y' }, y: 'c' }, marks: [{ type: 'point' }] }, data);
+        expect(store.columns.get('c')).toEqual([1, 7, 5]);
+        // a line of the days: 1 on the 2nd, 4 on the 15th of January, 2 on the 1st of February
+        const r = store.columns.get('r');
+        expect(r[0]).toBeLessThan(r[2]);
+        expect(r[2]).toBeLessThan(r[1]);
+    });
+
+    test('the base of an index of a range of dates, its ends written as in a definition', async () => {
+        const data = [{ d: '20230601', v: 2 }, { d: '20240601', v: 4 }];
+        const store = await storeOf({ transform: { type: 'index', column: 'v', base: { d: ['2023-01-01', '2023-12-31'] }, as: 'i' },
+            dims: { x: { column: 'd', parse: '%Y%m%d' }, y: 'i' }, marks: [{ type: 'point' }] }, data);
+        expect(store.columns.get('i')).toEqual([100, 200]);
+    });
+
+    test('a value which is not a date of the format is missing, not the date d3 makes of it', async () => {
+        const dims = parse => ({ d: { column: 'd', type: 'date', parse, scale: { type: 'utc' } } });
+        const dates = (parse, ...values) => prepareData(values.map(d => ({ d })), { dims: dims(parse) }).map(r => r.d);
+        // the 13th month, the 30th of February, the 366th day of 2023, an hour 25
+        expect(dates('%Y%m%d', '20241301', '20240230', '20240229')).toEqual([null, null, Date.UTC(2024, 1, 29)]);
+        expect(dates('%Y-%j', '2023-366', '2024-366')).toEqual([null, Date.UTC(2024, 11, 31)]);
+        expect(dates('%d.%m.%Y %H:%M', '01.06.2024 25:00', '01.06.2024 23:59')).toEqual([null, Date.UTC(2024, 5, 1, 23, 59)]);
+        // without the padding of the format, of another case of names, of more spaces
+        expect(dates('%d/%m/%Y', '1/6/2024', '01/06/2024')).toEqual([Date.UTC(2024, 5, 1), Date.UTC(2024, 5, 1)]);
+        expect(dates('%d %b %Y', '1 JUN 2024', '01 jun 2024')).toEqual([Date.UTC(2024, 5, 1), Date.UTC(2024, 5, 1)]);
+        expect(dates('%e.%m.%Y', '1.06.2024')).toEqual([Date.UTC(2024, 5, 1)]);
+        // times since 1970, of a weekday which is the one of the date (of the default locale, de)
+        expect(dates('%Q', '1704067200000', '0001704067200000')).toEqual([1704067200000, 1704067200000]);
+        expect(dates('%a %d.%m.%Y', 'Sa 01.06.2024', 'Mo 01.06.2024')).toEqual([Date.UTC(2024, 5, 1), null]);
+        // an offset of a time zone and microseconds are read as d3 reads them
+        expect(dates('%Y-%m-%dT%H:%M%Z', '2024-06-01T13:00+0200')).toEqual([Date.UTC(2024, 5, 1, 11)]);
+        expect(dates('%H:%M:%S.%f %d.%m.%Y', '13:00:01.123456 01.06.2024')).toEqual([Date.UTC(2024, 5, 1, 13, 0, 1, 123)]);
+    });
+
+    test('of a local scale, a value of a time skipped at the change to summer time is the one an hour later', () => {
+        const rows = prepareData([{ d: '2024-03-31 02:30' }], { dims: { d: { column: 'd', type: 'date', parse: '%Y-%m-%d %H:%M' } } });
+        expect(rows[0].d).toBe(new Date(2024, 2, 31, 2, 30).getTime());
+    });
+
+    test('the warning names the values which are no dates of the format', async () => {
+        await mount({ def: { dims: { x: { column: 'd', parse: '%Y%m%d' }, y: 'v' }, marks: [{ type: 'point' }] }, data: 'd,v\n20240601,1\n20241301,2' });
+        expect(errors).toEqual([expect.stringContaining(`dims.x: values of the column 'd' are no dates of the format '%Y%m%d', they are missing: '20241301' (1 row)`)]);
     });
 });

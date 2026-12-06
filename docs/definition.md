@@ -901,9 +901,17 @@ dim of `parse` is a date dim: `%Q` milliseconds since 1970 (e.g.
 also a year, a day as `20240601` or an id), `%s` seconds (also numbers of
 JSON), e.g. `%Y%m%d` or `%d/%m/%Y %H:%M`, the names of months and days of
 the locale of the chart. A value of another format is a missing one, named
-in a warning; the values of the definition (a `domain`, an annotation, a
-`filter`) are written as above, e.g. `2024-06-01`. The transforms of dates
-(`year`, `align`, `format`) read the column as above.
+in a warning, also one which d3 would read as another date: `20241301` of
+`%Y%m%d` (the 13th month) or `30.02.2024` of `%d.%m.%Y` is none, as a value
+is a date of the format if the date written in the format is the value
+again (its numbers compared without the padding, `1/6/2024` of `%d/%m/%Y`
+is one, its names of months and days in any case; a format of an offset,
+`%Z`, or of microseconds, `%f`, is only read). The values of the definition (a `domain`, an annotation, a
+`filter`, the ends of a range of the `base` of an `index`) are written as above, e.g. `2024-06-01`. The
+transforms read the column of the data of a dim of `parse` in its format:
+the dates of `year`, `align` and `format`, the `order` of a transform, the
+`x` of a `regression`, a range of a `base`; a column which a transform made
+or replaced (e.g. by the dates of an `align` without an `as`) is read as above, also of the dim.
 
 ```json
 { "dims": { "x": { "column": "time", "parse": "%Q", "scale": { "type": "utc" } } } }

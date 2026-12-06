@@ -3,7 +3,7 @@
 export { applyTransforms, transformTypes };
 
 import { quantile } from "d3-array";
-import { absent, columnNames, dateReader, toNumber } from "@/utils/data";
+import { absent, columnNames, dateReader, parsedDate, toDate, toNumber } from "@/utils/data";
 import { fillTemplate } from "@/utils/def";
 import { bind, constant, refNames } from "@/utils/expr";
 import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
@@ -20,14 +20,18 @@ import { getLocale } from "@/utils/locale";
  * columns of the transforms before are columns of the later ones and of the
  * dims. Strings of a transform are templates of the globals, e.g.
  * "{base}", it is computed again if the globals change. Dates are the ones
- * of the time zone of the scale of `column` or `as`, local or UTC (`utc`).
+ * of the time zone of the scale of `column` or `as`, local or UTC (`utc`),
+ * the ones of a column of the data of a dim of `parse` in its time format.
  */
 
 // the comparable values of a column: numbers if all are numbers, otherwise
 // timestamps of dates if all are dates, otherwise strings; the texts of
 // missing values aside (see missingToken), e.g. NA among years, they are
-// none (null)
-const comparable = (values, utc = false) => {
+// none (null); of a column of a time format (`parsed`, the reader of its
+// dates, see parsedDates) its dates
+const comparable = (values, utc = false, parsed = null) => {
+    if (parsed)
+        return parsed;
     const present = values.filter(v => !absent(v));
     if (present.every(v => toNumber(v) !== null))
         return v => toNumber(v);
@@ -47,7 +51,7 @@ const partsOf = (time, utc) => {
 
 // the indexes of the rows by the values of the columns `by`, as strings, in
 // the order of the column `order`, rows without a value of it at the end
-const groupsOf = (n, get, by, order, utc) => {
+const groupsOf = (n, get, by, order, utc, parsed) => {
     const groups = new Map();
     for (let i = 0; i < n; i++) {
         const key = JSON.stringify(by.map(c => String(get(i, c) ?? '')));
@@ -57,7 +61,7 @@ const groupsOf = (n, get, by, order, utc) => {
     }
     if (order) {
         const values = Array.from({ length: n }, (_, i) => get(i, order));
-        const value = comparable(values, utc);
+        const value = comparable(values, utc, parsed);
         const keys = values.map(value);
         const rank = v => v === null ? Infinity : v;
         groups.forEach(g => g.sort((a, b) => {
@@ -240,8 +244,8 @@ const quantileOf = (sorted, count, p, value) => {
 
 const transformTypes = {
     // the year of a date, e.g. 2024 of "2024-06-01"
-    year: (t, { n, values, utc }) => {
-        const date = dateReader(utc);
+    year: (t, { n, values, utc, parsedDates }) => {
+        const date = parsedDates(t.column) ?? dateReader(utc);
         return Array.from({ length: n }, (_, i) => {
             const time = date(values(i));
             return time === null ? null : partsOf(time, utc).year;
@@ -252,8 +256,8 @@ const transformTypes = {
     // a leap year, so the 29th of February is kept, in other years it is the
     // 28th), e.g. to compare the years of daily data, a date at midnight is
     // one without a time, e.g. "2020-06-01" of "01.06.2022" and of 2022-06-01T00:00
-    align: (t, { n, values, utc }) => {
-        const date = dateReader(utc);
+    align: (t, { n, values, utc, parsedDates }) => {
+        const date = parsedDates(t.column) ?? dateReader(utc);
         const year = Math.round(toNumber(t.year) ?? 2020);
         const leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
         return Array.from({ length: n }, (_, i) => {
@@ -274,11 +278,11 @@ const transformTypes = {
     // (%q), e.g. the rows and columns of a calendar; the names of months
     // and days (%b, %a) are the ones of the locale of the chart, rows
     // without a date have none
-    format: (t, { n, values, utc, time }) => {
+    format: (t, { n, values, utc, time, parsedDates }) => {
         if (typeof t.format != 'string')
             throw new Error(`format: the time format is needed, e.g. "%W" (the week of the year)`);
         const f = (utc ? time.utcFormat : time.format)(t.format);
-        const date = dateReader(utc);
+        const date = parsedDates(t.column) ?? dateReader(utc);
         return Array.from({ length: n }, (_, i) => {
             const time = date(values(i));
             return time === null ? null : f(new Date(time));
@@ -430,7 +434,7 @@ const transformTypes = {
  * points than coefficients (or of one x) has no values.
  */
 const regressionMethods = ['linear', 'log', 'exp', 'poly'];
-const regression = (t, { n, get, numbers, groups, utc }) => {
+const regression = (t, { n, get, numbers, groups, utc, parsedDates }) => {
     const method = t.method ?? 'linear';
     if (!regressionMethods.includes(method))
         throw new Error(`regression: the method is one of ${regressionMethods.map(m => `'${m}'`).join(', ')}`);
@@ -439,7 +443,7 @@ const regression = (t, { n, get, numbers, groups, utc }) => {
     const degree = method == 'poly' ? Math.round(toNumber(t.degree) ?? 2) : 1;
     if (!(degree >= 1 && degree <= 3))
         throw new Error(`regression: the degree of a poly is 2 or 3`);
-    const xOf = comparable(Array.from({ length: n }, (_, i) => get(i, t.x)), utc);
+    const xOf = comparable(Array.from({ length: n }, (_, i) => get(i, t.x)), utc, parsedDates(t.x));
     // x of the fit: ln x of log, nothing of x <= 0; y: ln y of exp
     const fx = i => {
         const x = xOf(get(i, t.x));
@@ -799,8 +803,8 @@ const timeLocale = locale => {
 
 /**
  * The columns of the transforms, a Map of the names of the columns to their
- * values, one per row, `globals` are the values of the templates, `utc` the
- * columns of dates of `utc` scales, see utcColumns. With the columns of the
+ * values, one per row, `globals` are the values of the templates, `dates` the
+ * columns of dates of `utc` scales and of a time format, see dateColumns. With the columns of the
  * rows `before`, e.g. before a change of a global, the transforms are
  * computed from the first one which changes, e.g. by the global, the ones
  * before it are kept, `changed` are the names of the columns computed again,
@@ -813,7 +817,7 @@ const timeLocale = locale => {
  * `locale` is the one of the chart (`locale` of the definition), e.g. of the names of
  * months of a format.
  */
-const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), before = null, files = null, locale = undefined) => {
+const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(), before = null, files = null, locale = undefined) => {
     // the columns of the rows, of all of them, e.g. of a later row of JSON
     const present = new Set(columnNames(rows));
     // the columns of the transforms before, the names of an expression which
@@ -829,11 +833,15 @@ const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), b
             rowColumns(t).forEach(c => own.add(c));
         else if (t.type != 'filter')
             madeBy(t).forEach(c => own.add(c));
-        return { t, inUtc: utc.has(t.column) || madeBy(t).some(c => utc.has(c)), refs: refs.map(n => [n, globals[n] ?? null]) };
+        // the time formats of the columns it reads as dates
+        const parses = [t.column, t.order, t.x, ...Object.keys(t.base ?? {})].map(c => typeof c == 'string' ? dates.get(c)?.parse ?? null : null);
+        return { t, inUtc: [t.column, ...madeBy(t)].some(c => dates.get(c)?.utc), refs: refs.map(n => [n, globals[n] ?? null]), parses };
     });
     // the names of months and days of a format are the ones of the locale,
-    // its key a part of the one of the transform
-    const keys = list.map(({ t, inUtc, refs }) => JSON.stringify([t, inUtc, refs, ...(t.type == 'format' ? [locale ?? null] : [])]));
+    // its key a part of the one of the transform, as the time formats of
+    // the dims of its columns
+    const keys = list.map(({ t, inUtc, refs, parses }) => JSON.stringify([t, inUtc, refs, parses,
+        ...(t.type == 'format' || parses.some(p => p !== null) ? [locale ?? null] : [])]));
     const steps = before?.steps ?? [];
     let first = 0;
     while (first < list.length && first < steps.length && steps[first].key === keys[first])
@@ -875,14 +883,23 @@ const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), b
         const n = index ? index.length : base.length;
         const get = index ? (i, c) => read(index[i], c) : read;
         const values = i => get(i, t.column);
+        // the reader of the dates of a column of the data of a dim of a
+        // time format (`parse`), null of other columns, e.g. of a column a
+        // transform before made (e.g. the dates of an align), see dateColumns
+        const parsedDates = c => {
+            const format = typeof c == 'string' && !columns.has(c) ? dates.get(c)?.parse : null;
+            return format ? dateReader(inUtc, parsedDate(format, inUtc, timeLocale(locale))) : null;
+        };
         const by = [t.by ?? []].flat();
         // the rows of the base of an index, e.g. { "year": "2019" } or a range
         // of the comparable values of a column, e.g. { "date": ["2019-01-01", "2019-12-31"] }
         const conditions = Object.entries(t.base ?? {}).map(([c, v]) => {
             if (!Array.isArray(v))
                 return i => String(get(i, c)) === String(v);
-            const value = comparable([...Array.from({ length: n }, (_, i) => get(i, c)), ...v.filter(e => e !== null)], inUtc);
-            const [from, to] = v.map(e => e === null ? null : value(e));
+            const parsed = parsedDates(c);
+            const value = comparable([...Array.from({ length: n }, (_, i) => get(i, c)), ...v.filter(e => e !== null)], inUtc, parsed);
+            // the ends of the range are dates as written in a definition, also of a column of a time format
+            const [from, to] = v.map(e => e === null ? null : (parsed ? toDate(e, inUtc) : value(e)));
             return i => {
                 const x = value(get(i, c));
                 return x !== null && (from === null || x >= from) && (to === null || x <= to);
@@ -909,9 +926,10 @@ const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), b
             // the index of the row in the rows, e.g. of the data
             index: index ? i => index[i] : i => i,
             // only of the types which need them, e.g. not of the year
-            get groups() { return groups ??= groupsOf(n, get, by, t.order, inUtc); },
+            get groups() { return groups ??= groupsOf(n, get, by, t.order, inUtc, parsedDates(t.order)); },
             matches: i => conditions.every(c => c(i)),
             utc: inUtc,
+            parsedDates,
             // the time formats of the locale of the chart, e.g. of the names of months
             get time() { return timeLocale(locale); },
             // the names of the columns of the rows and of the transforms

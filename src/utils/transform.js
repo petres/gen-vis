@@ -1,4 +1,4 @@
-export { applyTransforms, loadTransforms, transformNames, transformColumns, utcColumns, madeColumns, madeBy };
+export { applyTransforms, loadTransforms, transformNames, transformColumns, dateColumns, madeColumns, madeBy };
 
 import { fillTemplate } from "@/utils/def";
 import { scaleDef } from "@/utils/data";
@@ -30,19 +30,32 @@ const loadTransforms = async () => types ??= await lazy.transform();
  * The columns of the transforms, see applyTransforms of utils/transform-types.js,
  * without transforms none, otherwise they are loaded, see loadTransforms.
  */
-const applyTransforms = (rows, transforms = [], globals = {}, utc = new Set(), before = null, files = null, locale = undefined) => {
+const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(), before = null, files = null, locale = undefined) => {
     if (list(transforms).length == 0)
         return Object.assign(new Map(), { steps: [], changed: new Set(), kept: null, rows: null, notes: [] });
     if (!types)
         throw new Error('The transforms are not loaded, see loadTransforms');
-    return types.applyTransforms(rows, transforms, globals, utc, before, files, locale);
+    return types.applyTransforms(rows, transforms, globals, dates, before, files, locale);
 };
 
-// the columns of the dims of dates of `utc` scales, with the values of
-// the globals, the transforms of them are in UTC
-const utcColumns = def => new Set(Object.values(def.dims ?? {})
-    .filter(m => scaleDef(def.dims, m)?.type == 'utc' && typeof m.column == 'string')
-    .map(m => fillTemplate(m.column, def.globals ?? {})));
+// the columns of the dims of dates, with the values of the globals, and
+// how the transforms read their dates: of a `utc` scale in UTC (`utc`), in
+// the time format `parse` of the dim, e.g. "%Y%m%d" (null without one); a
+// Map of the names of the columns, the ones of other columns are local and
+// of no format
+const dateColumns = def => {
+    const dates = new Map();
+    Object.values(def.dims ?? {}).filter(m => m && typeof m.column == 'string').forEach(m => {
+        const utc = scaleDef(def.dims, m)?.type == 'utc';
+        const parse = typeof m.parse == 'string' ? m.parse : null;
+        if (!utc && parse === null)
+            return;
+        const column = fillTemplate(m.column, def.globals ?? {});
+        const before = dates.get(column);
+        dates.set(column, { utc: utc || !!before?.utc, parse: parse ?? before?.parse ?? null });
+    });
+    return dates;
+};
 
 // the columns of the data the transforms use, e.g. for parquet, the ones of
 // the transforms themselves are no columns of the data, null if they are

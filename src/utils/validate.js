@@ -9,7 +9,7 @@ import { markTypes } from "@/marks";
 import { coords } from "@/coords";
 import { annotationKeys } from "@/coords/annotations.js";
 import { projectionNames } from "@/coords/geo.js";
-import { applyTransforms, madeBy, madeColumns, transformNames, utcColumns } from "@/utils/transform";
+import { applyTransforms, dateColumns, madeBy, madeColumns, transformNames } from "@/utils/transform";
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
@@ -1498,7 +1498,7 @@ const withTypes = (def, rows) => {
         return def;
     let columns = null;
     try {
-        columns = applyTransforms(rows, def.transform, def.globals ?? {}, utcColumns(def), null, null, def.locale);
+        columns = applyTransforms(rows, def.transform, def.globals ?? {}, dateColumns(def), null, null, def.locale);
     } catch {
         // not loaded or a transform of a file, e.g. a lookup
     }
