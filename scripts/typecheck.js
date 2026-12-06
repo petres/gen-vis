@@ -1,12 +1,14 @@
 // the types of the package (types/) compiled by TypeScript (`npm run
 // typecheck`, also a test of tests/review2-types.test.js): the consumer of
-// tests/types/ (the public API as the docs show it, by the names of the
-// package, with the module resolution of bundlers and of node) and every
-// definition of data/ and of the examples of the site typed as a Definition,
-// written into a file of a temporary directory, so the types accept what
-// the schema accepts
+// tests/types/ (the public API as the docs show it) and every definition of
+// data/ and of the examples of the site typed as a Definition, so the types
+// accept what the schema accepts. Both are files of a temporary directory
+// whose node_modules has the package (a link to this checkout) and vue, as
+// in an application, compiled with the module resolution of bundlers, of
+// node and of the older one of node (node10, the subpaths of
+// `typesVersions`); the config of the options is tests/types/tsconfig.json.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,29 +27,40 @@ const jsonFiles = dir => Object.fromEntries(readdirSync(path.join(root, dir), { 
 const definitionsFile = () => {
     const defs = [...definitions(jsonFiles('data'), true).map(d => [`data/${d.path}`, d.def]),
         ...Object.entries(jsonFiles('site/examples'))];
-    return `import type { Definition } from ${JSON.stringify(path.join(root, 'types', 'index.js'))};\n\n`
+    return `import type { Definition } from '@preschen/gen-vis';\n\n`
         + defs.map(([file, def], i) => `// ${file}\nexport const def${i}: Definition = ${JSON.stringify(def, null, 4)};\n`).join('\n');
 };
 
-const configs = ['tsconfig.json', 'tsconfig.node.json'];
+// the module resolutions of the applications
+const resolutions = [
+    { module: 'esnext', moduleResolution: 'bundler' },
+    { module: 'nodenext', moduleResolution: 'nodenext' },
+    { module: 'esnext', moduleResolution: 'node10' },
+];
 
-/** Runs tsc of the configs of tests/types/ and of the definitions, the output of tsc is the error of a failure. */
+/** Runs tsc of the consumer and the definitions, the output of tsc is the error of a failure. */
 export const typecheck = () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'gen-vis-types-'));
     try {
+        mkdirSync(path.join(dir, 'node_modules', '@preschen'), { recursive: true });
+        symlinkSync(root, path.join(dir, 'node_modules', '@preschen', 'gen-vis'), 'dir');
+        symlinkSync(path.join(root, 'node_modules', 'vue'), path.join(dir, 'node_modules', 'vue'), 'dir');
+        writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
+        copyFileSync(path.join(root, 'tests', 'types', 'consumer.ts'), path.join(dir, 'consumer.ts'));
         writeFileSync(path.join(dir, 'definitions.ts'), definitionsFile());
-        writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({
-            extends: path.join(root, 'tests', 'types', 'tsconfig.json'),
-            files: [path.join(dir, 'definitions.ts')],
-        }));
-        const projects = [...configs.map(c => path.join(root, 'tests', 'types', c)), path.join(dir, 'tsconfig.json')];
-        for (const project of projects) {
+        resolutions.forEach(options => {
+            const project = path.join(dir, `tsconfig.${options.moduleResolution}.json`);
+            writeFileSync(project, JSON.stringify({
+                extends: path.join(root, 'tests', 'types', 'tsconfig.json'),
+                compilerOptions: options,
+                files: ['consumer.ts', 'definitions.ts'],
+            }));
             try {
-                execFileSync(tsc, ['-p', project], { encoding: 'utf8', stdio: 'pipe' });
+                execFileSync(tsc, ['-p', project], { cwd: dir, encoding: 'utf8', stdio: 'pipe' });
             } catch (error) {
-                throw new Error(`tsc -p ${project}:\n${error.stdout}${error.stderr}`);
+                throw new Error(`tsc of the module resolution ${options.moduleResolution}:\n${error.stdout}${error.stderr}`);
             }
-        }
+        });
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

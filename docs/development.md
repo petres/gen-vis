@@ -9,7 +9,7 @@ npm test        # unit tests, rendering and schema check of all definitions in d
 npm run test:png  # the images of all definitions compared with tests/png/ (part of npm test, skipped in CI)
 npm run schema  # schema.json and the types of the definitions (types/definition.d.ts) of src/schema/definition.js, a test checks both
 npm run types   # only the types of the definitions of schema.json
-npm run typecheck  # tsc of the types/ of the package: the use of tests/types/consumer.ts and every definition of data/ and of the site as a Definition (part of npm test)
+npm run typecheck  # tsc of the types/ of the package as an application sees them (of the module resolutions bundler, nodenext and node10): tests/types/consumer.ts and every definition of data/ and of the site as a Definition (part of npm test)
 npm run build   # es modules for bundlers in dist/: gen-vis.js (the core), vue.js (the Vue adapter), check.js
 npm run watch   # rebuilds dist/ on changes, e.g. for `npm link`
 npm run lib     # the browser module in dist-lib/esm/ and the export page dist-lib/export.html

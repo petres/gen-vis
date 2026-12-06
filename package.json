@@ -6,6 +6,19 @@
   "main": "dist/gen-vis.js",
   "module": "dist/gen-vis.js",
   "types": "./types/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "vue": [
+        "./types/vue.d.ts"
+      ],
+      "check": [
+        "./types/check.d.ts"
+      ],
+      "esm": [
+        "./types/esm.d.ts"
+      ]
+    }
+  },
   "unpkg": "dist-lib/esm/gen-vis.js",
   "jsdelivr": "dist-lib/esm/gen-vis.js",
   "exports": {
@@ -128,7 +141,7 @@
     "json-schema-to-typescript": "^16.0.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
-    "typescript": "^7.0.2",
+    "typescript": "^5.9.3",
     "vite": "^8.3.1",
     "vitest": "^5.0.2",
     "vue": "^3.5.43"
