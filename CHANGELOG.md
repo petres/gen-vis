@@ -4,7 +4,18 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
-## 5.1.0 (unreleased)
+## 5.1.0
+
+Definitions of 5.0.0 are read and drawn as before. What a page or a script may notice:
+
+- The rows of a grid of facets are `div.vis-facet-row` flex boxes; the element `vis-facet-row-end`
+  after each row is gone (see Fixes).
+- Labels of annotations which overlapped are drawn one line apart (see Features); labels which did not
+  overlap stay where they were.
+- `gen-vis check` has notes of margins set by hand and a warning of expressions of only a number at a
+  channel of a value: `--strict` fails of that warning (not of the notes).
+
+The first load is 106.8 kB gzip (5.0.0: 105.9 kB).
 
 ### Features
 
