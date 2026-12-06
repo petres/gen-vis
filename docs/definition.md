@@ -1612,9 +1612,10 @@ attributes are merged into the defaults, e.g. `d` of a path.
   "=format(@share, '.0%')"}`), or of its slice of a pie (a polar chart of
   stacked angles, with `stack`; between its `innerRadius` and
   `outerRadius`, by default the ones of the plot, e.g. `"innerRadius":
-  "@radius * 0.55"` of a donut, a polar text without `stack` centered on
-  its position; of a single slice of the whole circle
-  without a hole in its center, a slice of no value has none). A text
+  "@radius * 0.55"` of a donut; of a single slice of the whole circle
+  without a hole in its center, a slice of no value has none), or of its
+  wedge of a rose (a categorical `x`: the band of its category, from the 0
+  of `y` to its value, with `stack` of its segment). A text
   which does not fit (measured in the font of the chart, 3 pixels from the
   edges of a bar, 2 from the corners of the text to the curved edges of a
   slice) is left out; `"text-overflow": "outside"` puts it beyond the end
@@ -1622,8 +1623,9 @@ attributes are merged into the defaults, e.g. `d` of a path.
   the other side), or beyond its slice (6 pixels from the circle, as the
   corner of the text is nearer), horizontal, after the circle on the right
   side, before it on the left one, above and below it at the top and the
-  bottom, the ones of a side moved apart, not into the circle, the ones
-  above and below it beyond the ones beside it they would overlap. The margins
+  bottom (beyond the outer radius of a wedge of a rose), the ones of a side
+  moved apart, not into the circle, the ones above and below it beyond the
+  ones beside it they would overlap. The margins
   do not count the texts beyond the slices, `margins` of the definition
   make room for them. Its color is the one of the
   mark: a `label` in the color of the text (also in polar charts), a

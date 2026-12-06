@@ -1442,7 +1442,7 @@ export interface Mark {
      */
     orient?: `=${string}` | ('horizontal' | 'vertical');
     /**
-     * Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment) or of its slice of a pie (with `stack`), shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.
+     * Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.
      */
     anchor?:
         | `=${string}`
