@@ -291,8 +291,10 @@ column:
 - `year`: the year of a date, e.g. `2024` of `2024-06-01` (and of a year,
   e.g. the number `2024`).
 - `align`: the same day of a date in the year `year` (2020 by default, a
-  leap year), e.g. to compare the years of daily data on one axis, with
-  `year` as the categories.
+  leap year; the 29th of February is the 28th in other years), e.g. to
+  compare the years of daily data on one axis, with `year` as the
+  categories; a date at midnight is one without a time, e.g. `2020-06-01`
+  of `01.06.2022`, of the year `2022` and of `2022-06-01T00:00`.
 - The dates of `year` and `align` are the ones of the time zone of the
   scale of the column (`column` or `as`), local or UTC of a `utc` scale.
 - `index`: the values relative to the mean of the values of the rows of
@@ -2499,7 +2501,9 @@ be an expression of the globals:
 - `values`: the entries, a list of values (`["2024", "2025"]`, a value is
   also its name and id) or of entries `{"value", "name", "id"}` (`name` and
   `id` are the value by default); or the distinct values of a column of the
-  data, in ascending order (numbers by their value), named as the values
+  data, in ascending order (numbers by their value, dates by their time,
+  e.g. `20.12.2023` before `15.01.2024`; the usual texts of missing values
+  among numbers or dates, e.g. `NA`, are none), named as the values
   (`format` formats the names in the locale, of dates a time format, e.g.
   `"%b %Y"` of `2026-10` as `Okt 2026` or `"%K. Halbjahr %Y"`, a number
   format otherwise; `names` is a column of the names, the one of the first

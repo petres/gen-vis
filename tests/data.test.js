@@ -399,7 +399,7 @@ describe('values of other formats than csv', () => {
 
     test('keys of categories are compared as strings', () => {
         const data = [{ year: 2020 }, { year: 2021 }, { year: '2022' }, { year: null }];
-        expect(filter(data, [{ dim: 'year', key: ['2020', '2022'] }])).toEqual([{ year: 2020 }, { year: '2022' }]);
+        expect(filter(data, rowFilter({ year: ['2020', '2022'] }, { year: { type: 'categorical' } }))).toEqual([{ year: 2020 }, { year: '2022' }]);
         const order = categoryOrder([{ dim: 'year', keys: ['2021', '2020'] }]);
         expect([{ year: 2020 }, { year: 2021 }].sort(order)).toEqual([{ year: 2021 }, { year: 2020 }]);
     });
@@ -672,10 +672,9 @@ describe('categoryOrder', () => {
 describe('filter', () => {
     const data = [{ c: 'a', x: 1 }, { c: 'b', x: 2 }, { c: 'c', x: 3 }];
 
-    test('by value, list and function', () => {
-        expect(filter(data, [{ dim: 'c', key: 'b' }])).toEqual([data[1]]);
-        expect(filter(data, [{ dim: 'c', key: ['a', 'c'] }])).toEqual([data[0], data[2]]);
-        expect(filter(data, [{ dim: 'x', key: v => v > 1 }, { dim: 'c', key: ['a', 'c'] }])).toEqual([data[2]]);
+    test('by the tests of the values of dims, all of them', () => {
+        expect(filter(data, [{ dim: 'c', key: v => v == 'b' }])).toEqual([data[1]]);
+        expect(filter(data, [{ dim: 'x', key: v => v > 1 }, { dim: 'c', key: v => v != 'b' }])).toEqual([data[2]]);
     });
 
     test('always returns a new array', () => {

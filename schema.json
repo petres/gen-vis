@@ -2099,7 +2099,7 @@
                                 "description": "The column of the names of the values, of the first row of a value, e.g. monthName."
                             }
                         },
-                        "description": "The distinct values of a column of the data, ascending.",
+                        "description": "The distinct values of a column of the data, ascending (numbers by their value, dates by their time), without the usual texts of missing values among numbers or dates, e.g. NA.",
                         "required": ["column"]
                     },
                     "description": "The entries: a list of values or of { \"value\": ..., \"name\": ... }, or the values of a column of the data, e.g. { \"column\": \"year\" }."
