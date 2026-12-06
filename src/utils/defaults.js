@@ -2,7 +2,7 @@ export { builtInDefaults, registerDefaults, axisDefaults, symbolDefaults, margin
 
 import { mergeAll } from '@/utils/merge';
 import { isObject } from '@/utils/values';
-import { typeOf } from '@/utils/language';
+import { typeOf, markAliases } from '@/utils/language';
 
 /**
  * The built-in defaults of the parts of a chart, the values used where a
@@ -97,13 +97,18 @@ const marginDefaults = own => mergeAll([builtInDefaults, registered, own].map(d 
  * (e.g. `line`, `point`, `bar`, of all coordinate systems) or its full name
  * (e.g. `polar:line`, after the short one), e.g. { "marks": { "line": {
  * "stroke-width": 1.33 }, "point": { "r": 2 } } } of a house style; null
- * removes a built-in one. `types` without such defaults are returned as they are.
+ * removes a built-in one. The defaults of an alias (`point`, `label`,
+ * `cell`, `tick`, see markAliases of utils/language.js) are the ones of
+ * its marks, `alias` of the translated mark, not of the type it is one of
+ * (`circle`, `text`, `rect`, `rule`), and the other way round; the
+ * `defaults(props, alias)` of a type are the ones of a mark. `types`
+ * without such defaults are returned as they are.
  */
 const withMarkDefaults = (types, own) => {
     const parts = [registered, own].map(d => d?.marks).filter(isObject);
     if (parts.length == 0)
         return types;
-    // the full names of a written type, e.g. svg:circle, polar:circle and geo:circle of point
+    // the written types of a full name, e.g. point and circle of svg:circle
     const named = new Map();
     parts.forEach(p => Object.keys(p).forEach(k => new Set(['cartesian', 'polar', 'geo'].map(c => typeOf(k, c))).forEach(t => {
         if (Object.hasOwn(types, t) && !named.get(t)?.includes(k))
@@ -112,13 +117,13 @@ const withMarkDefaults = (types, own) => {
     if (named.size == 0)
         return types;
     return Object.fromEntries(Object.entries(types).map(([name, type]) => {
-        // of each level the written types, then the full name
-        const extra = parts.flatMap(p => [...(named.get(name) ?? []).filter(k => k != name), name].map(k => p[k])).filter(isObject);
-        if (extra.length == 0)
+        // of each level the written type of a mark, then the full name
+        const written = alias => (named.get(name) ?? []).filter(k => k != name && (alias !== undefined ? k == alias : !markAliases.includes(k)));
+        const extra = alias => parts.flatMap(p => [...written(alias), name].map(k => p[k])).filter(isObject);
+        if (!named.has(name))
             return [name, type];
         const base = type.defaults;
-        const added = Object.assign({}, ...extra);
-        return [name, { ...type, defaults: props => ({ ...(typeof base == 'function' ? base(props) : base), ...added }) }];
+        return [name, { ...type, defaults: (props, alias) => ({ ...(typeof base == 'function' ? base(props) : base), ...Object.assign({}, ...extra(alias)) }) }];
     }));
 };
 

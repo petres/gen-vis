@@ -30,7 +30,8 @@ describe('the language of 5.0', () => {
         expect(def.marks).toEqual([
             { type: 'cartesian:line', by: ['land'], highlight: { opacity: 1 }, props: { opacity: 0.7, d: { x: '@x:scaled', y: '@y:scaled' } } },
             // x of no type beside a continuous y is no band (e.g. years), only a vertical dim beside a continuous x is one
-            { type: 'svg:circle', by: ['land'], props: { r: 4, cx: '@x:scaled:center', cy: '@y:scaled' } },
+            // (an alias keeps its name, e.g. of the defaults of a house style)
+            { type: 'svg:circle', alias: 'point', by: ['land'], props: { r: 4, cx: '@x:scaled:center', cy: '@y:scaled' } },
         ]);
         expect(def.controls).toBeUndefined();
     });
@@ -150,7 +151,7 @@ describe('the language of 5.0', () => {
         expect(def.marks[3].props).toEqual({ 'stroke-dasharray': '2 2', y: '@y:scaled:100' });
         // a fill of a dim of only a column is the color of its categories (the ones of the
         // data); the cell made y a band scale, so the point is at the center of the band
-        expect(def.marks[4]).toEqual({ type: 'svg:circle', by: ['c'], props: { fill: '@color', cx: '@lo:scaled:center', cy: '@y:scaled:center' } });
+        expect(def.marks[4]).toEqual({ type: 'svg:circle', alias: 'point', by: ['c'], props: { fill: '@color', cx: '@lo:scaled:center', cy: '@y:scaled:center' } });
         expect(def.dims.y.scale.type).toBe('band');
         // the dims of the ranges of the rule are on the scale of y
         expect(def.dims.lo.scale).toEqual({ of: 'y' });

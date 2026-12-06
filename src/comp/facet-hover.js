@@ -1,7 +1,8 @@
 export { createFacetHover, orderOf, sortedByOrder, nearestWithRows, nearestRow, pointFinder, pointPosition, placed, positionsInOrder, clamp };
 
 import * as d3 from "@/utils/d3";
-import { evaluate, refNames } from "@/utils/expr";
+import { evaluate } from "@/utils/expr";
+import { drawsColors } from "@/utils/language";
 import { dataAttribute } from "@/utils/draw";
 import { create, pointer } from "@/utils/dom";
 import { placeLine, placeBand } from "@/coords/hover";
@@ -146,20 +147,6 @@ const clamp = (index, length) => Math.max(0, Math.min(length - 1, index));
  * `end()` ends it with the facet, `keyboard` tells whether the facet has
  * a hover, `visible` whether it is shown.
  */
-// the attribute of the color of the category of the group of a mark by the
-// kind of its element (see marks/defaults.js); a mark draws in the colors of
-// its categories by the default of its kind or by a reference to `color` in
-// its props (of a kind without a default, e.g. a registered one, it may)
-const colorAttributes = { line: 'stroke', rule: 'stroke', area: 'fill', bar: 'fill', arc: 'fill', circle: 'fill', rect: 'fill', text: 'fill', tick: 'stroke' };
-const drawsColor = m => {
-    const kind = String(m.type).split(':').pop();
-    const attribute = colorAttributes[kind];
-    const props = m.props ?? {};
-    if (attribute === undefined || props[attribute] === undefined)
-        return true;
-    return refNames(props).includes('color');
-};
-
 const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin, facetOf }) => {
     // the hover shown and its position
     const hover = { visible: false, x: 0, y: 0 };
@@ -299,7 +286,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         const ownColor = (row, but) => colorDims.some(o => o != but && typeof store.prop(o, row[o])?.color == 'string');
         // (a default color only of a dim whose categories a mark draws in
         // their colors, e.g. not of points by country of one fill of their own)
-        const drawn = new Set((store.def.marks ?? []).filter(drawsColor).flatMap(m => m.by ?? []));
+        const drawn = new Set((store.def.marks ?? []).filter(drawsColors).flatMap(m => m.by ?? []));
         const swatchOf = row => {
             for (const n of categories) {
                 const props = store.prop(n, row[n]);
