@@ -147,3 +147,17 @@ describe('a switch of the merge of var()', () => {
         expect(fallback.match[2].match[0]).toEqual({ var: ['v', 'x'] });
     });
 });
+
+describe('fields of the entries of the controls in the text of a mark', () => {
+    test('{group:name} is filled as {group}, of the selected entry', async () => {
+        const def = { globals: { unit: 'kg', group: 'a' },
+            controls: [{ global: 'group', type: 'select', values: [{ value: 'a', name: 'Alpha', short: 'Al' }, { value: 'b', name: 'Beta' }] }],
+            dims: { x: 'c', y: 'v' }, marks: [{ type: 'bar' }, { type: 'label', text: '{group:name} ({group}, {group:short}) {unit} {other}', filter: '@c == "p"' }] };
+        const el = await mount({ def, data: [{ c: 'p', v: 1 }, { c: 'q', v: 2 }] });
+        const texts = () => [...el.querySelectorAll('.vis-mark text')].map(t => t.textContent);
+        // (an unknown name stays as it is)
+        expect(texts()).toEqual(['Alpha (a, Al) kg {other}']);
+        expect(errors.filter(e => !e.includes('other'))).toEqual([]);
+        expect(validateDef(def).filter(w => !w.includes('other'))).toEqual([]);
+    });
+});

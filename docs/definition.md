@@ -2749,8 +2749,9 @@ hover and the facets), the titles of the axes, the labels and texts of
 annotations, `class`, the templates of the hover, the strings of the
 transforms (not the url of a lookup), e.g. `"subtitle": "Durchschnitt {base}
 = 100"`, and the `text` of a mark which is no expression (of the globals,
-`{name}`, also where a dim has the name, e.g. `"text": "Ziel {target}"`,
-the same as `"=cat('Ziel ', @globals.target)"`). The `column` of a dim is a template too, e.g. the values and their
+`{name}` and `{group:name}`, also where a dim has the name, e.g. `"text":
+"Ziel {target}"`, the same as `"=cat('Ziel ', @globals.target)"`; the field
+of an entry as `@globals.group:name`). The `column` of a dim is a template too, e.g. the values and their
 shares in the columns `twh`, `co2`, `twh.share` and `co2.share` of two
 controls:
 

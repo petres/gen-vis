@@ -1472,8 +1472,12 @@ const context = (def, warn, rows, columns = null) => {
         ...Object.keys(def.globals ?? {}),
         ...controls.map(([, e]) => e.global).filter(r => typeof r == 'string'),
     ]);
-    // a global also as `globals.<name>`, e.g. of a global a dim of the same name shadows
-    const globalNames = [...globals, ...[...globals].map(g => `globals.${g}`), 'totalWidth'];
+    // a global also as `globals.<name>`, e.g. of a global a dim of the same name shadows,
+    // the fields of the entries of a control as `globals.<name>:<field>`, e.g. of
+    // `{group:name}` in the text of a mark (see templated of utils/language.js)
+    const fields = controls.filter(([, e]) => typeof e.global == 'string').flatMap(([, e]) => [...new Set(['value', 'name',
+        ...(Array.isArray(e.values) ? e.values.filter(isObject).flatMap(v => Object.keys(v)) : [])])].map(k => `globals.${e.global}:${k}`));
+    const globalNames = [...globals, ...[...globals].map(g => `globals.${g}`), ...fields, 'totalWidth'];
     // the sizes of the bands of the scales of positions, e.g. `y:bandwidth`
     const bandNames = Object.entries(def.dims ?? {}).filter(([, m]) => m?.scale?.orientation !== undefined && ['band', 'point'].includes(m.scale.type))
         .flatMap(([n]) => [`${n}:bandwidth`, `${n}:step`]);

@@ -304,21 +304,23 @@ const anchors = {
 // the anchors of labels of bars of negative values, beyond their ends
 const mirrored = { end: 'start', start: 'end', top: 'bottom', bottom: 'top' };
 
-// `{name}` of a global in a text of a mark is its value, as in the titles:
-// the text is the expression of its parts (`@globals.name`, which no dim
-// shadows), others are kept, e.g. `{x}` of no global, so a text can have
-// braces
-const templateName = /\{([\p{L}\p{N}_]+)\}/gu;
+// `{name}` of a global in a text of a mark is its value, as in the titles,
+// `{name:field}` of the global of a control the field of its selected
+// entry, e.g. `{group:name}`: the text is the expression of its parts
+// (`@globals.name`, `@globals.name:field`, which no dim shadows), others
+// are kept, e.g. `{x}` of no global, so a text can have braces; `globals`
+// are the names of the globals, true of the ones of controls
+const templateName = /\{([\p{L}\p{N}_]+)(?::([\p{L}\p{N}_]+))?\}/gu;
 const templated = (text, globals) => {
     const parts = [];
     // (a part of the text is no reference, e.g. "@" or "=")
     const add = t => t !== '' && parts.push(/^[@=]/.test(t) ? { literal: t } : t);
     let last = 0;
     for (const m of text.matchAll(templateName)) {
-        if (!globals.has(m[1]))
+        if (!globals.has(m[1]) || (m[2] !== undefined && !globals.get(m[1])))
             continue;
         add(text.slice(last, m.index));
-        parts.push(`@globals.${m[1]}`);
+        parts.push(`@globals.${m[1]}${m[2] === undefined ? '' : `:${m[2]}`}`);
         last = m.index + m[0].length;
     }
     if (last == 0)
@@ -335,7 +337,7 @@ const templated = (text, globals) => {
  * the radius of circles (0 of the scale, see translate), `coord` is the
  * coordinate system.
  */
-const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Set()) => {
+const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map()) => {
     const { p, props } = markParts(raw, i);
     if (typeof props.text == 'string')
         props.text = templated(props.text, globals);
@@ -987,8 +989,8 @@ const translated = raw => {
     });
     const stacks = [];
     const bases = new Set();
-    const globals = new Set([...Object.keys(isObject(def.globals) ? def.globals : {}),
-        ...(Array.isArray(def.controls) ? def.controls.map(c => c?.global).filter(g => typeof g == 'string') : [])]);
+    const globals = new Map([...Object.keys(isObject(def.globals) ? def.globals : {}).map(g => [g, false]),
+        ...(Array.isArray(def.controls) ? def.controls.map(c => c?.global).filter(g => typeof g == 'string').map(g => [g, true]) : [])]);
     const marks = rawMarks.map((m, i) => mark(m, i, dims, coord, stacks, used, implicit, bases, globals));
     if (isObject(facets) && def.facets.scales == 'shared')
         facets.scales = sharedScales(dims);

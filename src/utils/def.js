@@ -885,8 +885,12 @@ const templateNames = def => {
     // also as `globals.<name>`, e.g. of a global which a dim of the same name shadows
     const names = { ...def.globals, ...Object.fromEntries(Object.entries(def.globals ?? {}).map(([k, v]) => [`globals.${k}`, v])) };
     (def.controls ?? []).forEach(e => {
+        // (also as `globals.<name>:<field>`, see the texts of marks of utils/language.js)
         Object.entries(selectedEntry(def, e) ?? {}).filter(([, v]) => v === null || typeof v != 'object')
-            .forEach(([k, v]) => names[`${e.global}:${k}`] ??= v);
+            .forEach(([k, v]) => {
+                names[`${e.global}:${k}`] ??= v;
+                names[`globals.${e.global}:${k}`] ??= v;
+            });
     });
     return names;
 };
