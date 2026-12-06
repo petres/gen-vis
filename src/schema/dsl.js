@@ -41,7 +41,7 @@ const array = (items, description, more) => describe({ type: 'array', items }, d
 const anyOf = (branches, description, more) => describe({ anyOf: branches }, description, more);
 const oneOf = (branches, description, more) => describe({ oneOf: branches }, description, more);
 // a part of the definitions, e.g. "scale"
-const ref = (name, description) => describe({ $ref: `#/definitions/${name}` }, description);
+const ref = (name, description, more) => describe({ $ref: `#/definitions/${name}` }, description, more);
 const pattern = (regex, description, more) => describe({ type: 'string', pattern: regex }, description, more);
 // a text, also in several languages (see inLanguages)
 const text = description => cases([[isString, { type: 'string' }]], ref('inLanguages'), description);

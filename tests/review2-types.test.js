@@ -20,6 +20,26 @@ describe('the types of TypeScript', () => {
     }, 60000);
 });
 
+describe('the Default column of docs/reference.md', () => {
+    // the keys whose text names a fixed default, by the title of their table
+    const defaults = {
+        'The top level': { height: 400, coord: 'cartesian' },
+        'The axis of a dim': { angle: 0 },
+        'The legend of a dim': { symbol: 'auto' },
+        'A mark': { size: 1 },
+        'An annotation': { labelPosition: 'inside', above: false, layer: 'below' },
+        'The hover': { value: true, mode: 'position', radius: 30 },
+        'The facets': { scales: 'own' },
+        'A map': { key: 'id', name: 'name', fit: 'all' },
+    };
+    test.each(Object.entries(defaults))('%s', (title, keys) => {
+        // the file is the one of the schema, see tests/schema.test.js
+        const section = readFileSync(path.join(root, 'docs', 'reference.md'), 'utf8').split('\n## ').find(s => s.startsWith(`${title} (`) || s.startsWith(`${title}<`));
+        Object.entries(keys).forEach(([key, value]) =>
+            expect(section.split('\n').find(l => l.startsWith(`| \`${key}\` |`))?.split(' | ')[2]).toBe(`\`${JSON.stringify(value)}\``));
+    });
+});
+
 describe('parquet data', () => {
     test('times of the day are the texts of csv, of every unit', async () => {
         const rows = await parseParquet(fixture('types.parquet'), ['ms', 'us', 'ns', 's']);

@@ -60,7 +60,8 @@
         },
         "height": {
             "$ref": "#/definitions/number",
-            "description": "The height of a facet in pixels, 400 by default, e.g. steps of totalWidth."
+            "description": "The height of a facet in pixels, 400 by default, e.g. steps of totalWidth.",
+            "default": 400
         },
         "width": {
             "type": "number",
@@ -84,7 +85,8 @@
                 },
                 "else": { "enum": ["cartesian", "polar", "geo"] }
             },
-            "description": "The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map)."
+            "description": "The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map).",
+            "default": "cartesian"
         },
         "locale": { "$ref": "#/definitions/locale" },
         "language": {
@@ -498,7 +500,8 @@
                 },
                 "value": {
                     "type": "boolean",
-                    "description": "The value of the position (e.g. y of a line, x of horizontal bars) as a cell of the rows, true by default; false shows only the categories and the dims of the columns, e.g. the unsigned values of a population pyramid."
+                    "description": "The value of the position (e.g. y of a line, x of horizontal bars) as a cell of the rows, true by default; false shows only the categories and the dims of the columns, e.g. the unsigned values of a population pyramid.",
+                    "default": true
                 },
                 "total": {
                     "anyOf": [{ "type": "boolean" }, { "type": "string" }, { "$ref": "#/definitions/inLanguages" }],
@@ -508,9 +511,14 @@
                     "if": { "type": "string", "pattern": "^=" },
                     "then": { "type": "string", "pattern": "^=" },
                     "else": { "enum": ["position", "point"] },
-                    "description": "The rows of the nearest position of the axis (position, by default) or the row of the nearest point, e.g. of a scatter plot."
+                    "description": "The rows of the nearest position of the axis (position, by default) or the row of the nearest point, e.g. of a scatter plot.",
+                    "default": "position"
                 },
-                "radius": { "type": "number", "description": "The distance of the nearest point in pixels, 30 by default." },
+                "radius": {
+                    "type": "number",
+                    "description": "The distance of the nearest point in pixels, 30 by default.",
+                    "default": 30
+                },
                 "filter": {
                     "anyOf": [
                         { "type": "boolean" },
@@ -859,7 +867,8 @@
                 },
                 "angle": {
                     "type": "number",
-                    "description": "The angle of a radial axis in degrees, clockwise from the top, 0 by default."
+                    "description": "The angle of a radial axis in degrees, clockwise from the top, 0 by default.",
+                    "default": 0
                 },
                 "gridShape": {
                     "if": { "type": "string", "pattern": "^=" },
@@ -967,7 +976,8 @@
                             },
                             "gap": {
                                 "type": "number",
-                                "description": "Of a title at the top: its distance above the range of the scale, 8 pixels by default."
+                                "description": "Of a title at the top: its distance above the range of the scale, 8 pixels by default.",
+                                "default": 8
                             }
                         }
                     },
@@ -1171,7 +1181,7 @@
                     "description": "An entry of the regions without a value beside the colors of a scale, e.g. { \"name\": \"no data\", \"color\": \"#EEE\" }.",
                     "required": ["name"]
                 },
-                "symbol": { "$ref": "#/definitions/legendSymbol" },
+                "symbol": { "$ref": "#/definitions/legendSymbol", "default": "auto" },
                 "props": {
                     "type": "object",
                     "additionalProperties": { "$ref": "#/definitions/value" },
@@ -1609,7 +1619,8 @@
                 "size": {
                     "type": "number",
                     "description": "tick: its length, the share of the band of its category (or of the slot of a dodged one), 1 by default, e.g. 0.5 of a target narrower than its bar.",
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "default": 1
                 },
                 "orient": {
                     "if": { "type": "string", "pattern": "^=" },
@@ -1824,7 +1835,8 @@
                 },
                 "labelPosition": {
                     "enum": ["inside", "outside"],
-                    "description": "Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it."
+                    "description": "Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.",
+                    "default": "inside"
                 },
                 "text": {
                     "if": { "type": "string" },
@@ -1832,10 +1844,15 @@
                     "else": { "$ref": "#/definitions/inLanguages" },
                     "description": "The text of a text, a template of the globals."
                 },
-                "above": { "type": "boolean", "description": "Above the marks, below them by default, as layer above." },
+                "above": {
+                    "type": "boolean",
+                    "description": "Above the marks, below them by default, as layer above.",
+                    "default": false
+                },
                 "layer": {
                     "enum": ["below", "above"],
-                    "description": "Below the marks and the axes (default) or above all marks."
+                    "description": "Below the marks and the axes (default) or above all marks.",
+                    "default": "below"
                 },
                 "legend": {
                     "type": "string",
@@ -1973,7 +1990,8 @@
                         },
                         { "$ref": "#/definitions/expression" }
                     ],
-                    "description": "The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and all, row or col, or an expression of a global."
+                    "description": "The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and all, row or col, or an expression of a global.",
+                    "default": "own"
                 }
             },
             "description": "A plot per category of a dim, or a grid of two dims."
@@ -1989,9 +2007,14 @@
                 "object": { "type": "string", "description": "The object of TopoJSON, the first one by default." },
                 "key": {
                     "type": "string",
-                    "description": "The key of the features, id (default) or a property, e.g. NUTS_ID."
+                    "description": "The key of the features, id (default) or a property, e.g. NUTS_ID.",
+                    "default": "id"
                 },
-                "name": { "type": "string", "description": "The property of the names of the features, name by default." },
+                "name": {
+                    "type": "string",
+                    "description": "The property of the names of the features, name by default.",
+                    "default": "name"
+                },
                 "join": { "type": "string", "description": "The dim whose values are the keys of the features." },
                 "include": {
                     "type": "array",
@@ -2044,7 +2067,8 @@
                         },
                         { "type": "array", "items": { "$ref": "#/definitions/key" } }
                     ],
-                    "description": "The features the projection is fitted to, all (default), the ones with data or a list of keys."
+                    "description": "The features the projection is fitted to, all (default), the ones with data or a list of keys.",
+                    "default": "all"
                 }
             },
             "description": "The geometry of a map (coord geo), the rows are joined to its features."
@@ -2176,7 +2200,8 @@
                 "min": {
                     "type": "integer",
                     "description": "mean: the least number of values, without as many values the mean is missing, 1 by default.",
-                    "minimum": 1
+                    "minimum": 1,
+                    "default": 1
                 },
                 "descending": { "type": "boolean", "description": "rank: the largest value is the first one.", "default": false },
                 "data": {
@@ -2248,11 +2273,13 @@
                     "items": { "type": "number" },
                     "description": "random: the least and the largest number, [0, 1] by default.",
                     "minItems": 2,
-                    "maxItems": 2
+                    "maxItems": 2,
+                    "default": [0, 1]
                 },
                 "seed": {
                     "anyOf": [{ "type": "number" }, { "type": "string" }],
-                    "description": "random: another seed gives other numbers, 0 by default."
+                    "description": "random: another seed gives other numbers, 0 by default.",
+                    "default": 0
                 },
                 "by": {
                     "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
@@ -2267,7 +2294,11 @@
                     "additionalProperties": true,
                     "description": "The rows of the base of an index or of a mean: a column and its value, e.g. { \"year\": \"{base}\" }, or a range [from, to], e.g. of dates or years, { \"year\": [1961, 1990] }."
                 },
-                "scale": { "type": "number", "description": "The value of the base of an index (100 by default)." },
+                "scale": {
+                    "type": "number",
+                    "description": "The value of the base of an index (100 by default).",
+                    "default": 100
+                },
                 "size": {
                     "type": "integer",
                     "description": "The number of the rows of the window of rolling and of the sums, means, least and largest values of window.",
@@ -2275,7 +2306,8 @@
                 },
                 "align": {
                     "enum": ["end", "center"],
-                    "description": "The window of rolling and window: the rows before the row (end, by default) or around it."
+                    "description": "The window of rolling and window: the rows before the row (end, by default) or around it.",
+                    "default": "end"
                 },
                 "columns": {
                     "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
@@ -2338,9 +2370,10 @@
                 "offset": {
                     "type": "integer",
                     "description": "window: the number of rows before (lag, diff, pct) or after (lead) the row, 1 by default.",
-                    "minimum": 1
+                    "minimum": 1,
+                    "default": 1
                 },
-                "year": { "type": "integer", "description": "The year of align, 2020 by default." },
+                "year": { "type": "integer", "description": "The year of align, 2020 by default.", "default": 2020 },
                 "format": {
                     "type": "string",
                     "description": "format: the time format (d3-time-format) of the dates of `column`, e.g. %W (the week of the year from Monday, 00 to 53), %u (the weekday, 1 is Monday), %m (the month), %q (the quarter), %Y-%m (a month of a year); the names of months and days (%b, %B, %a, %A) are the ones of the locale of the chart (`locale`, `language`)."
@@ -2355,7 +2388,8 @@
                     "type": "integer",
                     "description": "regression: the degree of the polynomial of the method poly, 2 by default.",
                     "minimum": 2,
-                    "maximum": 3
+                    "maximum": 3,
+                    "default": 2
                 }
             },
             "description": "A column computed of the data, e.g. an index of a base year.",
