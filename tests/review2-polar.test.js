@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // the findings of the second review of the polar charts, the maps, the
 // exports and the components, see their describes
-import { describe, test, expect } from 'vitest';
-import { useDom, mount, errors, nextTick } from './dom.js';
+import { describe, test, expect, vi } from 'vitest';
+import { useDom, mount, mountVis, errors, nextTick } from './dom.js';
 import { validateDef } from '@/utils/validate.js';
 
 useDom();
@@ -119,6 +119,35 @@ describe('the labels of features partly hidden by a clipped projection', () => {
         const at = [+label.getAttribute('x'), +label.getAttribute('y')];
         expect(at.every(Number.isFinite)).toBe(true);
         expect(inside(at, rings(path.getAttribute('d')))).toBe(true);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('the slot of the buttons', () => {
+    const lineDef = { title: 'Titel', width: 400, height: 200, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' }, marks: [{ type: 'line' }] };
+    const lineData = 'year,value\n2020,1\n2021,2';
+
+    test('save, csv and svg take the name of the file, not an event', async () => {
+        URL.createObjectURL = () => 'blob:file';
+        URL.revokeObjectURL = () => {};
+        const saved = [];
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { saved.push(this.download); });
+        let files;
+        const buttons = props => {
+            files = props;
+            const b = document.createElement('button');
+            b.className = 'own';
+            b.onclick = props.csv;
+            return b;
+        };
+        const { el } = await mountVis({ def: lineDef, data: lineData, csv: 'daten', slots: { buttons } });
+        await files.csv('mein');
+        await files.svg('bild');
+        // (a listener gets the event: the name of the prop or the title)
+        el.querySelector('.vis-buttons button.own').click();
+        await vi.waitFor(() => expect(saved).toEqual(['mein.csv', 'bild.svg', 'daten.csv']));
+        await files.svg();
+        expect(saved.at(-1)).toBe('Titel.svg');
         expect(errors).toEqual([]);
     });
 });

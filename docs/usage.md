@@ -232,7 +232,10 @@ buttons of the page at the right of the footer, before the ones of `table`, `cop
 `csv`, `svg` and `download`, e.g. own icons, with `save()`, `copy()` and
 `canCopy` of the [PNG](#png), `svg()` of the [SVG](export.md#static-export),
 `csv()` and `table(on)` (`tableShown` while the table is shown) of the
-[data](#accessibility-and-the-data):
+[data](#accessibility-and-the-data); `save`, `csv` and `svg` take the name of
+the file without its extension, as `exportPng(name)` (e.g. `save('chart')`,
+by default the one of the prop of the button or the title; an event of a
+listener, e.g. `@click="save"`, is no name):
 
 ```html
 <GenVis def-file="/data/bev/def.json" @select="open">

@@ -285,7 +285,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         props: () => props,
         slots: () => props.slots,
         emit,
-        files: { save: () => exportPng(), copy: () => copyPng(), csv: () => exportCsv(), svg: () => saveSvg() },
+        // (of the buttons and their slot: a name of the file, not an event of a
+        // listener, e.g. `onclick: save`)
+        files: { save: name => exportPng(nameOf(name)), copy: () => copyPng(), csv: name => exportCsv(nameOf(name)), svg: name => saveSvg(nameOf(name)) },
         table: { shown: () => tableShown, show: on => showTable(on) },
         stateChanged: () => {
             ownState = store.state;
@@ -580,6 +582,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         const title = store.def.title;
         return typeof prop == 'string' && prop ? prop : (title ? store.text(title) : 'gen-vis');
     };
+
+    // a name of a file given, a text
+    const nameOf = name => typeof name == 'string' && name ? name : undefined;
 
     // a file of its extension, the name is the argument or the one of
     // fileName of the prop of its button
