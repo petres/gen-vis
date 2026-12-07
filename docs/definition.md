@@ -471,7 +471,10 @@ column:
   `degree` 2 or 3). A group of fewer points than coefficients has no
   values.
 
-The strings of a transform are templates of the globals, e.g. `{base}`, the
+The strings of a transform are templates of the globals, e.g. `{base}`, also
+a reference of an expression object, e.g. `"@{smooth}"` the column which the
+global `smooth` names (not in the string syntax, which has
+`var('{smooth}')`: a template too), the
 transforms are computed again when the globals change, from the first one
 which they change. The CSV of the data has the computed values. See
 `data/bev/def-index.json`.

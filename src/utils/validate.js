@@ -1648,7 +1648,7 @@ const checkResolved = (authored, names, rows) => {
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
+        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
     return { resolved, warnings };
 };
 
@@ -1742,6 +1742,16 @@ const valueChannels = (type, raw, coord) => {
 // value it is a value on the scale, not pixels as an expression with an
 // operator or a reference of the row (an author who writes "=" mostly
 // means pixels, a value is the number itself)
+// the columns of the hover are dims (the translation leaves out other
+// names), e.g. not a column of the data without a dim
+const hoverColumns = (resolved, columns = null) => {
+    const dims = isObject(resolved.dims) ? resolved.dims : {};
+    const list = isObject(resolved.hover) ? [resolved.hover.columns ?? []].flat() : [];
+    return list.filter(n => typeof n == 'string' && !Object.hasOwn(dims, n)).map(n => ['hover.columns', columns?.has(n)
+        ? `unknown dim '${n}', a column of the data: the hover lists dims, a dim of it is needed, e.g. "dims": { "${n}": "${n}" }`
+        : `unknown dim '${n}'${choices(n, Object.keys(dims))}`]);
+};
+
 const constantChannels = resolved => {
     const marks = resolved.marks;
     const list = Array.isArray(marks) ? marks : isObject(marks) ? [marks] : [];

@@ -188,3 +188,25 @@ describe('the stacks of a second value dim', () => {
         expect(stackWarnings({ coord: 'polar', dims: { x: 'v', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] })).toEqual([]);
     });
 });
+
+describe('hover.columns are dims', () => {
+    test('the check warns of a name which is no dim, of a column of the data with the fix', () => {
+        const def = { dims: { x: 'c', y: 'v' }, hover: { columns: ['note', 'x', 'yy'] }, marks: [{ type: 'point' }] };
+        expect(validateDef(def, [{ c: 1, v: 2, note: 'a' }])).toEqual([
+            `hover.columns: unknown dim 'note', a column of the data: the hover lists dims, a dim of it is needed, e.g. "dims": { "note": "note" }`,
+            expect.stringMatching(/^hover\.columns: unknown dim 'yy'/),
+        ]);
+        expect(validateDef({ ...def, hover: { columns: ['x', 'y'] } })).toEqual([]);
+    });
+});
+
+describe('a reference of a template of a global in a transform (documented)', () => {
+    test('"@{v}" of an object and var(\'{v}\') of the string syntax are the column the global names', async () => {
+        for (const expr of [{ '*': ['@{v}', 2] }, "=var('{v}') * 2"]) {
+            const def = { globals: { v: 'a' }, transform: [{ type: 'calc', as: 't', expr }], dims: { x: 'c', y: 't' }, marks: [{ type: 'text', text: '@y' }] };
+            const el = await mount({ def, data: [{ c: 1, a: 5 }, { c: 2, a: 6 }] });
+            expect([...el.querySelectorAll('.vis-mark text')].map(t => t.textContent)).toEqual(['10', '12']);
+        }
+        expect(errors).toEqual([]);
+    });
+});
