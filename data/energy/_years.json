@@ -6,7 +6,7 @@
         "x": {
             "column": "date20",
             "scale": {"domainAbs": [-0.2, 0.2]},
-            "axis": {"ticks": "@innerWidth * 0.017", "rotate": 0, "format": "%b"},
+            "axis": {"ticks": "@innerWidth * 0.017", "rotate": 0, "format": "%b", "labels": {"between": true}},
             "hover": {"format": "%e. %b"}
         },
         "y": {

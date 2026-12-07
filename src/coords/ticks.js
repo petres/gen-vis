@@ -234,10 +234,13 @@ const periodAxis = (store, n) => {
  * {"between": true}` (no periods, e.g. of daily lines with monthly ticks):
  * the next tick of each tick (by its time), its label is in the middle
  * between them, of the last one the next tick of the interval of the ticks
- * of d3 (`count` of tickCount; of fixed `values` as far after it as the one
- * before), a map of the time of a tick to the next one; null of other
+ * of d3 (`count` of tickCount; of fixed `values` one unit after it), a map of the time of a tick to the next one; null of other
  * axes. A span which the domain covers by less than nine tenths (e.g. a
- * month of data up to its 10th, not to its 31st) has no label.
+ * month of data up to its 10th, not to its 31st) has no label. Only of
+ * ticks of one unit of the calendar apart (a year, a month, a week, a day,
+ * an hour, e.g. "Jan", "Feb" of their months): of ticks of several units
+ * (a tick of every third month) a label names its tick, not the span, it
+ * stays at its tick.
  */
 const tickSpans = (store, n, s, values, count) => {
     const m = store.dim(n);
@@ -247,8 +250,18 @@ const tickSpans = (store, n, s, values, count) => {
     const [lo, hi] = d3.extent(s.domain(), Number);
     const last = sorted.at(-1);
     const interval = m.axis.values === undefined ? (m.scale?.type == 'utc' ? d3.utcTickInterval : d3.timeTickInterval)(lo, hi, count ?? 10) : null;
-    const after = interval ? interval.ceil(new Date(+last + 1)) : new Date(sorted.length > 1 ? 2*last - sorted.at(-2) : hi);
-    return new Map(sorted.map((v, j) => [+v, j + 1 < sorted.length ? sorted[j + 1] : after]));
+    // the unit of the calendar of the ticks, of the next tick after the last one
+    // of fixed values one unit after it
+    const units = m.scale?.type == 'utc' ? [d3.utcYear, d3.utcMonth, d3.utcWeek, d3.utcDay, d3.utcHour] : [d3.timeYear, d3.timeMonth, d3.timeWeek, d3.timeDay, d3.timeHour];
+    const unit = units.find(u => sorted.length > 1 ? sorted.slice(1).every((v, j) => +u.offset(sorted[j], 1) == +v)
+        : interval && +u.offset(last, 1) == +interval.ceil(new Date(+last + 1)));
+    if (!unit)
+        return null;
+    const after = interval ? interval.ceil(new Date(+last + 1)) : unit.offset(last, 1);
+    if (+unit.offset(last, 1) != +after)
+        return null;
+    const next = sorted.map((v, j) => j + 1 < sorted.length ? sorted[j + 1] : after);
+    return new Map(sorted.map((v, j) => [+v, next[j]]));
 };
 
 // the defaults of the axis of the dim `n` (see axisDefaults of

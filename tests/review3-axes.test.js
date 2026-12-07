@@ -106,15 +106,32 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(ticksOf(el, 'bottom').every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
     });
 
-    test('fixed values: the last period as long as the one before', async () => {
-        const values = ['2024-01-01', '2024-04-01', '2024-07-01', '2024-10-01'];
+    test('fixed values: the last label in the middle of its unit (December up to January)', async () => {
+        const values = ['2024-09-01', '2024-10-01', '2024-11-01', '2024-12-01'];
         const d = def({ between: true });
         d.dims.x.axis.values = values;
         const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
         const ticks = ticksOf(el, 'bottom');
-        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Apr', 'Jul', 'Okt']);
+        expect(textsOf(el, 'bottom')).toEqual(['Sep', 'Okt', 'Nov', 'Dez']);
         const last = ticks.at(-1);
-        expect(along(last) - tickAt(last)).toBeCloseTo((tickAt(last) - tickAt(ticks.at(-2)))/2, 0);
+        // November of 30 days, December of 31
+        expect(along(last) - tickAt(last)).toBeCloseTo((tickAt(last) - tickAt(ticks.at(-2)))/2*31/30, 0);
+    });
+
+    test('ticks of several units (every third month): the labels at their ticks, they name the tick, not the span', async () => {
+        const values = ['2024-01-01', '2024-04-01', '2024-07-01', '2024-10-01'];
+        const d = def({ between: true });
+        d.dims.x.axis.values = values;
+        const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
+        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Apr', 'Jul', 'Okt']);
+        expect(ticksOf(el, 'bottom').every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
+        // of the ticks of d3 in a narrow chart, also of several months
+        const few = def({ between: true });
+        few.dims.x.axis.ticks = 4;
+        const n = await mount({ def: few, data: days('2024-01-01', '2024-12-31') });
+        const shown = ticksOf(n, 'bottom');
+        expect(shown.length).toBeLessThan(8);
+        expect(shown.every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
     });
 
     test('the margins measure the labels at their places', async () => {

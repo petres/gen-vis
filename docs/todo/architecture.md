@@ -62,9 +62,6 @@ for what `prepare` adds (the projection of a map) which is not the context of th
   `templateNames` (`utils/def.js`); the table of the props of a dim is kept in three files.
 - **The check resolves a definition by itself** (`checkResolved` of `utils/validate.js`): it needs the
   forms between the steps, so it does not use `utils/compile.js`.
-- **`@x:bandwidth` of an `interval` is 0**: the translation (`dodged`, `tickOf`) reads 0 as "no bands";
-  a name of its own (`@x:period`) would let them read the period, the inside labels of period bars take
-  it of the bar now. (Small; review of 2026-12-06)
 
 ## Later
 

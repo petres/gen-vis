@@ -22,14 +22,8 @@ version, or need an alias for a while.
   error of the draw ("need a width"), `x` of numbers with `y` of names is one unless `y` has a
   categorical part. Decide after the types are known and give bars of a continuous position a
   default width. (Medium.)
-- **Two single mark or annotation objects without ids** of a parent and a child are merged key by key
-  (a spec fixture), e.g. a line annotation and a band one become one band of the line's `y`: is an
-  object a list of one? A child can not remove a mark of an `id` of its parent's list. (Small; review of 2026-12-06)
-- **`domainIgnores` in an `or` or an `if`**: the ignored comparison is `true`, an `or` keeps all rows, an
-  `if` takes its first branch; not documented. (Small; review of 2026-12-06)
-- **`=match(var('v'), …)`** is no switch of the merge, only `@v`. (Small; review of 2026-12-06)
-- **`labels.between` only of periods**: month labels between the coarser ticks of a continuous axis
-  (daily lines, monthly ticks) are not centered. (Small to medium; review of 2026-12-06)
+- **Templates in the texts of mark expressions** (`=cat('{unit}', @y)`) are not filled, only a `text`
+  which is no expression. (Small; review of 2026-12-06)
 
 ## One way to say it
 
@@ -55,7 +49,6 @@ version, or need an alias for a while.
 
 ## Defaults which surprise
 
-- The locale is `de`; it is said only in `docs/recipes.md`.
 - The text of `label` is larger than the labels of the ticks.
 - The `marks` of a child without ids replace the marks of its parent without a message.
 

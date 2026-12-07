@@ -8,7 +8,7 @@ commits.
 
 Definitions of 5.1.0 are read as before; a review of the whole library (2026-12-06, the data, the
 language and its check, the layout and the axes, polar charts, maps and exports, the components) found the
-fixes below, a second round the items left open and the parts no review had looked at. Charts are drawn
+fixes below, a second and a third round the items left open and the parts no review had looked at. Charts are drawn
 differently where the defaults changed (see Changed drawing): the axes of bars and cells have no tick marks,
 nor the axes of the periods of dates of bars, whose labels are in the middle of their periods, the hover of
 bars marks their band, maps of a conic or an azimuthal projection without a `rotate` are no longer turned,
@@ -26,8 +26,12 @@ thinned. What a page or a script may notice besides:
   buttons as a listener of a click switches; the browser module imports without a `window` (on a server).
 - The types are checked (`npm run typecheck`, part of `npm test`), the subpaths `/vue`, `/check` and `/esm`
   have types also of `moduleResolution: "node"`.
+- The merge of a parent and a child: two single marks or annotations of different types replace each
+  other (they were merged key by key), `"type": null` of a mark of an `id` removes the parent's.
+- A `style` in the `props` of a mark and in the HTML of a definition is set by declarations
+  (`element.style`), a strict content security policy no longer blocks it; `genVisExport` takes a `nonce`.
 
-The first load is 110.1 kB gzip (5.1.0: 106.8 kB).
+The first load is 112.5 kB gzip (5.1.0: 106.8 kB).
 
 ### Features
 
@@ -64,6 +68,21 @@ The first load is 110.1 kB gzip (5.1.0: 106.8 kB).
 - `npm run typecheck` (part of `npm test`): the types compiled as an app sees them (the module resolutions
   bundler, nodenext and node10), every definition of `data/` and of the site as a `Definition`. The schema
   has the defaults of the keys of a fixed default (the Default column of the reference, editors).
+- `dataFormat` as an object of how the numbers of CSV and TSV are written: `{"thousands": "."}` reads
+  `1.234,5` and `1.200`, also `{"thousands": "'"}`, `{"type": "tsv", "decimal": ","}`; the same of the files
+  of marks and lookups; the warnings of separators of thousands of CSV name it.
+- `labels.between: true` of a continuous axis of dates: each label in the middle between its tick and
+  the next one, of ticks one unit of the calendar apart (months, years; ticks of several units name
+  their ticks), the last one if the domain covers nine tenths of it (the temperatures of `data/energy`).
+- `@x:band`: the width of a bar across its position (80% of the period of an `interval`); dodged bars,
+  ticks and inside labels of periods read it.
+- `"type": null` of a mark or an annotation of an `id` in a child removes the one of its parent;
+  `{group:name}` (the fields of the selected entries of the controls) in the `text` of a mark.
+- `gen-vis check` warns of the stacks of a second stacked dim or of a dim on the scale of another one
+  (not drawn), of a stacked arc of a column of names (a pie, no rose), of a name of `hover.columns`
+  which is no dim.
+- `genVisExport` takes a `nonce`; `npm run typecheck:site` (vue-tsc of the Vue components of the site,
+  part of `npm run typecheck`).
 
 ### Changed drawing
 
@@ -99,6 +118,13 @@ The first load is 110.1 kB gzip (5.1.0: 106.8 kB).
   distance across them.
 - The texts of a pie beyond its slices (`"text-overflow": "outside"`) and other polar texts beyond the
   circle count in the automatic margins (they ran under the legend or past the edges).
+- An unstacked arc of an `x` without a type is a rose: from the 0 of `y` to its value (it filled the
+  whole radius).
+- Labels of unevenly spaced ticks (log, symlog) which overlap are thinned greedily (the first, the last
+  and 0 first), of vertical continuous axes too.
+- `labels.at: "axis"`: the label of a category whose bars reach only into its side is on the other
+  side of the line.
+- Dodged bars and ticks of a point scale are as wide as its bars.
 
 ### Fixes
 
@@ -147,6 +173,20 @@ The first load is 110.1 kB gzip (5.1.0: 106.8 kB).
   extensions.md compiles), the `data` of `genVisExport` may be bytes. Parquet: times of day are texts,
   missing lists and structs null, an ArrayBuffer of another realm is read, data which is no parquet and
   broken files give errors which say so.
+- Third round, data: parquet floats of 16 bits are their shortest decimals, decimals of 18 digits beyond
+  2^53 exact, a struct of a single field keeps its types. The transforms (`year`, `align`, `format`, an
+  `order`, the `x` of a regression, a `base` range) read a column of a `parse` in its format; a value d3
+  would read as another date (`20241301` of `%Y%m%d`) is missing. `cumulative`, the aggregates, `mean`,
+  `index`, `share` and `bin` sum with a compensation as `rolling` (1 beside 1e17). `format()` in an html
+  text and in an expression of only globals (e.g. a title) is in the locale of the chart.
+- Third round, language: the merge of a `match` of `var('name')` is a switch, `@name` and
+  `@globals.name` of one global merge their cases; `domainIgnores`: an `if` of a condition of an ignored
+  dim has the rows of both branches, a `match` of it the ones of all cases.
+- Third round, live: a new hover slot of `update` is drawn at once; a hover box of a new size (an image
+  loaded later) is placed again; an error of the CSV button is logged, the chart stays; entries of a
+  legend of a style or a class of their own are measured in their font; a `style` in the `props` of a
+  mark no longer wipes the styles of CSS variables of other props; raised axes are not moved twice per
+  draw; the stylesheets of `exportSvg` and of the PNG have the nonce of the chart.
 
 ### Simplified
 
@@ -157,13 +197,17 @@ The first load is 110.1 kB gzip (5.1.0: 106.8 kB).
   the names of the columns.
 - The code of the rows of marks of `layout.js` is in `utils/rows.js` (`layout.js` 954 → 517 lines),
   `textBoxes` in `utils/margins.js`; one pattern `scaledNumber`.
+- One `Sum` of the transforms, one `writtenNumbers` of decimal commas and separators of thousands, one
+  `barBand` of bars, `@x:band`, dodges, ticks and inside labels; the mark types of defaults of the page
+  or the chart are kept, so the compiled definition is kept at a change of a control. The Default column
+  of the reference has the defaults which depend on other parts, in words.
 
 ### Gallery
 
 - The pies have their shares, the bars of the survey theirs, the heatmap white labels on its dark cells and
   the name of its states in the hover, the densities the range of the class and one format in the hover,
   the rose a gap at the top for the labels of its radial axis, the lines with labels their mark at 900 000
-  below the lines; the recipe "Boundary lines with labels above
+  below the lines, the temperatures of `data/energy` their months between the ticks; the recipe "Boundary lines with labels above
   the plot" is in the gallery.
 
 ## 5.1.0
