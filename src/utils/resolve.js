@@ -1,7 +1,7 @@
 export { resolve, variants, namesOfGlobals };
 
 import { escapeHtml, isObject } from '@/utils/values';
-import { evaluate, isMatch, isOperator, refNames } from '@/utils/expr';
+import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
 import { isExpressionText, parseExpression } from '@/utils/expr-parse';
 import { entriesOf, expressionKeys, nameKeys, markKeys } from '@/utils/language';
 
@@ -97,16 +97,27 @@ const resolveIn = (value, names, key, inside) => {
 // part of the definition: its own expressions of the globals are resolved
 const chosen = (r, names, key, inside) => r !== null && typeof r == 'object' ? resolveIn(r, names, key, inside) : r;
 
-const escapedNames = names => Object.fromEntries(Object.entries(names).map(([k, v]) => [k, typeof v == 'string' ? escapeHtml(v) : v]));
+const escapedNames = names => ({ ...Object.fromEntries(Object.entries(names).map(([k, v]) => [k, typeof v == 'string' ? escapeHtml(v) : v])), [formatter]: names[formatter] });
 
 // the value of an expression of the names only, unresolved of others (also
 // of a reference to a name, so "@lang" of `language` stays)
 const unresolved = Symbol('unresolved');
+// the locale is not known here (it may be a global itself): an expression
+// of `format()` stays, it is evaluated with the locale where it is drawn,
+// e.g. a title, see the formatter of the scope of utils/expr.js
+const needsLocale = () => { throw unresolved };
 const resolved = (ast, names) => {
     const refs = refNames(ast);
     if (refs.length == 0 || !refs.every(n => Object.hasOwn(names, n)))
         return unresolved;
-    const v = evaluate(ast, names);
+    let v;
+    try {
+        v = evaluate(ast, { ...names, [formatter]: names[formatter] ?? needsLocale });
+    } catch (e) {
+        if (e === unresolved)
+            return unresolved;
+        throw e;
+    }
     return v === undefined ? null : v;
 };
 

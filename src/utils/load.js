@@ -639,7 +639,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     // the values the dims cannot use, e.g. "1,234" among numbers
     const odd = new Map();
     const prepRows = raw(prepareData(rows, prepared, columns, odd));
-    oddValues(prepared, odd).forEach(w => console.warn(`gen-vis ${url ?? 'inline definition'}: ${w}`));
+    oddValues(prepared, odd, { table: headers.has(rows), columns }).forEach(w => console.warn(`gen-vis ${url ?? 'inline definition'}: ${w}`));
 
     return {
         defUrl: url ?? null,

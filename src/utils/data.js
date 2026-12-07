@@ -608,9 +608,11 @@ const counted = (values, max = 4) => {
  * could not use (`odd` of prepareData), once per column: texts of a dim of
  * numbers or dates which are none, e.g. "1,234" or "<5" (the usual texts of
  * missing values, e.g. NA or ":", are missing values without a warning, see
- * missingToken), and objects or lists, e.g. of nested JSON.
+ * missingToken), and objects or lists, e.g. of nested JSON; `table` of rows
+ * of CSV or TSV, whose separators of thousands `dataFormat` reads (not of JSON),
+ * `columns` the ones of the transforms (read as usual, not in a `parse`).
  */
-const oddValues = (def, odd) => {
+const oddValues = (def, odd, { table = true, columns = null } = {}) => {
     const warned = new Set();
     return [...odd].flatMap(([n, { values, objects }]) => {
         const m = def.dims[n];
@@ -618,9 +620,10 @@ const oddValues = (def, odd) => {
         if (warned.has(column))
             return [];
         warned.add(column);
-        const what = m.type == 'date' ? (typeof m.parse == 'string' ? `dates of the format '${m.parse}'` : 'dates') : 'numbers';
+        const parse = columns?.has(column) ? undefined : m.parse;
+        const what = m.type == 'date' ? (typeof parse == 'string' ? `dates of the format '${parse}'` : 'dates') : 'numbers';
         // (texts of digits of a date dim are times since 1970, see parsedDate)
-        const thousands = m.type == 'numeric' ? [...values.keys()].map(thousandsOf).find(t => t !== undefined) : undefined;
+        const thousands = m.type == 'numeric' && table ? [...values.keys()].map(thousandsOf).find(t => t !== undefined) : undefined;
         const written = m.type == 'numeric' && [...values.keys()].some(v => /\d[,'\s]\d/.test(v))
             ? ` (a number is written as 1234.5, without a separator of thousands${thousands === undefined ? '' : `, or "dataFormat": {"thousands": ${JSON.stringify(thousands)}} reads them`})`
             : m.type == 'date' && m.parse === undefined && [...values.keys()].every(v => /^\s*-?\d{9,}\s*$/.test(v))
