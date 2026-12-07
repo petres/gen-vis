@@ -201,9 +201,24 @@ export interface GenVisDefinition {
           }[]
         | string;
     /**
-     * The format of the data, by default the one of the extension of its url, without one parquet, CSV or JSON by the content.
+     * The format of the data (csv, tsv, json, parquet), by default the one of the extension of its url, without one parquet, CSV or JSON by the content; or an object of the format (`type`) and how the numbers of CSV and TSV are written, e.g. {"thousands": "."} of 1.234,5.
      */
-    dataFormat?: 'csv' | 'tsv' | 'json' | 'parquet';
+    dataFormat?:
+        | {
+              /**
+               * The format, by default the one of the extension of the url.
+               */
+              type?: 'csv' | 'tsv' | 'json' | 'parquet';
+              /**
+               * The decimal separator of the numbers of CSV and TSV, e.g. ",", by default the other one of "." and "," than `thousands`, else "," of CSV of semicolons and "." of others.
+               */
+              decimal?: string;
+              /**
+               * The separator of thousands of the numbers of CSV and TSV, e.g. "." of 1.234,5 (the decimal is a comma), "," of 1,234.5, "'" or " "; numbers of groups of three digits.
+               */
+              thousands?: string;
+          }
+        | ('csv' | 'tsv' | 'json' | 'parquet');
     /**
      * Columns computed of the data, e.g. an index of a base year, in their order, see https://github.com/petres/gen-vis/blob/main/docs/definition.md#transform.
      */
@@ -341,9 +356,24 @@ export interface Transform {
      */
     data?: string;
     /**
-     * lookup: the format of the file, by default the one of the extension of its url.
+     * lookup: the format of the file, by default the one of the extension of its url, see dataFormat of the definition.
      */
-    dataFormat?: 'csv' | 'tsv' | 'json' | 'parquet';
+    dataFormat?:
+        | {
+              /**
+               * The format, by default the one of the extension of the url.
+               */
+              type?: 'csv' | 'tsv' | 'json' | 'parquet';
+              /**
+               * The decimal separator of the numbers of CSV and TSV, e.g. ",", by default the other one of "." and "," than `thousands`, else "," of CSV of semicolons and "." of others.
+               */
+              decimal?: string;
+              /**
+               * The separator of thousands of the numbers of CSV and TSV, e.g. "." of 1.234,5 (the decimal is a comma), "," of 1,234.5, "'" or " "; numbers of groups of three digits.
+               */
+              thousands?: string;
+          }
+        | ('csv' | 'tsv' | 'json' | 'parquet');
     /**
      * fold: the column of the names of the folded columns, key by default; lookup: the column of the keys of the rows of the file; random: the column of the keys of the rows, e.g. an id, a row keeps its number also if the rows of the file are in another order (by default its index in the data).
      */
@@ -777,7 +807,7 @@ export interface Dim {
      */
     format?: string | InLanguages;
     /**
-     * The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning); the values of the definition, e.g. of a domain or an annotation, are read as usual (2024-06-01).
+     * The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or an annotation, are read as usual (2024-06-01).
      */
     parse?: string;
     /**
@@ -1498,9 +1528,24 @@ export interface Mark {
               [k: string]: unknown;
           }[];
     /**
-     * The format of the url of the data, by default the one of its extension.
+     * The format of the url of the data, by default the one of its extension, see dataFormat of the definition.
      */
-    dataFormat?: 'csv' | 'tsv' | 'json' | 'parquet';
+    dataFormat?:
+        | {
+              /**
+               * The format, by default the one of the extension of the url.
+               */
+              type?: 'csv' | 'tsv' | 'json' | 'parquet';
+              /**
+               * The decimal separator of the numbers of CSV and TSV, e.g. ",", by default the other one of "." and "," than `thousands`, else "," of CSV of semicolons and "." of others.
+               */
+              decimal?: string;
+              /**
+               * The separator of thousands of the numbers of CSV and TSV, e.g. "." of 1.234,5 (the decimal is a comma), "," of 1,234.5, "'" or " "; numbers of groups of three digits.
+               */
+              thousands?: string;
+          }
+        | ('csv' | 'tsv' | 'json' | 'parquet');
     /**
      * One row of every group: the first or the last one along the dim of x (as the points of a line, see order), or the one with the least or the most value of a dim, e.g. labels at the ends of lines.
      */
@@ -1667,6 +1712,20 @@ export interface Mark {
         | {
               [k: string]: unknown;
           }[]
+        | {
+              /**
+               * The format, by default the one of the extension of the url.
+               */
+              type?: 'csv' | 'tsv' | 'json' | 'parquet';
+              /**
+               * The decimal separator of the numbers of CSV and TSV, e.g. ",", by default the other one of "." and "," than `thousands`, else "," of CSV of semicolons and "." of others.
+               */
+              decimal?: string;
+              /**
+               * The separator of thousands of the numbers of CSV and TSV, e.g. "." of 1.234,5 (the decimal is a comma), "," of 1,234.5, "'" or " "; numbers of groups of three digits.
+               */
+              thousands?: string;
+          }
         | 'csv'
         | 'tsv'
         | 'json'

@@ -1,4 +1,4 @@
-export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataFormats, isBinary, prepareData, updateData, convert, continuous, scaleDef, filter, stack, categoryOrder, toDate, dateReader, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, timeFormat };
+export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, scaleDef, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, timeFormat };
 
 import * as d3 from "@/utils/d3";
 import { fillTemplate, inLanguage, sameValue, templateKeys, variants } from "@/utils/def";
@@ -11,9 +11,14 @@ import { comparison, compareCategories, inherited, isObject, missing, ownValue, 
 const dataFormats = ['csv', 'tsv', 'json', 'parquet'];
 
 // the format of the data of a url, the given one or the one of its extension,
-// undefined if it is neither, then its content tells, see parseData
-const dataFormat = (url, format) => format ??
-    dataFormats.find(f => new URL(url, 'file:///').pathname.toLowerCase().endsWith(`.${f}`));
+// undefined if it is neither, then its content tells, see parseData; of an
+// object of how the numbers of CSV are written (see writtenNumbers) its
+// `type` is the format
+const dataFormat = (url, format) => {
+    const type = dataType(format) ?? dataFormats.find(f => new URL(url, 'file:///').pathname.toLowerCase().endsWith(`.${f}`));
+    return isObject(format) ? { ...format, type } : type;
+};
+const dataType = format => isObject(format) ? format.type : format;
 
 // binary data, also of another realm, e.g. an ArrayBuffer of a worker or
 // of node's vm, which `instanceof ArrayBuffer` of this one is not
@@ -112,7 +117,9 @@ const duplicateColumns = (rows, warn) => {
  * are parsed in their `format`, without one as JSON (a list of rows) or CSV
  * by their content, already parsed rows are passed through. CSV is of commas
  * or, if its header has semicolons and no comma, of semicolons, then with
- * decimal commas, see decimalCommas. The parquet
+ * decimal commas, see writtenNumbers; a format of an object is its `type`
+ * and how the numbers of CSV and TSV are written (`decimal`, `thousands`,
+ * e.g. { "thousands": "." }), see writtenNumbers. The parquet
  * reader is only loaded for parquet data, it reads only the `columns`
  * given, all without them. A page of HTML is an error (e.g. of a wrong url);
  * rows which are no objects (e.g. null) are left out, a column in the
@@ -120,7 +127,8 @@ const duplicateColumns = (rows, warn) => {
  * than UTF-8 has characters which are none (U+FFFD), `warn(message)` tells
  * of them, once each.
  */
-const parseData = async (data, format, columns = null, warn = null) => {
+const parseData = async (data, given, columns = null, warn = null) => {
+    const format = dataType(given);
     if (isBinary(data)) {
         if (format == 'parquet' || isParquet(data)) {
             const { parseParquet } = await lazy.parquet();
@@ -140,8 +148,13 @@ const parseData = async (data, format, columns = null, warn = null) => {
     // U+FFFD is of bytes which are no UTF-8, read as text
     if (data.includes('\uFFFD'))
         warn?.(`the text has characters which could not be read (U+FFFD, '\uFFFD'): the file is not UTF-8, e.g. Latin-1 or Windows-1252 of a spreadsheet, save it as UTF-8 (in Excel "CSV UTF-8")`);
+    // the decimal and the separator of thousands of the format, by default
+    // the other one of a point and a comma, else the one of the file
+    const { decimal, thousands } = isObject(given) ? given : {};
+    const written = (rows, decimalComma) => decimal === undefined && thousands === undefined ? rows
+        : writtenNumbers(rows, decimal ?? (thousands == '.' ? ',' : thousands == ',' ? '.' : decimalComma ? ',' : '.'), thousands);
     if (format == 'tsv')
-        return duplicateColumns(delimited(data, '\t', warn), warn);
+        return duplicateColumns(written(delimited(data, '\t', warn), false), warn);
     if (format == 'json' || (format != 'csv' && /^\s*[[{]/.test(data))) {
         let rows;
         try {
@@ -159,9 +172,11 @@ const parseData = async (data, format, columns = null, warn = null) => {
         }
     }
     // of semicolons, e.g. of a spreadsheet in German, with decimal commas
-    if (semicolons(data))
-        return Object.defineProperty(duplicateColumns(decimalCommas(delimited(data, ';', warn)), warn), 'semicolons', { value: true });
-    return separators(duplicateColumns(delimited(data, ',', warn), warn), warn);
+    if (semicolons(data)) {
+        const rows = delimited(data, ';', warn);
+        return Object.defineProperty(duplicateColumns(rows === written(rows, true) ? writtenNumbers(rows, ',', undefined, true) : rows, warn), 'semicolons', { value: true });
+    }
+    return separators(duplicateColumns(written(delimited(data, ',', warn), false), warn), warn);
 };
 
 // the beginning of JSON: a list (of rows, also empty or of lists) or an
@@ -193,24 +208,37 @@ const semicolons = text => {
     return found;
 };
 
-// a number of a decimal comma, e.g. "1,5" or "-0,25", and a whole number
-const commaNumber = /^\s*[+-]?(?:\d+,\d*|,\d+)(?:e[+-]?\d+)?\s*$/i;
+// a whole number, e.g. "950"
 const wholeNumber = /^\s*[+-]?\d+(?:e[+-]?\d+)?\s*$/i;
+// a number of a `decimal` and of a separator of `thousands` (groups of three
+// digits, or none), e.g. "1.234,5", "-0,25" or "1'234.5"
+const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const writtenNumber = (decimal, thousands) => {
+    const d = escaped(decimal);
+    const whole = thousands ? `\\d{1,3}(?:${escaped(thousands)}\\d{3})+|\\d+` : '\\d+';
+    return new RegExp(`^\\s*[+-]?(?:(?:${whole})(?:${d}\\d*)?|${d}\\d+)(?:e[+-]?\\d+)?\\s*$`, 'i');
+};
 
 /**
- * The rows of CSV of semicolons with the numbers of decimal commas as the
- * ones of decimal points, e.g. "1.5" of "1,5", once per file, so the values
- * are read as the ones of every CSV (see toNumber of utils/values.js): of
- * the columns whose values are numbers of a decimal comma or whole numbers,
- * the texts of missing values aside (see missingToken) and fewer other
- * texts of digits and no letters, e.g. "<5", as the numbers of inferType.
- * A column with a decimal point too stays as it is, e.g. "1.234,5" or
- * "12.500" of a separator of thousands, which is no number of it (see
- * oddValues), and a comma of CSV of commas is never a decimal one.
+ * The rows of CSV or TSV with the numbers of a `decimal` and of a separator
+ * of `thousands` (of the format, see parseData) as the ones of a decimal
+ * point, e.g. "1234.5" of "1.234,5", once per file, so the values are read
+ * as the ones of every CSV (see toNumber of utils/values.js): of the columns
+ * whose values are such numbers or whole numbers, the texts of missing
+ * values aside (see missingToken) and fewer other texts of digits and no
+ * letters, e.g. "<5", as the numbers of inferType; a column of texts stays
+ * as it is, e.g. of names or of dates as "01.06.2022". Without a format the
+ * decimal commas of CSV of semicolons (`auto`): a column with a decimal
+ * point too stays as it is, e.g. "1.234,5" or "12.500" of a separator of
+ * thousands, which is no number of it (see oddValues), and a comma of CSV of
+ * commas is never a decimal one.
  */
-const decimalCommas = rows => {
+const writtenNumbers = (rows, decimal, thousands, auto = false) => {
+    if (decimal == '.' && !thousands)
+        return rows;
+    const number = writtenNumber(decimal, thousands);
     for (const column of new Set(rows.columns)) {
-        let commas = 0;
+        let written = 0;
         let whole = 0;
         let others = 0;
         let numbers = true;
@@ -218,21 +246,21 @@ const decimalCommas = rows => {
             const v = rows[i][column];
             if (absent(v))
                 continue;
-            if (commaNumber.test(v))
-                commas++;
-            else if (wholeNumber.test(v))
+            if (wholeNumber.test(v))
                 whole++;
-            else if (v.includes('.') || !/\d/.test(v) || /\p{L}/u.test(v))
+            else if (number.test(v))
+                written++;
+            else if ((auto && v.includes('.')) || !/\d/.test(v) || /\p{L}/u.test(v))
                 numbers = false;
             else
                 others++;
         }
-        if (!numbers || commas == 0 || commas + whole <= others)
+        if (!numbers || written == 0 || written + whole <= others)
             continue;
         for (const row of rows) {
             const v = row[column];
-            if (commaNumber.test(v))
-                row[column] = v.replace(',', '.');
+            if (!wholeNumber.test(v) && number.test(v))
+                row[column] = (thousands ? v.trim().split(thousands).join('') : v.trim()).replace(decimal, '.');
         }
     }
     return rows;
@@ -358,20 +386,47 @@ const dateReader = (utc = false, read = v => toDate(v, utc)) => {
 
 // the time of a value of a column of dates written in the time format
 // `format` (`parse` of the dim, of d3-time-format, the names of months and
-// days of the locale `locale`), e.g. "%Q" of milliseconds since 1970 (as
-// texts, e.g. "1704067200000" of a CSV, which toDate does not read: texts
-// of digits are also years, days as "20240601" or ids), "%s" of seconds
-// (also of numbers of JSON), "%Y%m%d"; a value of another format is none
-const parsedDate = (format, utc, locale) => {
-    const time = getLocale(locale ?? undefined).time;
+// days of the time formats `time` of a locale), e.g. "%Q" of milliseconds
+// since 1970 (as texts, e.g. "1704067200000" of a CSV, which toDate does not
+// read: texts of digits are also years, days as "20240601" or ids), "%s" of
+// seconds (also of numbers of JSON), "%Y%m%d"; a value of another format is
+// none, also one which d3 reads as another date, e.g. the 13th month of
+// "20241301" (the 1st of January 2025), see sameDate
+const parsedDate = (format, utc, time) => {
     const parse = (utc ? time.utcParse : time.parse)(format);
+    const same = sameDate(format, time);
     return v => {
         if (missing(v))
             return null;
-        const t = v instanceof Date ? v.getTime() : +(parse(String(v).trim()) ?? NaN);
-        return isNaN(t) ? null : t;
+        if (v instanceof Date)
+            return v.getTime();
+        const text = String(v).trim();
+        const t = +(parse(text) ?? NaN);
+        return isNaN(t) || !same(text) ? null : t;
     };
 };
+
+// whether the date d3 reads of a text in a time format is the one written:
+// its text in the format is the same one, as tokens (see dateTokens), so a
+// day without the padding of the format is the same one ("1/6/2024" of
+// "%d/%m/%Y"), a 13th month or a 30th of February is not. Of UTC, so of
+// every time zone (also of a local time skipped at the change to summer
+// time); a format of an offset of a time zone (%Z, a local time of another
+// one) or of microseconds (%f, d3 keeps milliseconds) is not compared.
+const sameDate = (format, time) => {
+    if (/%[-_0]?[Zf]/.test(format))
+        return () => true;
+    const parse = time.utcParse(format);
+    const write = time.utcFormat(format);
+    return text => {
+        const date = parse(text);
+        return date !== null && dateTokens(write(date)) === dateTokens(text);
+    };
+};
+// the digits of a text without leading zeros and the other characters in
+// lower case, without spaces, e.g. "1|jun|2024" of " 01 Jun 2024"
+const dateTokens = text => (text.toLowerCase().match(/\d+|[^\d\s]+/g) ?? [])
+    .map(t => /\d/.test(t[0]) ? t.replace(/^0+(?=\d)/, '') : t).join('|');
 
 // the values of the dim are numbers or dates (timestamps), the others,
 // also of a dim without a type, are categories
@@ -400,10 +455,18 @@ const converter = (dim, dims, column = false, locale = undefined) => {
     if (dim?.type == 'date') {
         const utc = scaleDef(dims, dim)?.type == 'utc';
         if (column && typeof dim.parse == 'string')
-            return dateReader(utc, parsedDate(dim.parse, utc, locale));
+            return dateReader(utc, parsedDate(dim.parse, utc, getLocale(locale ?? undefined).time));
         return column ? dateReader(utc) : v => toDate(v, utc);
     }
     return toCategory;
+};
+
+// the conversion of the values of the column of the dim `n`, of a column of
+// the data in the time format `parse` of the dim, of a column of a transform
+// (`columns`) as usual, e.g. the dates of an `align` which replaces it
+const columnConverter = (def, n, columns) => {
+    const m = def.dims[n];
+    return converter(columns?.has(m.column) ? { ...m, parse: undefined } : m, def.dims, true, def.locale);
 };
 
 // a value as the ones of the rows of a dim, e.g. "2022-06-01" of a date,
@@ -460,7 +523,7 @@ const updateData = (rows, data, def, names, columns = null) => {
     const dims = names.map(n => ({
         name: n,
         value: columnValues(rows, columns, def.dims[n].column),
-        convert: converter(def.dims[n], def.dims, true, def.locale),
+        convert: columnConverter(def, n, columns),
     }));
     sourceRows(rows, columns).forEach((r, i) => {
         const e = data[i];
@@ -500,7 +563,7 @@ const prepareData = (data, def, columns = null, odd = null) => {
     const dims = Object.keys(def.dims).map(n => ({
         name: n,
         value: columnValues(data, columns, def.dims[n].column),
-        convert: odd ? checked(n, def.dims[n], converter(def.dims[n], def.dims, true, def.locale), odd) : converter(def.dims[n], def.dims, true, def.locale),
+        convert: odd ? checked(n, def.dims[n], columnConverter(def, n, columns), odd) : columnConverter(def, n, columns),
     }));
 
     return sourceRows(data, columns).map((d, i) => {
@@ -529,6 +592,10 @@ const checked = (n, m, convert, odd) => v => {
     return c;
 };
 
+// the separator of thousands of a text of a number, e.g. "." of "1.234,5",
+// "," of "1,234.5" or "'" of "1'234", undefined of other texts
+const thousandsOf = v => /^\s*[+-]?\d{1,3}([.,' \u00a0\u202f])\d{3}(?:\1\d{3})*(?:[.,]\d*)?\s*$/.exec(v)?.[1];
+
 // the texts of the values and their numbers of rows, at most `max` of them, e.g. "'NA' (2 rows), 'x' (1 row)"
 const counted = (values, max = 4) => {
     const entries = [...values].sort(([, a], [, b]) => b - a);
@@ -553,8 +620,9 @@ const oddValues = (def, odd) => {
         warned.add(column);
         const what = m.type == 'date' ? (typeof m.parse == 'string' ? `dates of the format '${m.parse}'` : 'dates') : 'numbers';
         // (texts of digits of a date dim are times since 1970, see parsedDate)
+        const thousands = m.type == 'numeric' ? [...values.keys()].map(thousandsOf).find(t => t !== undefined) : undefined;
         const written = m.type == 'numeric' && [...values.keys()].some(v => /\d[,'\s]\d/.test(v))
-            ? ' (a number is written as 1234.5, without a separator of thousands)'
+            ? ` (a number is written as 1234.5, without a separator of thousands${thousands === undefined ? '' : `, or "dataFormat": {"thousands": ${JSON.stringify(thousands)}} reads them`})`
             : m.type == 'date' && m.parse === undefined && [...values.keys()].every(v => /^\s*-?\d{9,}\s*$/.test(v))
                 ? ` (times in milliseconds since 1970 are dates of "parse": "%Q", in seconds of "%s")` : '';
         return [

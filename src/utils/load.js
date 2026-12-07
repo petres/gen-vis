@@ -1,8 +1,8 @@
 export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef, requirements, raw, geoParts, loadGeo, load, fetchData };
 
 
-import { addDataValues, columnNames, updateDataValues, dataFormat, distinctValues, inferTypes, oddValues, parseData, prepareData, sourceRows, timeFormat, toDate, usedColumns } from "@/utils/data";
-import { applyTransforms, loadTransforms, madeColumns, utcColumns } from "@/utils/transform";
+import { addDataValues, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, prepareData, sourceRows, timeFormat, toDate, usedColumns } from "@/utils/data";
+import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
 import { applyResolved, fillTemplate, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
 import { translate, checkDims, authoredPath } from "@/utils/language";
 import { compile, implicitOf } from "@/utils/compile";
@@ -76,7 +76,7 @@ const fetchText = url => fetchCached(url);
 // parquet is binary, the other formats are text, data of an unknown format
 // (e.g. of an url without an extension) is binary, parseData reads parquet
 // of its content and the others of its text
-const contentType = format => format == 'parquet' || format === undefined ? 'arrayBuffer' : 'text';
+const contentType = format => dataType(format) == 'parquet' || dataType(format) === undefined ? 'arrayBuffer' : 'text';
 const fetchData = (url, format) => fetchCached(url, contentType(format));
 
 /**
@@ -477,12 +477,12 @@ const valueFormat = locale => format => {
 };
 
 const prepare = (defOrg, authored, rows, files, state, globals, { symbols = {}, ranks = {}, markTypes = builtInTypes } = {}) => {
-    let columns = applyTransforms(rows, defOrg.transform, defOrg.globals, utcColumns(defOrg), null, files, defOrg.locale);
+    let columns = applyTransforms(rows, defOrg.transform, defOrg.globals, dateColumns(defOrg), null, files, defOrg.locale);
     addDataValues(defOrg, rows, columns, valueFormat(defOrg.locale));
     inferTypes(defOrg, rows, columns);
     const keysOf = (column, inOrder = false) => distinctValues(rows, columns, column, inOrder).map(String);
     const transform = () => {
-        columns = applyTransforms(rows, prepared.transform, prepared.globals, utcColumns(prepared), columns, files, prepared.locale);
+        columns = applyTransforms(rows, prepared.transform, prepared.globals, dateColumns(prepared), columns, files, prepared.locale);
     };
     // the types of the dims of the definition resolved again from the values
     const types = part => inferTypes(part, rows, columns);

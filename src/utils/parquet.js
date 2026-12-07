@@ -43,14 +43,14 @@ const decoder = new TextDecoder();
 // time zone, see toDate of utils/data.js, times of the day are the texts
 // of csv too, e.g. "13:00:01" or "00:00:00.250" (not the number of their
 // unit since midnight), missing values are null, also of lists and structs,
-// floats of 32 bits are the shortest decimals of them, as the ones of csv,
-// e.g. 22.1637 (not 22.163700103759766), bytes are text, e.g. of writers
+// floats of 32 and of 16 bits are the shortest decimals of them, as the ones
+// of csv, e.g. 22.1637 (not 22.163700103759766), bytes are text, e.g. of writers
 // without the type STRING, values of lists and structs are the ones of their
 // columns, `node` is the one of the schema of the value
 const normalize = (v, node) => {
     if (v === null || v === undefined)
         return null;
-    const { leaf, e, decimal, kind, time } = columnOf(node);
+    const { leaf, e, decimal, kind, time, round } = columnOf(node);
     if (Array.isArray(v))
         return v.map(w => normalize(w, leaf));
     if (decimal)
@@ -59,46 +59,74 @@ const normalize = (v, node) => {
         return timeOfDay(v, time);
     if (typeof v == 'bigint')
         return Number.isSafeInteger(Number(v)) ? Number(v) : String(v);
+    if (typeof v == 'number' && round)
+        return shortest(v, round);
     if (v instanceof Uint8Array)
         return !e || e.type == 'BYTE_ARRAY' ? decoder.decode(v) : v;
     if (v instanceof Date)
         return isNaN(v) ? null : (kind == 'date' ? v.toISOString().slice(0, 10) : v.toISOString().slice(0, kind == 'local' ? 23 : 24));
     if (typeof v == 'number')
         // the days of a date of only the logical type, the reader keeps them
-        return kind == 'date' ? new Date(v*86400000).toISOString().slice(0, 10) : (e?.type == 'FLOAT' ? shortest(v) : v);
+        return kind == 'date' ? new Date(v*86400000).toISOString().slice(0, 10) : v;
     if (typeof v == 'object' && !ArrayBuffer.isView(v))
         return Object.fromEntries(Object.entries(v).map(([k, w]) => [k, normalize(w, leaf?.children.find(c => c.element.name == k))]));
     return v;
 };
 
-// the column of a node of the schema, of a group of a single child the one
-// of its values, e.g. of the elements of a list (the list, its repeated
-// group and the element), once per node, not per value
+// the column of a node of the schema, of a list the one of its values (the
+// list, its repeated group and the element, which may be a list again), a
+// struct is its fields, also one of a single field, once per node, not per
+// value
 const nodeColumns = new WeakMap();
+const wrappers = ['LIST', 'MAP'];
 const columnOf = node => {
     if (!node)
         return {};
     if (!nodeColumns.has(node)) {
         let leaf = node;
-        while (leaf.children.length == 1)
+        if (leaf.children.length == 1 && (wrappers.includes(leaf.element.converted_type) || wrappers.includes(leaf.element.logical_type?.type))) {
             leaf = leaf.children[0];
+            if (leaf.children.length == 1 && leaf.element.repetition_type == 'REPEATED')
+                leaf = leaf.children[0];
+        }
         const e = leaf.children.length ? null : leaf.element;
-        nodeColumns.set(node, { leaf, e, decimal: e && decimalOf(e), kind: e && kindOf(e), time: e && timeDigits(e) });
+        nodeColumns.set(node, { leaf, e, decimal: e && decimalOf(e), kind: e && kindOf(e), time: e && timeDigits(e),
+            round: e?.type == 'FLOAT' ? Math.fround : (e?.logical_type?.type == 'FLOAT16' ? f16round : null) });
     }
     return nodeColumns.get(node);
 };
 
-// the shortest decimal of a float of 32 bits, the one which is the same
-// float, the nearest decimal of a number of digits is it if any one is
-const shortest = v => {
+// the shortest decimal of a float of 32 or 16 bits, the one which is the same
+// float (`round` of a double), the nearest decimal of a number of digits is it
+// if any one is
+const shortest = (v, round) => {
     if (!Number.isFinite(v))
         return v;
     for (let p = 1; p < 9; p++) {
         const d = Number(v.toPrecision(p));
-        if (Math.fround(d) === v)
+        if (round(d) === v)
             return d;
     }
     return Number(v.toPrecision(9));
+};
+
+// the float of 16 bits nearest to a double, the even one of a tie, as
+// Math.f16round (not in every browser nor in node 22): its 11 bits of
+// precision, of subnormals a step of 2^-24, beyond 65504 infinite
+const f16round = v => {
+    const a = Math.abs(v);
+    if (!Number.isFinite(a) || a == 0)
+        return v;
+    // the exponent of a, log2 of a double may be rounded to the next integer
+    let x = Math.floor(Math.log2(a));
+    x += 2**x > a ? -1 : (2**(x + 1) <= a ? 1 : 0);
+    const step = 2 ** Math.max(x - 10, -24);
+    const q = a / step;
+    let n = Math.round(q);
+    if (n - q == 0.5 && n % 2)
+        n--;
+    const r = n * step;
+    return Math.sign(v) * (r > 65504 ? Infinity : r);
 };
 
 // the columns of dates without a time and of timestamps without a time zone
@@ -123,12 +151,20 @@ const timeOfDay = (v, digits) => {
 
 // the columns of decimals (INT32, INT64, FIXED_LEN_BYTE_ARRAY or BYTE_ARRAY
 // with a scale, e.g. doubles written as DECIMAL(9, 4), less than half the
-// size), their scale and whether the reader scaled them: it reads the ones of
-// the converted type DECIMAL as Number(unscaled) * 10 ** -scale, e.g.
-// 22.163700000000002, the ones of only the logical type not at all, e.g. the
-// bytes of the integer
-const decimalOf = e => e.converted_type == 'DECIMAL' ? { scale: e.scale || 0, scaled: true }
-    : (e.logical_type?.type == 'DECIMAL' ? { scale: e.logical_type.scale || 0, scaled: false } : null);
+// size), their scale, the reader gives their unscaled integers, see unscaled
+const decimalOf = e => e.logical_type?.type == 'DECIMAL' ? { scale: e.logical_type.scale || 0 } : null;
+
+// the reader reads decimals of the converted type DECIMAL as Number(unscaled)
+// * 10 ** -scale, e.g. 22.163700000000002, and of an unscaled integer beyond
+// 2^53 one ulp off, the ones of only the logical type not at all: a decimal
+// column of the schema of the file is one of only the logical type, so
+// normalize scales its integers (numbers, BigInts or bytes) itself
+const unscaled = metadata => metadata.schema.forEach(e => {
+    if (e.converted_type != 'DECIMAL')
+        return;
+    e.logical_type ??= { type: 'DECIMAL', precision: e.precision, scale: e.scale || 0 };
+    delete e.converted_type;
+});
 
 // the integer of bytes, big-endian two's complement, e.g. of a decimal
 const fromBytes = bytes => {
@@ -140,18 +176,12 @@ const fromBytes = bytes => {
 
 // the double nearest to a decimal, the one of the same text in a csv, e.g.
 // 22.1637: the unscaled integer divided by an exact power of ten, the text
-// of a large one, a scaled value stays if its unscaled one is no safe
-// integer, e.g. of DECIMAL(18, x)
-const exact = (v, { scale, scaled }) => {
-    const f = 10 ** scale;
-    if (!scaled) {
-        const n = v instanceof Uint8Array ? fromBytes(v) : v;
-        if (typeof n == 'bigint')
-            return Number.isSafeInteger(Number(n)) ? Number(n)/f : Number(`${n}e-${scale}`);
-        return typeof n == 'number' ? n/f : v;
-    }
-    const unscaled = typeof v == 'number' ? Math.round(v*f) : NaN;
-    return Number.isSafeInteger(unscaled) ? unscaled/f : v;
+// of a large one, e.g. of DECIMAL(18, x)
+const exact = (v, { scale }) => {
+    const n = v instanceof Uint8Array ? fromBytes(v) : v;
+    if (typeof n == 'bigint')
+        return Number.isSafeInteger(Number(n)) ? Number(n)/10**scale : Number(`${n}e-${scale}`);
+    return typeof n == 'number' ? n/10**scale : v;
 };
 
 // the error of a file which the reader can not read, e.g. one cut off
@@ -176,6 +206,7 @@ const parseParquet = async (data, columns = null) => {
     } catch (error) {
         throw broken(error);
     }
+    unscaled(metadata);
     const columnNodes = new Map(parquetSchema(metadata).children.map(c => [c.element.name, c]));
     const names = [...columnNodes.keys()];
     const read = columns && names.filter(n => columns.includes(n));

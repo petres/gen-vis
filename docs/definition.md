@@ -223,12 +223,30 @@ are no part of a number, e.g. `1.234,5` or `1,234.5`: such values are
 missing, with a warning; `1.200` is a number of a decimal point, 1.2 (also
 in CSV of semicolons), the check warns of a column of CSV of semicolons of
 such numbers and whole ones (e.g. `1.200` and `950`): write the numbers
-without separators of thousands, e.g. `1200`. A `.csv` of tabs is read as one column, a warning
+without separators of thousands, e.g. `1200`, or say how they are written,
+see below. A `.csv` of tabs is read as one column, a warning
 (in the console and of `gen-vis check`) says so (`"dataFormat": "tsv"`
 reads it):
 
 ```json
 { "data": "/api/prices?year=2024", "dataFormat": "json" }
+```
+
+`dataFormat` can also be an object of the format (`type`, by default the
+one of the extension, as above) and how the numbers of CSV and TSV are
+written: `thousands`, the separator of thousands (of groups of three
+digits), and `decimal`, the decimal separator (by default the other one of
+`.` and `,` than `thousands`, else a comma of CSV of semicolons and a point
+of others), e.g. `{"thousands": "."}` of `1.234,5` and `1.200`,
+`{"thousands": ","}` of `"1,234.5"`, `{"thousands": "'"}` of `1'234.5`,
+`{"type": "tsv", "decimal": ","}` of TSV of decimal commas. Its columns of
+such numbers (the texts of missing values aside and fewer other texts of
+digits, e.g. `<5`, as the decimal commas of CSV of semicolons) are numbers,
+other columns stay texts, e.g. names or dates as `01.06.2022`. The
+`dataFormat` of the file of a mark or a lookup is one too.
+
+```json
+{ "data": "zahlen.csv", "dataFormat": { "thousands": "." } }
 ```
 
 `data` can also be the rows themselves, a list of objects, e.g. of a small
@@ -252,8 +270,8 @@ is one of dates, the same time everywhere), dates (without a time) and timestamp
 [dims](#the-type-of-a-dim), times of the day too, e.g. `13:00:01` or
 `00:00:00.250` (categories), decimals (`DECIMAL`, e.g. doubles written as integers
 with a scale, less than half the size, also of bytes and of only the logical
-type) and floats of 32 bits are the numbers of their text, the
-same as the ones of csv, e.g. `22.1637`; missing values are `null`. Snappy, the default of arrow (R, Python), pandas and
+type, also of 18 digits) and floats of 32 and of 16 bits are the numbers of their text, the
+same as the ones of csv, e.g. `22.1637`, also in lists and structs; missing values are `null`. Snappy, the default of arrow (R, Python), pandas and
 duckdb, is read directly, other compressions load the decompressor of the
 ones of the file, e.g. zstd of polars (~3 kB gzipped). Data of a `.parquet`
 url (or of `"dataFormat": "parquet"`) which does not begin with `PAR1` is an
@@ -328,6 +346,10 @@ column:
   "by": "country", "order": "date", "size": 28}`.
 - `cumulative`: the sum of the values of the group up to the row, in the order
   of `order`, e.g. the sum of a year so far with `"by": "year"`.
+- The sums and means of the transforms (`cumulative`, `rolling`, `window`,
+  `aggregate`, `mean`, `index`, `share`, the weights of a `bin`) keep small
+  values beside large ones (a compensated sum), e.g. 1 beside `1e17`, so they
+  are the same of all of them.
 - `calc`: the value of the [expression](#expressions) `expr`
   of the row in the column `as`, its names are the columns of the row (also
   the ones of the transforms before) and the globals, without a value if a
@@ -909,9 +931,17 @@ dim of `parse` is a date dim: `%Q` milliseconds since 1970 (e.g.
 also a year, a day as `20240601` or an id), `%s` seconds (also numbers of
 JSON), e.g. `%Y%m%d` or `%d/%m/%Y %H:%M`, the names of months and days of
 the locale of the chart. A value of another format is a missing one, named
-in a warning; the values of the definition (a `domain`, an annotation, a
-`filter`) are written as above, e.g. `2024-06-01`. The transforms of dates
-(`year`, `align`, `format`) read the column as above.
+in a warning, also one which d3 would read as another date: `20241301` of
+`%Y%m%d` (the 13th month) or `30.02.2024` of `%d.%m.%Y` is none, as a value
+is a date of the format if the date written in the format is the value
+again (its numbers compared without the padding, `1/6/2024` of `%d/%m/%Y`
+is one, its names of months and days in any case; a format of an offset,
+`%Z`, or of microseconds, `%f`, is only read). The values of the definition (a `domain`, an annotation, a
+`filter`, the ends of a range of the `base` of an `index`) are written as above, e.g. `2024-06-01`. The
+transforms read the column of the data of a dim of `parse` in its format:
+the dates of `year`, `align` and `format`, the `order` of a transform, the
+`x` of a `regression`, a range of a `base`; a column which a transform made
+or replaced (e.g. by the dates of an `align` without an `as`) is read as above, also of the dim.
 
 ```json
 { "dims": { "x": { "column": "time", "parse": "%Q", "scale": { "type": "utc" } } } }

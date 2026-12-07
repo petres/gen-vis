@@ -2,7 +2,7 @@ export { createStore };
 
 import { distinctValues, prepareData, scaleDef, sourceRows, updateData, updateDataValues } from "@/utils/data";
 import { warnOnce } from "@/utils/warn";
-import { applyTransforms, utcColumns } from "@/utils/transform";
+import { applyTransforms, dateColumns } from "@/utils/transform";
 import { applyResolved, fillHtml, fillText, formatOf, languageOf, templateNames } from "@/utils/def";
 import { inferTypes } from "@/utils/data";
 import { escapeHtml } from "@/utils/values";
@@ -199,7 +199,8 @@ class Store {
     textOf(t, html = false) {
         if (!isOperator(t))
             return t;
-        const scope = html ? Object.fromEntries(Object.entries(this.scope).map(([k, v]) => [k, typeof v == 'string' ? escapeHtml(v) : v])) : this.scope;
+        // (of html its texts escaped, the formatter of the locale kept, a symbol)
+        const scope = html ? { ...this.scope, ...Object.fromEntries(Object.entries(this.scope).filter(([, v]) => typeof v == 'string').map(([k, v]) => [k, escapeHtml(v)])) } : this.scope;
         const unknown = refNames(t).filter(n => typeof n == 'string' && !Object.hasOwn(scope, n));
         if (unknown.length > 0)
             warnOnce(this, `text:${JSON.stringify(t)}`, `the text "=${formatExpression(t)}" names ${unknown.map(n => `'${n}'`).join(', ')}, `
@@ -267,7 +268,7 @@ class Store {
     applyControls(keepVisible = true, kept = []) {
         const changedColumns = new Set();
         const transform = () => {
-            const columns = applyTransforms(this.rows, this.def.transform, this.def.globals, utcColumns(this.def), this.columns, this.files, this.def.locale);
+            const columns = applyTransforms(this.rows, this.def.transform, this.def.globals, dateColumns(this.def), this.columns, this.files, this.def.locale);
             if (columns !== this.columns) {
                 this.columns = columns;
                 columns.changed.forEach(c => changedColumns.add(c));

@@ -548,7 +548,7 @@ describe('prepareData', () => {
         const odd = new Map();
         expect(prepareData(rows, def, null, odd).map(r => r.y)).toEqual([10, null, 30, null, null, 7, null, 8]);
         expect(oddValues(def, odd)).toEqual([
-            "dims.y: values of the column 'v' are no numbers, they are missing: '1,234' (2 rows), '<5' (1 row) (a number is written as 1234.5, without a separator of thousands)",
+            "dims.y: values of the column 'v' are no numbers, they are missing: '1,234' (2 rows), '<5' (1 row) (a number is written as 1234.5, without a separator of thousands, or \"dataFormat\": {\"thousands\": \",\"} reads them)",
         ]);
     });
 

@@ -48,7 +48,7 @@ describe('spec/transforms', () => {
     const files = import.meta.glob('../spec/transforms/*.json', { eager: true, import: 'default' });
     describe.each(fixtures(files))('%s', (type, cases) => {
         test.each(cases.map(c => [c.name, c]))('%s', (name, c) => {
-            const run = () => applyTransforms(clone(c.rows), clone(c.transform), c.globals ?? {}, new Set(c.utc ?? []), null,
+            const run = () => applyTransforms(clone(c.rows), clone(c.transform), c.globals ?? {}, new Map((c.utc ?? []).map(column => [column, { utc: true, parse: null }])), null,
                 c.files ? new Map(Object.entries(c.files)) : null, c.locale);
             inZone(c.timezone, () => {
                 if (c.error !== undefined)

@@ -59,7 +59,13 @@ const removable = (node, description) => cases([[isObject, node]], ref('removed'
 // a part of a dim, `true` its defaults ({}), null or false removes it
 const switchable = (node, description) => cases([[isObject, node]], ref('switch'), description);
 
-const dataFormat = choice(dataFormats, 'The format of the data, by default the one of the extension of its url, without one parquet, CSV or JSON by the content.');
+// the format of data, or an object of its type and how the numbers of CSV and TSV are written
+const formatOf = (description, more) => cases([[isObject, object({
+    type: choice(dataFormats, 'The format, by default the one of the extension of the url.'),
+    decimal: string('The decimal separator of the numbers of CSV and TSV, e.g. ",", by default the other one of "." and "," than `thousands`, else "," of CSV of semicolons and "." of others.', { minLength: 1 }),
+    thousands: string('The separator of thousands of the numbers of CSV and TSV, e.g. "." of 1.234,5 (the decimal is a comma), "," of 1,234.5, "\'" or " "; numbers of groups of three digits.', { minLength: 1 }),
+})]], { enum: dataFormats }, description, more);
+const dataFormat = formatOf('The format of the data (csv, tsv, json, parquet), by default the one of the extension of its url, without one parquet, CSV or JSON by the content; or an object of the format (`type`) and how the numbers of CSV and TSV are written, e.g. {"thousands": "."} of 1.234,5.');
 
 // the conditions of the rows: an expression of the values of the rows
 // (`@dim`) and the globals, or the object of the values of dims
@@ -310,7 +316,7 @@ const definitions = {
         name: text('The title of the legend (the title of the axis is axis.title).'),
         type: option(['numeric', 'date', 'categorical'], 'Without a type it follows from the other parts (categories or a band, point or ordinal scale are categorical, a time or utc scale date, other scales numeric, a dim of the facets categorical, not one only used as `by` of a mark) or from the values of the column: numbers numeric, dates date, otherwise categorical (a column without values, e.g. of empty data, date of a time format of the dim, its axis or its hover, numeric of the parts of numbers, otherwise categorical). The usual texts of missing values, e.g. NA, NaN, n/a, -, . or :, are missing values; other texts among numbers are missing values with a warning if the dim has parts of numbers (a number format, a domain or include of numbers, zero, nice, pad, an open domain) or if more than half of the values are numbers and the texts have digits, e.g. 1,234 or <5. Missing and invalid numeric and date values are null, dates are timestamps or strings, a date without a time zone, e.g. 2024-06-01 or 01.06.2024 13:00, is the one of the time zone of the scale, local or UTC (utc). Categorical values are strings of every format of the data, e.g. "2004" of the number 2004 of JSON or parquet.'),
         format: text('The d3 format of the values (a time format of dates), the one of the axis and of the hover without their own, e.g. ",.0f"; or an expression of the value (the name of the dim), e.g. "=format(@y / 1000, \',.0f\')" in thousands.'),
-        parse: string('The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning); the values of the definition, e.g. of a domain or an annotation, are read as usual (2024-06-01).'),
+        parse: string('The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or an annotation, are read as usual (2024-06-01).'),
         interval: pattern('^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$', 'Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default); ticks, grid lines and annotations stay at their dates (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).'),
         scale: removable(ref('scale')),
         axis: switchable(ref('axis')),
@@ -365,7 +371,7 @@ const definitions = {
             filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
             curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: 'linear' }),
             data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),
-            dataFormat: choice(dataFormats, 'The format of the url of the data, by default the one of its extension.'),
+            dataFormat: formatOf('The format of the url of the data, by default the one of its extension, see dataFormat of the definition.'),
             select: anyOf([
                 option(['first', 'last']),
                 object({ min: string(), max: string() }, undefined, { minProperties: 1, maxProperties: 1 }),
@@ -497,7 +503,7 @@ const definitions = {
         min: integer('mean: the least number of values, without as many values the mean is missing, 1 by default.', { minimum: 1, default: 1 }),
         descending: boolean('rank: the largest value is the first one.', { default: false }),
         data: string('lookup: the url of a file of rows, relative to the definition, not a template.'),
-        dataFormat: choice(dataFormats, 'lookup: the format of the file, by default the one of the extension of its url.'),
+        dataFormat: formatOf('lookup: the format of the file, by default the one of the extension of its url, see dataFormat of the definition.'),
         key: string('fold: the column of the names of the folded columns, key by default; lookup: the column of the keys of the rows of the file; random: the column of the keys of the rows, e.g. an id, a row keeps its number also if the rows of the file are in another order (by default its index in the data).'),
         value: string('fold: the column of the values of the folded columns, value by default; lookup: the column of the values of the rows of the file, a template of the globals, e.g. "name_{lang}".'),
         as: anyOf([{ type: 'string' }, array(string(), undefined, { minItems: 1 })], 'The name of the new column, by default the one of `column`, which it replaces; bin: the column of the number of the values of the class, count by default; aggregate with `rows`: the column of the aggregate of the group; aggregate of a list of ops: the list of the names of their columns, by default the names of the ops.'),
