@@ -497,6 +497,141 @@
     }
   },
   {
+    "name": "two single annotations (marks) of different types: the later one replaces the earlier one, of the same type (or one without) they are merged",
+    "parts": [
+      {
+        "annotations": {
+          "type": "line",
+          "y": 3,
+          "label": "a"
+        },
+        "marks": {
+          "type": "line",
+          "stroke": "red"
+        }
+      },
+      {
+        "annotations": {
+          "type": "band",
+          "x": [
+            1,
+            2
+          ]
+        },
+        "marks": {
+          "type": "line",
+          "stroke-width": 2
+        }
+      }
+    ],
+    "result": {
+      "annotations": {
+        "type": "band",
+        "x": [
+          1,
+          2
+        ]
+      },
+      "marks": {
+        "type": "line",
+        "stroke": "red",
+        "stroke-width": 2
+      }
+    }
+  },
+  {
+    "name": "two single marks of different ids are both, of the same id merged",
+    "parts": [
+      {
+        "marks": {
+          "id": "a",
+          "type": "line"
+        },
+        "annotations": {
+          "id": "z",
+          "type": "line",
+          "y": 0
+        }
+      },
+      {
+        "marks": {
+          "id": "b",
+          "type": "point"
+        },
+        "annotations": {
+          "id": "z",
+          "stroke": "red"
+        }
+      }
+    ],
+    "result": {
+      "marks": [
+        {
+          "id": "a",
+          "type": "line"
+        },
+        {
+          "id": "b",
+          "type": "point"
+        }
+      ],
+      "annotations": {
+        "id": "z",
+        "type": "line",
+        "y": 0,
+        "stroke": "red"
+      }
+    }
+  },
+  {
+    "name": "a mark or an annotation of the type null removes the one of its id",
+    "parts": [
+      {
+        "marks": [
+          {
+            "id": "bars",
+            "type": "bar"
+          },
+          {
+            "id": "labels",
+            "type": "label",
+            "text": "@y"
+          }
+        ],
+        "annotations": {
+          "id": "zero",
+          "type": "line",
+          "y": 0
+        }
+      },
+      {
+        "marks": [
+          {
+            "id": "labels",
+            "type": null
+          },
+          {
+            "id": "other",
+            "type": null
+          }
+        ],
+        "annotations": {
+          "id": "zero",
+          "type": null
+        }
+      }
+    ],
+    "result": {
+      "marks": [
+        {
+          "id": "bars",
+          "type": "bar"
+        }
+      ],
+      "annotations": []
+    }
+  },
+  {
     "name": "the parts after the first one are not changed by a merge, three parts",
     "parts": [
       {
@@ -622,6 +757,78 @@
                 "share": ".0%"
               },
               ",.0f"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "a match of var() of a global (of one argument) is a switch, and of @globals.name: matches of the same global merge their cases",
+    "parts": [
+      {
+        "globals": {
+          "v": "a"
+        },
+        "dims": {
+          "y": {
+            "column": "value",
+            "format": "=match(@v, {a: '.1f'})"
+          }
+        }
+      },
+      {
+        "dims": {
+          "y": {
+            "column": "=match(var('v'), {b: 'other'})",
+            "format": {
+              "match": [
+                {
+                  "var": "v"
+                },
+                {
+                  "b": ".0%"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "dims": {
+          "y": {
+            "format": "=match(@globals.v, {c: ','})"
+          }
+        }
+      }
+    ],
+    "result": {
+      "globals": {
+        "v": "a"
+      },
+      "dims": {
+        "y": {
+          "column": {
+            "match": [
+              {
+                "var": [
+                  "v"
+                ]
+              },
+              {
+                "b": "other"
+              },
+              "value"
+            ]
+          },
+          "format": {
+            "match": [
+              "@globals.v",
+              {
+                "a": ".1f",
+                "b": ".0%",
+                "c": ","
+              }
             ]
           }
         }

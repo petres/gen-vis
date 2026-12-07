@@ -80,8 +80,13 @@ replaced, except lists whose entries all have an `id` (e.g. the marks), all a
 `global` (the controls) or all a `value` (the entries of a control): these
 are merged by that key, an entry with a new key is appended (also a mark
 of an `id` as an object, e.g. a child's `"marks": {"id": "bars", "fill":
-"red"}`), see [spec/merge.md](../spec/merge.md). A `null` removes a part of a parent, e.g.
-`"dims": {"y": null}` or `"geo": null`.
+"red"}`), see [spec/merge.md](../spec/merge.md). A single mark (or
+annotation) as an object onto another one is merged key by key if their
+`type`s agree or one has none, otherwise it replaces it, e.g. a band of a
+child over a line of its parent; two of different ids are both. A `null`
+removes a part of a parent, e.g. `"dims": {"y": null}` or `"geo": null`, and
+`"type": null` a mark or an annotation of an `id` of a parent, e.g. a child's
+`"marks": {"id": "labels", "type": null}`.
 
 `parent` can also be a list of definitions (mixins), merged in their order,
 later ones override earlier ones, e.g. a chart type and a control:
@@ -466,7 +471,10 @@ column:
   `degree` 2 or 3). A group of fewer points than coefficients has no
   values.
 
-The strings of a transform are templates of the globals, e.g. `{base}`, the
+The strings of a transform are templates of the globals, e.g. `{base}`, also
+a reference of an expression object, e.g. `"@{smooth}"` the column which the
+global `smooth` names (not in the string syntax, which has
+`var('{smooth}')`: a template too), the
 transforms are computed again when the globals change, from the first one
 which they change. The CSV of the data has the computed values. See
 `data/bev/def-index.json`.
@@ -994,8 +1002,11 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   one of the rows of the other conditions and the visible categories, e.g.
   of all months of the selected fuel, the marks draw the rows of the month.
   So the scale and its legend stay the same while the slider moves. Of a
-  filter which is an expression its comparisons of the dims are left out
-  (and the references of them, e.g. `"@keep"`). The `filter` of a mark is
+  filter which is an expression the domain is the one of the rows of any
+  value of the dims: their comparisons are true (and the references of
+  them, e.g. `"@keep"`), so an `or` of one keeps all rows, an `if` of a
+  condition of them has the rows of either branch, a `match` of them the
+  rows of any case or of its default. The `filter` of a mark is
   not ignored, nor a condition of the column of the dim (`"@Monat == 7"`
   of a dim `month` of the column `Monat`): `gen-vis check` warns of a dim
   which is no condition of the `filter` of the definition.
@@ -1579,6 +1590,11 @@ attributes are merged into the defaults, e.g. `d` of a path.
   A stacked area of a group without a row at a position of the others has
   no height there (at its place in the stack), so the areas do not overlap,
   e.g. a series which starts later.
+  A chart stacks one dim, the one of its values, of an axis of its own:
+  the stacks of a second stacked dim or of a dim on the scale of another
+  one (`"y": "other"` of a mark) are not drawn, `gen-vis check` warns of
+  them (the values of both in one column, a `fold` transform, with a dim
+  of the columns in `by`; or an axis of its own of the dim).
   The value dim of a stacked mark has the start and the end of the stacked
   value of a row, `@y:start`, `@y:end`, `@y:start:scaled`, `@y:end:scaled`,
   `@y:height:scaled` the difference and `@y:mid`, `@y:mid:scaled` the
@@ -1664,8 +1680,9 @@ attributes are merged into the defaults, e.g. `d` of a path.
   `outerRadius`, by default the ones of the plot, e.g. `"innerRadius":
   "@radius * 0.55"` of a donut; of a single slice of the whole circle
   without a hole in its center, a slice of no value has none), or of its
-  wedge of a rose (a categorical `x`: the band of its category, from the 0
-  of `y` to its value, with `stack` of its segment). A text
+  wedge of a rose (a categorical `x`, without `stack` also an `x` without a
+  type: the band of its category, from the 0 of `y` to its value, with
+  `stack` of its segment). A text
   which does not fit (measured in the font of the chart, 3 pixels from the
   edges of a bar, 2 from the corners of the text to the curved edges of a
   slice) is left out; `"text-overflow": "outside"` puts it beyond the end
@@ -1885,7 +1902,8 @@ them (from 0), e.g. the counts of the categories at the top right:
 
 - `id`: the class and the `data-mark` of the group of the mark,
   `mark-<index>` by default, the marks of a parent are merged by their ids
-  (if all of them have one), `place` and `before` name it.
+  (if all of them have one), `"type": null` of a child removes the mark of
+  its id, `place` and `before` name it.
 - `by`: the rows are grouped by this dim or these dims, e.g. a line per
   category, the props of their categories are names of the attributes
   (`@color`, `@name`, ...). A dim without categories only groups the rows,
@@ -2082,10 +2100,13 @@ The years of daily data, the dates aligned to 2020, a line per year.
   center: the arcs of categories around the circle (a categorical `x`)
   with a `y` stack their radius outwards, e.g. a rose chart
   (`{"type": "arc", "by": "type", "stack": true}`), the arcs of a value of
-  `x` stack their angle, e.g. the slices of a pie. The arcs of categories
-  around the circle without `stack` go from the 0 of `y` (the domain
-  includes it, as of bars) to their value, of the dim `y` without a `y`
-  of the mark.
+  `x` stack their angle, e.g. the slices of a pie: with `stack` an `x`
+  without a type is a value (a stacked rose of a column of names needs
+  `"type": "categorical"` of `x`, `gen-vis check` warns of it with the
+  rows). The arcs of categories around the circle without `stack` (of a
+  categorical `x` or of one without a type, e.g. a column of names) go
+  from the 0 of `y` (the domain includes it, as of bars) to their value,
+  of the dim `y` without a `y` of the mark.
 - The hover shows the values of the angle nearest to the pointer, also
   across the top, it is in the center, on the other side of the marker.
 
@@ -2698,7 +2719,8 @@ control of the kind of the chart:
   expression of the string syntax; an object of an operator is `null`, which
   the options and the parts of dims read as none):
   `"title": "=match(@lang, {en: 'Population'})"` has no title in German.
-  A `match` of a global without a default is a switch over the value of
+  A `match` of a global (`@name`, `@globals.name` or `var('name')`)
+  without a default is a switch over the value of
   the other parts of the definition (see [parents and
   mixins](#parents-and-mixins)): `"column": "=match(@values, {share:
   'value.share'})"` of a mixin over `"column": "value"` of a parent or a
@@ -2735,8 +2757,9 @@ hover and the facets), the titles of the axes, the labels and texts of
 annotations, `class`, the templates of the hover, the strings of the
 transforms (not the url of a lookup), e.g. `"subtitle": "Durchschnitt {base}
 = 100"`, and the `text` of a mark which is no expression (of the globals,
-`{name}`, also where a dim has the name, e.g. `"text": "Ziel {target}"`,
-the same as `"=cat('Ziel ', @globals.target)"`). The `column` of a dim is a template too, e.g. the values and their
+`{name}` and `{group:name}`, also where a dim has the name, e.g. `"text":
+"Ziel {target}"`, the same as `"=cat('Ziel ', @globals.target)"`; the field
+of an entry as `@globals.group:name`). The `column` of a dim is a template too, e.g. the values and their
 shares in the columns `twh`, `co2`, `twh.share` and `co2.share` of two
 controls:
 

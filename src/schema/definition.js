@@ -338,14 +338,14 @@ const definitions = {
 
     mark: describe(map(ref('propEntry'), 'A mark, a layer of the chart: its type and the dims of its channels (x, y, ...), the attributes of its elements (e.g. "stroke-width": 2, "fill": "@color" of its categories), expressions of the row, the names of the facet and the globals, nested props, e.g. d of a path.', {
         properties: {
-            type: cases([[globalText, globalText], [{ type: 'string', pattern: registeredName }, anyOf([
+            type: cases([[globalText, globalText], [{ type: 'null' }, nul('Of a child: removes the mark of its id of a parent, e.g. { "id": "labels", "type": null }.')], [{ type: 'string', pattern: registeredName }, anyOf([
                 choice(markNames, 'A type of the coordinate system of the definition (line is cartesian:line or polar:line), of svg elements (circle is svg:circle of cartesian charts); point is a circle per row, label a text beside its position (see anchor), cell a rect of the bands of x and y (band scales without padding), e.g. of a heatmap, tick a short rule at the value across the band of its category (`size`), e.g. the median of a box plot or a target.'),
                 choice(markTypes, 'The full name of a type of a coordinate system, as the name without the prefix. The svg types draw an svg element per row in any coordinate system, the others are the ones of their coordinate system, the lines and areas a path per group, geo:base all features, geo:mesh the borders of an object of TopoJSON as one path, the others an element per row. The annotation types draw an annotation per row, e.g. of events, see annotations.'),
                 pattern('^[a-z][\\w-]*:[\\w-]+$', 'A registered mark type, see registerMarkType.'),
                 pattern('^[a-z][\\w-]*$', 'A registered mark type of the coordinate system without its prefix, see registerMarkType.'),
             ])]],
                 { enum: [...markNames, ...markTypes] }, 'The type of the mark, line, area, bar, rule, tick, point, label, text or cell of cartesian charts, arc of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ.'),
-            id: string('The class and the data-mark of the group of the mark, mark-<index> by default, the marks of a parent are merged by their ids.'),
+            id: string('The class and the data-mark of the group of the mark, mark-<index> by default, the marks of a parent are merged by their ids, null as the type of a child removes the mark of its id.'),
             by: anyOf([{ type: 'string' }, array(string())], 'The rows are grouped by this dim or these dims, e.g. a line per category, the props of their categories are known to the attributes (@color, @name, ...).'),
             x: ref('channel', 'The dim of the horizontal position (x by default); a number is a value on the scale of x of a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels).'),
             y: ref('channel', 'The dim of the vertical position (y by default); a number is a value on the scale of y of a bar, a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels).'),
@@ -401,8 +401,8 @@ const definitions = {
     'An annotation, a band, a line, a text or a circle at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }.', {
         required: ['type'],
         properties: {
-            type: choice(annotationTypes),
-            id: string('The name of the annotation, a child merges its annotation of the same id into it (as the marks).'),
+            type: cases([[{ type: 'null' }, nul('Of a child: removes the annotation of its id of a parent, e.g. { "id": "zero", "type": null }.')]], { enum: annotationTypes }),
+            id: string('The name of the annotation, a child merges its annotation of the same id into it (as the marks), null as its type removes it.'),
             props: props(),
             label: text('A label of a band or a line, a template of the globals; the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up).'),
             labelPosition: choice(['inside', 'outside'], 'Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.', { default: 'inside' }),

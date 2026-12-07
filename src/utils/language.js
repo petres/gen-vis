@@ -1,4 +1,4 @@
-export { markAliases, drawsColors, translate, translated, checkDims, compileStrings, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
+export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, parseExpression } from '@/utils/expr-parse';
@@ -304,21 +304,23 @@ const anchors = {
 // the anchors of labels of bars of negative values, beyond their ends
 const mirrored = { end: 'start', start: 'end', top: 'bottom', bottom: 'top' };
 
-// `{name}` of a global in a text of a mark is its value, as in the titles:
-// the text is the expression of its parts (`@globals.name`, which no dim
-// shadows), others are kept, e.g. `{x}` of no global, so a text can have
-// braces
-const templateName = /\{([\p{L}\p{N}_]+)\}/gu;
+// `{name}` of a global in a text of a mark is its value, as in the titles,
+// `{name:field}` of the global of a control the field of its selected
+// entry, e.g. `{group:name}`: the text is the expression of its parts
+// (`@globals.name`, `@globals.name:field`, which no dim shadows), others
+// are kept, e.g. `{x}` of no global, so a text can have braces; `globals`
+// are the names of the globals, true of the ones of controls
+const templateName = /\{([\p{L}\p{N}_]+)(?::([\p{L}\p{N}_]+))?\}/gu;
 const templated = (text, globals) => {
     const parts = [];
     // (a part of the text is no reference, e.g. "@" or "=")
     const add = t => t !== '' && parts.push(/^[@=]/.test(t) ? { literal: t } : t);
     let last = 0;
     for (const m of text.matchAll(templateName)) {
-        if (!globals.has(m[1]))
+        if (!globals.has(m[1]) || (m[2] !== undefined && !globals.get(m[1])))
             continue;
         add(text.slice(last, m.index));
-        parts.push(`@globals.${m[1]}`);
+        parts.push(`@globals.${m[1]}${m[2] === undefined ? '' : `:${m[2]}`}`);
         last = m.index + m[0].length;
     }
     if (last == 0)
@@ -335,7 +337,7 @@ const templated = (text, globals) => {
  * the radius of circles (0 of the scale, see translate), `coord` is the
  * coordinate system.
  */
-const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Set()) => {
+const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map()) => {
     const { p, props } = markParts(raw, i);
     if (typeof props.text == 'string')
         props.text = templated(props.text, globals);
@@ -344,7 +346,8 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             implicitDims.push({ path: `marks[${i}].${channel}`, column });
     };
     if (typeof p.type != 'string')
-        throw new Error(`marks[${i}].type: expected a mark type, e.g. "line" or "bar"${p.type === undefined ? '' : `, not ${JSON.stringify(p.type)}`}`);
+        throw new Error(`marks[${i}].type: expected a mark type, e.g. "line" or "bar"${p.type === undefined ? '' : `, not ${JSON.stringify(p.type)}`}`
+            + (p.type === null ? ` (null of a child removes the mark of its id of a parent, there is none)` : ''));
     const type = typeOf(p.type, coord);
     // the type as written of an alias, e.g. the defaults of points of a
     // house style, see withMarkDefaults of utils/defaults.js
@@ -739,8 +742,11 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             const value = c.dim !== undefined ? c : axisDim('y') ?? scaledDim(c);
             return value === undefined ? 0 : based(value) ?? ref(value.dim, 'scaled:0');
         };
-        // a rose: the categories around the circle, the radius their value
-        const rose = x && centered(x.dim);
+        // a rose: the categories around the circle, the radius their value;
+        // without `stack` also of an x whose type follows from the rows (an
+        // unstacked arc of a continuous x needs a width, so its names are
+        // the likely ones), with it an untyped x is the value of a pie
+        const rose = x && (centered(x.dim) || (!stack && untyped(x.dim)));
         if (kind == 'line' || kind == 'area') {
             const d = isObject(props.d) ? { ...props.d } : {};
             if (x)
@@ -983,8 +989,8 @@ const translated = raw => {
     });
     const stacks = [];
     const bases = new Set();
-    const globals = new Set([...Object.keys(isObject(def.globals) ? def.globals : {}),
-        ...(Array.isArray(def.controls) ? def.controls.map(c => c?.global).filter(g => typeof g == 'string') : [])]);
+    const globals = new Map([...Object.keys(isObject(def.globals) ? def.globals : {}).map(g => [g, false]),
+        ...(Array.isArray(def.controls) ? def.controls.map(c => c?.global).filter(g => typeof g == 'string').map(g => [g, true]) : [])]);
     const marks = rawMarks.map((m, i) => mark(m, i, dims, coord, stacks, used, implicit, bases, globals));
     if (isObject(facets) && def.facets.scales == 'shared')
         facets.scales = sharedScales(dims);

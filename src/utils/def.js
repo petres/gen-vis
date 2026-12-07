@@ -74,13 +74,21 @@ const withoutOtherTicks = (target, source) => {
 // `match` of them is no switch of a global: no leaf merge in them
 // (a mark of an `id` as an object onto a list of marks of ids, or the
 // other way round, is the list of it, merged by the ids, e.g. a child's
-// `{ "id": "bars", "fill": "red" }`; two objects are merged key by key, an
-// object without an id replaces a list)
+// `{ "id": "bars", "fill": "red" }`, as two objects of different ids; two
+// objects are merged key by key if their types agree (or one has none),
+// otherwise the later one replaces the earlier one, e.g. a band of a child
+// over a line of its parent; an object without an id replaces a list; a
+// mark of `"type": null` is removed, e.g. `{ "id": "labels", "type": null }`
+// of a child removes the labels of its parent)
+const hasId = v => isObject(v) && Object.hasOwn(v, 'id');
+const withoutRemoved = v => Array.isArray(v) ? v.filter(e => !(isObject(e) && e.type === null)) : isObject(v) && v.type === null ? [] : v;
 const withoutLeaves = (t, s, options) => {
-    const ided = (v, other) => isObject(v) && Object.hasOwn(v, 'id') && Array.isArray(other) && other.length > 0
-        && other.every(e => isObject(e) && Object.hasOwn(e, 'id')) ? [v] : v;
+    const ided = (v, other) => hasId(v) && ((Array.isArray(other) && other.length > 0 && other.every(hasId))
+        || (hasId(other) && other.id != v.id)) ? [v] : v;
     const [a, b] = [ided(t, s), ided(s, t)];
-    return (Array.isArray(a) && Array.isArray(b) ? arrayMerge : deepMerge)(a, b, { ...options, leafMerge: undefined });
+    if (isObject(a) && isObject(b) && a.type !== undefined && b.type !== undefined && a.type !== b.type)
+        return withoutRemoved(structuredClone(b));
+    return withoutRemoved((Array.isArray(a) && Array.isArray(b) ? arrayMerge : deepMerge)(a, b, { ...options, leafMerge: undefined }));
 };
 const customMerge = key => key == 'dims' ? mergeDims : key == 'marks' || key == 'annotations' ? withoutLeaves
     : key == 'controls' ? controlsMerge : undefined;
@@ -110,12 +118,22 @@ const matchOf = (v, globals) => {
             return null;
         }
     }
-    if (!isMatch(ast) || typeof ast.match[0] != 'string' || !ast.match[0].startsWith('@') || !isObject(ast.match[1]))
+    if (!isMatch(ast) || !isObject(ast.match[1]))
         return null;
     const [ref, cases, ...rest] = ast.match;
-    if (!globals?.has(globalOfRef(ref)))
+    const key = refOf(ref);
+    if (key === undefined || !globals?.has(globalOfRef(key)))
         return null;
-    return { ref, cases, hasDefault: rest.length > 0, default: rest[0] };
+    return { ref, key, cases, hasDefault: rest.length > 0, default: rest[0] };
+};
+// the reference of the subject of a match, of "@name" and of var('name')
+// (without a fallback), of "@globals.name" as of "@name", so two matches of
+// the same global are one switch; a field, e.g. "@name:field", is another
+// reference
+const refOf = v => {
+    const name = typeof v == 'string' && v.startsWith('@') ? v.slice(1)
+        : isObject(v) && Object.keys(v).length == 1 && [v.var].flat().length == 1 && typeof [v.var].flat()[0] == 'string' ? [v.var].flat()[0] : undefined;
+    return name === undefined ? undefined : `@${name.replace(/^globals\./, '')}`;
 };
 const matchExpression = (ref, cases, hasDefault, value) => ({ match: hasDefault ? [ref, cases, value] : [ref, cases] });
 const isLiteral = v => isObject(v) && Object.keys(v).length == 1 && Object.hasOwn(v, 'literal');
@@ -171,7 +189,7 @@ const leafMerge = (target, source, options = {}) => {
     const s = matchOf(source, globals);
     const t = target === undefined || target === null ? null : matchOf(target, globals);
     if (s) {
-        if (t && t.ref == s.ref)
+        if (t && t.key == s.key)
             return matchExpression(s.ref, { ...t.cases, ...s.cases }, s.hasDefault || t.hasDefault, s.hasDefault ? s.default : t.default);
         if (!s.hasDefault && target !== undefined && target !== null)
             return matchExpression(s.ref, s.cases, true, asDefault(target, globals));
@@ -867,8 +885,12 @@ const templateNames = def => {
     // also as `globals.<name>`, e.g. of a global which a dim of the same name shadows
     const names = { ...def.globals, ...Object.fromEntries(Object.entries(def.globals ?? {}).map(([k, v]) => [`globals.${k}`, v])) };
     (def.controls ?? []).forEach(e => {
+        // (also as `globals.<name>:<field>`, see the texts of marks of utils/language.js)
         Object.entries(selectedEntry(def, e) ?? {}).filter(([, v]) => v === null || typeof v != 'object')
-            .forEach(([k, v]) => names[`${e.global}:${k}`] ??= v);
+            .forEach(([k, v]) => {
+                names[`${e.global}:${k}`] ??= v;
+                names[`globals.${e.global}:${k}`] ??= v;
+            });
     });
     return names;
 };

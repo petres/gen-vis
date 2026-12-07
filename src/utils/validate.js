@@ -16,7 +16,7 @@ import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
 import { absent, continuous, convert, inferTypes, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
-import { authoredPath, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
+import { authoredPath, isContinuous, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
 import { resolve, namesOfGlobals } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -776,6 +776,8 @@ const checkMarks = ctx => {
             warn(`${path}.props.text`, `missing: the texts of a ${ctx.written?.get(i) ?? 'text'} mark are empty without it, e.g. "text": "@y" or "=format(@y, ',.0f')"`);
         if (p.type == 'cartesian:bar' && coordName == 'cartesian')
             checkBarBands(ctx, path, isObject(p.props) ? p.props : {});
+        if (p.type == 'polar:arc' && coordName == 'polar')
+            checkPieOfNames(ctx, path, isObject(p.props) ? p.props : {});
         if (['cartesian:line', 'cartesian:area'].includes(p.type) && coordName == 'cartesian')
             checkLinePositions(ctx, i, path, isObject(p.props) ? p.props : {});
         if (p.halo !== undefined && (!['boolean', 'number'].includes(typeof p.halo) || !['svg:text', 'polar:text', 'geo:text'].includes(p.type)))
@@ -847,6 +849,17 @@ const checkBarBands = ({ dims, warn }, path, props) => {
             : `, a categorical dim of their position or an "interval" of dates`));
 };
 
+// the stacked arcs of a pie stack the values of x (see mark of
+// utils/language.js, an x without a type is the value of a pie): of a
+// column of names (its type follows from the rows) nothing is drawn, a
+// stacked rose needs the type of the categories of x
+const checkPieOfNames = ({ dims, warn }, path, props) => {
+    const name = typeof props.startAngle == 'string' ? /^@([^:\s]+):start:scaled$/.exec(props.startAngle)?.[1] : undefined;
+    if (name && Object.hasOwn(dims, name) && dims[name].type == 'categorical')
+        warn(`${path}.stack`, `a stacked arc stacks the values of '${name}' (the angles of a pie), its column has names, nothing is drawn: `
+            + `a rose, the values of y stacked outwards per category of '${name}', needs "type": "categorical" of the dim '${name}'`);
+};
+
 // a line or an area needs both positions, the dims of its channels (or the
 // ones of the axes, x and y), without one of them its path is empty
 const checkLinePositions = ({ dims, warn, written }, i, path, props) => {
@@ -871,6 +884,29 @@ const checkGeo =({ def, dims, warn, coordName }) => {
         warn('geo.projection.type', `use '${lower}'`);
     else if (!projectionNames.includes(projection))
         warn('geo.projection.type', `unknown projection '${projection}'${choices(projection, projectionNames)}`);
+};
+
+// a chart draws the stacks of one dim, the one of its values (see axisNames
+// of layout.js): the first stacked dim of an axis of its own; the stacks of
+// another stacked dim (a second value dim, a dim on the scale of another
+// one) are not drawn, nor the marks of them
+const checkStacks = ({ dims, marks, warn }) => {
+    // the marks of the stacks of a dim, e.g. "@w:start:scaled" of an area
+    const stacksOf = n => marks.filter(([, p]) => refNames(p.props ?? {}).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`)).map(([i]) => `marks[${i}]`);
+    // (the dims of a valid `stacked`, true or a condition, see checkDims)
+    const stacked = Object.keys(dims).filter(n => dims[n].stacked === true || isObject(dims[n].stacked));
+    // (of an orientation of its own, e.g. of an axis, first of the stacks of marks)
+    const own = stacked.filter(n => dims[n].scale?.orientation !== undefined && dims[n].scale?.of === undefined);
+    const drawn = own.find(n => stacksOf(n).length > 0) ?? own[0];
+    stacked.filter(n => n != drawn).forEach(n => {
+        const of = stacksOf(n);
+        const why = drawn !== undefined
+            ? `a chart draws the stacks of one dim (of its values), the ones of '${drawn}'${stacksOf(drawn).length > 0 ? ` (${stacksOf(drawn).join(', ')})` : ''}; `
+                + `e.g. the values of both in one column (a "fold" transform) and a dim of their columns in "by", or a facet per value dim`
+            : `a chart draws the stacks of a dim of an axis of its own (of its values)${typeof dims[n].scale?.of == 'string' ? `, '${n}' is on the scale of '${dims[n].scale.of}'` : ''}; `
+                + `e.g. its column as the dim of the axis or an axis of its own, "axis": { "position": "right" } of the dim '${n}'`;
+        warn(of.length > 0 ? `${of[0]}.stack` : `dims.${n}.stacked`, `the stacks of '${n}' are not drawn${of.length > 1 ? ` (of ${of.join(', ')})` : ''}: ${why}`);
+    });
 };
 
 // the conditions of the rows of the definition, of the marks and of the hover
@@ -1459,8 +1495,12 @@ const context = (def, warn, rows, columns = null) => {
         ...Object.keys(def.globals ?? {}),
         ...controls.map(([, e]) => e.global).filter(r => typeof r == 'string'),
     ]);
-    // a global also as `globals.<name>`, e.g. of a global a dim of the same name shadows
-    const globalNames = [...globals, ...[...globals].map(g => `globals.${g}`), 'totalWidth'];
+    // a global also as `globals.<name>`, e.g. of a global a dim of the same name shadows,
+    // the fields of the entries of a control as `globals.<name>:<field>`, e.g. of
+    // `{group:name}` in the text of a mark (see templated of utils/language.js)
+    const fields = controls.filter(([, e]) => typeof e.global == 'string').flatMap(([, e]) => [...new Set(['value', 'name',
+        ...(Array.isArray(e.values) ? e.values.filter(isObject).flatMap(v => Object.keys(v)) : [])])].map(k => `globals.${e.global}:${k}`));
+    const globalNames = [...globals, ...[...globals].map(g => `globals.${g}`), ...fields, 'totalWidth'];
     // the sizes of the bands of the scales of positions, e.g. `y:bandwidth`
     const bandNames = Object.entries(def.dims ?? {}).filter(([, m]) => m?.scale?.orientation !== undefined && ['band', 'point'].includes(m.scale.type))
         .flatMap(([n]) => [`${n}:bandwidth`, `${n}:step`]);
@@ -1520,7 +1560,7 @@ const checkDef = (def, normalized, rows, extra = {}) => {
     const warnings = [];
     const warn = (path, message) => warnings.push([path, message]);
     const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, ...extra };
-    [checkDims, checkMarks, checkGeo, checkFilters, checkAnnotations, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData]
+    [checkDims, checkMarks, checkStacks, checkGeo, checkFilters, checkAnnotations, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData]
         .forEach(check => check(ctx));
     return warnings;
 };
@@ -1608,7 +1648,7 @@ const checkResolved = (authored, names, rows) => {
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
+        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
     return { resolved, warnings };
 };
 
@@ -1702,6 +1742,16 @@ const valueChannels = (type, raw, coord) => {
 // value it is a value on the scale, not pixels as an expression with an
 // operator or a reference of the row (an author who writes "=" mostly
 // means pixels, a value is the number itself)
+// the columns of the hover are dims (the translation leaves out other
+// names), e.g. not a column of the data without a dim
+const hoverColumns = (resolved, columns = null) => {
+    const dims = isObject(resolved.dims) ? resolved.dims : {};
+    const list = isObject(resolved.hover) ? [resolved.hover.columns ?? []].flat() : [];
+    return list.filter(n => typeof n == 'string' && !Object.hasOwn(dims, n)).map(n => ['hover.columns', columns?.has(n)
+        ? `unknown dim '${n}', a column of the data: the hover lists dims, a dim of it is needed, e.g. "dims": { "${n}": "${n}" }`
+        : `unknown dim '${n}'${choices(n, Object.keys(dims))}`]);
+};
+
 const constantChannels = resolved => {
     const marks = resolved.marks;
     const list = Array.isArray(marks) ? marks : isObject(marks) ? [marks] : [];
@@ -1775,6 +1825,8 @@ const markKeyWarnings = (resolved, columns = null) => {
 // points, texts and rules (of them a dim or true), `anchor: "inside"` of
 // a polar text without `stack` (its slice of a pie) and a categorical `x`
 // (its wedge of a rose) and of a map
+// (an x without a type may be one of names, its type follows from the rows)
+const wedged = m => typeof m == 'string' || (isObject(m) && !isContinuous(m));
 const optionWarnings = (m, i, kind, coord, dims) => {
     const path = `marks[${i}]`;
     const none = (k, why) => [`${path}.${k}`, `no effect on a ${m.type} mark, ${why}`];
@@ -1784,7 +1836,7 @@ const optionWarnings = (m, i, kind, coord, dims) => {
         out.push(none('stack', `the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked`));
     if (!off(m.anchor) && kind != 'text')
         out.push(none('anchor', `it places texts beside their position`));
-    else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack) && !isCategorical(dims[typeof m.x == 'string' && Object.hasOwn(dims, m.x) ? m.x : 'x']))
+    else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack) && !wedged(dims[typeof m.x == 'string' && Object.hasOwn(dims, m.x) ? m.x : 'x']))
         out.push([`${path}.anchor`, `inside of a polar text needs "stack" (its slice of a pie) or a categorical x (its wedge of a rose), without them it is centered on its position`]);
     else if (m.anchor == 'inside' && coord == 'geo')
         out.push([`${path}.anchor`, `inside is the place in a bar or a slice of a pie, a map has none, e.g. "center"`]);
