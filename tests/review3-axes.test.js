@@ -193,6 +193,30 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(errors).toEqual([]);
     });
 
+    test('the unit the format names: "%b %y" of yearly ticks in January (a tick mark per month), not in the middle of the year', async () => {
+        const months = 'd,v\n' + Array.from({ length: 48 }, (_, i) => `${2020 + Math.floor(i/12)}-${String(i % 12 + 1).padStart(2, '0')}-01,${i % 5}`).join('\n');
+        const d = def({ between: true });
+        d.dims.x.axis.format = '%b %y';
+        d.dims.x.axis.values = ['2020-01-01', '2021-01-01', '2022-01-01', '2023-01-01'];
+        const el = await mount({ def: d, data: months });
+        const ticks = ticksOf(el, 'bottom');
+        expect(textsOf(el, 'bottom').filter(Boolean)).toEqual(['Jan 20', 'Jan 21', 'Jan 22', 'Jan 23']);
+        expect(ticks.length).toBeGreaterThan(40);
+        const jan = ticks.findIndex(t => t.querySelector('text').textContent == 'Jan 21');
+        expect(along(ticks[jan])).toBeCloseTo((tickAt(ticks[jan]) + tickAt(ticks[jan + 1]))/2, 6);
+        expect(errors).toEqual([]);
+    });
+
+    test('quarters ("Q%q"): a tick at each quarter, its label in its middle, also of monthly ticks', async () => {
+        const d = def({ between: true });
+        d.dims.x.axis.format = 'Q%q';
+        const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
+        const ticks = ticksOf(el, 'bottom');
+        expect(textsOf(el, 'bottom').slice(0, 4)).toEqual(['Q1', 'Q2', 'Q3', 'Q4']);
+        [0, 1, 2].forEach(i => expect(along(ticks[i])).toBeCloseTo((tickAt(ticks[i]) + tickAt(ticks[i + 1]))/2, 6));
+        expect(errors).toEqual([]);
+    });
+
     test('the margins measure the labels at their places', async () => {
         const wide = { ...def({ between: true }), margins: undefined };
         wide.dims.x.axis.format = '%B %Y';
@@ -202,6 +226,31 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         await store.init({ def: wide, data: days('2024-01-01', '2024-12-31') });
         // the label of December in the middle of its month, not at the end of the plot area
         expect(layout(store, 700).facets[0].margins.right).toBeLessThan(20);
+    });
+});
+
+describe('bars of half years with yearly labels ("%Y")', () => {
+    const data = 'd,v\n' + ['2020-01-01', '2020-07-01', '2021-01-01', '2021-07-01', '2022-01-01', '2022-07-01', '2023-01-01'].map((d, i) => `${d},${i + 1}`).join('\n');
+    const def = { width: 500, height: 200, margins: { top: 10, right: 10, bottom: 30, left: 40 },
+        dims: { x: { column: 'd', interval: 'half', format: '%Y', axis: { tickMarks: { size: 4 } } }, y: { column: 'v', zero: true } },
+        marks: [{ type: 'bar' }] };
+    const tickAt = t => +/translate\(([-\d.e]+)/.exec(t.getAttribute('transform'))[1];
+
+    test('the label of a year in the middle of its two bars, the tick marks at the starts of the years', async () => {
+        const el = await mount({ def, data });
+        const ticks = ticksOf(el, 'bottom');
+        expect(textsOf(el, 'bottom')).toEqual(['2020', '2021', '2022', '2023']);
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(4);
+        const bars = [...el.querySelectorAll('g.vis-mark.mark-0 rect')].map(r => +r.getAttribute('x') + +r.getAttribute('width')/2).sort((a, b) => a - b);
+        // 2021: between its bars of January and July (in the middle of the year: its halves of 181
+        // and 184 days, a pixel off the middle of the bars)
+        expect(Math.abs(along(ticks[1]) - (bars[2] + bars[3])/2)).toBeLessThan(1.5);
+        // the tick mark of 2021 between the bar of the second half of 2020 and the first of 2021
+        expect(tickAt(ticks[1])).toBeGreaterThan(bars[1]);
+        expect(tickAt(ticks[1])).toBeLessThan(bars[2]);
+        // 2023 of its first half only: under its bar
+        expect(Math.abs(along(ticks[3]) - bars[6])).toBeLessThan(1);
+        expect(errors).toEqual([]);
     });
 });
 

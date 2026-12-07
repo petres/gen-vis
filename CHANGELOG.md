@@ -4,6 +4,20 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
+## 5.2.2
+
+`labels.between`, the energy charts again:
+
+- A label is in the middle of the unit its format names (the finest field: a month of `"%b %y"`, a
+  quarter of `"Q%q"`, a year of `"%Y"`), no longer of the unit of the ticks: of yearly ticks "Jan 19"
+  is in January, not in the middle of 2019 (with a tick mark at every month, as of 5.2.1). A format of
+  a time of the day (`"%H:%M"`) names a point: its labels stay at their ticks. Ticks finer than the unit
+  (monthly ticks of `"Q%q"`) become the ticks of its units, e.g. "Q1" to "Q4" in their quarters.
+- Bars of periods (`interval`) with labels of a coarser unit, e.g. years `"%Y"` of half years: a tick
+  at the start of each year, its label in the middle of the year (between its two bars, not under the
+  first), the tick marks of `tickMarks` at the boundaries of the years. Also the month names of daily
+  bars (`site/examples/warmer.json`) are in the middle of their months.
+
 ## 5.2.1
 
 `labels.between: true` of a continuous axis of dates (lines over the months of a year, years of a

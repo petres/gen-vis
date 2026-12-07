@@ -229,11 +229,49 @@ const periodAxis = (store, n) => {
 };
 
 /**
+ * The unit of the calendar a time format of the labels of an axis names, its
+ * finest field: a month of "%b %y", a year of "%Y", a day of "%e. %b"; null of
+ * a time of the day ("%H:%M", a point, not a span); undefined of other
+ * formats (an expression, a number format, no field of these units, e.g. of
+ * quarters "%q" or half years). The labels of `labels.between` are in the
+ * middle of it, see tickSpans and axisLabels.
+ */
+const formatUnit = (format, utc) => {
+    if (typeof format != 'string' || format.startsWith('='))
+        return undefined;
+    const fields = (format.match(/%[-_0]?[a-zA-Z]/g) ?? []).map(f => f.at(-1));
+    if (fields.some(f => 'MSLfpQs'.includes(f)))
+        return null;
+    const [hour, day, month, year] = utc ? [d3.utcHour, d3.utcDay, d3.utcMonth, d3.utcYear] : [d3.timeHour, d3.timeDay, d3.timeMonth, d3.timeYear];
+    const units = { H: hour, I: hour, d: day, e: day, a: day, A: day, j: day, b: month, B: month, m: month, q: quarters(month, utc), Y: year, y: year };
+    const finest = [...'HIdeaAjbBmqYy'].find(f => fields.includes(f));
+    return finest ? units[finest] : undefined;
+};
+
+// the quarters of a year as an interval of d3 of the months `month` (its
+// floor, offset, count and range; d3 has none of them)
+const quarters = (month, utc) => {
+    const of = d => utc ? d.getUTCMonth() : d.getMonth();
+    const floor = d => {
+        const m = month.floor(d);
+        return month.offset(m, -(of(m) % 3));
+    };
+    return {
+        floor,
+        offset: (d, k) => month.offset(d, 3*k),
+        count: (a, b) => Math.floor(month.count(floor(a), b)/3),
+        range: (a, b) => month.range(a, b).filter(d => of(d) % 3 == 0),
+    };
+};
+
+/**
  * The spans of the labels of a continuous axis of dates of `"labels":
  * {"between": true}` (no periods, e.g. of daily lines with monthly ticks), of
- * ticks of a unit of the calendar (a year, a month, a week, a day, an hour):
- * the label of a tick is in the middle of its unit, e.g. "Jan" of January,
- * between its tick and the next one. Of ticks of several units (of d3, e.g. of
+ * ticks of a unit of the calendar (a year, a month, a week, a day, an hour;
+ * the one the format of the labels names, see formatUnit, else the one of the
+ * ticks): the label of a tick is in the middle of its unit, e.g. "Jan" of
+ * January, between its tick and the next one; "Jan 19" of yearly ticks in
+ * January, not in the middle of the year. Of ticks of several units (of d3, e.g. of
  * every third month of a narrow chart, or fixed `values` of every fifth year)
  * every unit has a tick mark and the ticks of before keep their labels, each
  * in the middle of its unit ("Jan", "Apr", "Jul", "Okt" in their months, the
@@ -247,17 +285,27 @@ const tickSpans = (store, n, s, values, count) => {
     const m = store.dim(n);
     if (s.period || s.step || !s.ticks || m.type != 'date' || m.axis.labels?.between !== true || !values.length)
         return null;
-    const sorted = [...values].sort((a, b) => a - b);
     const [lo, hi] = d3.extent(s.domain(), Number);
+    const named = formatUnit(formatOf(m, 'axis'), m.scale?.type == 'utc');
+    if (named === null)
+        return null;
+    let sorted = [...values].sort((a, b) => a - b);
+    // ticks finer than the unit the labels name (monthly ticks of "Q%q"):
+    // the ticks of its units
+    const finer = named && !sorted.every(v => +named.floor(v) == +v);
+    if (finer)
+        sorted = named.range(new Date(lo), new Date(hi + 1));
+    if (!sorted.length)
+        return null;
     const last = sorted.at(-1);
-    const interval = m.axis.values === undefined ? (m.scale?.type == 'utc' ? d3.utcTickInterval : d3.timeTickInterval)(lo, hi, count ?? 10) : null;
+    const interval = m.axis.values === undefined && !finer ? (m.scale?.type == 'utc' ? d3.utcTickInterval : d3.timeTickInterval)(lo, hi, count ?? 10) : null;
     // the tick after the last one: of d3 the next one of its interval (of
     // fixed values none, a single one is of one unit)
     const after = interval ? +interval.ceil(new Date(+last + 1)) : NaN;
     const second = sorted.length > 1 ? +sorted[1] : after;
     // the unit of the calendar, the first one the ticks start (the largest)
     // and step by `k` of
-    const units = m.scale?.type == 'utc' ? [d3.utcYear, d3.utcMonth, d3.utcWeek, d3.utcDay, d3.utcHour] : [d3.timeYear, d3.timeMonth, d3.timeWeek, d3.timeDay, d3.timeHour];
+    const units = named ? [named] : m.scale?.type == 'utc' ? [d3.utcYear, d3.utcMonth, d3.utcWeek, d3.utcDay, d3.utcHour] : [d3.timeYear, d3.timeMonth, d3.timeWeek, d3.timeDay, d3.timeHour];
     let unit, k;
     for (const u of units) {
         k = Number.isNaN(second) ? 1 : u.count(sorted[0], new Date(second));
@@ -320,7 +368,18 @@ const axisLabels = (ctx, n) => {
     // of a continuous axis of dates the labels in the middle of the units of
     // their ticks, also ticks of the units between them, see tickSpans
     const spans = tickSpans(store, n, s, ticked, ticks);
-    const values = spans ? spans.values : ticked;
+    // of the periods of bars a coarser unit the labels name (years of "%Y"
+    // of half years): a tick at the start of each unit (also of ticks of
+    // every period, whose labels would repeat), its label in the middle of
+    // the unit, the tick marks at the boundaries of the units, see formatUnit
+    const named = between ? formatUnit(formatOf(m, 'axis'), m.scale?.type == 'utc') : undefined;
+    const first = ticked.length ? named?.floor(ticked[0]) : null;
+    const unitOf = first && +named.offset(first, 1) > +s.period.offset(first) ? named : null;
+    const start = Math.min(...s.domain().map(Number));
+    const values = spans ? spans.values
+        : unitOf && !ticked.every(v => +unitOf.floor(v) == +v) ? unitOf.range(new Date(start), new Date(end))
+        : ticked;
+    const unitEnd = v => Math.min(+unitOf.offset(v, 1), end);
     // the end of the span of a tick in the domain, the part of it in the domain
     const spanEnd = v => Math.min(+spans.next.get(+v), end);
     const covered = v => (spanEnd(v) - v)/(spans.next.get(+v) - v);
@@ -369,8 +428,8 @@ const axisLabels = (ctx, n) => {
         values,
         // the grid lines at the ticks of before, not the ones of the units between them
         gridValues: spans?.major ?? values,
-        along: between ? v => centerOf(s, v) : spans ? v => (s(v) + s(spanEnd(v)))/2 : v => s(v) + bandCenter(s),
-        shift: between ? v => periodExtent(s, v)/2 : spans ? v => (s(spanEnd(v)) - s(v))/2 : null,
+        along: unitOf ? v => (s(v) + s(unitEnd(v)))/2 : between ? v => centerOf(s, v) : spans ? v => (s(v) + s(spanEnd(v)))/2 : v => s(v) + bandCenter(s),
+        shift: unitOf ? v => (s(unitEnd(v)) - s(v))/2 : between ? v => periodExtent(s, v)/2 : spans ? v => (s(spanEnd(v)) - s(v))/2 : null,
         format: hidden ? () => '' : format,
         hidden,
         labelsOf,

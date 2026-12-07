@@ -1189,11 +1189,18 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   `tickMarks` of the axis draws them at the starts of the periods, between
   the labels); `"labels": {"between": false}` keeps the axis of other marks,
   e.g. of lines: the labels at the starts of the periods, also the end of
-  the domain, with tick marks. `"between": true` of a continuous axis of
+  the domain, with tick marks. Of a format of a coarser unit than the
+  periods (years `"%Y"` of half years) a tick at the start of each unit, its
+  label in the middle of the unit (between the bars of its periods), the
+  tick marks of `tickMarks` at the boundaries of the units. `"between": true` of a continuous axis of
   dates (no `interval`, e.g. daily lines with monthly ticks): the label of
-  a tick in the middle of its unit of the calendar (a year, a month, a
-  week, a day, an hour), between it and the next tick, e.g. the names of
-  the months, the tick marks stay at the ticks. Of ticks of several units
+  a tick in the middle of its unit of the calendar, between it and the next
+  tick, e.g. the names of the months, the tick marks stay at the ticks. The
+  unit is the one the format of the labels names, its finest field (a month
+  of `"%b %y"`, a quarter of `"Q%q"`, a year of `"%Y"`, a day of `"%e. %b"`;
+  of `"%H:%M"` none, a time names a point: the labels stay at their ticks),
+  else the one of the ticks; ticks finer than it (monthly ticks of `"Q%q"`)
+  become the ticks of its units. Of ticks of several units
   (every third month of a narrow chart, of fixed `values` every fifth year)
   every unit gets a tick mark and the ticks keep their labels, each in the
   middle of its own unit ("Jan", "Apr", "Jul", "Okt" in their months), the
