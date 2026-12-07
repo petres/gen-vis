@@ -4,6 +4,23 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
+## 5.2.1
+
+`labels.between: true` of a continuous axis of dates (lines over the months of a year, years of a
+timeline), wished for the energy charts the day after 5.2.0:
+
+- Ticks of several units, e.g. every third month of a narrow chart (d3 or fixed `values`): every unit
+  gets a tick mark and the ticks keep their labels, each in the middle of its own unit ("Jan", "Apr",
+  "Jul", "Okt" in their months); the grid lines stay at the labelled ticks. 5.2.0 left such labels at
+  their ticks. If the ticks of the units would be closer than 4 pixels, they still do.
+- The label of a unit the domain covers only in part (the current year of data up to November) is in
+  the middle of that part if it fits there (a label rotated by a positive angle ends there, it is always
+  shown), instead of left out under nine tenths of the unit. The last label of a unit covered by nine
+  tenths or more moves to the middle of its part in the domain too (a pixel or two).
+- Evenly spaced labels which overlap: every n-th of the labelled ticks (not of all ticks) is kept.
+
+The first load is 112.8 kB gzip (5.2.0: 112.5 kB).
+
 ## 5.2.0
 
 Definitions of 5.1.0 are read as before; a review of the whole library (2026-12-06, the data, the

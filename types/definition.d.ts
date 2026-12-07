@@ -1077,7 +1077,7 @@ export interface Axis {
          */
         curved?: boolean | 'between';
         /**
-         * Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle between it and the next tick, the tick marks stay; the last one has none if the domain covers less than nine tenths of its span.
+         * Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle of its unit of the calendar (year, month, ...), the tick marks stay; of ticks of several units (every third month) every unit gets a tick mark, the ticks keep their labels in the middle of their units; the label of a unit only partly in the domain is in the middle of that part, if it fits.
          */
         between?: boolean;
     };

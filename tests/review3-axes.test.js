@@ -93,12 +93,42 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(errors).toEqual([]);
     });
 
-    test('the label of a period which is not complete is left out, its tick mark stays', async () => {
+    test('the label of a period which is not complete: in the middle of its part in the domain, if it fits there', async () => {
+        // the domain up to the middle of December (the data to its 10th and 2% more)
         const el = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-12-10') });
         const texts = textsOf(el, 'bottom');
-        expect(texts.at(-1)).toBe('');
-        expect(texts.at(-2)).toBe('Nov');
-        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(texts.length);
+        expect(texts.at(-1)).toBe('Dez');
+        const dec = ticksOf(el, 'bottom').at(-1);
+        // (the tick marks on half pixels)
+        expect(along(dec)).toBeCloseTo((tickAt(dec) + 640)/2, 0);
+        // up to the first days of December: "Dez" does not fit, its tick mark stays
+        const short = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-11-26') });
+        expect(textsOf(short, 'bottom').slice(-2)).toEqual(['Nov', '']);
+        expect(short.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(textsOf(short, 'bottom').length);
+    });
+
+    test('a rotated label of a span in part in the domain: shown if its end is in it', async () => {
+        // "Dezember 2024" of 45 degrees ends at its anchor, in the middle of the days of December
+        const d = def({ between: true });
+        d.dims.x.axis.format = '%B %Y';
+        d.dims.x.axis.rotate = 45;
+        const el = await mount({ def: d, data: days('2024-01-01', '2024-12-03') });
+        expect(textsOf(el, 'bottom').at(-1)).toBe('Dezember 2024');
+        d.dims.x.axis.rotate = 0;
+        const flat = await mount({ def: d, data: days('2024-01-01', '2024-12-03') });
+        expect(textsOf(flat, 'bottom').at(-1)).toBe('');
+    });
+
+    test('the year of data up to November: its label in the middle of its months', async () => {
+        const months = 'd,v\n' + Array.from({ length: 35 }, (_, i) => `${2024 + Math.floor(i/12)}-${String(i % 12 + 1).padStart(2, '0')}-01,${i % 5}`).join('\n');
+        const d = def({ between: true });
+        d.dims.x.axis.format = '%Y';
+        d.dims.x.tickSpacing = 150;
+        const el = await mount({ def: d, data: months });
+        expect(textsOf(el, 'bottom')).toEqual(['2024', '2025', '2026']);
+        const ticks = ticksOf(el, 'bottom');
+        expect(along(ticks[2])).toBeCloseTo((tickAt(ticks[2]) + 640)/2, 0);
+        expect(errors).toEqual([]);
     });
 
     test('without it the labels are at their ticks', async () => {
@@ -118,20 +148,49 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(along(last) - tickAt(last)).toBeCloseTo((tickAt(last) - tickAt(ticks.at(-2)))/2*31/30, 0);
     });
 
-    test('ticks of several units (every third month): the labels at their ticks, they name the tick, not the span', async () => {
+    test('ticks of several units (every third month): a tick mark at every month, the labels of before in the middle of their months, the grid at them', async () => {
         const values = ['2024-01-01', '2024-04-01', '2024-07-01', '2024-10-01'];
         const d = def({ between: true });
         d.dims.x.axis.values = values;
+        d.dims.x.grid = true;
         const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
-        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Apr', 'Jul', 'Okt']);
-        expect(ticksOf(el, 'bottom').every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
+        const ticks = ticksOf(el, 'bottom');
+        expect(textsOf(el, 'bottom')).toEqual(['Jan', '', '', 'Apr', '', '', 'Jul', '', '', 'Okt', '', '', '']);
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(13);
+        [0, 3, 6, 9].forEach(i => expect(along(ticks[i])).toBeCloseTo((tickAt(ticks[i]) + tickAt(ticks[i + 1]))/2, 6));
+        expect(el.querySelectorAll('.vis-grid line, .grid line').length).toBe(4);
         // of the ticks of d3 in a narrow chart, also of several months
         const few = def({ between: true });
         few.dims.x.axis.ticks = 4;
         const n = await mount({ def: few, data: days('2024-01-01', '2024-12-31') });
-        const shown = ticksOf(n, 'bottom');
-        expect(shown.length).toBeLessThan(8);
-        expect(shown.every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
+        const texts = textsOf(n, 'bottom');
+        expect(texts.length).toBe(13);
+        expect(texts.filter(Boolean).length).toBeLessThan(8);
+        const shown = ticksOf(n, 'bottom').filter(t => t.querySelector('text').textContent);
+        expect(shown.every(t => t.querySelector('text').hasAttribute('x'))).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    test('ticks of several years: a tick mark at every year if they are 4 pixels apart, else the labels at their ticks', async () => {
+        // a value of every month of 60 years, a tick of every tenth year
+        const months = 'd,v\n' + Array.from({ length: 720 }, (_, i) => `${1965 + Math.floor(i/12)}-${String(i % 12 + 1).padStart(2, '0')}-01,${i % 5}`).join('\n');
+        const d = width => {
+            const r = def({ between: true });
+            r.width = width;
+            r.dims.x.axis.format = '%Y';
+            r.dims.x.axis.values = ['1970-01-01', '1980-01-01', '1990-01-01', '2000-01-01', '2010-01-01', '2020-01-01'];
+            return r;
+        };
+        // 60 years in 640 pixels: a tick of every year, the labels in the middle of their years
+        const wide = await mount({ def: d(700), data: months });
+        expect(textsOf(wide, 'bottom').length).toBeGreaterThan(55);
+        expect(textsOf(wide, 'bottom').filter(Boolean)).toEqual(['1970', '1980', '1990', '2000', '2010', '2020']);
+        expect(ticksOf(wide, 'bottom').filter(t => t.querySelector('text').textContent).every(t => t.querySelector('text').hasAttribute('x'))).toBe(true);
+        // in 180 pixels (3 pixels a year): the ticks of the values, their labels at them
+        const narrow = await mount({ def: d(240), data: months });
+        expect(textsOf(narrow, 'bottom').length).toBe(6);
+        expect(ticksOf(narrow, 'bottom').every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
+        expect(errors).toEqual([]);
     });
 
     test('the margins measure the labels at their places', async () => {

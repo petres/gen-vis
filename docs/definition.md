@@ -1191,12 +1191,18 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   e.g. of lines: the labels at the starts of the periods, also the end of
   the domain, with tick marks. `"between": true` of a continuous axis of
   dates (no `interval`, e.g. daily lines with monthly ticks): the label of
-  a tick in the middle between it and the next tick, e.g. the names of the
-  months, the tick marks stay at the ticks; the span of the last tick ends
-  at the next tick of their interval (of fixed `values` as far after it as
-  the one before), its label is left out if the domain covers less than
-  nine tenths of it (e.g. data of December up to the 10th, not up to the
-  31st); the part of the domain before the first tick has none.
+  a tick in the middle of its unit of the calendar (a year, a month, a
+  week, a day, an hour), between it and the next tick, e.g. the names of
+  the months, the tick marks stay at the ticks. Of ticks of several units
+  (every third month of a narrow chart, of fixed `values` every fifth year)
+  every unit gets a tick mark and the ticks keep their labels, each in the
+  middle of its own unit ("Jan", "Apr", "Jul", "Okt" in their months), the
+  grid lines stay at the labelled ticks; if the ticks of the units would be
+  closer than 4 pixels, the labels stay at their ticks. The label of a
+  unit which the domain covers by less than nine tenths (the last year of
+  data up to November, December of data up to the 10th) is in the middle
+  of its part in the domain, if it fits there; the part of the domain
+  before the first tick has none.
 - `domain`: the `props` of the line of the axis, svg attributes of the
   names of the facet, e.g. `{"props": {"stroke-opacity": 0.4}}`, of an
   angular axis the circle.

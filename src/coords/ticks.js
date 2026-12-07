@@ -5,7 +5,7 @@ import { formatOf } from "@/utils/def";
 import { evaluate, refOf } from "@/utils/expr";
 import { bandCenter, centerOf, periodExtent } from "@/utils/scales";
 import { convert } from "@/utils/data";
-import { textWidth } from "@/utils/measure";
+import { textFont, textWidth } from "@/utils/measure";
 
 // fixed values outside of the range of the scale are not drawn, e.g. 10 of a
 // log scale from 14, d3 would draw them in the margins, also the ones
@@ -182,21 +182,20 @@ const shownLabels = (texts, positions, font, { height = () => 12, vertical = fal
     const placed = positions.filter(Number.isFinite);
     const gaps = placed.slice(1).map((p, i) => Math.abs(p - placed[i]));
     if (gaps.length && Math.max(...gaps) <= 1.2*Math.min(...gaps)) {
+        // every n-th of the labels (not of the ticks without one, e.g. the
+        // ones of the months between the quarters of `labels.between`)
+        const all = texts.map((_, i) => i).filter(i => labelled[i]);
         const fits = step => {
-            let last = -1;
-            for (let i = 0; i < n; i += step) {
-                if (!labelled[i])
-                    continue;
-                if (last >= 0 && !apart(last, i))
+            for (let j = step; j < all.length; j += step)
+                if (!apart(all[j - step], all[j]))
                     return false;
-                last = i;
-            }
             return true;
         };
         let step = 1;
-        while (step < n && !fits(step))
+        while (step < all.length && !fits(step))
             step++;
-        return texts.map((_, i) => i % step == 0);
+        const shown = new Set(all.filter((_, j) => j % step == 0));
+        return texts.map((_, i) => shown.has(i) || !labelled[i] && i % step == 0);
     }
     const all = texts.map((_, i) => i).filter(i => labelled[i]);
     const kept = [];
@@ -231,16 +230,18 @@ const periodAxis = (store, n) => {
 
 /**
  * The spans of the labels of a continuous axis of dates of `"labels":
- * {"between": true}` (no periods, e.g. of daily lines with monthly ticks):
- * the next tick of each tick (by its time), its label is in the middle
- * between them, of the last one the next tick of the interval of the ticks
- * of d3 (`count` of tickCount; of fixed `values` one unit after it), a map of the time of a tick to the next one; null of other
- * axes. A span which the domain covers by less than nine tenths (e.g. a
- * month of data up to its 10th, not to its 31st) has no label. Only of
- * ticks of one unit of the calendar apart (a year, a month, a week, a day,
- * an hour, e.g. "Jan", "Feb" of their months): of ticks of several units
- * (a tick of every third month) a label names its tick, not the span, it
- * stays at its tick.
+ * {"between": true}` (no periods, e.g. of daily lines with monthly ticks), of
+ * ticks of a unit of the calendar (a year, a month, a week, a day, an hour):
+ * the label of a tick is in the middle of its unit, e.g. "Jan" of January,
+ * between its tick and the next one. Of ticks of several units (of d3, e.g. of
+ * every third month of a narrow chart, or fixed `values` of every fifth year)
+ * every unit has a tick mark and the ticks of before keep their labels, each
+ * in the middle of its unit ("Jan", "Apr", "Jul", "Okt" in their months, the
+ * grid lines stay at them); not if the ticks of the units would be closer
+ * than 4 pixels, then a label names its tick and stays there. The ticks
+ * (`values`), of each the next one (`next`, a map of the time of a tick, of
+ * the last one the one after it) and the ones of before (`major`, the grid);
+ * null of other axes.
  */
 const tickSpans = (store, n, s, values, count) => {
     const m = store.dim(n);
@@ -250,18 +251,33 @@ const tickSpans = (store, n, s, values, count) => {
     const [lo, hi] = d3.extent(s.domain(), Number);
     const last = sorted.at(-1);
     const interval = m.axis.values === undefined ? (m.scale?.type == 'utc' ? d3.utcTickInterval : d3.timeTickInterval)(lo, hi, count ?? 10) : null;
-    // the unit of the calendar of the ticks, of the next tick after the last one
-    // of fixed values one unit after it
+    // the tick after the last one: of d3 the next one of its interval (of
+    // fixed values none, a single one is of one unit)
+    const after = interval ? +interval.ceil(new Date(+last + 1)) : NaN;
+    const second = sorted.length > 1 ? +sorted[1] : after;
+    // the unit of the calendar, the first one the ticks start (the largest)
+    // and step by `k` of
     const units = m.scale?.type == 'utc' ? [d3.utcYear, d3.utcMonth, d3.utcWeek, d3.utcDay, d3.utcHour] : [d3.timeYear, d3.timeMonth, d3.timeWeek, d3.timeDay, d3.timeHour];
-    const unit = units.find(u => sorted.length > 1 ? sorted.slice(1).every((v, j) => +u.offset(sorted[j], 1) == +v)
-        : interval && +u.offset(last, 1) == +interval.ceil(new Date(+last + 1)));
+    let unit, k;
+    for (const u of units) {
+        k = Number.isNaN(second) ? 1 : u.count(sorted[0], new Date(second));
+        if (k >= 1 && sorted.every(v => +u.floor(v) == +v)
+            && sorted.slice(1).every((v, j) => +u.offset(sorted[j], k) == +v)
+            && (Number.isNaN(after) || +u.offset(last, k) == after)) {
+            unit = u;
+            break;
+        }
+    }
     if (!unit)
         return null;
-    const after = interval ? interval.ceil(new Date(+last + 1)) : unit.offset(last, 1);
-    if (+unit.offset(last, 1) != +after)
-        return null;
-    const next = sorted.map((v, j) => j + 1 < sorted.length ? sorted[j + 1] : after);
-    return new Map(sorted.map((v, j) => [+v, next[j]]));
+    const ticks = k > 1 ? unit.range(new Date(lo), new Date(hi + 1)) : sorted;
+    if (k > 1) {
+        const all = new Set(ticks.map(Number));
+        const gaps = ticks.slice(1).map((v, j) => Math.abs(s(v) - s(ticks[j])));
+        if (!gaps.length || Math.min(...gaps) < 4 || sorted.some(v => !all.has(+v)))
+            return null;
+    }
+    return { values: ticks, next: new Map(ticks.map(v => [+v, unit.offset(v, 1)])), major: k > 1 ? sorted : null };
 };
 
 // the defaults of the axis of the dim `n` (see axisDefaults of
@@ -300,11 +316,14 @@ const axisLabels = (ctx, n) => {
     // of the periods of bars the ones whose period is in the domain, not its end
     const between = Boolean(s.period) && periodAxis(store, n);
     const end = Math.max(...s.domain().map(Number));
-    const values = tickValues(i, s, ticks, m, ctx.scope, store.def.dims).filter(v => !between || +s.period.offset(v) <= end);
-    // of a continuous axis of dates the labels between their ticks, see tickSpans
-    const spans = tickSpans(store, n, s, values, ticks);
-    const spanEnd = v => spans.get(+v);
-    const complete = v => (Math.min(+spanEnd(v), end) - v)/(spanEnd(v) - v) >= 0.9;
+    const ticked = tickValues(i, s, ticks, m, ctx.scope, store.def.dims).filter(v => !between || +s.period.offset(v) <= end);
+    // of a continuous axis of dates the labels in the middle of the units of
+    // their ticks, also ticks of the units between them, see tickSpans
+    const spans = tickSpans(store, n, s, ticked, ticks);
+    const values = spans ? spans.values : ticked;
+    // the end of the span of a tick in the domain, the part of it in the domain
+    const spanEnd = v => Math.min(+spans.next.get(+v), end);
+    const covered = v => (spanEnd(v) - v)/(spans.next.get(+v) - v);
     // the format of the labels, the one of d3 of the scale without one of the locale
     let format = tickFormat(store, n, s, ticks) || (s.tickFormat ? s.tickFormat(ticks) : d => d);
     // the props of the labels, e.g. their texts, see labelProps
@@ -314,10 +333,32 @@ const axisLabels = (ctx, n) => {
             const text = labelsOf(d).text;
             return text === null || text === undefined ? '' : String(text);
         };
-    // the label of a span which is not complete is left out, see tickSpans
+    const rotate = Number(evaluate(i.rotate, ctx.scope)) || 0;
+    // the labels only of the ticks of before (not of the units between them);
+    // the label of a span the domain covers by less than nine tenths (e.g.
+    // the year of data up to its November) in the middle of the part in the
+    // domain, if it fits there: the part of the text after its anchor, of
+    // an unrotated label half of its width, of one of a negative angle (it
+    // starts at its anchor, see drawAxis of utils/axis.js) its extent along
+    // the axis (measured as the labels of the axis); one of a positive angle
+    // ends at its anchor, it is shown (e.g. "Okt 26" of data up to October),
+    // see tickSpans
     if (spans) {
         const shown = format;
-        format = d => complete(d) ? shown(d) : '';
+        const major = spans.major && new Set(spans.major.map(Number));
+        const angle = rotate*Math.PI/180;
+        format = d => {
+            if (major && !major.has(+d))
+                return '';
+            const t = shown(d);
+            if (t === null || t === undefined || t === '' || covered(d) >= 0.9)
+                return t;
+            const props = labelsOf?.(d);
+            const height = (size => size > 0 ? size : 12)(parseFloat(props?.['font-size']));
+            const width = textWidth(String(t), textFont(props, 12, store.fontFamily));
+            const after = !rotate ? width/2 : rotate > 0 ? 0 : height/2*Math.abs(Math.sin(angle)) + width*Math.cos(angle);
+            return Math.abs(s(spanEnd(d)) - s(d))/2 >= after + 1 ? t : '';
+        };
     }
     // the labels of a scale of the row (or the column) of a grid, or of
     // all facets, only at the outer facets, e.g. of y at the left column
@@ -326,12 +367,14 @@ const axisLabels = (ctx, n) => {
     const defaults = axisDefaultsOf(store, n);
     return {
         values,
+        // the grid lines at the ticks of before, not the ones of the units between them
+        gridValues: spans?.major ?? values,
         along: between ? v => centerOf(s, v) : spans ? v => (s(v) + s(spanEnd(v)))/2 : v => s(v) + bandCenter(s),
         shift: between ? v => periodExtent(s, v)/2 : spans ? v => (s(spanEnd(v)) - s(v))/2 : null,
         format: hidden ? () => '' : format,
         hidden,
         labelsOf,
-        rotate: Number(evaluate(i.rotate, ctx.scope)) || 0,
+        rotate,
         padding: i.padding ?? defaults.padding,
         marks: tickMarks(ctx, i, defaults.tickMarks),
         markSize: defaults.tickMarks?.size,

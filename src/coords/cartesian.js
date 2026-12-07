@@ -206,7 +206,7 @@ const axes = ctx => {
         const parts = [];
         // the grid lines are at the ticks of the axis
         if (i.grid)
-            parts.push(grid(ctx, n, s, values, vertical));
+            parts.push(grid(ctx, n, s, labels.gridValues, vertical));
 
         // the axis of the draw before, its ticks are moved with a transition
         parts.push({
