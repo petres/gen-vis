@@ -24,13 +24,73 @@ const curves = {
 const styles = Symbol('styles');
 const isStyle = (k, v) => (k.startsWith('--') && v !== null && v !== undefined) || (typeof v == 'string' && v.includes('var(') && !/^data-/.test(k));
 
+// the `style` of the props of an element, its text and its declarations
+const declared = Symbol('declared');
+
+// the declarations of the text of a `style`, e.g. "font-weight: bold;
+// --size: 3", their values and priorities by their names (not split at a
+// semicolon in parentheses or quotes, e.g. of a url)
+const declarations = text => {
+    const all = new Map();
+    const add = part => {
+        const i = part.indexOf(':');
+        const name = part.slice(0, i).trim();
+        const important = /!\s*important\s*$/i;
+        const value = part.slice(i + 1).trim();
+        if (i > 0 && name && value)
+            all.set(name.startsWith('--') ? name : name.toLowerCase(), [value.replace(important, '').trim(), important.test(value) ? 'important' : '']);
+    };
+    let depth = 0, quote = null, start = 0;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quote) {
+            if (c == '\\')
+                i++;
+            else if (c == quote)
+                quote = null;
+        } else if (c == '"' || c == "'")
+            quote = c;
+        else if (c == '(' || c == ')')
+            depth = Math.max(0, depth + (c == '(' ? 1 : -1));
+        else if (c == ';' && depth == 0) {
+            add(text.slice(start, i));
+            start = i + 1;
+        }
+    }
+    add(text.slice(start));
+    return all;
+};
+
+// the `style` of the props of an element through the CSSOM, a property per
+// declaration (a strict content security policy of styles blocks a style
+// attribute, not the CSSOM), the ones of the style before which it has not
+// are removed, the styles of other props stay (see isStyle), e.g. css
+// variables; null removes it, as one which loads from elsewhere (see
+// scriptAttr)
+const writeStyle = (node, v) => {
+    const text = v === null || v === undefined || scriptAttr('style', v, node.localName) ? null : String(v);
+    const now = text === null ? new Map() : declarations(text);
+    node[declared]?.names.forEach(name => {
+        if (!now.has(name) && !node[styles]?.has(name))
+            node.style.removeProperty(name);
+    });
+    now.forEach(([value, priority], name) => node.style.setProperty(name, value, priority));
+    node[declared] = text === null ? undefined : { text, names: [...now.keys()] };
+    if (!node.style.length)
+        node.removeAttribute('style');
+};
+
 // the value of a prop of an element, a style or an attribute, null without one
-const readValue = (node, k) => node[styles]?.has(k) ? node.style.getPropertyValue(k) : node.getAttribute(k);
+const readValue = (node, k) => k == 'style' ? node[declared]?.text ?? null
+    : node[styles]?.has(k) ? node.style.getPropertyValue(k) : node.getAttribute(k);
 
 // the value of a prop of an element at once, a value with a css variable as
-// its style, another one as its attribute (without a style of it), null
-// removes it, an attribute which runs script (see scriptAttr) is not set
+// its style, another one as its attribute (without a style of it), the
+// `style` through the CSSOM (see writeStyle), null removes it, an attribute
+// which runs script (see scriptAttr) is not set
 const writeValue = (node, k, v) => {
+    if (k == 'style')
+        return writeStyle(node, v);
     if (node[styles]?.has(k) && !isStyle(k, v)) {
         node.style.removeProperty(k);
         node[styles].delete(k);
@@ -123,7 +183,7 @@ const setProps = function(values) {
                 (this[shapes] ??= {})[k] = { now: shape.values, end: shape.values };
             if (before === value)
                 continue;
-            if (!(motion.duration > 0 && before !== null && !isStyle(k, value) && !this[styles]?.has(k)))
+            if (!(motion.duration > 0 && before !== null && !isStyle(k, value) && !this[styles]?.has(k) && k != 'style'))
                 writeValue(this, k, value);
             else if (shape && from) {
                 const between = d3.interpolate(from, shape.values);

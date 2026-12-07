@@ -312,3 +312,51 @@ describe('an axis above the marks (`raise`) stays there at the next draw', () =>
         expect(errors).toEqual([]);
     });
 });
+
+describe('a `style` of the props of a mark is set through the CSSOM (a strict content security policy of styles)', () => {
+    const def = style => ({ width: 300, height: 200, globals: { s: style ?? '' }, dims: { x: 'x', y: 'y' },
+        marks: [{ type: 'point', fill: 'var(--own-fill, red)', style: '@s' }] });
+    const data = 'x,y\n1,2\n2,3';
+    const circles = el => [...el.querySelectorAll('g.vis-mark circle')];
+    const redraw = async (vis, style) => {
+        vis.update({ globals: { s: style } });
+        await new Promise(resolve => setTimeout(resolve, 20));
+        await nextTick();
+    };
+
+    test('its declarations as properties, no style attribute written, the styles of css variables kept', async () => {
+        const written = [];
+        const set = Element.prototype.setAttribute;
+        Element.prototype.setAttribute = function(name, value) {
+            if (name == 'style')
+                written.push(value);
+            return set.call(this, name, value);
+        };
+        try {
+            const { el, vis } = await mountVis({ def: def('font-weight: bold; --size: 3; stroke: rgb(0, 0, 0) !important'), data });
+            const [c] = circles(el);
+            expect(c.style.getPropertyValue('font-weight')).toBe('bold');
+            expect(c.style.getPropertyValue('--size').trim()).toBe('3');
+            expect(c.style.getPropertyPriority('stroke')).toBe('important');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+            // another style: the declarations of before which it has not are removed, the fill stays
+            await redraw(vis, 'opacity: 0.5');
+            expect(c.isConnected).toBe(true);
+            expect(c.style.getPropertyValue('font-weight')).toBe('');
+            expect(c.style.getPropertyValue('opacity')).toBe('0.5');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+            await redraw(vis, '');
+            expect(c.style.getPropertyValue('opacity')).toBe('');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+        } finally {
+            Element.prototype.setAttribute = set;
+        }
+        expect(written).toEqual([]);
+        expect(errors).toEqual([]);
+    });
+
+    test('a style which loads from elsewhere is not set', async () => {
+        const el = await mount({ def: def('fill: url(http://evil.example/a.png); opacity: 0.5'), data });
+        expect(circles(el)[0].style.getPropertyValue('opacity')).toBe('');
+    });
+});
