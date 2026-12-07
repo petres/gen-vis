@@ -886,6 +886,29 @@ const checkGeo =({ def, dims, warn, coordName }) => {
         warn('geo.projection.type', `unknown projection '${projection}'${choices(projection, projectionNames)}`);
 };
 
+// a chart draws the stacks of one dim, the one of its values (see axisNames
+// of layout.js): the first stacked dim of an axis of its own; the stacks of
+// another stacked dim (a second value dim, a dim on the scale of another
+// one) are not drawn, nor the marks of them
+const checkStacks = ({ dims, marks, warn }) => {
+    // the marks of the stacks of a dim, e.g. "@w:start:scaled" of an area
+    const stacksOf = n => marks.filter(([, p]) => refNames(p.props ?? {}).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`)).map(([i]) => `marks[${i}]`);
+    // (the dims of a valid `stacked`, true or a condition, see checkDims)
+    const stacked = Object.keys(dims).filter(n => dims[n].stacked === true || isObject(dims[n].stacked));
+    // (of an orientation of its own, e.g. of an axis, first of the stacks of marks)
+    const own = stacked.filter(n => dims[n].scale?.orientation !== undefined && dims[n].scale?.of === undefined);
+    const drawn = own.find(n => stacksOf(n).length > 0) ?? own[0];
+    stacked.filter(n => n != drawn).forEach(n => {
+        const of = stacksOf(n);
+        const why = drawn !== undefined
+            ? `a chart draws the stacks of one dim (of its values), the ones of '${drawn}'${stacksOf(drawn).length > 0 ? ` (${stacksOf(drawn).join(', ')})` : ''}; `
+                + `e.g. the values of both in one column (a "fold" transform) and a dim of their columns in "by", or a facet per value dim`
+            : `a chart draws the stacks of a dim of an axis of its own (of its values)${typeof dims[n].scale?.of == 'string' ? `, '${n}' is on the scale of '${dims[n].scale.of}'` : ''}; `
+                + `e.g. its column as the dim of the axis or an axis of its own, "axis": { "position": "right" } of the dim '${n}'`;
+        warn(of.length > 0 ? `${of[0]}.stack` : `dims.${n}.stacked`, `the stacks of '${n}' are not drawn${of.length > 1 ? ` (of ${of.join(', ')})` : ''}: ${why}`);
+    });
+};
+
 // the conditions of the rows of the definition, of the marks and of the hover
 const checkFilters = ctx => {
     const { def, names, warn } = ctx;
@@ -1537,7 +1560,7 @@ const checkDef = (def, normalized, rows, extra = {}) => {
     const warnings = [];
     const warn = (path, message) => warnings.push([path, message]);
     const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, ...extra };
-    [checkDims, checkMarks, checkGeo, checkFilters, checkAnnotations, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData]
+    [checkDims, checkMarks, checkStacks, checkGeo, checkFilters, checkAnnotations, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData]
         .forEach(check => check(ctx));
     return warnings;
 };

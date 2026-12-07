@@ -161,3 +161,30 @@ describe('fields of the entries of the controls in the text of a mark', () => {
         expect(validateDef(def).filter(w => !w.includes('other'))).toEqual([]);
     });
 });
+
+describe('the stacks of a second value dim', () => {
+    const dims = { x: 'c', y: 'v', w: 'w', t: 't' };
+    const data = [{ c: 'a', v: 1, w: 2, t: 'p' }, { c: 'a', v: 2, w: 3, t: 'q' }, { c: 'b', v: 1, w: 2, t: 'p' }, { c: 'b', v: 2, w: 3, t: 'q' }];
+    const stackWarnings = def => validateDef(def).filter(w => w.includes('stacks of'));
+
+    test('the check warns of the stacks of a second stacked dim, which are not drawn', () => {
+        expect(stackWarnings({ dims, marks: [{ type: 'bar', by: 't', stack: true }, { type: 'area', y: 'w', by: 't', stack: true }] }))
+            .toEqual([expect.stringMatching(/^marks\[1\]\.stack: the stacks of 'w' are not drawn: a chart draws the stacks of one dim \(of its values\), the ones of 'y' \(marks\[0\]\); e\.g\. the values of both in one column/)]);
+    });
+
+    test('of a single stacked dim on the scale of another one: the fix is an axis of its own, which draws them', async () => {
+        const def = { dims, marks: [{ type: 'bar', by: 't', dodge: true }, { type: 'area', y: 'w', by: 't', stack: true }] };
+        expect(stackWarnings(def)).toEqual([expect.stringMatching(/^marks\[1\]\.stack: the stacks of 'w' are not drawn: .*'w' is on the scale of 'y'; .*"axis": \{ "position": "right" \} of the dim 'w'$/)]);
+        const fixed = { ...def, dims: { ...dims, w: { column: 'w', axis: { position: 'right' } } } };
+        expect(stackWarnings(fixed)).toEqual([]);
+        const el = await mount({ def: fixed, data });
+        expect([...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => p.getAttribute('d'))).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
+        expect(errors).toEqual([]);
+    });
+
+    test('one stacked dim, also of horizontal bars and of a pie: no warning', () => {
+        expect(stackWarnings({ dims, marks: [{ type: 'bar', by: 't', stack: true }, { type: 'label', by: 't', stack: true, text: '@y' }] })).toEqual([]);
+        expect(stackWarnings({ dims: { y: 'c', x: 'v', t: 't' }, marks: [{ type: 'bar', by: 't', stack: true, orient: 'horizontal' }] })).toEqual([]);
+        expect(stackWarnings({ coord: 'polar', dims: { x: 'v', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] })).toEqual([]);
+    });
+});

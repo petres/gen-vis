@@ -1587,6 +1587,11 @@ attributes are merged into the defaults, e.g. `d` of a path.
   A stacked area of a group without a row at a position of the others has
   no height there (at its place in the stack), so the areas do not overlap,
   e.g. a series which starts later.
+  A chart stacks one dim, the one of its values, of an axis of its own:
+  the stacks of a second stacked dim or of a dim on the scale of another
+  one (`"y": "other"` of a mark) are not drawn, `gen-vis check` warns of
+  them (the values of both in one column, a `fold` transform, with a dim
+  of the columns in `by`; or an axis of its own of the dim).
   The value dim of a stacked mark has the start and the end of the stacked
   value of a row, `@y:start`, `@y:end`, `@y:start:scaled`, `@y:end:scaled`,
   `@y:height:scaled` the difference and `@y:mid`, `@y:mid:scaled` the
