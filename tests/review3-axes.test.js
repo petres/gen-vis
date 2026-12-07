@@ -203,3 +203,64 @@ describe('"@x:band": the width of a bar across its position', () => {
         expect(validateDef({ dims: { x: 'x', y: 'y' }, marks: [{ type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 4 }] })).toEqual([]);
     });
 });
+
+describe('"labels": {"at": "axis"}: the label of a category of negative bars on the free side', () => {
+    const margins = { top: 10, right: 10, bottom: 30, left: 40 };
+    const data = 'k,v\nA,3\nB,-2\nC,4\nD,-1';
+    const vertical = (marks = [{ type: 'bar' }], axis = {}) => ({ width: 400, height: 240, margins,
+        dims: { x: { column: 'k', type: 'categorical', axis: { at: 0, labels: { at: 'axis' }, ...axis } }, y: { column: 'v', zero: true } }, marks });
+    const texts = (el, position) => Object.fromEntries(ticksOf(el, position).map(t => [t.querySelector('text').textContent, t.querySelector('text')]));
+
+    test('vertical bars: the labels of negative bars above the line', async () => {
+        const el = await mount({ def: vertical(), data });
+        const t = texts(el, 'bottom');
+        expect(+t.A.getAttribute('y')).toBeGreaterThan(0);
+        expect(+t.C.getAttribute('y')).toBeGreaterThan(0);
+        expect(+t.B.getAttribute('y')).toBeLessThan(0);
+        expect(+t.D.getAttribute('y')).toBeLessThan(0);
+        // above the line: their baseline at the text's bottom
+        expect(t.B.getAttribute('dy')).toBe('0em');
+        expect(t.A.getAttribute('dy')).toBe('0.71em');
+        expect(errors).toEqual([]);
+    });
+
+    test('a top axis: the labels of positive bars below the line', async () => {
+        const el = await mount({ def: vertical(undefined, { position: 'top' }), data });
+        const t = texts(el, 'top');
+        expect(+t.A.getAttribute('y')).toBeGreaterThan(0);
+        expect(+t.B.getAttribute('y')).toBeLessThan(0);
+        expect(t.A.getAttribute('dy')).toBe('0.71em');
+    });
+
+    test('horizontal bars: the labels of negative bars right of the line', async () => {
+        const def = { width: 400, height: 240, margins,
+            dims: { y: { column: 'k', type: 'categorical', axis: { at: 0, labels: { at: 'axis' } } }, x: { column: 'v', zero: true } },
+            marks: [{ type: 'bar', orient: 'horizontal' }] };
+        const el = await mount({ def, data });
+        const t = texts(el, 'left');
+        expect(+t.A.getAttribute('x')).toBeLessThan(0);
+        expect(t.A.hasAttribute('text-anchor')).toBe(false);
+        expect(+t.B.getAttribute('x')).toBeGreaterThan(0);
+        expect(t.B.getAttribute('text-anchor')).toBe('start');
+    });
+
+    test('a category of bars on both sides keeps its side, the labels of the edge too', async () => {
+        const both = 'k,s,v\nA,a,3\nA,b,-1\nB,a,-2\nB,b,-1';
+        const def = vertical([{ type: 'bar', by: 's', stack: 'diverging' }]);
+        def.dims.s = 's';
+        const el = await mount({ def, data: both });
+        const t = texts(el, 'bottom');
+        expect(+t.A.getAttribute('y')).toBeGreaterThan(0);
+        expect(+t.B.getAttribute('y')).toBeLessThan(0);
+        const edge = await mount({ def: vertical(undefined, { labels: { at: 'edge' } }), data });
+        Object.values(texts(edge, 'bottom')).forEach(n => expect(+n.getAttribute('y')).toBeGreaterThan(0));
+    });
+
+    test('rotated labels of negative bars above the line start at their tick', async () => {
+        const el = await mount({ def: vertical(undefined, { rotate: 45 }), data });
+        const t = texts(el, 'bottom');
+        expect(t.A.getAttribute('text-anchor')).toBe('end');
+        expect(t.B.getAttribute('text-anchor')).toBe('start');
+        expect(+t.B.getAttribute('y')).toBeLessThan(0);
+    });
+});

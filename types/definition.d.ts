@@ -1039,7 +1039,7 @@ export interface Axis {
         by?: string | string[];
         props?: Props;
         /**
-         * Of an axis at a value (`at`): the labels at the edge of the plot area (edge, by default), only the line and the tick marks at the value, or with them (axis), without the label where the other axis crosses.
+         * Of an axis at a value (`at`): the labels at the edge of the plot area (edge, by default), only the line and the tick marks at the value, or with them (axis), without the label where the other axis crosses, the label of a category of bars only on its side (e.g. negative ones below a bottom axis at 0) on the other side of the line.
          */
         at?: `=${string}` | ('edge' | 'axis');
         /**

@@ -1076,10 +1076,13 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   the edge of the plot area (`"labels": {"at": "edge"}`, the default), only
   the line and the tick marks are at the value, so they cover no bars, or
   are with the line, `"labels": {"at": "axis"}`, then without the label
-  where the line of the other axis crosses it, on the side of `position`
-  also where the bars of negative values are (they cover them, e.g. of a
-  bottom axis at 0 the labels of the bars down from it: `"edge"` keeps
-  them free); the title stays at the edge.
+  where the line of the other axis crosses it, on the side of `position`,
+  the label of a category whose bars reach only into that side on the
+  other side of the line, e.g. of a bottom axis at 0 the labels of the
+  bars down from it above the line (a rotated one starting at its tick); a
+  category of bars on both sides (a diverging stack) keeps the side of
+  `position`, its bars cover the label (`"edge"` keeps them free); the
+  title stays at the edge.
 - `ticks` (also of the dim): the number of the ticks, `tickSpacing` (also
   of the dim): without `ticks` a tick per this many pixels of the axis,
   e.g. `80`, so a narrow chart has fewer ticks. Without them (and without

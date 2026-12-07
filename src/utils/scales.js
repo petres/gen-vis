@@ -1,4 +1,4 @@
-export { scaledNumber, makeScale, bandCenter, intervalOf, centerOf, periodExtent, barBand, logProblems };
+export { scaledNumber, makeScale, bandCenter, intervalOf, centerOf, periodExtent, barBand, baseOf, logProblems };
 
 import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
@@ -66,6 +66,15 @@ const periodExtent = (s, v) => s(s.period.offset(v)) - s(v);
 // scales
 const barBand = (s, v) => s.period ? 0.8*Math.abs(periodExtent(s, v))
     : s.step ? s.bandwidth?.() || s.step()*(1 - s.padding()) : 0;
+
+// the position of the base of the values of a scale: of 0, or of the end of
+// the range nearest to it if 0 is outside the domain (e.g. a fixed one), of
+// a log scale (no 0) the one of the end of the domain nearest to 0
+const baseOf = scale => {
+    const [lo, hi] = d3.extent(scale.range());
+    const zero = scale(0);
+    return Number.isFinite(zero) ? Math.max(lo, Math.min(hi, zero)) : scale(d3.least(scale.domain(), Math.abs));
+};
 
 // the position of the center of a value: of a band, or of the period of a
 // date (`interval`, see makeScale), its position otherwise
