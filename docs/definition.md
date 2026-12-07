@@ -1168,8 +1168,10 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
 - `rotate`: the angle of the labels in degrees, positive counterclockwise,
   negative clockwise, about their place beyond the tick mark: a label
   ends (positive) or starts (negative) at its tick, centered on it across
-  the text, e.g. of 90° below the tick; also an expression of the names of
-  the facet, e.g. `"=@innerWidth < 400 ? 45 : 0"`.
+  the text, e.g. of 90° below the tick; of a bottom axis moved down by half
+  its height times the cosine of the angle, so its corner keeps the padding
+  below the tick mark; also an expression of the names of the facet, e.g.
+  `"=@innerWidth < 400 ? 45 : 0"`.
 - `labels` (of all axes, also of polar charts): the `props` of the labels,
   svg attributes and `text`, e.g. `{"font-weight": "@weight", "text":
   "@short", "max-width": 300}`, their names are the ones of the facet, the
@@ -1209,7 +1211,9 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   unit which the domain covers by less than nine tenths (the last year of
   data up to November, December of data up to the 10th) is in the middle
   of its part in the domain, if it fits there; the part of the domain
-  before the first tick has none.
+  before the first tick has none. The last unit, if the domain ends in it
+  and covers nine tenths of it (December up to the 31st), has a tick mark
+  at its end too (no label, no grid line).
 - `domain`: the `props` of the line of the axis, svg attributes of the
   names of the facet, e.g. `{"props": {"stroke-opacity": 0.4}}`, of an
   angular axis the circle.

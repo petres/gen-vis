@@ -17,6 +17,13 @@ commits.
   at the start of each year, its label in the middle of the year (between its two bars, not under the
   first), the tick marks of `tickMarks` at the boundaries of the years. Also the month names of daily
   bars (`site/examples/warmer.json`) are in the middle of their months.
+- A tick mark at the end of the last unit if the domain ends in it and covers nine tenths of it (December
+  of a domain up to the 31st, the last year of half years up to the end of the year), without a label
+  and a grid line: the last label has a tick on both sides. Not of a unit in part (the current year).
+- Rotated labels of a bottom axis keep their padding: a label turned by an angle a was placed by the
+  middle of its end, so its corner rose by half its height times cos(a) towards the axis and touched
+  the tick mark (e.g. "Jan 19" of 35 degrees); it is moved down by that (along and across its text,
+  `dx` and `dy`). None at 90 degrees; the margins measured it already.
 
 ## 5.2.1
 

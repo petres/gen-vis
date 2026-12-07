@@ -179,7 +179,7 @@ const shownLabels = (texts, positions, font, { height = () => 12, vertical = fal
     const labelled = texts.map((t, i) => Boolean(t) && Number.isFinite(positions[i]));
     // evenly spaced: the distances of the ticks differ by less than a fifth
     // (months of 28 to 31 days)
-    const placed = positions.filter(Number.isFinite);
+    const placed = positions.filter((p, i) => labelled[i]);
     const gaps = placed.slice(1).map((p, i) => Math.abs(p - placed[i]));
     if (gaps.length && Math.max(...gaps) <= 1.2*Math.min(...gaps)) {
         // every n-th of the labels (not of the ticks without one, e.g. the
@@ -325,7 +325,14 @@ const tickSpans = (store, n, s, values, count) => {
         if (!gaps.length || Math.min(...gaps) < 4 || sorted.some(v => !all.has(+v)))
             return null;
     }
-    return { values: ticks, next: new Map(ticks.map(v => [+v, unit.offset(v, 1)])), major: k > 1 ? sorted : null };
+    // a tick mark at the end of the last unit if the domain ends in it and
+    // covers nine tenths of it (December up to the 31st), without a label
+    const tail = ticks.at(-1), tailEnd = +unit.offset(tail, 1);
+    const closing = tailEnd > hi && (hi - tail)/(tailEnd - tail) >= 0.9 ? new Date(hi) : null;
+    const next = new Map(ticks.map(v => [+v, unit.offset(v, 1)]));
+    if (closing)
+        next.set(+closing, closing);
+    return { values: closing ? [...ticks, closing] : ticks, next, major: k > 1 ? sorted : null, closing };
 };
 
 // the defaults of the axis of the dim `n` (see axisDefaults of
@@ -376,10 +383,14 @@ const axisLabels = (ctx, n) => {
     const first = ticked.length ? named?.floor(ticked[0]) : null;
     const unitOf = first && +named.offset(first, 1) > +s.period.offset(first) ? named : null;
     const start = Math.min(...s.domain().map(Number));
-    const values = spans ? spans.values
+    let values = spans ? spans.values
         : unitOf && !ticked.every(v => +unitOf.floor(v) == +v) ? unitOf.range(new Date(start), new Date(end))
         : ticked;
     const unitEnd = v => Math.min(+unitOf.offset(v, 1), end);
+    // a tick mark at the end of the last unit (of a domain up to its end), without a label, see tickSpans
+    const closing = spans?.closing ?? (unitOf && values.length && +unitOf.offset(values.at(-1), 1) == end ? new Date(end) : null);
+    if (closing && !spans)
+        values = [...values, closing];
     // the end of the span of a tick in the domain, the part of it in the domain
     const spanEnd = v => Math.min(+spans.next.get(+v), end);
     const covered = v => (spanEnd(v) - v)/(spans.next.get(+v) - v);
@@ -419,6 +430,10 @@ const axisLabels = (ctx, n) => {
             return Math.abs(s(spanEnd(d)) - s(d))/2 >= after + 1 ? t : '';
         };
     }
+    if (closing) {
+        const shown = format;
+        format = d => +d == +closing ? '' : shown(d);
+    }
     // the labels of a scale of the row (or the column) of a grid, or of
     // all facets, only at the outer facets, e.g. of y at the left column
     const across = ['left', 'right'].includes(i.position) ? 'row' : 'col';
@@ -427,7 +442,7 @@ const axisLabels = (ctx, n) => {
     return {
         values,
         // the grid lines at the ticks of before, not the ones of the units between them
-        gridValues: spans?.major ?? values,
+        gridValues: (spans?.major ?? values).filter(v => !closing || +v != +closing),
         along: unitOf ? v => (s(v) + s(unitEnd(v)))/2 : between ? v => centerOf(s, v) : spans ? v => (s(v) + s(spanEnd(v)))/2 : v => s(v) + bandCenter(s),
         shift: unitOf ? v => (s(unitEnd(v)) - s(v))/2 : between ? v => periodExtent(s, v)/2 : spans ? v => (s(spanEnd(v)) - s(v))/2 : null,
         format: hidden ? () => '' : format,

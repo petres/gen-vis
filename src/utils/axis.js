@@ -286,12 +286,23 @@ const drawAxis = (ga, axis) => {
     // (rotated about their place at the end of the tick mark, centered on
     // their tick across the text, `dy`, not about the tick on the axis,
     // which moved them along the axis, e.g. 8 pixels beside the tick of 90°)
+    // a label of a bottom axis turned by an angle a: its corner at the
+    // axis rises half its height times cos(a) above its place, so it is
+    // moved down by that (along and across its text, `dx` and `dy`): its
+    // corner keeps the padding below the tick mark, as an unrotated label
+    // (none at 90°; the margins measure it, see autoMargins of utils/margins.js)
+    const angle = rotate*Math.PI/180;
+    const down = position == 'bottom' && rotate && Math.abs(rotate) != 90 ? 0.5*Math.cos(angle) : 0;
     ga.querySelectorAll(".tick text").forEach(node => {
         // (a label on the other side of the line starts at its tick of a positive angle)
         if (rotate) {
-            setAttr(node, "text-anchor", (rotate > 0) != Boolean(labelAway?.(node.parentNode[itemOf])) ? "end" : "start");
-            setAttr(node, "dy", "0.32em");
-        }
+            const away = Boolean(labelAway?.(node.parentNode[itemOf]));
+            setAttr(node, "text-anchor", (rotate > 0) != away ? "end" : "start");
+            const d = away ? 0 : down;
+            setAttr(node, "dx", d ? `${+(-d*Math.sin(angle)).toFixed(3)}em` : null);
+            setAttr(node, "dy", `${+(0.32 + d*Math.cos(angle)).toFixed(3)}em`);
+        } else
+            node.removeAttribute("dx");
         const pivot = rotate ? ` ${node.getAttribute("x") ?? 0} ${node.getAttribute("y") ?? 0}` : '';
         const t = [shift, rotate ? `rotate(${-rotate}${pivot})` : ''].filter(Boolean).join(' ');
         if (t)

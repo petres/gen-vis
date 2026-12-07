@@ -217,6 +217,24 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(errors).toEqual([]);
     });
 
+    test('a tick mark at the end of December of a domain up to the 31st, without a label and grid line; none of a part of a year', async () => {
+        const d = def({ between: true });
+        d.dims.x.domain = ['2024-01-01', '2024-12-31'];
+        d.dims.x.grid = true;
+        const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
+        const ticks = ticksOf(el, 'bottom');
+        expect(ticks.length).toBe(13);
+        expect(textsOf(el, 'bottom').at(-1)).toBe('');
+        expect(textsOf(el, 'bottom').at(-2)).toBe('Dez');
+        expect(tickAt(ticks.at(-1))).toBe(640.5);
+        expect(el.querySelectorAll('.vis-grid line').length).toBe(12);
+        // up to the 10th of December: no tick at the end
+        d.dims.x.domain = ['2024-01-01', '2024-12-10'];
+        const part = await mount({ def: d, data: days('2024-01-01', '2024-12-10') });
+        expect(ticksOf(part, 'bottom').length).toBe(12);
+        expect(errors).toEqual([]);
+    });
+
     test('the margins measure the labels at their places', async () => {
         const wide = { ...def({ between: true }), margins: undefined };
         wide.dims.x.axis.format = '%B %Y';
@@ -251,6 +269,14 @@ describe('bars of half years with yearly labels ("%Y")', () => {
         // 2023 of its first half only: under its bar
         expect(Math.abs(along(ticks[3]) - bars[6])).toBeLessThan(1);
         expect(errors).toEqual([]);
+    });
+
+    test('complete years: a tick mark at the end of the last one, without a label', async () => {
+        const whole = data.split('\n').slice(0, -1).join('\n');
+        const el = await mount({ def, data: whole });
+        expect(textsOf(el, 'bottom')).toEqual(['2020', '2021', '2022', '']);
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(4);
+        expect(tickAt(ticksOf(el, 'bottom').at(-1))).toBe(450.5);
     });
 });
 

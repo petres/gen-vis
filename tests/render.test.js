@@ -136,7 +136,10 @@ describe('rendering', () => {
         labels.forEach(t => {
             expect(t.getAttribute('transform')).toBe(transform);
             expect(t.getAttribute('text-anchor')).toBe(anchor);
-            expect(t.getAttribute('dy')).toBe('0.32em');
+            // moved down by half the height times cos(rotate): the corner keeps its padding
+            const a = rotate*Math.PI/180, d = Math.abs(rotate) == 90 ? 0 : 0.5*Math.cos(a);
+            expect(t.getAttribute('dy')).toBe(`${+(0.32 + d*Math.cos(a)).toFixed(3)}em`);
+            expect(t.getAttribute('dx')).toBe(Math.abs(rotate) == 90 ? null : `${+(-d*Math.sin(a)).toFixed(3)}em`);
         });
     });
 
