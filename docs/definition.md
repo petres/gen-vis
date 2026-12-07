@@ -218,12 +218,30 @@ are no part of a number, e.g. `1.234,5` or `1,234.5`: such values are
 missing, with a warning; `1.200` is a number of a decimal point, 1.2 (also
 in CSV of semicolons), the check warns of a column of CSV of semicolons of
 such numbers and whole ones (e.g. `1.200` and `950`): write the numbers
-without separators of thousands, e.g. `1200`. A `.csv` of tabs is read as one column, a warning
+without separators of thousands, e.g. `1200`, or say how they are written,
+see below. A `.csv` of tabs is read as one column, a warning
 (in the console and of `gen-vis check`) says so (`"dataFormat": "tsv"`
 reads it):
 
 ```json
 { "data": "/api/prices?year=2024", "dataFormat": "json" }
+```
+
+`dataFormat` can also be an object of the format (`type`, by default the
+one of the extension, as above) and how the numbers of CSV and TSV are
+written: `thousands`, the separator of thousands (of groups of three
+digits), and `decimal`, the decimal separator (by default the other one of
+`.` and `,` than `thousands`, else a comma of CSV of semicolons and a point
+of others), e.g. `{"thousands": "."}` of `1.234,5` and `1.200`,
+`{"thousands": ","}` of `"1,234.5"`, `{"thousands": "'"}` of `1'234.5`,
+`{"type": "tsv", "decimal": ","}` of TSV of decimal commas. Its columns of
+such numbers (the texts of missing values aside and fewer other texts of
+digits, e.g. `<5`, as the decimal commas of CSV of semicolons) are numbers,
+other columns stay texts, e.g. names or dates as `01.06.2022`. The
+`dataFormat` of the file of a mark or a lookup is one too.
+
+```json
+{ "data": "zahlen.csv", "dataFormat": { "thousands": "." } }
 ```
 
 `data` can also be the rows themselves, a list of objects, e.g. of a small

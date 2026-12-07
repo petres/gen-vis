@@ -2,11 +2,12 @@
 // the data (third review of 5.2): parquet of floats of 16 bits, of large
 // decimals and of structs of a single field (tests/parquet/fixtures.py), the
 // time format of a dim (parse) of the transforms and its strictness
-import { describe, test, expect, beforeAll } from 'vitest';
+import { describe, test, expect, beforeAll, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseParquet } from '@/utils/parquet';
-import { prepareData } from '@/utils/data';
+import { dataFormat, parseData, prepareData } from '@/utils/data';
+import { validateDef } from '@/utils/validate';
 import { applyTransforms, loadTransforms } from '@/utils/transform';
 import { useDom, root, mount, errors } from './dom.js';
 
@@ -137,5 +138,62 @@ describe('the sums of the transforms', () => {
         const bins = applyTransforms([{ x: 1, w: 1e17 }, { x: 1, w: 1 }, { x: 1, w: -1e17 }],
             { type: 'bin', column: 'x', edges: [0, 2], weight: 'w', replace: true });
         expect(bins.rows.map(r => r.count)).toEqual([1]);
+    });
+});
+
+describe('how the numbers of CSV are written (dataFormat)', () => {
+    const values = async (text, format, column = 'b') => [...await parseData(text, format)].map(r => r[column]);
+
+    test('separators of thousands and decimal commas or points', async () => {
+        // a point of thousands is a decimal comma, a comma of thousands a decimal point
+        expect(await values('a;b\n1;1.200\n2;950\n3;1.234,5\n4;-12.345.678\n5;', { thousands: '.' })).toEqual(['1200', '950', '1234.5', '-12345678', '']);
+        expect(await values('a,b\n1,"1,234.5"\n2,950', { thousands: ',' })).toEqual(['1234.5', '950']);
+        expect(await values('a;b\n1;1,234.5\n2;950', { type: 'csv', thousands: ',' })).toEqual(['1234.5', '950']);
+        // others of a decimal of the file or of their own
+        expect(await values("a,b\n1,1'234.5", { thousands: "'" })).toEqual(['1234.5']);
+        expect(await values('a;b\n1;1 234,5', { thousands: ' ' })).toEqual(['1234.5']);
+        expect(await values('a\tb\n1\t1,5', { type: 'tsv', decimal: ',' })).toEqual(['1.5']);
+        // a decimal point of CSV of semicolons, no decimal comma
+        expect(await values('a;b\n1;1,5\n2;2.5', { decimal: '.' })).toEqual(['1,5', '2.5']);
+    });
+
+    test('only of columns of numbers, as of the decimal commas of CSV of semicolons', async () => {
+        const rows = await parseData('t;d;n;v\nWien;01.06.2022;NA;1.200\nGraz;02.06.2022;1.500;<5\nLinz;;2.000;3', { thousands: '.' });
+        expect(rows.map(r => r.t)).toEqual(['Wien', 'Graz', 'Linz']);
+        expect(rows.map(r => r.d)).toEqual(['01.06.2022', '02.06.2022', '']);
+        expect(rows.map(r => r.n)).toEqual(['NA', '1500', '2000']);
+        expect(rows.map(r => r.v)).toEqual(['1200', '<5', '3']);
+        // not grouped by three digits: no number of the separators
+        expect(await values('a;b\n1;1.2\n2;1.200\n3;950', { thousands: '.' })).toEqual(['1.2', '1200', '950']);
+    });
+
+    test('the format of an object of a url is the one of its extension', () => {
+        expect(dataFormat('data/a.tsv?v=1', { thousands: '.' })).toEqual({ type: 'tsv', thousands: '.' });
+        expect(dataFormat('/api', { thousands: '.' })).toEqual({ type: undefined, thousands: '.' });
+        expect(dataFormat('a.csv', { type: 'json' })).toEqual({ type: 'json' });
+    });
+
+    test('of a definition, its numbers drawn', async () => {
+        const store = await storeOf({ dataFormat: { thousands: '.' }, dims: { x: 'Jahr', y: 'Wert' }, marks: [{ type: 'point' }] },
+            'Jahr;Wert\n2020;1.200\n2021;950');
+        expect(store.data.map(r => r.y)).toEqual([1200, 950]);
+    });
+
+    test('of a url without an extension and of the file of a lookup', async () => {
+        const files = { '/api/zahlen': 'Jahr;Wert;Land\n2020;1.200;AT\n2021;950;AT', '/api/namen': 'key;name;n\nAT;Österreich;8.900' };
+        vi.stubGlobal('fetch', async url => new Response(files[new URL(url).pathname]));
+        const store = await storeOf({ data: '/api/zahlen', dataFormat: { thousands: '.' },
+            transform: { type: 'lookup', column: 'Land', data: '/api/namen', dataFormat: { type: 'csv', thousands: '.' }, key: 'key', value: 'n', as: 'n' },
+            dims: { x: 'Jahr', y: 'Wert', s: { column: 'n', type: 'numeric' } }, marks: [{ type: 'point' }] }, null);
+        expect(store.data.map(r => [r.y, r.s])).toEqual([[1200, 8900], [950, 8900]]);
+    });
+
+    test('the warnings of separators of thousands name it', async () => {
+        await mount({ def: { dims: { x: 'a', y: { column: 'b', type: 'numeric' } }, marks: [{ type: 'point' }] }, data: 'a;b\n1;1.234,5\n2;3' });
+        expect(errors).toEqual([expect.stringContaining(`(a number is written as 1234.5, without a separator of thousands, or "dataFormat": {"thousands": "."} reads them)`)]);
+        const def = { dims: { x: 'Jahr', y: 'Wert' }, marks: [{ type: 'line' }] };
+        expect(validateDef(def, await parseData('Jahr;Wert\n2020;1.200\n2021;950'))).toEqual([expect.stringContaining(`, or "dataFormat": {"thousands": "."} reads them`)]);
+        expect(validateDef({ ...def, dataFormat: { thousands: '.' } }, await parseData('Jahr;Wert\n2020;1.200\n2021;950', { thousands: '.' }))).toEqual([]);
+        expect(validateDef({ ...def, dataFormat: { thousands: 1 } })).toEqual([expect.stringContaining('dataFormat.thousands')]);
     });
 });

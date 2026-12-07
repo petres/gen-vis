@@ -59,7 +59,13 @@ const removable = (node, description) => cases([[isObject, node]], ref('removed'
 // a part of a dim, `true` its defaults ({}), null or false removes it
 const switchable = (node, description) => cases([[isObject, node]], ref('switch'), description);
 
-const dataFormat = choice(dataFormats, 'The format of the data, by default the one of the extension of its url, without one parquet, CSV or JSON by the content.');
+// the format of data, or an object of its type and how the numbers of CSV and TSV are written
+const formatOf = (description, more) => cases([[isObject, object({
+    type: choice(dataFormats, 'The format, by default the one of the extension of the url.'),
+    decimal: string('The decimal separator of the numbers of CSV and TSV, e.g. ",", by default the other one of "." and "," than `thousands`, else "," of CSV of semicolons and "." of others.', { minLength: 1 }),
+    thousands: string('The separator of thousands of the numbers of CSV and TSV, e.g. "." of 1.234,5 (the decimal is a comma), "," of 1,234.5, "\'" or " "; numbers of groups of three digits.', { minLength: 1 }),
+})]], { enum: dataFormats }, description, more);
+const dataFormat = formatOf('The format of the data (csv, tsv, json, parquet), by default the one of the extension of its url, without one parquet, CSV or JSON by the content; or an object of the format (`type`) and how the numbers of CSV and TSV are written, e.g. {"thousands": "."} of 1.234,5.');
 
 // the conditions of the rows: an expression of the values of the rows
 // (`@dim`) and the globals, or the object of the values of dims
@@ -365,7 +371,7 @@ const definitions = {
             filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
             curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: 'linear' }),
             data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),
-            dataFormat: choice(dataFormats, 'The format of the url of the data, by default the one of its extension.'),
+            dataFormat: formatOf('The format of the url of the data, by default the one of its extension, see dataFormat of the definition.'),
             select: anyOf([
                 option(['first', 'last']),
                 object({ min: string(), max: string() }, undefined, { minProperties: 1, maxProperties: 1 }),
@@ -497,7 +503,7 @@ const definitions = {
         min: integer('mean: the least number of values, without as many values the mean is missing, 1 by default.', { minimum: 1, default: 1 }),
         descending: boolean('rank: the largest value is the first one.', { default: false }),
         data: string('lookup: the url of a file of rows, relative to the definition, not a template.'),
-        dataFormat: choice(dataFormats, 'lookup: the format of the file, by default the one of the extension of its url.'),
+        dataFormat: formatOf('lookup: the format of the file, by default the one of the extension of its url, see dataFormat of the definition.'),
         key: string('fold: the column of the names of the folded columns, key by default; lookup: the column of the keys of the rows of the file; random: the column of the keys of the rows, e.g. an id, a row keeps its number also if the rows of the file are in another order (by default its index in the data).'),
         value: string('fold: the column of the values of the folded columns, value by default; lookup: the column of the values of the rows of the file, a template of the globals, e.g. "name_{lang}".'),
         as: anyOf([{ type: 'string' }, array(string(), undefined, { minItems: 1 })], 'The name of the new column, by default the one of `column`, which it replaces; bin: the column of the number of the values of the class, count by default; aggregate with `rows`: the column of the aggregate of the group; aggregate of a list of ops: the list of the names of their columns, by default the names of the ops.'),

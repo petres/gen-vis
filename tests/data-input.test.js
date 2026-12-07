@@ -50,7 +50,7 @@ describe('texts among numbers', () => {
     test('other texts with digits among more numbers are missing values with a warning', async () => {
         const el = await mount({ def: bars('b'), data: 'a,b\nA,10\nB,"1,234"\nC,30\nD,5' });
         expect(heights(el).length).toBe(3);
-        expect(errors).toEqual(["gen-vis inline definition: dims.y: values of the column 'b' are no numbers, they are missing: '1,234' (1 row) (a number is written as 1234.5, without a separator of thousands)"]);
+        expect(errors).toEqual(["gen-vis inline definition: dims.y: values of the column 'b' are no numbers, they are missing: '1,234' (1 row) (a number is written as 1234.5, without a separator of thousands, or \"dataFormat\": {\"thousands\": \",\"} reads them)"]);
     });
 
     test('the parts of numbers make a dim numeric, e.g. a number format', async () => {

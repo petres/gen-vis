@@ -678,7 +678,7 @@ const checkThousands = ({ rows, warn }, n, m, path) => {
         return;
     const v = thousandsOf(rows, m.column);
     if (v !== undefined)
-        warn(`${path}.column`, `'${v}' of the column '${m.column}' is read as ${toNumber(v)}, a number of a decimal point: a separator of thousands is no part of a number of CSV, write the numbers without it, e.g. ${v.replaceAll('.', '')} (in a spreadsheet a format of numbers without separators of thousands)`);
+        warn(`${path}.column`, `'${v}' of the column '${m.column}' is read as ${toNumber(v)}, a number of a decimal point: a separator of thousands is no part of a number of CSV, write the numbers without it, e.g. ${v.replaceAll('.', '')} (in a spreadsheet a format of numbers without separators of thousands), or "dataFormat": {"thousands": "."} reads them`);
 };
 
 // the conditions of the rows of dims, see rowFilter of utils/data.js:

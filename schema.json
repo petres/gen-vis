@@ -21,8 +21,29 @@
             "description": "Url of the data, relative to the definition, CSV, TSV, JSON or parquet, by the extension or dataFormat; or the rows themselves, a list of objects, e.g. of a small table."
         },
         "dataFormat": {
-            "enum": ["csv", "tsv", "json", "parquet"],
-            "description": "The format of the data, by default the one of the extension of its url, without one parquet, CSV or JSON by the content."
+            "if": { "type": "object" },
+            "then": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "type": {
+                        "enum": ["csv", "tsv", "json", "parquet"],
+                        "description": "The format, by default the one of the extension of the url."
+                    },
+                    "decimal": {
+                        "type": "string",
+                        "description": "The decimal separator of the numbers of CSV and TSV, e.g. \",\", by default the other one of \".\" and \",\" than `thousands`, else \",\" of CSV of semicolons and \".\" of others.",
+                        "minLength": 1
+                    },
+                    "thousands": {
+                        "type": "string",
+                        "description": "The separator of thousands of the numbers of CSV and TSV, e.g. \".\" of 1.234,5 (the decimal is a comma), \",\" of 1,234.5, \"'\" or \" \"; numbers of groups of three digits.",
+                        "minLength": 1
+                    }
+                }
+            },
+            "else": { "enum": ["csv", "tsv", "json", "parquet"] },
+            "description": "The format of the data (csv, tsv, json, parquet), by default the one of the extension of its url, without one parquet, CSV or JSON by the content; or an object of the format (`type`) and how the numbers of CSV and TSV are written, e.g. {\"thousands\": \".\"} of 1.234,5."
         },
         "transform": {
             "if": { "type": "array" },
@@ -1694,8 +1715,29 @@
                     "description": "Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals."
                 },
                 "dataFormat": {
-                    "enum": ["csv", "tsv", "json", "parquet"],
-                    "description": "The format of the url of the data, by default the one of its extension."
+                    "if": { "type": "object" },
+                    "then": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "type": {
+                                "enum": ["csv", "tsv", "json", "parquet"],
+                                "description": "The format, by default the one of the extension of the url."
+                            },
+                            "decimal": {
+                                "type": "string",
+                                "description": "The decimal separator of the numbers of CSV and TSV, e.g. \",\", by default the other one of \".\" and \",\" than `thousands`, else \",\" of CSV of semicolons and \".\" of others.",
+                                "minLength": 1
+                            },
+                            "thousands": {
+                                "type": "string",
+                                "description": "The separator of thousands of the numbers of CSV and TSV, e.g. \".\" of 1.234,5 (the decimal is a comma), \",\" of 1,234.5, \"'\" or \" \"; numbers of groups of three digits.",
+                                "minLength": 1
+                            }
+                        }
+                    },
+                    "else": { "enum": ["csv", "tsv", "json", "parquet"] },
+                    "description": "The format of the url of the data, by default the one of its extension, see dataFormat of the definition."
                 },
                 "select": {
                     "anyOf": [
@@ -2221,8 +2263,29 @@
                     "description": "lookup: the url of a file of rows, relative to the definition, not a template."
                 },
                 "dataFormat": {
-                    "enum": ["csv", "tsv", "json", "parquet"],
-                    "description": "lookup: the format of the file, by default the one of the extension of its url."
+                    "if": { "type": "object" },
+                    "then": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "type": {
+                                "enum": ["csv", "tsv", "json", "parquet"],
+                                "description": "The format, by default the one of the extension of the url."
+                            },
+                            "decimal": {
+                                "type": "string",
+                                "description": "The decimal separator of the numbers of CSV and TSV, e.g. \",\", by default the other one of \".\" and \",\" than `thousands`, else \",\" of CSV of semicolons and \".\" of others.",
+                                "minLength": 1
+                            },
+                            "thousands": {
+                                "type": "string",
+                                "description": "The separator of thousands of the numbers of CSV and TSV, e.g. \".\" of 1.234,5 (the decimal is a comma), \",\" of 1,234.5, \"'\" or \" \"; numbers of groups of three digits.",
+                                "minLength": 1
+                            }
+                        }
+                    },
+                    "else": { "enum": ["csv", "tsv", "json", "parquet"] },
+                    "description": "lookup: the format of the file, by default the one of the extension of its url, see dataFormat of the definition."
                 },
                 "key": {
                     "type": "string",
