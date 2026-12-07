@@ -811,7 +811,7 @@ export interface Dim {
      */
     parse?: string;
     /**
-     * Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default); ticks, grid lines and annotations stay at their dates (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).
+     * Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and annotations stay at their dates (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).
      */
     interval?: string;
     scale?: Scale | Removed;
@@ -1069,7 +1069,7 @@ export interface Axis {
         by?: string | string[];
         props?: Props;
         /**
-         * Of an axis at a value (`at`): the labels at the edge of the plot area (edge, by default), only the line and the tick marks at the value, or with them (axis), without the label where the other axis crosses.
+         * Of an axis at a value (`at`): the labels at the edge of the plot area (edge, by default), only the line and the tick marks at the value, or with them (axis), without the label where the other axis crosses, the label of a category of bars only on its side (e.g. negative ones below a bottom axis at 0) on the other side of the line.
          */
         at?: `=${string}` | ('edge' | 'axis');
         /**
@@ -1077,7 +1077,7 @@ export interface Axis {
          */
         curved?: boolean | 'between';
         /**
-         * Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain).
+         * Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle between it and the next tick, the tick marks stay; the last one has none if the domain covers less than nine tenths of its span.
          */
         between?: boolean;
     };

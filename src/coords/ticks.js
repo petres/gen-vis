@@ -1,5 +1,6 @@
-export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, labelStep, axisLabels, axisDefaultsOf };
+export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, shownLabels, axisLabels, axisDefaultsOf };
 
+import * as d3 from "@/utils/d3";
 import { formatOf } from "@/utils/def";
 import { evaluate, refOf } from "@/utils/expr";
 import { bandCenter, centerOf, periodExtent } from "@/utils/scales";
@@ -26,7 +27,7 @@ const minSpacing = 18;
 // without them (and without `values`) the ones of d3 (10), of a vertical
 // axis of the `scale` fewer if they are less than minSpacing apart, e.g. of
 // small facets, whose labels overlapped (labels which overlap are left
-// out, see labelStep)
+// out, see shownLabels)
 const tickCount = (axis, scope, length, scale) => {
     // null is no number, e.g. of a parent, so the one of tickSpacing
     const ticks = evaluate(axis.ticks, scope) ?? undefined;
@@ -128,10 +129,15 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
 };
 
 /**
- * The step of the labels of an axis which are shown, 1 of all of them:
- * every n-th one if the ones next to each other overlap, the smallest n
- * whose labels are apart, e.g. a year per band of a heatmap of 21 years in
- * a narrow chart, the many categories of horizontal bars in a low chart;
+ * The labels of an axis which are shown (true of the index of a label), all
+ * of them if the ones next to each other do not overlap: of evenly spaced
+ * ticks every n-th one, the smallest n whose labels are apart, e.g. a year
+ * per band of a heatmap of 21 years in a narrow chart, the many categories
+ * of horizontal bars in a low chart (also months, whose ticks are nearly
+ * evenly spaced, so the labels keep their rhythm); of unevenly spaced ones
+ * (a log or a symlog scale, compressed at one end) each label which is apart
+ * from the ones kept, the first and the last one first, then the ones of
+ * `keep` (indices, e.g. of the tick of 0), then the others in their order;
  * `positions` are the ones of the labels along the axis (of their ticks),
  * `texts` their texts, empty ones take no place, `font(i)` the one of the
  * label i, measured in it, `height(i)` its font size. Two labels
@@ -146,10 +152,10 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
  * their ticks across them (not their boxes, parallel labels of a box
  * which overlaps are apart).
  */
-const labelStep = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = 4, across = 0 } = {}) => {
+const shownLabels = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = 4, across = 0, keep = [] } = {}) => {
     const n = texts.length;
     if (n < 3)
-        return 1;
+        return texts.map(() => true);
     // the direction of the texts to the one of the axis, its cosine and
     // sine, and the part of a text before its anchor (the middle of
     // unrotated labels of a horizontal axis, the end of the ones of a
@@ -169,21 +175,37 @@ const labelStep = (texts, positions, font, { height = () => 12, vertical = false
         const along = d*cos;
         return along - before*wj < wi*(1 - before) + gap && along + wj*(1 - before) > -before*wi - gap;
     };
-    const fits = step => {
-        let last = -1;
-        for (let i = 0; i < n; i += step) {
-            if (!texts[i] || !Number.isFinite(positions[i]))
-                continue;
-            if (last >= 0 && overlap(last, i, positions[i] - positions[last]))
-                return false;
-            last = i;
-        }
-        return true;
-    };
-    for (let step = 1; step < n; step++)
-        if (fits(step))
-            return step;
-    return n;
+    const apart = (i, j) => i < j ? !overlap(i, j, positions[j] - positions[i]) : !overlap(j, i, positions[i] - positions[j]);
+    const labelled = texts.map((t, i) => Boolean(t) && Number.isFinite(positions[i]));
+    // evenly spaced: the distances of the ticks differ by less than a fifth
+    // (months of 28 to 31 days)
+    const placed = positions.filter(Number.isFinite);
+    const gaps = placed.slice(1).map((p, i) => Math.abs(p - placed[i]));
+    if (gaps.length && Math.max(...gaps) <= 1.2*Math.min(...gaps)) {
+        const fits = step => {
+            let last = -1;
+            for (let i = 0; i < n; i += step) {
+                if (!labelled[i])
+                    continue;
+                if (last >= 0 && !apart(last, i))
+                    return false;
+                last = i;
+            }
+            return true;
+        };
+        let step = 1;
+        while (step < n && !fits(step))
+            step++;
+        return texts.map((_, i) => i % step == 0);
+    }
+    const all = texts.map((_, i) => i).filter(i => labelled[i]);
+    const kept = [];
+    new Set([all[0], all.at(-1), ...keep.filter(i => labelled[i]), ...all]).forEach(i => {
+        if (i !== undefined && kept.every(j => apart(i, j)))
+            kept.push(i);
+    });
+    const shown = new Set(kept);
+    return texts.map((_, i) => shown.has(i));
 };
 
 /**
@@ -205,6 +227,28 @@ const periodAxis = (store, n) => {
         return i.labels.between;
     return [store.def.marks ?? []].flat().some(p => p?.type == 'cartesian:bar' && p.props
         && refOf(p.props['x1' in p.props ? 'y' : 'x']) == `${n}:scaled`);
+};
+
+/**
+ * The spans of the labels of a continuous axis of dates of `"labels":
+ * {"between": true}` (no periods, e.g. of daily lines with monthly ticks):
+ * the next tick of each tick (by its time), its label is in the middle
+ * between them, of the last one the next tick of the interval of the ticks
+ * of d3 (`count` of tickCount; of fixed `values` as far after it as the one
+ * before), a map of the time of a tick to the next one; null of other
+ * axes. A span which the domain covers by less than nine tenths (e.g. a
+ * month of data up to its 10th, not to its 31st) has no label.
+ */
+const tickSpans = (store, n, s, values, count) => {
+    const m = store.dim(n);
+    if (s.period || s.step || !s.ticks || m.type != 'date' || m.axis.labels?.between !== true || !values.length)
+        return null;
+    const sorted = [...values].sort((a, b) => a - b);
+    const [lo, hi] = d3.extent(s.domain(), Number);
+    const last = sorted.at(-1);
+    const interval = m.axis.values === undefined ? (m.scale?.type == 'utc' ? d3.utcTickInterval : d3.timeTickInterval)(lo, hi, count ?? 10) : null;
+    const after = interval ? interval.ceil(new Date(+last + 1)) : new Date(sorted.length > 1 ? 2*last - sorted.at(-2) : hi);
+    return new Map(sorted.map((v, j) => [+v, j + 1 < sorted.length ? sorted[j + 1] : after]));
 };
 
 // the defaults of the axis of the dim `n` (see axisDefaults of
@@ -229,8 +273,9 @@ const axisDefaultsOf = (store, n) => {
  * the styles of the page (`styleInset`), see markExtent of utils/axis.js;
  * the place of the label of a value along the axis (`along(value)`, of a
  * band its center) and the offset of the label from its tick (`shift`, of
- * the periods of bars half of the period of the tick, null of other axes),
- * see periodAxis.
+ * the periods of bars half of the period of the tick, of a continuous axis
+ * of dates of `labels.between` half of the span to the next tick, null of
+ * other axes), see periodAxis and tickSpans.
  */
 const axisLabels = (ctx, n) => {
     const store = ctx.store;
@@ -241,8 +286,12 @@ const axisLabels = (ctx, n) => {
     const ticks = tickCount(i, ctx.scope, Math.abs(range[range.length - 1] - range[0]), s);
     // of the periods of bars the ones whose period is in the domain, not its end
     const between = Boolean(s.period) && periodAxis(store, n);
-    const end = between ? Math.max(...s.domain().map(Number)) : Infinity;
+    const end = Math.max(...s.domain().map(Number));
     const values = tickValues(i, s, ticks, m, ctx.scope, store.def.dims).filter(v => !between || +s.period.offset(v) <= end);
+    // of a continuous axis of dates the labels between their ticks, see tickSpans
+    const spans = tickSpans(store, n, s, values, ticks);
+    const spanEnd = v => spans.get(+v);
+    const complete = v => (Math.min(+spanEnd(v), end) - v)/(spanEnd(v) - v) >= 0.9;
     // the format of the labels, the one of d3 of the scale without one of the locale
     let format = tickFormat(store, n, s, ticks) || (s.tickFormat ? s.tickFormat(ticks) : d => d);
     // the props of the labels, e.g. their texts, see labelProps
@@ -252,6 +301,11 @@ const axisLabels = (ctx, n) => {
             const text = labelsOf(d).text;
             return text === null || text === undefined ? '' : String(text);
         };
+    // the label of a span which is not complete is left out, see tickSpans
+    if (spans) {
+        const shown = format;
+        format = d => complete(d) ? shown(d) : '';
+    }
     // the labels of a scale of the row (or the column) of a grid, or of
     // all facets, only at the outer facets, e.g. of y at the left column
     const across = ['left', 'right'].includes(i.position) ? 'row' : 'col';
@@ -259,8 +313,8 @@ const axisLabels = (ctx, n) => {
     const defaults = axisDefaultsOf(store, n);
     return {
         values,
-        along: between ? v => centerOf(s, v) : v => s(v) + bandCenter(s),
-        shift: between ? v => periodExtent(s, v)/2 : null,
+        along: between ? v => centerOf(s, v) : spans ? v => (s(v) + s(spanEnd(v)))/2 : v => s(v) + bandCenter(s),
+        shift: between ? v => periodExtent(s, v)/2 : spans ? v => (s(spanEnd(v)) - s(v))/2 : null,
         format: hidden ? () => '' : format,
         hidden,
         labelsOf,

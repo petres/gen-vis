@@ -119,7 +119,7 @@ const rowNames = (n, m) => [
     // the place of the category of the row among the categories of the dim and their number, e.g. of dodged bars
     `${n}:index`,
     `${n}:count`,
-    ...(m.scale ? [`${n}:scaled`, `${n}:scaled:center`, `${n}:scaled:min`, `${n}:scaled:max`, `${n}:bandwidth`, `${n}:step`] : []),
+    ...(m.scale ? [`${n}:scaled`, `${n}:scaled:center`, `${n}:scaled:min`, `${n}:scaled:max`, `${n}:bandwidth`, `${n}:band`, `${n}:step`] : []),
     ...(['band', 'point'].includes(m.scale?.type) ? [`${n}:group:start`, `${n}:group:end`] : []),
     ...(m.interval !== undefined && m.scale ? [`${n}:scaled:start`, `${n}:scaled:end`] : []),
     ...(m.stacked ? [`${n}:start`, `${n}:end`, `${n}:mid`] : []),

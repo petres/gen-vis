@@ -19,6 +19,7 @@ export {
 export {
     timeSecond, timeMinute, timeHour, timeDay, timeWeek, timeMonth, timeYear,
     utcSecond, utcMinute, utcHour, utcDay, utcWeek, utcMonth, utcYear,
+    timeTickInterval, utcTickInterval,
 } from 'd3-time';
 export { timeFormatLocale } from 'd3-time-format';
 import { lazy } from '@/utils/lazy';

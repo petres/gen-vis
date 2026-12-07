@@ -1,0 +1,362 @@
+// @vitest-environment jsdom
+// the findings of the third review of the axes; without a canvas (jsdom) a
+// character of a text is 0.55 em wide, see utils/measure.js
+import { describe, test, expect, beforeAll } from 'vitest';
+import { loadColors } from '@/utils/d3';
+import { shownLabels } from '@/coords/ticks';
+import { errors, useDom, mount, mountVis, nextTick } from './dom.js';
+
+beforeAll(loadColors);
+useDom();
+
+// the place of a tick along its axis, of its group and its label
+const along = (tick, vertical) => {
+    const m = /translate\(([-\d.e]+),\s*([-\d.e]+)\)/.exec(tick.getAttribute('transform'));
+    const text = tick.querySelector('text');
+    return vertical ? +m[2] + +(text.getAttribute('y') ?? 0) : +m[1] + +(text.getAttribute('x') ?? 0);
+};
+const ticksOf = (el, position) => [...el.querySelectorAll(`.vis-axis-${position} .tick`)];
+const textsOf = (el, position) => ticksOf(el, position).map(t => t.querySelector('text').textContent);
+
+describe('labels of unevenly spaced ticks which overlap: a greedy rule', () => {
+    const font = () => '12px sans-serif';
+    const texts = n => Array.from({ length: n }, (_, i) => String(i));
+
+    test('evenly spaced ticks: every n-th one', () => {
+        // 10 pixels apart, labels of 12 pixels: every second one
+        const shown = shownLabels(texts(9), texts(9).map((_, i) => 100 - 10*i), font, { vertical: true });
+        expect(shown).toEqual([true, false, true, false, true, false, true, false, true]);
+    });
+
+    test('nearly evenly spaced ticks (months) are evenly spaced', () => {
+        const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30];
+        const positions = [0, ...days.map((d, i) => days.slice(0, i + 1).reduce((a, b) => a + b, 0)/4)];
+        const shown = shownLabels(texts(12), positions, font, { vertical: true });
+        expect(shown).toEqual(texts(12).map((_, i) => i % 2 == 0));
+    });
+
+    test('unevenly spaced ticks: a label if it is apart from the ones kept, the first and the last one first', () => {
+        // the ticks of a symlog axis, compressed at its top
+        const positions = [260, 69, 50, 39, 31, 25, 20, 15, 12, 8.5, 5.6, 3, 0.5];
+        const shown = shownLabels(texts(13), positions, font, { vertical: true });
+        expect(shown[0]).toBe(true);
+        expect(shown[12]).toBe(true);
+        const kept = positions.filter((_, i) => shown[i]);
+        kept.slice(1).forEach((p, i) => expect(Math.abs(p - kept[i])).toBeGreaterThanOrEqual(12));
+        // more than every n-th one (every 7th: 3 of them)
+        expect(kept.length).toBeGreaterThanOrEqual(5);
+    });
+
+    test('a vertical symlog axis: its labels are apart, 0 and the top one shown', async () => {
+        const data = 'x,y\n0,0\n1,10\n2,100\n3,1000\n4,10000';
+        const def = { width: 400, height: 300, margins: { top: 10, right: 10, bottom: 30, left: 60 },
+            dims: { x: 'x', y: { column: 'y', scale: { type: 'symlog' }, zero: true } }, marks: [{ type: 'line' }] };
+        const el = await mount({ def, data });
+        const ticks = ticksOf(el, 'left');
+        const shown = ticks.filter(t => t.querySelector('text').textContent).map(t => along(t, true));
+        expect(shown.length).toBeLessThan(ticks.length);
+        expect(shown.length).toBeGreaterThanOrEqual(4);
+        shown.slice(1).forEach((p, i) => expect(Math.abs(p - shown[i])).toBeGreaterThanOrEqual(12 - 1e-9));
+        const texts = textsOf(el, 'left');
+        expect(texts[0]).toBe('0');
+        expect(texts.at(-1)).not.toBe('');
+        // the tick marks stay
+        expect(el.querySelectorAll('.vis-axis-left .tick line').length).toBe(ticks.length);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('"labels": {"between": true} of a continuous axis of dates', () => {
+    // daily values of a year, monthly ticks
+    const days = (from, to) => {
+        const rows = [];
+        for (let d = new Date(from); d <= new Date(to); d.setUTCDate(d.getUTCDate() + 1))
+            rows.push(`${d.toISOString().slice(0, 10)},${rows.length % 7}`);
+        return 'd,v\n' + rows.join('\n');
+    };
+    const def = labels => ({ width: 700, height: 200, margins: { top: 10, right: 20, bottom: 30, left: 40 },
+        dims: { x: { column: 'd', type: 'date', axis: { format: '%b', ...(labels ? { labels } : {}) } }, y: 'v' }, marks: [{ type: 'line' }] });
+    const tickAt = t => +/translate\(([-\d.e]+)/.exec(t.getAttribute('transform'))[1];
+
+    test('a label in the middle between its tick and the next one, the tick marks at the ticks', async () => {
+        const el = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-12-31') });
+        const ticks = ticksOf(el, 'bottom');
+        // (the domain a bit beyond the 1st of January of the next year: its tick without a label)
+        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez', '']);
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(13);
+        ticks.slice(0, -1).forEach((t, i) => expect(along(t)).toBeCloseTo((tickAt(t) + tickAt(ticks[i + 1]))/2, 6));
+        // December: up to the 1st of January
+        const dec = ticks.at(-2);
+        const width = 700 - 60;
+        expect(along(dec)).toBeGreaterThan(tickAt(dec) + 5);
+        expect(along(dec)).toBeLessThan(width);
+        expect(errors).toEqual([]);
+    });
+
+    test('the label of a period which is not complete is left out, its tick mark stays', async () => {
+        const el = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-12-10') });
+        const texts = textsOf(el, 'bottom');
+        expect(texts.at(-1)).toBe('');
+        expect(texts.at(-2)).toBe('Nov');
+        expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(texts.length);
+    });
+
+    test('without it the labels are at their ticks', async () => {
+        const el = await mount({ def: def(), data: days('2024-01-01', '2024-12-31') });
+        expect(ticksOf(el, 'bottom').every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
+    });
+
+    test('fixed values: the last period as long as the one before', async () => {
+        const values = ['2024-01-01', '2024-04-01', '2024-07-01', '2024-10-01'];
+        const d = def({ between: true });
+        d.dims.x.axis.values = values;
+        const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
+        const ticks = ticksOf(el, 'bottom');
+        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Apr', 'Jul', 'Okt']);
+        const last = ticks.at(-1);
+        expect(along(last) - tickAt(last)).toBeCloseTo((tickAt(last) - tickAt(ticks.at(-2)))/2, 0);
+    });
+
+    test('the margins measure the labels at their places', async () => {
+        const wide = { ...def({ between: true }), margins: undefined };
+        wide.dims.x.axis.format = '%B %Y';
+        const { createStore } = await import('@/store');
+        const { layout } = await import('@/layout');
+        const store = createStore();
+        await store.init({ def: wide, data: days('2024-01-01', '2024-12-31') });
+        // the label of December in the middle of its month, not at the end of the plot area
+        expect(layout(store, 700).facets[0].margins.right).toBeLessThan(20);
+    });
+});
+
+describe('"@x:band": the width of a bar across its position', () => {
+    const data = 'd,k,v\n2024-01-01,a,1\n2024-01-01,b,2\n2024-02-01,a,3\n2024-02-01,b,4\n2024-03-01,a,2\n2024-03-01,b,1';
+    const margins = { top: 10, right: 10, bottom: 30, left: 40 };
+    const bars = el => [...el.querySelectorAll('g.vis-mark.mark-0 rect')].map(r => ({ x: +r.getAttribute('x'), width: +r.getAttribute('width') }));
+
+    test('of an interval: 80% of the period of the row, as the bar', async () => {
+        const def = { width: 400, height: 200, margins,
+            dims: { x: { column: 'd', interval: 'month' }, y: { column: 'v', zero: true } },
+            marks: [{ type: 'bar', filter: "@k == 'a'" }, { type: 'svg:rect', filter: "@k == 'a'", x: '=@x:scaled - @x:band/2', width: '@x:band', y: 0, height: 5, class: 'band' }] };
+        const el = await mount({ def, data });
+        const own = [...el.querySelectorAll('rect.band')].map(r => ({ x: +r.getAttribute('x'), width: +r.getAttribute('width') }));
+        expect(own.length).toBe(3);
+        bars(el).forEach((b, i) => {
+            expect(own[i].width).toBeCloseTo(b.width, 6);
+            expect(own[i].x).toBeCloseTo(b.x, 6);
+        });
+        // January has 31 days, February 29
+        expect(own[0].width).toBeGreaterThan(own[1].width);
+        expect(errors).toEqual([]);
+    });
+
+    test('of a band scale its bandwidth, of a point scale the width of its bars', async () => {
+        for (const type of ['band', 'point']) {
+            const def = { width: 400, height: 200, margins,
+                dims: { x: { column: 'k', scale: { type } }, y: { column: 'v', zero: true } },
+                marks: [{ type: 'bar' }, { type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 5, class: 'band' }] };
+            const el = await mount({ def, data: 'k,v\na,1\nb,2' });
+            const own = [...el.querySelectorAll('rect.band')].map(r => +r.getAttribute('width'));
+            expect(own.length).toBe(2);
+            bars(el).forEach((b, i) => expect(own[i]).toBeCloseTo(b.width, 6));
+        }
+        expect(errors).toEqual([]);
+    });
+
+    test('dodged bars, their labels and ticks of an interval: side by side in 80% of the period', async () => {
+        const def = { width: 400, height: 200, margins,
+            dims: { x: { column: 'd', interval: 'month' }, y: { column: 'v', zero: true }, k: 'k' },
+            marks: [{ type: 'bar', by: 'k', dodge: true }, { type: 'label', by: 'k', dodge: true, text: '@y', anchor: 'inside' },
+                { type: 'tick', by: 'k', dodge: true }] };
+        const el = await mount({ def, data });
+        const b = bars(el).sort((p, q) => p.x - q.x);
+        expect(b.length).toBe(6);
+        // the two bars of January next to each other, 80% of its period
+        // (January of 31 days, February of 29)
+        expect((b[0].width + b[1].width)/(b[2].width + b[3].width)).toBeCloseTo(31/29, 6);
+        const single = bars(await mount({ def: { ...def, marks: [{ type: 'bar', filter: "@k == 'a'" }] }, data }))[0];
+        expect(b[0].width + b[1].width).toBeCloseTo(single.width, 6);
+        expect(b[1].x).toBeCloseTo(b[0].x + b[0].width, 6);
+        const centers = b.map(r => r.x + r.width/2);
+        const labels = [...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => +t.getAttribute('x')).sort((p, q) => p - q);
+        expect(labels.length).toBe(6);
+        labels.forEach((x, i) => expect(x).toBeCloseTo(centers[i], 6));
+        const ticks = [...el.querySelectorAll('g.vis-mark.mark-2 line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('x2')]).sort((p, q) => p[0] - q[0]);
+        ticks.forEach(([x1, x2], i) => {
+            expect(x1).toBeCloseTo(b[i].x, 6);
+            expect(x2).toBeCloseTo(b[i].x + b[i].width, 6);
+        });
+        expect(errors).toEqual([]);
+    });
+
+    test('dodged bars of a point scale are as wide as its bars', async () => {
+        const def = dodge => ({ width: 400, height: 200, margins,
+            dims: { x: { column: 'd', type: 'categorical', scale: { type: 'point' } }, y: { column: 'v', zero: true }, k: 'k' },
+            marks: [{ type: 'bar', by: 'k', ...(dodge ? { dodge: true } : { filter: "@k == 'a'" }) }] });
+        const one = bars(await mount({ def: def(false), data }))[0].width;
+        const two = bars(await mount({ def: def(true), data })).slice(0, 2).reduce((a, r) => a + r.width, 0);
+        expect(two).toBeCloseTo(one, 6);
+    });
+
+    test('the check knows it', async () => {
+        const { validateDef } = await import('@/utils/validate');
+        expect(validateDef({ dims: { x: 'x', y: 'y' }, marks: [{ type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 4 }] })).toEqual([]);
+    });
+});
+
+describe('"labels": {"at": "axis"}: the label of a category of negative bars on the free side', () => {
+    const margins = { top: 10, right: 10, bottom: 30, left: 40 };
+    const data = 'k,v\nA,3\nB,-2\nC,4\nD,-1';
+    const vertical = (marks = [{ type: 'bar' }], axis = {}) => ({ width: 400, height: 240, margins,
+        dims: { x: { column: 'k', type: 'categorical', axis: { at: 0, labels: { at: 'axis' }, ...axis } }, y: { column: 'v', zero: true } }, marks });
+    const texts = (el, position) => Object.fromEntries(ticksOf(el, position).map(t => [t.querySelector('text').textContent, t.querySelector('text')]));
+
+    test('vertical bars: the labels of negative bars above the line', async () => {
+        const el = await mount({ def: vertical(), data });
+        const t = texts(el, 'bottom');
+        expect(+t.A.getAttribute('y')).toBeGreaterThan(0);
+        expect(+t.C.getAttribute('y')).toBeGreaterThan(0);
+        expect(+t.B.getAttribute('y')).toBeLessThan(0);
+        expect(+t.D.getAttribute('y')).toBeLessThan(0);
+        // above the line: their baseline at the text's bottom
+        expect(t.B.getAttribute('dy')).toBe('0em');
+        expect(t.A.getAttribute('dy')).toBe('0.71em');
+        expect(errors).toEqual([]);
+    });
+
+    test('a top axis: the labels of positive bars below the line', async () => {
+        const el = await mount({ def: vertical(undefined, { position: 'top' }), data });
+        const t = texts(el, 'top');
+        expect(+t.A.getAttribute('y')).toBeGreaterThan(0);
+        expect(+t.B.getAttribute('y')).toBeLessThan(0);
+        expect(t.A.getAttribute('dy')).toBe('0.71em');
+    });
+
+    test('horizontal bars: the labels of negative bars right of the line', async () => {
+        const def = { width: 400, height: 240, margins,
+            dims: { y: { column: 'k', type: 'categorical', axis: { at: 0, labels: { at: 'axis' } } }, x: { column: 'v', zero: true } },
+            marks: [{ type: 'bar', orient: 'horizontal' }] };
+        const el = await mount({ def, data });
+        const t = texts(el, 'left');
+        expect(+t.A.getAttribute('x')).toBeLessThan(0);
+        expect(t.A.hasAttribute('text-anchor')).toBe(false);
+        expect(+t.B.getAttribute('x')).toBeGreaterThan(0);
+        expect(t.B.getAttribute('text-anchor')).toBe('start');
+    });
+
+    test('a category of bars on both sides keeps its side, the labels of the edge too', async () => {
+        const both = 'k,s,v\nA,a,3\nA,b,-1\nB,a,-2\nB,b,-1';
+        const def = vertical([{ type: 'bar', by: 's', stack: 'diverging' }]);
+        def.dims.s = 's';
+        const el = await mount({ def, data: both });
+        const t = texts(el, 'bottom');
+        expect(+t.A.getAttribute('y')).toBeGreaterThan(0);
+        expect(+t.B.getAttribute('y')).toBeLessThan(0);
+        const edge = await mount({ def: vertical(undefined, { labels: { at: 'edge' } }), data });
+        Object.values(texts(edge, 'bottom')).forEach(n => expect(+n.getAttribute('y')).toBeGreaterThan(0));
+    });
+
+    test('rotated labels of negative bars above the line start at their tick', async () => {
+        const el = await mount({ def: vertical(undefined, { rotate: 45 }), data });
+        const t = texts(el, 'bottom');
+        expect(t.A.getAttribute('text-anchor')).toBe('end');
+        expect(t.B.getAttribute('text-anchor')).toBe('start');
+        expect(+t.B.getAttribute('y')).toBeLessThan(0);
+    });
+});
+
+describe('an axis above the marks (`raise`) stays there at the next draw', () => {
+    // the moves of an element: its removals from its parent (an insertBefore
+    // or an appendChild of an element in the DOM removes it first)
+    const moves = async (el, node, change) => {
+        const seen = [];
+        const observer = new MutationObserver(records => records.forEach(r => r.removedNodes.forEach(n => seen.push(n))));
+        observer.observe(node.parentNode, { childList: true });
+        await change();
+        observer.takeRecords().forEach(r => r.removedNodes.forEach(n => seen.push(n)));
+        observer.disconnect();
+        return seen.filter(n => n === node).length;
+    };
+    const redraw = vis => async () => {
+        vis.update({ globals: { g: Math.random() } });
+        await new Promise(resolve => setTimeout(resolve, 20));
+        await nextTick();
+    };
+
+    test('of a cartesian axis at a value, after the marks', async () => {
+        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar' }] };
+        const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
+        const axis = el.querySelector('.vis-axis-at');
+        expect(axis.nextElementSibling === null || !axis.parentNode.querySelector(':scope > .vis-axis-at ~ .vis-mark')).toBe(true);
+        expect(await moves(el, axis, redraw(vis))).toBe(0);
+        // still above the marks
+        expect(axis.parentNode.querySelector(':scope > .vis-axis-at ~ .vis-mark')).toBeNull();
+        expect(axis.isConnected).toBe(true);
+        // an axis no longer at a value goes back below the marks
+        vis.update({ def: { ...def, dims: { ...def.dims, x: { ...def.dims.x, axis: {} } } } });
+        await new Promise(resolve => setTimeout(resolve, 20));
+        await nextTick();
+        const back = el.querySelector('.vis-axis-bottom');
+        expect(back.classList.contains('vis-axis-at')).toBe(false);
+        expect(back.parentNode.querySelector(':scope > .vis-axis-bottom ~ .vis-mark')).not.toBeNull();
+        expect(errors).toEqual([]);
+    });
+
+    test('of a radial axis of a polar chart', async () => {
+        const def = { coord: 'polar', width: 300, height: 300, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', zero: true } }, marks: [{ type: 'arc' }] };
+        const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,2\nC,4' });
+        const axis = el.querySelector('.vis-axis-radial');
+        expect(axis).not.toBeNull();
+        expect(await moves(el, axis, redraw(vis))).toBe(0);
+        expect(axis.parentNode.querySelector(':scope > .vis-axis-radial ~ .vis-mark')).toBeNull();
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('a `style` of the props of a mark is set through the CSSOM (a strict content security policy of styles)', () => {
+    const def = style => ({ width: 300, height: 200, globals: { s: style ?? '' }, dims: { x: 'x', y: 'y' },
+        marks: [{ type: 'point', fill: 'var(--own-fill, red)', style: '@s' }] });
+    const data = 'x,y\n1,2\n2,3';
+    const circles = el => [...el.querySelectorAll('g.vis-mark circle')];
+    const redraw = async (vis, style) => {
+        vis.update({ globals: { s: style } });
+        await new Promise(resolve => setTimeout(resolve, 20));
+        await nextTick();
+    };
+
+    test('its declarations as properties, no style attribute written, the styles of css variables kept', async () => {
+        const written = [];
+        const set = Element.prototype.setAttribute;
+        Element.prototype.setAttribute = function(name, value) {
+            if (name == 'style')
+                written.push(value);
+            return set.call(this, name, value);
+        };
+        try {
+            const { el, vis } = await mountVis({ def: def('font-weight: bold; --size: 3; stroke: rgb(0, 0, 0) !important'), data });
+            const [c] = circles(el);
+            expect(c.style.getPropertyValue('font-weight')).toBe('bold');
+            expect(c.style.getPropertyValue('--size').trim()).toBe('3');
+            expect(c.style.getPropertyPriority('stroke')).toBe('important');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+            // another style: the declarations of before which it has not are removed, the fill stays
+            await redraw(vis, 'opacity: 0.5');
+            expect(c.isConnected).toBe(true);
+            expect(c.style.getPropertyValue('font-weight')).toBe('');
+            expect(c.style.getPropertyValue('opacity')).toBe('0.5');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+            await redraw(vis, '');
+            expect(c.style.getPropertyValue('opacity')).toBe('');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+        } finally {
+            Element.prototype.setAttribute = set;
+        }
+        expect(written).toEqual([]);
+        expect(errors).toEqual([]);
+    });
+
+    test('a style which loads from elsewhere is not set', async () => {
+        const el = await mount({ def: def('fill: url(http://evil.example/a.png); opacity: 0.5'), data });
+        expect(circles(el)[0].style.getPropertyValue('opacity')).toBe('');
+    });
+});

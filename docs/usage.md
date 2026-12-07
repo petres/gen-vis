@@ -522,11 +522,10 @@ its nonce (the browser reports the first one as a violation); the
 stylesheets of the exports (`exportSvg`, the PNG, `genVisExport` of its
 option `nonce`) get it too. The styles the
 package sets on its elements (e.g. the widths of the facets, the position of
-the hover) and the `style` in the HTML of the definition (e.g. of `source`
-or of a template of the hover) are properties of the element
-(`element.style`), which a policy does not block. A policy blocks a `style`
-in the `props` of a mark (use the props of their own, e.g. `"font-style":
-"italic"`, or a `class` and a stylesheet of the page). The `inter.css` of the font (see
+the hover), the `style` in the HTML of the definition (e.g. of `source`
+or of a template of the hover) and the declarations of a `style` in the
+`props` of a mark (set one by one) are properties of the element
+(`element.style`), which a policy does not block. The `inter.css` of the font (see
 [the font](#the-font)) is a file to link, for a policy of `'self'` or of
 the CDN.
 

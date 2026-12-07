@@ -5,7 +5,7 @@ export { markRows, markGroups, withColor, unknownOf, gridOf, inFacet, distinctKe
 import { continuous, convert, filterRows, groupBy, sourceRows } from "@/utils/data";
 import * as d3 from "@/utils/d3";
 import { bind, constant, evaluate, refNames } from "@/utils/expr";
-import { centerOf, periodExtent, scaledNumber } from "@/utils/scales";
+import { barBand, centerOf, periodExtent, scaledNumber } from "@/utils/scales";
 import { compareCategories } from "@/utils/values";
 import { facetBy } from "@/utils/normalize";
 import { markPath, warnOnce } from "@/utils/warn";
@@ -227,6 +227,9 @@ const rowValue = (ctx, name, rows) => {
         // band of the category
         'group:start': () => s?.step && (row => s.groupExtent ? s.groupExtent(row[m])[0] : s(row[m])),
         'group:end': () => s?.step && (row => s.groupExtent ? s.groupExtent(row[m])[1] : s(row[m]) + (s.bandwidth?.() ?? 0)),
+        // the width of a bar across the scale, see barBand: of the period of
+        // a date of the row 80% of it, e.g. of dodged bars and ticks
+        'band': () => s && (s.period ? row => barBand(s, row[m]) : constant(barBand(s))),
         // the pixels of a category, of the period of a date its length
         'step': () => s && (s.period ? row => periodExtent(s, row[m]) : constant(s.step?.() ?? 0)),
         'start': () => stackOf && start,

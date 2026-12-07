@@ -1,13 +1,14 @@
 import * as d3 from "@/utils/d3";
-import { bandCenter, centerOf, periodExtent } from "@/utils/scales";
+import { bandCenter, baseOf, centerOf, periodExtent } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
-import { axisDefaultsOf, axisLabels, domainProps, labelStep } from "@/coords/ticks";
+import { axisDefaultsOf, axisLabels, domainProps, shownLabels } from "@/coords/ticks";
 import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
 import { rect, placeLine, placeBand } from "@/coords/hover";
 import { pixelOffset, tickPosition } from "@/utils/axis";
 import { convert } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
 import { textFont } from "@/utils/measure";
+import { propDim } from "@/marks/elements";
 
 // the dim of the other orientation, e.g. y of an axis of x, the one of
 // the positions or the values of the facet first
@@ -69,6 +70,45 @@ const bandOf = (s, v) => {
     return [a - gap/4, b + gap/4];
 };
 
+// the key of a value of an axis, e.g. of a tick, a number of a date
+const valueKey = d => String(+d === +d ? +d : d);
+
+/**
+ * The labels of the axis of the dim `n` at its line at `cross` (pixels,
+ * `"labels": {"at": "axis"}`) which are on the other side of the line,
+ * a function of the value of a tick, null of none: the bars of its
+ * category (bars whose band is of `n`, vertical ones of an axis at the
+ * top or the bottom, horizontal ones of one at the left or the right)
+ * reach only into the side of the labels (`position`), e.g. of a bottom
+ * axis at 0 the labels of negative bars are above the line; a category of
+ * bars on both sides (diverging stacks) keeps its side.
+ */
+const freeSide = (ctx, n, cross, position) => {
+    const vertical = position == 'left' || position == 'right';
+    // the side of the labels: larger pixels (bottom, right) or smaller ones
+    const after = position == 'bottom' || position == 'right';
+    // the sides each category reaches into: 1 the one of the labels, 2 the other one
+    const sides = new Map();
+    [ctx.store.def.marks ?? []].flat().forEach(p => {
+        const [band, start, end] = vertical ? ['y', 'x0', 'x1'] : ['x', 'y0', 'y1'];
+        if (p?.type != 'cartesian:bar' || !p.props || !(end in p.props) || (vertical ? 'y1' in p.props : 'x1' in p.props)
+            || propDim(p, ctx, band)?.name != n)
+            return;
+        const scale = propDim(p, ctx, end)?.scale;
+        const base = scale && !(start in p.props) ? baseOf(scale) : undefined;
+        ctx.groupsOf(p.id).forEach(g => g.rows.forEach(row => {
+            const a = start in p.props ? g.prop(start)(row) : base, b = g.prop(end)(row);
+            if (!Number.isFinite(a) || !Number.isFinite(b))
+                return;
+            const [lo, hi] = a < b ? [a, b] : [b, a];
+            const k = valueKey(row[n]);
+            const s = (sides.get(k) ?? 0) | ((after ? hi > cross + 0.5 : lo < cross - 0.5) ? 1 : 0) | ((after ? lo < cross - 0.5 : hi > cross + 0.5) ? 2 : 0);
+            sides.set(k, s);
+        }));
+    });
+    return [...sides.values()].includes(1) ? d => sides.get(valueKey(d)) == 1 : null;
+};
+
 // the positions of the hover are vertical, e.g. of horizontal bars
 const isVertical = (ctx, names) => ctx.store.dim(names.h).scale?.orientation == 'vertical';
 
@@ -87,7 +127,7 @@ const grid = (ctx, n, s, values, vertical) => {
                 const p = at(d);
                 return {
                     ...(vertical ? { x1: 0, x2: ctx.innerWidth, y1: p, y2: p } : { y1: 0, y2: ctx.innerHeight, x1: p, x2: p }),
-                    [keyOf]: String(+d === +d ? +d : d),
+                    [keyOf]: valueKey(d),
                 };
             }),
         },
@@ -120,7 +160,7 @@ const axes = ctx => {
             ? atValue(ctx, other, axisAt(store, other)) : undefined;
         if (crossed?.name == n) {
             const shown = format;
-            format = d => String(+d === +d ? +d : d) == String(+crossed.value === +crossed.value ? +crossed.value : crossed.value) ? '' : shown(d);
+            format = d => valueKey(d) == valueKey(crossed.value) ? '' : shown(d);
         }
 
         // the labels of an axis of dates which repeat the one before are left
@@ -140,23 +180,24 @@ const axes = ctx => {
             if (kept.size < values.length)
                 format = d => kept.has(+d) ? shown(d) : '';
         }
-        // the labels which overlap: every n-th one, not of values given
-        // (`values`), of a vertical axis of categories by their heights (the
-        // ticks of a continuous one are apart, see tickCount), rotated ones
-        // by the distance across them, see labelStep
+        // the labels which overlap: every n-th one of evenly spaced ticks,
+        // else the ones apart (the first, the last and 0 first), not of
+        // values given (`values`), of a vertical axis by their heights,
+        // rotated ones by the distance across them, see shownLabels
         const vertical = ['left', 'right'].includes(i.position);
-        if (!i.values && values.length > 2 && (!vertical || s.step)) {
+        if (!i.values && values.length > 2) {
             const texts = values.map(v => {
                 const t = format(v);
                 return t === null || t === undefined ? '' : String(t);
             });
             const font = j => textFont(labelsOf ? labelsOf(values[j]) : null, 12, store.fontFamily);
             const height = j => (size => size > 0 ? size : 12)(parseFloat(labelsOf?.(values[j])?.['font-size']));
-            const step = labelStep(texts, values.map(labels.along), font, { height, rotate, vertical });
-            if (step > 1) {
-                const shown = format;
-                const index = new Map(values.map((v, j) => [String(+v === +v ? +v : v), j]));
-                format = d => (index.get(String(+d === +d ? +d : d)) ?? 0) % step == 0 ? shown(d) : '';
+            const keep = m?.type == 'numeric' ? values.flatMap((v, j) => +v === 0 ? [j] : []) : [];
+            const shown = shownLabels(texts, values.map(labels.along), font, { height, rotate, vertical, keep });
+            if (shown.includes(false)) {
+                const before = format;
+                const index = new Map(values.map((v, j) => [valueKey(v), j]));
+                format = d => shown[index.get(valueKey(d)) ?? 0] ? before(d) : '';
             }
         }
 
@@ -170,6 +211,8 @@ const axes = ctx => {
         // the axis of the draw before, its ticks are moved with a transition
         parts.push({
             key: `axis ${n}`,
+            // at a value above the marks, see raise
+            raised: cross !== null,
             axis: {
                 name: n,
                 position: i.position,
@@ -182,6 +225,8 @@ const axes = ctx => {
                 }),
                 padding: labels.padding,
                 labelAlong: labels.shift,
+                // the labels with the line on the side free of the bars, see freeSide
+                labelAway: withLine && cross !== null ? freeSide(ctx, n, cross, i.position) : null,
                 rotate,
                 domain: domainProps(ctx, i),
                 marks: labels.marks,
@@ -286,6 +331,7 @@ export default {
     annotate,
     // an axis at a value of the other axis (`at`) crosses the plots, it is
     // above them, e.g. the line at 0 of bars of negative values
+    // (the part is `raised`, so it stays there at the next draw)
     raise: ctx => ctx.inner.querySelectorAll(".vis-axis-at").forEach(node => {
         if (node.nextSibling)
             node.parentNode.appendChild(node);

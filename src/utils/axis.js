@@ -84,11 +84,16 @@ const change = (node, attrs, moving) => {
         Object.entries(attrs).forEach(([name, value]) => setAttr(node, name, value));
 };
 
+// the shift of the labels across an axis at `orient` (`dy`), of a label on
+// the other side of its line (`away`) the one of the opposite side
+const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" };
+const labelDy = (orient, away) => ({ top: "0em", bottom: "0.71em" })[away ? opposite[orient] : orient] ?? "0.32em";
+
 // the ticks of the `values` of the `scale` with the labels `format(value)`
 // into the element of the axis `ga`, `moving` with the animation of the
 // draw, the sizes of the ticks are the ones of `tickSizeInner` and
 // `tickPadding` (no outer ticks: the line of the axis is straight)
-const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickPadding, labelSize = tickSizeInner, labelAlong = null }) => {
+const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickPadding, labelSize = tickSizeInner, labelAlong = null, labelAway = null }) => {
     const offset = pixelOffset();
     const k = orient == "top" || orient == "left" ? -1 : 1;
     const x = orient == "left" || orient == "right" ? "x" : "y";
@@ -126,7 +131,7 @@ const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickP
             const text = g.appendChild(create("text"));
             setAttr(text, "fill", "currentColor");
             setAttr(text, x, k * spacing);
-            setAttr(text, "dy", orient == "top" ? "0em" : orient == "bottom" ? "0.71em" : "0.32em");
+            setAttr(text, "dy", labelDy(orient, false));
             entered.add(g);
             return g;
         },
@@ -164,9 +169,17 @@ const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickP
             change(line, { [x + "2"]: k * tickSizeInner }, moving);
         const text = node.querySelector("text");
         if (text) {
-            change(text, { [x]: k * spacing, ...(labelAlong ? { [along]: labelAlong(d) } : {}) }, moving);
+            // a label on the other side of the line (`labelAway(value)`), of a
+            // vertical axis anchored at its other end
+            const away = Boolean(labelAway?.(d));
+            change(text, { [x]: (away ? -k : k) * spacing, ...(labelAlong ? { [along]: labelAlong(d) } : {}) }, moving);
             if (!labelAlong && text.hasAttribute(along))
                 text.removeAttribute(along);
+            setAttr(text, "dy", labelDy(orient, away));
+            if (away && x == "x")
+                setAttr(text, "text-anchor", orient == "left" ? "start" : "end");
+            else if (text.hasAttribute("text-anchor"))
+                text.removeAttribute("text-anchor");
             const label = format(d);
             text.textContent = label === null || label === undefined ? "" : label;
         }
@@ -199,10 +212,12 @@ const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickP
  * tick marks) and of the styles of the page (`styleInset`), see markExtent,
  * the offset of the labels from their ticks along the axis (`labelAlong(value)`,
  * e.g. half of the period of a tick of the periods of bars, the tick marks
- * at its start), and the size of the plot area (`width`, `height`).
+ * at its start), the labels on the other side of the line
+ * (`labelAway(value)`, e.g. of negative bars of an axis at 0, mirrored
+ * across it), and the size of the plot area (`width`, `height`).
  */
 const drawAxis = (ga, axis) => {
-    const { name, position, scale, values, format, labels, padding, rotate, domain, marks, width, height, at = null, labelShift = 0, labelAlong = null } = axis;
+    const { name, position, scale, values, format, labels, padding, rotate, domain, marks, width, height, at = null, labelShift = 0, labelAlong = null, labelAway = null } = axis;
     // an axis at a value of the other axis is in the plot area (vis-axis-at)
     setAttr(ga, "class", `vis-axis vis-axis-${position}${at === null ? '' : ' vis-axis-at'}`);
     setAttr(ga, "data-dim", name);
@@ -222,7 +237,7 @@ const drawAxis = (ga, axis) => {
     // of the plot area (their length without the inset), also without marks
     const { size, inset } = markExtent(axis);
     ticks(ga, moving, position, scale, { values, format, tickSizeInner: size, tickPadding: +(padding ?? builtInDefaults.axis.padding),
-        labelSize: size - inset, labelAlong });
+        labelSize: size - inset, labelAlong, labelAway });
     // the props of the line and of the labels at once, the animations of
     // the path and of the texts (their positions) go on
     if (domain)
@@ -272,11 +287,11 @@ const drawAxis = (ga, axis) => {
     // their tick across the text, `dy`, not about the tick on the axis,
     // which moved them along the axis, e.g. 8 pixels beside the tick of 90°)
     ga.querySelectorAll(".tick text").forEach(node => {
+        // (a label on the other side of the line starts at its tick of a positive angle)
         if (rotate) {
-            setAttr(node, "text-anchor", rotate > 0 ? "end" : "start");
+            setAttr(node, "text-anchor", (rotate > 0) != Boolean(labelAway?.(node.parentNode[itemOf])) ? "end" : "start");
             setAttr(node, "dy", "0.32em");
-        } else
-            setAttr(node, "dy", position == "top" ? "0em" : position == "bottom" ? "0.71em" : "0.32em");
+        }
         const pivot = rotate ? ` ${node.getAttribute("x") ?? 0} ${node.getAttribute("y") ?? 0}` : '';
         const t = [shift, rotate ? `rotate(${-rotate}${pivot})` : ''].filter(Boolean).join(' ');
         if (t)

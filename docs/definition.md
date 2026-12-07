@@ -964,7 +964,7 @@ other positions), so bars at the ends fit; `@x:scaled` (also
 `@x:scaled:center`) is the middle of the period of a row, so bars, points
 and lines are in the middle of their periods, `@x:scaled:start` and
 `@x:scaled:end` are its start and end, `@x:step` its length in pixels, e.g.
-`"width": "=@x:step * 0.6"` of a bar (80% of it by default); the hover is
+`"width": "=@x:step * 0.6"` of a bar (80% of it by default, `@x:band`); the hover is
 at the middle of the period under the pointer (ticks, grid lines and
 annotations are at their dates, the ticks at the starts of the units, e.g.
 whole days) and shows the period (`%x %H:%M` of minutes and hours, `%b %Y` of months,
@@ -1117,27 +1117,34 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   the edge of the plot area (`"labels": {"at": "edge"}`, the default), only
   the line and the tick marks are at the value, so they cover no bars, or
   are with the line, `"labels": {"at": "axis"}`, then without the label
-  where the line of the other axis crosses it, on the side of `position`
-  also where the bars of negative values are (they cover them, e.g. of a
-  bottom axis at 0 the labels of the bars down from it: `"edge"` keeps
-  them free); the title stays at the edge.
+  where the line of the other axis crosses it, on the side of `position`,
+  the label of a category whose bars reach only into that side on the
+  other side of the line, e.g. of a bottom axis at 0 the labels of the
+  bars down from it above the line (a rotated one starting at its tick); a
+  category of bars on both sides (a diverging stack) keeps the side of
+  `position`, its bars cover the label (`"edge"` keeps them free); the
+  title stays at the edge.
 - `ticks` (also of the dim): the number of the ticks, `tickSpacing` (also
   of the dim): without `ticks` a tick per this many pixels of the axis,
   e.g. `80`, so a narrow chart has fewer ticks. Without them (and without
   `values`) the ticks are the ones of d3 (about 10), of a vertical axis
   fewer if they would be less than 18 pixels apart, e.g. of small facets
-  (the labels of a horizontal axis are thinned, see below). `values`: fixed ticks,
+  (labels which still overlap are thinned, see below). `values`: fixed ticks,
   converted as the values of the data, e.g. dates of strings or categories
   as strings, so `["2004", "2008"]` and `[2004, 2008]` are the same ticks
   of a band scale of years, the ones outside of the domain are left out,
   also the ones which are no category of a `band` or `point` scale, also an
   expression of the names of the facet, e.g. steps of `totalWidth`. A band
   or point scale has a tick per category. The labels which overlap
-  (measured) are thinned: every n-th one is shown, the tick marks stay,
-  e.g. the years of a heatmap in a narrow chart: of a horizontal axis by
-  their widths (4 pixels apart), of a vertical axis of categories by their
-  heights (2 pixels apart, e.g. the many categories of horizontal bars in
-  a low chart; the ticks of a continuous one are apart), rotated labels by
+  (measured) are thinned, the tick marks stay: of evenly spaced ticks
+  every n-th one is shown (also of months, nearly evenly spaced), e.g. the
+  years of a heatmap in a narrow chart, of unevenly spaced ones (a `log`
+  or `symlog` scale) each label which is apart from the ones kept, the
+  first and the last one and 0 first, e.g. near the compressed end of a
+  symlog axis; of a horizontal axis by
+  their widths (4 pixels apart), of a vertical axis by their
+  heights (as close as the lines of a text, e.g. the many categories of horizontal bars in
+  a low chart), rotated labels by
   the distance of their ticks across them (parallel labels which are 2
   pixels apart do not overlap, though their boxes do); not the ones of
   fixed `values`. The ticks of a numeric dim whose
@@ -1182,7 +1189,14 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   `tickMarks` of the axis draws them at the starts of the periods, between
   the labels); `"labels": {"between": false}` keeps the axis of other marks,
   e.g. of lines: the labels at the starts of the periods, also the end of
-  the domain, with tick marks.
+  the domain, with tick marks. `"between": true` of a continuous axis of
+  dates (no `interval`, e.g. daily lines with monthly ticks): the label of
+  a tick in the middle between it and the next tick, e.g. the names of the
+  months, the tick marks stay at the ticks; the span of the last tick ends
+  at the next tick of their interval (of fixed `values` as far after it as
+  the one before), its label is left out if the domain covers less than
+  nine tenths of it (e.g. data of December up to the 10th, not up to the
+  31st); the part of the domain before the first tick has none.
 - `domain`: the `props` of the line of the axis, svg attributes of the
   names of the facet, e.g. `{"props": {"stroke-opacity": 0.4}}`, of an
   angular axis the circle.
@@ -1656,8 +1670,9 @@ attributes are merged into the defaults, e.g. `d` of a path.
   this dim beside each other in the band of their position, a hidden
   category leaves its place to the others (a dim without categories has
   a slot per value of the rows of the chart, the same in all facets); of a
-  date `x` with an `interval` (or a point scale) the slots share 80% of
-  the period (the step); with `stack` a stack per slot,
+  date `x` with an `interval` (or a point scale) the slots share the width
+  of its bar (`@x:band`), 80% of the period (of a point scale the step
+  without its padding); with `stack` a stack per slot,
   e.g. `"by": ["type", "source"], "dodge": "type", "stack": true` stacks the
   sources of each type beside the ones of the other types; of a `text` or a `label` (`true`
   or a dim) the text at the middle of the slot of its category, as its bar,
@@ -1810,7 +1825,8 @@ category of `x` (of a categorical `y` and an `x` which is not, as the
 bars, a vertical one at `x` across the band of `y`), `size` is its share
 of the band (1 by default), a dodged one (`dodge`) is across the slot of
 its category; a scale without bands (a point scale, a date of an
-`interval`) has the band of a bar, 80% of its step. E.g. the median of a
+`interval`) has the band of a bar (`@x:band`), 80% of the period of a
+date, of a point scale its step without its padding. E.g. the median of a
 box plot, the target of a bullet chart or a strip plot of ticks:
 
 ```json
@@ -2889,6 +2905,7 @@ The values of a row of a dim `x`:
 | `@x:scaled:0`, `@x:scaled:100` | the position of a value, e.g. of 0 (a number as in JSON, also `@y:scaled:-5`, `@y:scaled:2.5e-3`) |
 | `@x:scaled:min`, `@x:scaled:max` | the position of the start and the end of the domain |
 | `@x:bandwidth`, `@x:step` | the size of a band and the distance of the categories; of an `interval` `@x:step` is the pixels of the period of the row, `@x:bandwidth` 0 (no bands, as of a point scale) |
+| `@x:band` | the width of a bar across the position of the row, of a dodged bar and a tick (their slots share it): the bandwidth of a band scale, of an `interval` 80% of the period of the row, of a point scale its step without its padding, 0 of continuous scales, e.g. `"x": "=@x:scaled - @x:band/2", "width": "@x:band"` of a `rect` of a bar |
 | `@x:group:start`, `@x:group:end` | the extent of the group of the row, see `groups` of [scales](#scales) |
 | `@x:index`, `@x:count` | the place of the category of the row among the visible categories of the dim (from 0) and their number, of a dim without categories the distinct values of the rows of the chart (all facets, before the filters of the marks) in the order of the rows, so the slots of dodged bars are the same in all facets and marks; a row without a value has no place |
 | `@y:start`, `@y:end`, `@y:mid` | of a stacked value its start, its end and its middle |
