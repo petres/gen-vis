@@ -197,3 +197,15 @@ describe('how the numbers of CSV are written (dataFormat)', () => {
         expect(validateDef({ ...def, dataFormat: { thousands: 1 } })).toEqual([expect.stringContaining('dataFormat.thousands')]);
     });
 });
+
+describe('the texts of html of an expression', () => {
+    test('format() of the source (of a name which is no global, evaluated in the scope of the chart) is in the locale of the chart', async () => {
+        const el = await mount({ def: { locale: 'de', globals: { h: '<b>' }, subtitle: "=format(@totalWidth / 3, '.1f')",
+            source: "=cat('Q: ', format(@totalWidth / 3, '.1f'), ' ', @h)", dims: { x: 'a', y: 'b' }, marks: [{ type: 'point' }] }, data: 'a,b\n1,2' });
+        const width = el.querySelector('.vis-subtitle').textContent;
+        expect(width).toMatch(/^\d+,\d$/);
+        // (the globals are texts in html)
+        expect(el.querySelector('.vis-footer').textContent).toContain(`Q: ${width} <b>`);
+        expect(errors).toEqual([]);
+    });
+});

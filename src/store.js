@@ -199,7 +199,8 @@ class Store {
     textOf(t, html = false) {
         if (!isOperator(t))
             return t;
-        const scope = html ? Object.fromEntries(Object.entries(this.scope).map(([k, v]) => [k, typeof v == 'string' ? escapeHtml(v) : v])) : this.scope;
+        // (of html its texts escaped, the formatter of the locale kept, a symbol)
+        const scope = html ? { ...this.scope, ...Object.fromEntries(Object.entries(this.scope).filter(([, v]) => typeof v == 'string').map(([k, v]) => [k, escapeHtml(v)])) } : this.scope;
         const unknown = refNames(t).filter(n => typeof n == 'string' && !Object.hasOwn(scope, n));
         if (unknown.length > 0)
             warnOnce(this, `text:${JSON.stringify(t)}`, `the text "=${formatExpression(t)}" names ${unknown.map(n => `'${n}'`).join(', ')}, `
