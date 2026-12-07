@@ -4,7 +4,7 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import { loadColors } from '@/utils/d3';
 import { shownLabels } from '@/coords/ticks';
-import { errors, useDom, mount } from './dom.js';
+import { errors, useDom, mount, mountVis, nextTick } from './dom.js';
 
 beforeAll(loadColors);
 useDom();
@@ -262,5 +262,53 @@ describe('"labels": {"at": "axis"}: the label of a category of negative bars on 
         expect(t.A.getAttribute('text-anchor')).toBe('end');
         expect(t.B.getAttribute('text-anchor')).toBe('start');
         expect(+t.B.getAttribute('y')).toBeLessThan(0);
+    });
+});
+
+describe('an axis above the marks (`raise`) stays there at the next draw', () => {
+    // the moves of an element: its removals from its parent (an insertBefore
+    // or an appendChild of an element in the DOM removes it first)
+    const moves = async (el, node, change) => {
+        const seen = [];
+        const observer = new MutationObserver(records => records.forEach(r => r.removedNodes.forEach(n => seen.push(n))));
+        observer.observe(node.parentNode, { childList: true });
+        await change();
+        observer.takeRecords().forEach(r => r.removedNodes.forEach(n => seen.push(n)));
+        observer.disconnect();
+        return seen.filter(n => n === node).length;
+    };
+    const redraw = vis => async () => {
+        vis.update({ globals: { g: Math.random() } });
+        await new Promise(resolve => setTimeout(resolve, 20));
+        await nextTick();
+    };
+
+    test('of a cartesian axis at a value, after the marks', async () => {
+        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar' }] };
+        const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
+        const axis = el.querySelector('.vis-axis-at');
+        expect(axis.nextElementSibling === null || !axis.parentNode.querySelector(':scope > .vis-axis-at ~ .vis-mark')).toBe(true);
+        expect(await moves(el, axis, redraw(vis))).toBe(0);
+        // still above the marks
+        expect(axis.parentNode.querySelector(':scope > .vis-axis-at ~ .vis-mark')).toBeNull();
+        expect(axis.isConnected).toBe(true);
+        // an axis no longer at a value goes back below the marks
+        vis.update({ def: { ...def, dims: { ...def.dims, x: { ...def.dims.x, axis: {} } } } });
+        await new Promise(resolve => setTimeout(resolve, 20));
+        await nextTick();
+        const back = el.querySelector('.vis-axis-bottom');
+        expect(back.classList.contains('vis-axis-at')).toBe(false);
+        expect(back.parentNode.querySelector(':scope > .vis-axis-bottom ~ .vis-mark')).not.toBeNull();
+        expect(errors).toEqual([]);
+    });
+
+    test('of a radial axis of a polar chart', async () => {
+        const def = { coord: 'polar', width: 300, height: 300, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', zero: true } }, marks: [{ type: 'arc' }] };
+        const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,2\nC,4' });
+        const axis = el.querySelector('.vis-axis-radial');
+        expect(axis).not.toBeNull();
+        expect(await moves(el, axis, redraw(vis))).toBe(0);
+        expect(axis.parentNode.querySelector(':scope > .vis-axis-radial ~ .vis-mark')).toBeNull();
+        expect(errors).toEqual([]);
     });
 });

@@ -34,7 +34,9 @@ import geo from "@/coords/geo";
  *   with the attributes `attrs`, the `text` and the elements of a `layer`
  *   (see drawLayer of utils/draw.js), `fresh` ones are drawn anew, see
  *   drawParts of comp/facet.js, `raise(ctx)` is called after the marks, e.g. to
- *   move axes in the plot area (elements of `ctx.inner`) above them
+ *   move axes in the plot area (elements of `ctx.inner`) above them, their
+ *   parts are `raised`: kept above the marks at the next draw (not moved
+ *   back and up again)
  * - `hover.area(ctx, parent)`: appends the element of the pointer events to
  *   the element `parent` (`ctx.inner`) and returns it, e.g. a rect,
  *   `hover.locate(ctx, pointer, names, event)` returns the `key` (a value of

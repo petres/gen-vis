@@ -136,10 +136,16 @@ const createFacet = (vis, initial) => {
     // before (the cursor), so the elements are in the order of the draw,
     // an element in its place is not moved, as a move costs the browser
     // the style of all its elements, e.g. of the circles of a mark
-    const keep = (key, make) => {
+    const keep = (key, make, raised = false) => {
         let node = kept.get(key);
         if (!node)
             kept.set(key, node = make());
+        // a part above the marks stays where the raise of the draw before
+        // put it (see raise of coords/index.js), it moves not twice per draw
+        else if (raised && node.parentNode === inner) {
+            used.add(key);
+            return node;
+        }
         if (cursor.nextSibling !== node)
             inner.insertBefore(node, cursor.nextSibling);
         cursor = node;
@@ -149,12 +155,13 @@ const createFacet = (vis, initial) => {
 
     // the parts of the axes of the coordinate system (see `axes` of
     // coords/index.js), an element per part, kept from one draw to the next
-    // by its key, after the elements drawn before: an axis (see drawAxis),
+    // by its key, after the elements drawn before (a `raised` one where it
+    // is, above the marks): an axis (see drawAxis),
     // or an element with the attributes `attrs`, the `text` and the
     // elements of a `layer` (see drawLayer), of a `fresh` part drawn anew
     const drawParts = parts => {
         (parts ?? []).forEach(part => {
-            const node = keep(part.key, () => create(part.element ?? "g"));
+            const node = keep(part.key, () => create(part.element ?? "g"), part.raised);
             if (part.axis)
                 return drawAxis(node, part.axis);
             Object.entries(part.attrs ?? {}).forEach(([k, v]) => setAttr(node, k, v));

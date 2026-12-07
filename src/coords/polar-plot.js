@@ -269,6 +269,8 @@ const axes = ctx => {
             {
                 key: `axis ${n}`,
                 fresh: true,
+                // the labels of a radial axis above the marks, see raise
+                raised: i.position == 'radial',
                 element: "g",
                 attrs: { class: `vis-axis vis-axis-${i.position}`, "data-dim": n, "font-size": 10, "font-family": "sans-serif" },
                 // the labels with a max-width are cut or wrapped
@@ -325,6 +327,7 @@ export default {
     axes,
     annotate,
     // the labels of the radial axes are in the plot area, they are above the marks
+    // (the part is `raised`, so it stays there at the next draw)
     raise: ctx => ctx.inner.querySelectorAll(".vis-axis-radial").forEach(node => {
         if (node.nextSibling)
             node.parentNode.appendChild(node);
