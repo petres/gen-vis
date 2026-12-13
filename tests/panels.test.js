@@ -528,6 +528,7 @@ describe('panels in rows and columns', () => {
         expect(main.innerWidth / right.innerWidth).toBeCloseTo(3, 5);
         expect(main.innerHeight / top.innerHeight).toBeCloseTo(3, 1);
         expect(top.width + right.width).toBeCloseTo(600, 5);
+        expect(Object.keys(main.margins).sort()).toEqual(['bottom', 'left', 'right', 'top']);
         // a single column keeps the margins of all panels (as before)
         const { view: w } = await view(pricesAndVolumes({ margins: undefined }));
         expect(w.facets[0].margins).toEqual(w.facets[1].margins);

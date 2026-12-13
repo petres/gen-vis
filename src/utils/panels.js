@@ -120,7 +120,8 @@ const sizes = (store, scope, margins, width, sizing) => {
     const panels = store.def.facets.panels;
     const shape = shapeOf(panels);
     const many = shape.cols > 1;
-    const of = (r, c) => many ? { ...margins, ...margins.cols?.[c], ...margins.rows?.[r] } : margins;
+    const of = (r, c) => !many ? margins
+        : (({ left, right }, { top, bottom }) => ({ top, right, bottom, left }))(margins.cols?.[c] ?? margins, margins.rows?.[r] ?? margins);
     // the weights of the rows or the columns, of the first panel of one with one
     const weights = (key, at, n) => indexes(n).map(i => {
         const w = Number(evaluate(panels.find(p => shape.at(p)[at] == i && p[key] !== undefined && p[key] !== null)?.[key], scope));

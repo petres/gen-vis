@@ -49,7 +49,7 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
 - Fix: the facets of a chart of two value dims drew the axes of both in every facet (and reserved
   their margins); a facet draws the axes of the dims its marks use, at a side of none of them the
   axes there as before (a facet without marks keeps x and its axes).
-- The layout of the panels is a lazy part (1.9 kB gzip), loaded by definitions with panels.
+- The layout of the panels is a lazy part (2 kB gzip), loaded by definitions with panels.
 
 Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
 

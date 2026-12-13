@@ -54,7 +54,7 @@ gallery `data/panels/prices.json`, `marginal.json` (a scatter plot with its hist
 - The check warns of `col` with `facets.by`, two panels in a cell and another `height` of a row or
   `width` of a column than the one of a panel before.
 - The first load grew by about 0.3 kB gzip (the translation of x, horizontal bars over a range, the
-  sizes per cell); the lazy part is about 1.9 kB.
+  sizes per cell); the lazy part is about 2 kB gzip (1 kB before).
 
 ## What is left
 
