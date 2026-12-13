@@ -39,8 +39,10 @@ describe('the schema', () => {
         expect(readFileSync(new URL('../docs/reference.md', import.meta.url), 'utf8')).toBe(referenceText());
         const { cardText } = await import('../scripts/card.js');
         expect(readFileSync(new URL('../docs/card.md', import.meta.url), 'utf8')).toBe(cardText());
-        // short: an agent reads it in one go
-        expect(cardText().length).toBeLessThan(10000);
+        // short: an agent reads it in one go, a house style embeds it in its own card
+        expect(cardText().length).toBeLessThan(12500);
+        // whole sentences, no cut
+        expect(cardText()).not.toContain('…');
     });
 
     test('the types of TypeScript of the definitions are the ones of the schema, see npm run types', async () => {

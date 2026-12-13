@@ -93,8 +93,8 @@ describe('the component', () => {
         download.value = 'chart';
         await vueTick();
         await nextTick();
-        await new Promise(r => setTimeout(r, 50));
-        expect(el.querySelector('.vis-download')).not.toBeNull();
+        await vi.waitFor(() => expect(el.querySelector('.vis-download')).not.toBeNull());
+        // (a load of the same definition would also be counted before the one of another content below, which expects 2)
         expect(loads).toBe(1);
         expect(el.querySelectorAll('.vis-control input')[1].checked).toBe(true);
         // another content is

@@ -65,6 +65,7 @@
     "site:build": "npm run build && npm run lib && vite build --config site/vite.config.js",
     "test": "vitest run",
     "test:png": "vitest run tests/png.test.js",
+    "test:utc": "TEST_TZ=UTC vitest run --exclude tests/png.test.js --exclude tests/snapshots.test.js",
     "schema": "node scripts/schema.js && node scripts/types.js && node scripts/reference.js && node scripts/card.js",
     "types": "node scripts/types.js",
     "typecheck": "node scripts/typecheck.js && npm run typecheck:site",

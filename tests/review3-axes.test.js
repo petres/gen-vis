@@ -4,7 +4,7 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import { loadColors } from '@/utils/d3';
 import { shownLabels } from '@/coords/ticks';
-import { errors, useDom, mount, mountVis, nextTick } from './dom.js';
+import { errors, useDom, mount, mountVis, nextTick, until } from './dom.js';
 
 beforeAll(loadColors);
 useDom();
@@ -474,24 +474,27 @@ describe('an axis above the marks (`raise`) stays there at the next draw', () =>
         observer.disconnect();
         return seen.filter(n => n === node).length;
     };
-    const redraw = vis => async () => {
-        vis.update({ globals: { g: Math.random() } });
-        await new Promise(resolve => setTimeout(resolve, 20));
+    // a draw of a new value of the global g, which the marks write into an
+    // attribute (data-g), so the check of no moves follows a draw
+    const redraw = (vis, el) => async () => {
+        const g = String(Math.random());
+        vis.update({ globals: { g } });
+        await until(() => [...el.querySelectorAll('g.vis-mark [data-g]')].some(n => n.getAttribute('data-g') == g));
         await nextTick();
     };
 
     test('of a cartesian axis at a value, after the marks', async () => {
-        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar' }] };
+        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar', 'data-g': '@g' }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
         const axis = el.querySelector('.vis-axis-at');
         expect(axis.nextElementSibling === null || !axis.parentNode.querySelector(':scope > .vis-axis-at ~ .vis-mark')).toBe(true);
-        expect(await moves(el, axis, redraw(vis))).toBe(0);
+        expect(await moves(el, axis, redraw(vis, el))).toBe(0);
         // still above the marks
         expect(axis.parentNode.querySelector(':scope > .vis-axis-at ~ .vis-mark')).toBeNull();
         expect(axis.isConnected).toBe(true);
         // an axis no longer at a value goes back below the marks
         vis.update({ def: { ...def, dims: { ...def.dims, x: { ...def.dims.x, axis: {} } } } });
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await until(() => el.querySelector('.vis-axis-bottom') && !el.querySelector('.vis-axis-at'));
         await nextTick();
         const back = el.querySelector('.vis-axis-bottom');
         expect(back.classList.contains('vis-axis-at')).toBe(false);
@@ -500,11 +503,11 @@ describe('an axis above the marks (`raise`) stays there at the next draw', () =>
     });
 
     test('of a radial axis of a polar chart', async () => {
-        const def = { coord: 'polar', width: 300, height: 300, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', zero: true } }, marks: [{ type: 'arc' }] };
+        const def = { coord: 'polar', width: 300, height: 300, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', zero: true } }, marks: [{ type: 'arc', 'data-g': '@g' }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,2\nC,4' });
         const axis = el.querySelector('.vis-axis-radial');
         expect(axis).not.toBeNull();
-        expect(await moves(el, axis, redraw(vis))).toBe(0);
+        expect(await moves(el, axis, redraw(vis, el))).toBe(0);
         expect(axis.parentNode.querySelector(':scope > .vis-axis-radial ~ .vis-mark')).toBeNull();
         expect(errors).toEqual([]);
     });
@@ -515,9 +518,10 @@ describe('a `style` of the props of a mark is set through the CSSOM (a strict co
         marks: [{ type: 'point', fill: 'var(--own-fill, red)', style: '@s' }] });
     const data = 'x,y\n1,2\n2,3';
     const circles = el => [...el.querySelectorAll('g.vis-mark circle')];
-    const redraw = async (vis, style) => {
+    // a draw of another style, `drawn` holds after it
+    const redraw = async (vis, style, drawn) => {
         vis.update({ globals: { s: style } });
-        await new Promise(resolve => setTimeout(resolve, 20));
+        await until(drawn);
         await nextTick();
     };
 
@@ -537,12 +541,12 @@ describe('a `style` of the props of a mark is set through the CSSOM (a strict co
             expect(c.style.getPropertyPriority('stroke')).toBe('important');
             expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
             // another style: the declarations of before which it has not are removed, the fill stays
-            await redraw(vis, 'opacity: 0.5');
+            await redraw(vis, 'opacity: 0.5', () => c.style.getPropertyValue('opacity') == '0.5');
             expect(c.isConnected).toBe(true);
             expect(c.style.getPropertyValue('font-weight')).toBe('');
             expect(c.style.getPropertyValue('opacity')).toBe('0.5');
             expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
-            await redraw(vis, '');
+            await redraw(vis, '', () => c.style.getPropertyValue('opacity') == '');
             expect(c.style.getPropertyValue('opacity')).toBe('');
             expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
         } finally {

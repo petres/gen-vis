@@ -11,7 +11,7 @@ import { curves } from '@/utils/draw';
 import { beforeAll } from 'vitest';
 
 beforeAll(() => loadMore(curves));
-import { examples, errors, useDom, mount, mountVis, pointer, nextTick, resize } from './dom.js';
+import { examples, errors, useDom, mount, mountVis, pointer, nextTick, resize, settled, until } from './dom.js';
 
 useDom();
 
@@ -54,10 +54,12 @@ const measured = width => {
     Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width, height: 400, right: width, bottom: 400 });
     onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
 };
+// a resize of the charts of the page, drawn in their new width (after the
+// wait of the resize, see comp/vis.js)
 const resizeTo = async width => {
     measured(width);
     resize();
-    await new Promise(resolve => setTimeout(resolve, 150));
+    await until(() => [...document.querySelectorAll('svg.vis-svg')].every(svg => svg.getAttribute('width') == String(width)));
     await nextTick();
 };
 
@@ -141,7 +143,7 @@ describe('a resize after a change draws the new rows', () => {
         const data = lineData.split('\n').slice(0, 5).join('\n');
         const { el, vis } = await mountVis({ def: lineDef(), data: lineData });
         vis.update({ data });
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await until(() => cys(el).length == 4);
         await nextTick();
         await resizeTo(600);
         expect(cys(el)).toHaveLength(4);
@@ -250,19 +252,18 @@ describe('the highlight changes only the elements of another state', () => {
         };
         for (const x of [100, 300, 320, 500, 300])
             await move(x);
-        // the end of the transitions of the highlight, e.g. of its opacity
-        const ended = () => new Promise(resolve => setTimeout(resolve, 600));
-        await ended();
+        // the end of the transitions, e.g. of a draw of a definition of a transition
+        await settled(el);
         const moved = elements(el);
         events.dispatchEvent(pointer('pointerleave'));
         await nextTick();
-        await ended();
+        await settled(el);
         expect(elements(el)).toEqual(drawn);
 
         const fresh = await mount({ defFile: def });
         fresh.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 300, clientY: 150 }));
         await nextTick();
-        await ended();
+        await settled(fresh);
         expect(moved).toEqual(elements(fresh));
         expect(errors).toEqual([]);
     }, 60000);

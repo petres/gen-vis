@@ -7,6 +7,7 @@ npm install
 npm run dev     # dev server with all definitions in data/, ?def=bev/def.json shows one with the prepared definition
 npm test        # unit tests, rendering and schema check of all definitions in data/
 npm run test:png  # the images of all definitions compared with tests/png/ (part of npm test, skipped in CI)
+npm run test:utc  # the tests in the time zone UTC (TEST_TZ, e.g. of a server), without the snapshots and the images
 npm run schema  # schema.json and the types of the definitions (types/definition.d.ts) of src/schema/definition.js, a test checks both
 npm run types   # only the types of the definitions of schema.json
 npm run typecheck  # tsc of the types/ of the package as an application sees them (of the module resolutions bundler, nodenext and node10): tests/types/consumer.ts and every definition of data/ and of the site as a Definition (part of npm test), then typecheck:site
@@ -85,7 +86,13 @@ hovered and with the first entry of the legend toggled, so changes of the
 code which change the charts are seen in the diff, `npx vitest -u` takes
 intended ones. The tests run in the time zone of Vienna (`vite.config.js`),
 the positions of the days of time scales differ a little in other zones, by
-their changes of the daylight saving time.
+their changes of the daylight saving time, so the snapshots and the images
+are the ones of Vienna. The other tests hold in any zone: `TEST_TZ` sets
+another one, e.g. `TEST_TZ=America/New_York npx vitest run --exclude
+tests/png.test.js --exclude tests/snapshots.test.js`, `npm run test:utc` is
+the one of UTC (as an export on a server). A test of a change of the
+display waits for its condition (`rendered`, `settled`, `until` of
+`tests/dom.js`, `vi.waitFor`), not for a fixed time.
 
 The page of the dev server (`index.html`, `src/dev/`) shows the definitions in
 `data/`, also of directories linked there locally (none are in the

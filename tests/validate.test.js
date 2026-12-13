@@ -1253,3 +1253,56 @@ describe('the messages of the check in the words of the definition', () => {
             "marks[0].x: 'yaer' is neither a dim nor a column of the data, did you mean 'year'?"]);
     });
 });
+
+test('a dim named like a CSS color or a size of fonts: both readings of a bare value of fill, stroke and font-size', () => {
+    const def = marks => ({ data: [{ a: 1, b: 2, c: 'x' }], dims: { x: 'a', y: 'b', gold: 'c', large: { column: 'b', scale: { range: [8, 16] } } }, marks });
+    expect(validateDef(def({ type: 'line', stroke: 'gold' }))).toEqual([
+        `marks[0].stroke: 'gold' is the dim gold (the colors of its categories), not the color gold of CSS: "stroke": "@color" with "by": "gold" for the dim, e.g. "#ffd700" for the color`,
+    ]);
+    expect(validateDef(def({ type: 'text', text: 'a', 'font-size': 'large' }))).toEqual([
+        `marks[0].font-size: 'large' is the dim large (its values as the size), not the size large of CSS: "@large:scaled" for the dim, { "literal": "large" } for the size`,
+    ]);
+    // each reading written out, and a dim of no CSS name
+    expect(validateDef(def({ type: 'line', by: 'gold', stroke: '@color' }))).toEqual([]);
+    expect(validateDef(def({ type: 'line', stroke: '#ffd700' }))).toEqual([]);
+    expect(validateDef(def({ type: 'text', text: 'a', 'font-size': '@large:scaled' }))).toEqual([]);
+    expect(validateDef(def({ type: 'text', text: 'a', 'font-size': { literal: 'large' } }))).toEqual([]);
+    expect(validateDef({ ...def({ type: 'point', fill: 'land' }), dims: { x: 'a', y: 'b', land: 'c' } })).toEqual([]);
+});
+
+describe('the messages', () => {
+    const base = () => ({ data: [{ a: 1, b: 2, c: 'x' }], dims: { x: 'a', y: 'b', land: 'c' }, marks: { type: 'line', by: 'land' } });
+
+    test('the article of a word: an area, an ordinal scale', () => {
+        expect(validateDef({ marks: { type: 'area' }, dims: { y: 'b' } })).toEqual([
+            `marks[0]: an area needs a horizontal position, there is no dim 'x' and the mark has no channel 'x', nothing is drawn, e.g. "dims": { "x": "value" } or "x": "value"`,
+        ]);
+        expect(validateDef({ ...base(), dims: { ...base().dims, y: { column: 'b', scale: { type: 'ordinal', interpolator: 'Blues' } } } }))
+            .toContain('dims.y.scale.interpolator: an ordinal scale has no interpolator, e.g. a sequential one has');
+    });
+
+    test('an unknown dim of a definition without dims, an unknown type of none', () => {
+        expect(validateDef({ marks: { type: 'line' }, facets: { by: 'land' } })).toContain(`facets.by: unknown dim 'land', the definition has no dims`);
+        expect(validateDef({ ...base(), annotations: [{ x: 1 }], transform: [{ column: 'b' }] })).toEqual([
+            `annotations[0].type: no type, expected one of 'band', 'line', 'text', 'circle'`,
+            expect.stringMatching(/^transform\[0\]\.type: no type, expected one of 'year', 'align', /),
+        ]);
+    });
+
+    test('the keys users mean: the title of an axis, the name of a dim, the column', () => {
+        const dims = { x: { column: 'a', axis: { label: 'Jahr' } }, y: { field: 'b', title: 'Wert' }, land: { column: 'c', legend: { title: 'Land' } } };
+        expect(validateDef({ ...base(), dims })).toEqual([
+            `dims.y: no 'column'`,
+            `dims.x.axis.label: unknown key, the title of an axis is 'title', e.g. "title": "Revenue"`,
+            `dims.y.field: unknown key, the column of the data of a dim is 'column', e.g. { "column": "value" }`,
+            `dims.y.title: unknown key, the name of a dim (the title of its legend and of the hover) is 'name', the title of its axis 'axis.title'`,
+            `dims.land.legend.title: unknown key, the title of a legend is the 'name' of its dim, e.g. "dims": { "land": { "name": "State" } }`,
+        ]);
+        expect(validateDef({ ...base(), transform: [{ type: 'index', field: 'b', base: { a: 1 } }] }))
+            .toContain(`transform[0].field: unknown key, the column of a transform is 'column'`);
+        expect(validateDef({ ...base(), globals: { g: 'a' }, controls: [{ type: 'radio', global: 'g', label: 'G', values: ['a'] }] }))
+            .toEqual([`controls[0].label: unknown key, the label of a control is 'name'`]);
+        // a typo is still one
+        expect(validateDef({ ...base(), dims: { ...base().dims, x: { column: 'a', axis: { titel: 'Jahr' } } } })).toEqual([`dims.x.axis.titel: unknown key, did you mean 'title'?`]);
+    });
+});
