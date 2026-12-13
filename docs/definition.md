@@ -943,8 +943,13 @@ is one, its names of months and days in any case; a format of an offset,
 `filter`, the ends of a range of the `base` of an `index`) are written as above, e.g. `2024-06-01`. The
 transforms read the column of the data of a dim of `parse` in its format:
 the dates of `year`, `align` and `format`, the `order` of a transform, the
-`x` of a `regression`, a range of a `base`; a column which a transform made
-or replaced (e.g. by the dates of an `align` without an `as`) is read as above, also of the dim.
+`x` of a `regression`, a range of a `base`. A column which a transform made
+or replaced is read in the format too, also of the dim, e.g. the dates a `calc`
+writes (`"=cat(@year, '-', @month)"`, `2024-6` of `"parse": "%Y-%m"`), and a
+value of another format as above, e.g. the dates of an `align` without an `as`
+of a column of `%Y%m%d`. The check (given the rows) names the texts of a date
+dim which are no dates, of the data or of a transform, and a `parse` which reads
+them, e.g. `"%Y-%m"` of `2020-1`.
 
 ```json
 { "dims": { "x": { "column": "time", "parse": "%Q", "scale": { "type": "utc" } } } }

@@ -6,6 +6,12 @@ commits.
 
 ## 5.3.1 (unreleased)
 
+- The dates of a column which a transform made, e.g. a `calc` of `"=cat(@year, '-', @month)"`, are
+  read in the time format `parse` of their dim as the ones of a column of the data (a value of
+  another format as usual, e.g. the ISO dates of an `align`); before the `parse` was left out, so
+  e.g. `2020-1` of `"%Y-%m"` was no date: no position on the axis, an empty `{date}` in the title of
+  the hover. The check (given the rows) names the texts of a date dim which are no dates, also of a
+  transform, and a `parse` which reads them, e.g. `"parse": "%Y-%m"`.
 - `"reverse": true` of a sequential or diverging scale of colors (`interpolator`, e.g. `RdBu`) takes
   the colors of the interpolator from the other end; before it reversed a range of its two or three
   ends, so the colors between them were others (e.g. gray-blue instead of the light blue of `RdBu`)

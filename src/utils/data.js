@@ -391,8 +391,11 @@ const dateReader = (utc = false, read = v => toDate(v, utc)) => {
 // read: texts of digits are also years, days as "20240601" or ids), "%s" of
 // seconds (also of numbers of JSON), "%Y%m%d"; a value of another format is
 // none, also one which d3 reads as another date, e.g. the 13th month of
-// "20241301" (the 1st of January 2025), see sameDate
-const parsedDate = (format, utc, time) => {
+// "20241301" (the 1st of January 2025), see sameDate; of a column of a
+// transform (`made`) one of another format is read as usual (see toDate),
+// e.g. the texts of ISO of an `align` of a column of the format, a `calc`
+// writes its dates in the format, e.g. "2024-6" of "%Y-%m"
+const parsedDate = (format, utc, time, made = false) => {
     const parse = (utc ? time.utcParse : time.parse)(format);
     const same = sameDate(format, time);
     return v => {
@@ -402,7 +405,7 @@ const parsedDate = (format, utc, time) => {
             return v.getTime();
         const text = String(v).trim();
         const t = +(parse(text) ?? NaN);
-        return isNaN(t) || !same(text) ? null : t;
+        return isNaN(t) || !same(text) ? (made ? toDate(v, utc) : null) : t;
     };
 };
 
@@ -447,15 +450,15 @@ const scaleDef = (dims, m) => m?.scale?.of !== undefined ? dims?.[m.scale.of]?.s
 // the categories as strings; of the values of a column (`column`) the
 // dates of the same text are read once, see dateReader, in the format
 // `parse` of the dim if it has one (in the locale `locale`, see
-// parsedDate), the values of the definition (e.g. of a domain or an
-// annotation) are read as dates without one
-const converter = (dim, dims, column = false, locale = undefined) => {
+// parsedDate, of a column of a transform `made`), the values of the
+// definition (e.g. of a domain or an annotation) are read as dates without one
+const converter = (dim, dims, column = false, locale = undefined, made = false) => {
     if (dim?.type == 'numeric')
         return toNumber;
     if (dim?.type == 'date') {
         const utc = scaleDef(dims, dim)?.type == 'utc';
         if (column && typeof dim.parse == 'string')
-            return dateReader(utc, parsedDate(dim.parse, utc, getLocale(locale ?? undefined).time));
+            return dateReader(utc, parsedDate(dim.parse, utc, getLocale(locale ?? undefined).time, made));
         return column ? dateReader(utc) : v => toDate(v, utc);
     }
     return toCategory;
@@ -463,11 +466,8 @@ const converter = (dim, dims, column = false, locale = undefined) => {
 
 // the conversion of the values of the column of the dim `n`, of a column of
 // the data in the time format `parse` of the dim, of a column of a transform
-// (`columns`) as usual, e.g. the dates of an `align` which replaces it
-const columnConverter = (def, n, columns) => {
-    const m = def.dims[n];
-    return converter(columns?.has(m.column) ? { ...m, parse: undefined } : m, def.dims, true, def.locale);
-};
+// (`columns`) also as usual, e.g. the dates of an `align` which replaces it
+const columnConverter = (def, n, columns) => converter(def.dims[n], def.dims, true, def.locale, !!columns?.has(def.dims[n].column));
 
 // a value as the ones of the rows of a dim, e.g. "2022-06-01" of a date,
 // of the time zone of its scale, also the one of another dim (`"scale":
@@ -609,10 +609,9 @@ const counted = (values, max = 4) => {
  * numbers or dates which are none, e.g. "1,234" or "<5" (the usual texts of
  * missing values, e.g. NA or ":", are missing values without a warning, see
  * missingToken), and objects or lists, e.g. of nested JSON; `table` of rows
- * of CSV or TSV, whose separators of thousands `dataFormat` reads (not of JSON),
- * `columns` the ones of the transforms (read as usual, not in a `parse`).
+ * of CSV or TSV, whose separators of thousands `dataFormat` reads (not of JSON).
  */
-const oddValues = (def, odd, { table = true, columns = null } = {}) => {
+const oddValues = (def, odd, { table = true } = {}) => {
     const warned = new Set();
     return [...odd].flatMap(([n, { values, objects }]) => {
         const m = def.dims[n];
@@ -620,8 +619,7 @@ const oddValues = (def, odd, { table = true, columns = null } = {}) => {
         if (warned.has(column))
             return [];
         warned.add(column);
-        const parse = columns?.has(column) ? undefined : m.parse;
-        const what = m.type == 'date' ? (typeof parse == 'string' ? `dates of the format '${parse}'` : 'dates') : 'numbers';
+        const what = m.type == 'date' ? (typeof m.parse == 'string' ? `dates of the format '${m.parse}'` : 'dates') : 'numbers';
         // (texts of digits of a date dim are times since 1970, see parsedDate)
         const thousands = m.type == 'numeric' && table ? [...values.keys()].map(thousandsOf).find(t => t !== undefined) : undefined;
         const written = m.type == 'numeric' && [...values.keys()].some(v => /\d[,'\s]\d/.test(v))

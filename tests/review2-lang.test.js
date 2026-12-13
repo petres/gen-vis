@@ -7,7 +7,8 @@ import { mergeAll } from '@/utils/def.js';
 import { validateDef } from '@/utils/validate.js';
 import { prepareData, withoutConditions } from '@/utils/data.js';
 import { loadColors } from '@/utils/d3';
-import { errors, useDom, mount } from './dom.js';
+import { loadTransforms } from '@/utils/transform';
+import { errors, useDom, mount, pointer, nextTick } from './dom.js';
 
 useDom();
 
@@ -109,6 +110,58 @@ describe('dates written in a time format of the dim (parse)', () => {
             .toEqual([`dims.x.parse: '%J' is no d3 time format (unknown directive '%J'), e.g. "%Q" of milliseconds since 1970`]);
         expect(warnings({ dims: { x: { column: 't', type: 'numeric', parse: '%Q' }, y: 'v' }, marks: [{ type: 'point' }] }))
             .toEqual([expect.stringMatching(/^dims\.x\.parse: the format of the dates of the column, a numeric dim has none/)]);
+    });
+});
+
+describe('the dates of a column of a transform in the time format of the dim (parse)', () => {
+    beforeAll(loadTransforms);
+    // the months of a calc of the year and the month, "2020-1", as a column of the data
+    const csv = 'i,year,month,value,d\n1,2020,1,1,2020-1\n2,2020,2,2,2020-2\n3,2021,1,3,2021-1\n4,2021,12,4,2021-12';
+    const def = (date, calc = true) => ({
+        width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 },
+        transform: calc ? [{ type: 'calc', as: 'date', expr: "=cat(@year, '-', @month)" }] : undefined,
+        dims: { x: { column: 'i', type: 'numeric' }, y: { column: 'value', type: 'numeric' }, date: { format: '%B %Y', hover: { cell: false }, ...date } },
+        hover: { mode: 'point', title: '{date}' },
+        marks: [{ type: 'point', r: 3 }],
+    });
+    const title = async el => {
+        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 545, clientY: 5 }));
+        await nextTick();
+        return el.querySelector('.vis-hover-title')?.textContent;
+    };
+
+    test('the hover title of a date dim of a calc, as of the same column of the data', async () => {
+        expect(await title(await mount({ def: def({ column: 'd', parse: '%Y-%m' }, false), data: csv }))).toBe('Dezember 2021');
+        expect(await title(await mount({ def: def({ column: 'date', parse: '%Y-%m' }), data: csv }))).toBe('Dezember 2021');
+        expect(await title(await mount({ def: def({ column: 'date', type: 'date', parse: '%Y-%m' }), data: csv }))).toBe('Dezember 2021');
+        expect(errors).toEqual([]);
+    });
+
+    test('the axis of the dates of a calc, a transform which reads them; the dates of other formats as usual', async () => {
+        const axis = { x: { column: 'date', parse: '%Y-%m', format: '%m/%Y', axis: { values: ['2020-06-01', '2021-06-01'] } }, y: 'value' };
+        const el = await mount({ def: { transform: [{ type: 'calc', as: 'date', expr: "=cat(@year, '-', @month)" }], dims: axis, marks: [{ type: 'line' }] }, data: csv });
+        expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['06/2020', '06/2021']);
+        // the year of a date of a calc in the format, an ISO date of a calc
+        const years = { transform: [{ type: 'calc', as: 'date', expr: "=if(@i == 1, '2019-12-01', cat(@year, '-', @month))" }, { type: 'year', column: 'date', as: 'y' }],
+            dims: { x: { column: 'date', parse: '%Y-%m' }, y: 'y', v: 'value' }, marks: [{ type: 'point' }] };
+        const dots = await mount({ def: years, data: csv });
+        expect(dots.querySelectorAll('.vis-mark circle').length).toBe(4);
+        expect(errors).toEqual([]);
+    });
+
+    test('the check names the time format of texts which are no dates, also of a transform', () => {
+        const rows = [{ i: 1, year: '2020', month: '1', value: 1, d: '2020-1' }, { i: 2, year: '2020', month: '2', value: 2, d: '2020-2' }];
+        const warnings = (date, calc) => validateDef(def(date, calc), rows).filter(w => w.startsWith('dims.date'));
+        expect(warnings({ column: 'date', parse: '%Y-%m' })).toEqual([]);
+        expect(warnings({ column: 'date', type: 'date' })).toEqual([
+            `dims.date.type: 2 of the values of 'date' (of a transform) are no dates, e.g. "2020-1", they are missing; "parse": "%Y-%m" reads them`]);
+        expect(warnings({ column: 'd', type: 'date' }, false)).toEqual([
+            `dims.date.type: 2 of the values of 'd' are no dates, e.g. "2020-1", they are missing; "parse": "%Y-%m" reads them`]);
+        expect(warnings({ column: 'date', parse: '%Y/%m' })).toEqual([
+            `dims.date.parse: 2 of the values of 'date' (of a transform) are no dates of the format '%Y/%m', e.g. "2020-1", they are missing; "parse": "%Y-%m" reads them`]);
+        const odd = [{ i: 1, value: 1, d: 'Phase 1' }];
+        expect(validateDef(def({ column: 'd', type: 'date' }, false), odd).filter(w => w.startsWith('dims.date'))).toEqual([
+            `dims.date.type: 1 of the values of 'd' are no dates, e.g. "Phase 1", they are missing; "parse" is the time format they are written in, e.g. "%Y-%m" of "2024-6"`]);
     });
 });
 

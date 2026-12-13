@@ -38,12 +38,11 @@ describe('the hints of the warnings of values which are no numbers or dates', ()
         expect(json.some(w => w.includes('no numbers'))).toBe(true);
         expect(json.some(w => w.includes('dataFormat'))).toBe(false);
     });
-    test('the format of a parse not of a column of a transform', async () => {
+    test('the format of a parse also of a column of a transform, which is read in it (and as usual)', async () => {
         const def = { dims: { x: { column: 'd', parse: '%Y%m%d' }, y: 'y' }, marks: [{ type: 'line' }],
             transform: [{ type: 'calc', expr: "=cat('x', @d)", as: 'd' }] };
         const ws = await warnings(def, [{ d: '20240101', y: 1 }, { d: '20240102', y: 2 }]);
         const w = ws.find(w => w.includes("column 'd'"));
-        expect(w).toBeDefined();
-        expect(w).not.toContain('%Y%m%d');
+        expect(w).toContain(`no dates of the format '%Y%m%d'`);
     });
 });

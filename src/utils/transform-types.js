@@ -897,12 +897,13 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
         const n = index ? index.length : base.length;
         const get = index ? (i, c) => read(index[i], c) : read;
         const values = i => get(i, t.column);
-        // the reader of the dates of a column of the data of a dim of a
-        // time format (`parse`), null of other columns, e.g. of a column a
-        // transform before made (e.g. the dates of an align), see dateColumns
+        // the reader of the dates of a column of a dim of a time format
+        // (`parse`), null of other columns; of a column a transform before
+        // made also the dates of other formats, e.g. of an align, as the
+        // dims (see parsedDate and dateColumns)
         const parsedDates = c => {
-            const format = typeof c == 'string' && !columns.has(c) ? dates.get(c)?.parse : null;
-            return format ? dateReader(inUtc, parsedDate(format, inUtc, timeLocale(locale))) : null;
+            const format = typeof c == 'string' ? dates.get(c)?.parse : null;
+            return format ? dateReader(inUtc, parsedDate(format, inUtc, timeLocale(locale), columns.has(c))) : null;
         };
         const by = [t.by ?? []].flat();
         // the rows of the base of an index, e.g. { "year": "2019" } or a range

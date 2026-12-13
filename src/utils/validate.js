@@ -3,7 +3,7 @@ export { validateDef, curveNames };
 import { intervalOf, makeScale, scaledNumber } from "@/utils/scales";
 import * as d3 from "@/utils/d3";
 import { scales as moreScales } from "@/utils/more";
-import { checkLocale } from "@/utils/locale";
+import { checkLocale, getLocale } from "@/utils/locale";
 import { fillTemplate, templateRefs } from "@/utils/def";
 import { markTypes } from "@/marks";
 import { coords } from "@/coords";
@@ -14,7 +14,7 @@ import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
-import { absent, continuous, convert, inferTypes, toDate } from "@/utils/data";
+import { absent, continuous, convert, inferTypes, parsedDate, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
 import { authoredPath, isContinuous, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
 import { resolve, namesOfGlobals } from "@/utils/resolve";
@@ -720,14 +720,31 @@ const checkDate = (v, path, warn) => {
 };
 
 // the values of a date dim which are numbers are milliseconds since
-// 1970 (of four digits years), other small ones are probably no dates,
-// only if the rows are given
-const checkDates = ({ rows, warn }, n, m, path) => {
+// 1970 (of four digits years), other small ones are probably no dates;
+// texts which are no dates (also of a column of a transform, e.g. of a
+// `calc`, see withTypes) are missing values, of a time format which reads
+// them (dateFormats) its `parse`; only if the rows are given
+const dateFormats = ['%Y-%m', '%Y-%m-%d', '%d.%m.%Y', '%m.%Y', '%d/%m/%Y', '%m/%d/%Y', '%m/%Y', '%Y/%m/%d', '%Y/%m', '%Y%m%d', '%YM%m', '%Y-Q%q', '%YQ%q', '%b %Y', '%B %Y', '%d %b %Y', '%d %B %Y', '%Q'];
+const checkDates = ({ def, rows, warn }, n, m, path) => {
     if (m.type != 'date' || !Array.isArray(rows) || typeof m.column != 'string')
         return;
     const small = rows.map(r => r?.[m.column]).find(millis);
     if (small !== undefined)
         warn(`${path}.type`, `the values of '${m.column}' are numbers, e.g. ${small}, which are milliseconds since 1970 as dates, a year has four digits, e.g. 2024`);
+    const columns = transformed.get(def);
+    const made = !!columns?.has(m.column);
+    const values = made ? columns.get(m.column) : (columns?.rows ?? rows).map(r => isObject(r) ? r[m.column] : undefined);
+    const utc = m.scale?.type == 'utc';
+    const time = getLocale(def.locale ?? undefined).time;
+    const reader = format => format === undefined ? v => toDate(v, utc) : parsedDate(format, utc, time, made);
+    const texts = [...new Set(values.filter(v => typeof v == 'string' && !absent(v)))];
+    const read = reader(typeof m.parse == 'string' ? m.parse : undefined);
+    const odd = texts.filter(v => read(v) === null);
+    if (odd.length == 0)
+        return;
+    const format = dateFormats.find(f => f !== m.parse && (r => odd.slice(0, 100).every(v => r(v) !== null))(reader(f)));
+    warn(`${path}.${typeof m.parse == 'string' ? 'parse' : 'type'}`, `${odd.length} of the values of '${m.column}'${made ? ' (of a transform)' : ''} are no dates${typeof m.parse == 'string' ? ` of the format '${m.parse}'` : ''}, e.g. ${JSON.stringify(odd[0])}, they are missing; `
+        + (format ? `"parse": "${format}" reads them` : `"parse" is the time format they are written in, e.g. "%Y-%m" of "2024-6"`));
 };
 
 // the values of a column of CSV of semicolons which are only whole numbers
@@ -1698,12 +1715,15 @@ const context = (def, warn, rows, columns = null) => {
 // the ones of the load (inferTypes of utils/data.js), of the columns of the
 // rows and of the transforms, the transforms are computed if they are
 // loaded (e.g. by the store), the types of other columns are not known
+// the columns of the transforms of a definition of withTypes, see checkDates
+const transformed = new WeakMap();
 const withTypes = (def, rows) => {
     if (!Array.isArray(rows) || rows.length == 0)
         return def;
     let columns = null;
     try {
         columns = applyTransforms(rows, def.transform, def.globals ?? {}, dateColumns(def), null, null, def.locale);
+        transformed.set(def, columns);
     } catch {
         // not loaded or a transform of a file, e.g. a lookup
     }
