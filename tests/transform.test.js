@@ -26,8 +26,9 @@ describe('transforms', () => {
         expect(column({ type: 'align', column: 'date', as: 'day' }, 'day')).toEqual(['2020-01-01', '2020-07-01', '2020-01-01', '2020-01-01', '2020-01-01', '2020-07-01']);
         expect(applyTransforms([{ d: '2023-02-28T13:05:00' }, { d: '2024-02-29' }], [{ type: 'align', column: 'd', year: 2024 }]).get('d'))
             .toEqual(['2024-02-28T13:05:00', '2024-02-29']);
-        // a whole number of four digits is a year (of JSON), not a timestamp of 1970
-        expect(applyTransforms([{ d: 2024 }, { d: '2023' }, { d: 1704067200000 }], [{ type: 'year', column: 'd', as: 'year' }]).get('year')).toEqual([2024, 2023, 2024]);
+        // a whole number of four digits is a year (of JSON), not a timestamp of 1970;
+        // a timestamp is one, of the year of its local time (of the zone of the tests)
+        expect(applyTransforms([{ d: 2024 }, { d: '2023' }, { d: new Date(2024, 0, 1).getTime() }], [{ type: 'year', column: 'd', as: 'year' }]).get('year')).toEqual([2024, 2023, 2024]);
     });
 
     test('the year and the day of dates of a utc scale are the ones of UTC', () => {
@@ -473,11 +474,23 @@ describe('fold, aggregate and window', () => {
 
     test('regression: the fitted values per group, validateDef of its x, as, method and degree', () => {
         const checks = transform => validateDef({ dims: { y: { column: 'value', type: 'numeric' } }, marks: { type: 'rect' }, transform }).filter(w => w.startsWith('transform'));
-        // gas 10, 30, 40 at 2019-01-01, 2019-07-01, 2020-01-01: the dates are milliseconds
+        // gas 10, 30, 40 at 2019-01-01, 2019-07-01, 2020-01-01: the dates are milliseconds of
+        // local times, so the fit differs a little by the summer time of the zone
         const fit = column({ type: 'regression', column: 'value', x: 'date', by: 'type', as: 'fit' }, 'fit');
-        expect(fit.slice(0, 3).map(v => Math.round(v*100)/100)).toEqual([11.72, 26.58, 41.69]);
+        const day = (y, m) => new Date(y, m, 1).getTime();
+        const line = (xs, ys) => {
+            const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+            const slope = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+            return x => my + slope * (x - mx);
+        };
+        const gas = line([day(2019, 0), day(2019, 6), day(2020, 0)], [10, 30, 40]);
+        expect(fit.slice(0, 3)).toEqual([day(2019, 0), day(2019, 6), day(2020, 0)].map(x => expect.closeTo(gas(x), 6)));
+        // (of Vienna 11.72, 26.58, 41.69)
+        expect(fit.slice(0, 3)).toEqual([11.72, 26.58, 41.69].map(v => expect.closeTo(v, 1)));
         // oil: two values, the line through them, also at the date without a value
-        expect(fit.slice(3).map(v => Math.round(v*100)/100)).toEqual([5, 25.17, 15]);
+        const oil = line([day(2019, 0), day(2019, 6)], [5, 15]);
+        expect(fit.slice(3)).toEqual([day(2019, 0), day(2020, 0), day(2019, 6)].map(x => expect.closeTo(oil(x), 6)));
+        expect(fit.slice(3)).toEqual([5, 25.17, 15].map(v => expect.closeTo(v, 1)));
         expect(checks([{ type: 'regression', column: 'value' }])).toEqual([
             `transform[0].x: the column of the x values is needed, e.g. "x": "gdp"`,
             `transform[0].as: the name of the column of the fitted values is needed, e.g. "trend"`,

@@ -64,6 +64,11 @@ Smaller (follow-ups of the general review of 2026-12-13):
   control `name`. "an area needs ...", "an ordinal scale ..." (the article); an unknown dim of a
   definition without dims says so (it listed nothing); an annotation or a transform without a type
   says "no type" (it was "unknown type 'undefined'").
+- The tests hold in any time zone but their snapshots and images (of Vienna): three assumed Vienna (the
+  gap of its summer time, a timestamp of 2024, a rounding of a regression of local dates); `npm run
+  test:utc` runs them in UTC (`TEST_TZ` another zone). Tests of a redraw wait for it (`settled`,
+  `until` of `tests/dom.js`, `rendered`) instead of sleeping 20 to 600 ms; the checks of no moves of a
+  raised axis first make sure the redraw happened.
 
 The first load is 0.4 kB gzip bigger.
 

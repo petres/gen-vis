@@ -378,8 +378,7 @@ describe.skipIf(!browser)('gen-vis export', () => {
                     place.className = 'house';
                     place.style.cssText = css;
                     return new Promise((resolve, reject) => {
-                        const vis = createGenVis(place, { def, data: 'year,value\\n2020,1\\n2021,3\\n', onError: reject });
-                        setTimeout(() => resolve(vis), 500);
+                        const vis = createGenVis(place, { def, data: 'year,value\\n2020,1\\n2021,3\\n', onError: reject, onRendered: () => resolve(vis) });
                     });
                 });
                 const out = [];

@@ -6,7 +6,7 @@ import { describe, test, expect, vi, onTestFinished } from 'vitest';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { fitText } from '@/utils/draw';
 import { tickValues } from '@/coords/ticks';
-import { errors, useDom, mount, mountVis, nextTick, rendered, highlighted, highlightCss } from './dom.js';
+import { errors, useDom, mount, mountVis, nextTick, rendered, highlighted, highlightCss, settled } from './dom.js';
 
 // the ticks computed, see 'fixed ticks of dates'
 vi.mock('@/coords/ticks', async original => {
@@ -1186,7 +1186,9 @@ describe('the labels of an axis with a transition', () => {
         const labels = () => [...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => [t.textContent, t.getAttribute('font-weight')]);
         expect(labels()).toEqual([['A', 'bold'], ['B', 'bold']]);
         await select(el, 'b');
-        await new Promise(resolve => setTimeout(resolve, 200));
+        await vi.waitFor(() => expect(labels()).toEqual([['C', 'bold'], ['D', 'bold']]));
+        // and at the end of the transition
+        await settled(el);
         expect(labels()).toEqual([['C', 'bold'], ['D', 'bold']]);
         expect(errors).toEqual([]);
     });
