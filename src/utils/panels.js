@@ -38,23 +38,28 @@ const cells = (store, groups, columns, panels, scope) => {
 };
 
 // the value dim of each panel (`axis`, see axisNames of layout.js) and its
-// stacks of the rows of the panel (of its cells, `entries`)
+// stacks of the rows of the panel (of its cells, `entries`), of the stacking
+// marks of the panel and of the top level (`stacked` of the panel, see
+// translate of utils/language.js), a dim stacked in another panel only is not
 const stacks = (store, entries, scope, stackOrder) => store.def.facets.panels.map(p => {
     const axis = axisNames(store, p);
-    const stacked = axis.v ? store.dim(axis.v).stacked : undefined;
+    const stacked = axis.v ? p.stacked?.[axis.v] : undefined;
     const s = stacked ? stacksOf(store, store.def, axis, scope, stacked, entries.filter(e => e.panel === p).flatMap(e => e.rows), stackOrder) : null;
     return { axis, stackOf: s?.stackOf ?? null, isStacked: s?.has ?? null };
 });
 
 // the panels share the horizontal scales in their column (`shared` of
 // `facets.scales`, all facets, or `col`), their vertical ones are their own
-// (of their heights), at most the ones of their row
+// (of their heights): a scale of all facets is one of the row (the panel
+// in all columns), one of a column one per cell (the check warns of both)
 const sharing = (dims, shared) => Object.keys(dims).forEach(n => {
     const o = dims[n].scale?.orientation;
     if (o == 'horizontal' && shared[n] != 'all')
         shared[n] = 'col';
     else if (o == 'vertical' && shared[n] == 'all')
         shared[n] = 'row';
+    else if (o == 'vertical' && shared[n] == 'col')
+        delete shared[n];
 });
 
 // the heights of the panels with their margins: the height of the

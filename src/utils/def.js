@@ -486,8 +486,10 @@ const prepareDim = (m, name, dataKeys = () => [], marks = [], symbols = {}, rank
 // marks/annotations.js, below the axes and the marks (`layer`, `"above"` or
 // `above` above the marks), or right before the mark `before` in its layer,
 // see prepareMarks
-const annotationMarks = (annotations = []) => [annotations].flat().map((a, i) => {
-    const { type, props = {}, above, layer, before, legend, facet, panel, path, ...row } = object(a, `annotations[${i}]`, 'an annotation, e.g. { "type": "line", "y": 0 }');
+const annotationMarks = (annotations = [], panels = []) => [annotations].flat().map((a, i) => {
+    const { type, props = {}, above, layer, before, legend, facet, ...row } = object(a, `annotations[${i}]`, 'an annotation, e.g. { "type": "line", "y": 0 }');
+    // of a panel (the paths of its annotations by their index, see translate of utils/language.js)
+    const panel = panels.findIndex(p => p.annotations?.[i]);
     return {
         type: `annotation:${type}`,
         id: `annotation-${i}`,
@@ -498,7 +500,7 @@ const annotationMarks = (annotations = []) => [annotations].flat().map((a, i) =>
         ...(legend === undefined ? {} : { legend }),
         ...(facet === undefined ? {} : { facet }),
         // of a panel, see translate of utils/language.js
-        ...(panel === undefined ? {} : { panel, path }),
+        ...(panel < 0 ? {} : { panel, path: panels[panel].annotations[i] }),
     };
 });
 
@@ -539,8 +541,8 @@ const partProps = part => isObject(part) ? Object.keys(part).filter(n => n != 'm
 // of the props of the highlight and of the others (`highlightProps`,
 // `othersProps`) are the ones of the stylesheet of the highlight, see
 // utils/highlight.js.
-const prepareMarks = (marks, annotations, files) => {
-    const all = placed([...[marks ?? []].flat(), ...annotationMarks(annotations ?? [])]);
+const prepareMarks = (marks, annotations, files, panels) => {
+    const all = placed([...[marks ?? []].flat(), ...annotationMarks(annotations ?? [], panels ?? [])]);
     return all.map((raw, i) => {
         const p = { ...object(raw, `marks[${i}]`, 'a mark, e.g. { "type": "svg:circle", "props": {} }') };
         // translate writes the props and `by` of the marks, an annotation has none
@@ -798,7 +800,7 @@ const applyResolved = (def, defOrg, { dataKeys = () => [], keepVisible = true, t
     part('geo', patched.geo ?? null, g => g ?? undefined);
     if (!def.geo)
         delete def.geo;
-    part('marks', [patched.marks ?? null, patched.annotations ?? null], ([p, a]) => prepareMarks(p, a, files));
+    part('marks', [patched.marks ?? null, patched.annotations ?? null, patched.facets?.panels ?? null], ([p, a, panels]) => prepareMarks(p, a, files, panels));
     delete def.annotations;
     part('transform', patched.transform ?? null, t => t ?? undefined);
     if (!def.transform)

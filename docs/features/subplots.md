@@ -19,7 +19,7 @@ and marginal plots are open. The language: [panels](../definition.md#panels), a 
   hovered x (the line or the band of the hover) through the other panels of the column.
 - The layout of the panels, the cells of the grid and the ruler are a lazy part
   (`src/utils/panels.js`, about 0.9 kB gzip), loaded by definitions with panels only; the first load
-  grew by about 1.5 kB gzip.
+  grew by about 1.7 kB gzip (with the fixes of a review).
 - The check warns of unknown keys of a panel, ids of two panels, a `height` of no weight, `facets.by`
   with `rows`, another `coord` than cartesian (the chart is not drawn: an error) and a `facet` of a
   mark of a panel; the warnings of the marks of a panel name their path (`panels[1].marks[0]...`).
@@ -35,8 +35,8 @@ and marginal plots are open. The language: [panels](../definition.md#panels), a 
   a row, of the dims of the scatter).
 - A hover of a panel which is not of its value dim (e.g. none in a strip panel, today a `hover.filter`)
   and the ruler of a hover of points or of the crossing of the pointer.
-- The stacks of `domainIgnores` per panel; a `"y": "all"` of `facets.scales` is a scale per row with
-  panels (the value dims differ by panel).
+- The stacks of `domainIgnores` per panel. A vertical scale shared by the panels (`"col"`, `"all"`
+  of `facets.scales`) is one per panel (`"all"` per row, `"col"` per cell), the check warns.
 
 
 ## The need

@@ -21,8 +21,16 @@ const createFacets = (vis, parent) => {
     let shown = new Map();
     let faceted = null;
 
-    // the marker of the hover of a panel in the other panels of its column
-    const rulers = (from, at) => shown.forEach(e => e !== from && e.col === from.col && e.facet?.rule(at));
+    // the marker of the hover of a panel in the other panels of its column;
+    // the one of a hover during an update (`pending`, e.g. of the hover of
+    // the draw before shown again) after all facets are updated
+    let pending = null;
+    const rulers = (from, at) => {
+        if (pending)
+            pending = { from, at };
+        else
+            shown.forEach(e => e !== from && e.col === from.col && e.facet?.rule(at));
+    };
 
     const remove = entry => {
         entry.facet?.destroy();
@@ -69,6 +77,10 @@ const createFacets = (vis, parent) => {
             shown = new Map();
         }
         faceted = view.faceted;
+        // (the markers of the hovers of other panels end, a hover shown again places them)
+        if (store.panels)
+            shown.forEach(e => e.facet?.rule(null));
+        pending = { from: null };
         const next = new Map();
         // the container of an element by its key, of a grid the row (a flex
         // box: the layout of its cells does not depend on the display of
@@ -162,6 +174,10 @@ const createFacets = (vis, parent) => {
             }
         });
         mounted.forEach(f => f.mounted());
+        const { from, at } = pending;
+        pending = null;
+        if (from && [...shown.values()].includes(from))
+            rulers(from, at);
     };
 
     return {

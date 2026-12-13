@@ -420,19 +420,23 @@ const layout = (store, width, before = null) => {
     const stepped = panels ? undefined : stepHeight(store, n => !faceted || sharing[n] == 'all' ? [[rows, domainOf(n)?.rows]]
         : entries.map(f => partOf(n, f)).map(part => [part.flatMap(e => e.rows), domainOfAll(n, part)?.rows]), scope);
     // the dims whose axes a facet draws (`axes`): the ones its marks use (of
-    // their props, of a dim of the scale of another one also that one) and
-    // the ones no mark uses, not the ones of the marks of other facets only,
-    // e.g. of the value dim of another panel (of cartesian charts)
+    // their props, of a dim of the scale of another one also that one, of a
+    // panel its value dim), at a position of the axes of none of them all
+    // the ones there, e.g. x of a facet without marks, not the ones of the
+    // marks of other facets beside its own, e.g. of the value dim of another
+    // panel at the left (of cartesian charts)
     const usedBy = marks => new Set(marks.filter(p => !String(p.type).startsWith('annotation:'))
         .flatMap(p => refNames(p.props ?? {}).map(r => r.split(':')[0]))
         .flatMap(n => [n, def.dims[n]?.scale?.of]).filter(n => typeof n == 'string'));
-    const anywhere = usedBy(def.marks ?? []);
     const axesOf = f => {
         const all = store.dimNamesWithKey('axis');
         if (!faceted || (def.coord ?? 'cartesian') != 'cartesian')
             return all;
         const own = usedBy((def.marks ?? []).filter(p => inFacet(def, p, f)));
-        return all.filter(n => own.has(n) || !anywhere.has(n));
+        own.add(f.panel?.v);
+        const at = n => def.dims[n].axis?.position;
+        const taken = new Set(all.filter(n => own.has(n)).map(at));
+        return all.filter(n => own.has(n) || !taken.has(at(n)));
     };
     // the facets of the margins: their sizes, scopes and scales
     const build = margins => {

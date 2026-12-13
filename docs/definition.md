@@ -2667,21 +2667,28 @@ column of the kind of the value). The marks and annotations of the top level
 are drawn in every panel, e.g. a line at a date.
 
 The value dim of a panel is the dim of `y` of its marks, e.g. `"y":
-"volume"`, `y` without one; marks of the panel without a `y` and the `y` of
-its annotations (`"y": 50`) are of it. The panel takes the options a dim
-gets of its marks from its own marks only: the bars of the volumes start at
-0, a line of prices does not. A dim of two panels has a scale per panel,
-e.g. `y` of long data with a `filter` per panel. The bars and areas of a
-panel stack in their panel. There is one legend (its highlight in all
-panels), the hover is of the panel under the pointer (the rows of its value
-dim) with a ruler of the hovered x through the other panels.
+"volume"`, `y` without one (not an expression: a column of a transform
+`calc` is a dim of computed values, the check warns); marks of the panel
+without a `y` and the `y` of its annotations (`"y": 50`) are of it. The
+panel takes the options a dim gets of its marks from its own marks only:
+the bars of the volumes start at 0, a line of prices does not. A dim of two
+panels has a scale per panel, e.g. `y` of long data with a `filter` per
+panel. The bars and areas of a panel stack in their panel (with the ones of
+the top level), a line of the same dim in another panel is not on their
+stacks. There is one legend (its highlight in all panels), the hover is of
+the panel under the pointer (the rows of its value dim) with a ruler of the
+hovered x through the other panels.
 
 The panels are the rows of a grid of facets: `facets` of a dim with panels
 are the columns, `"facets": {"by": "country"}` draws the panels of every
 country beside each other (x per column). `facets.scales` and
-`axisTitles` (`"outer"` by default with panels) work as of a grid, `facets.by`
-with `rows` does not (the check warns). Panels are of cartesian charts (the
-check warns of another `coord`, the chart is not drawn).
+`axisTitles` (`"outer"` by default with panels) work as of a grid, with
+one exception: a vertical scale is one of its panel (of its height), `"row"`
+the one of the panel in all columns, `"all"` is `"row"` and `"col"` one per
+cell (the check warns of both). `facets.by` with `rows`, `facets.cols`,
+`minWidth` and the `step` of a vertical band scale do not apply (the check
+warns). Panels are of cartesian charts (the check warns of another `coord`,
+the chart is not drawn).
 
 ## `filter`
 

@@ -1010,6 +1010,7 @@ const checkStacks = ({ dims, marks, warn }) => {
 const checkFilters = ctx => {
     const { def, names, warn } = ctx;
     checkFilter(ctx, def.filter, 'filter', names.global);
+    (def.facets?.panels ?? []).forEach(p => checkFilter(ctx, p.filter, `${p.path}.filter`, names.global));
     ctx.marks.forEach(([i, p]) => checkFilter(ctx, p.filter, `marks[${i}].filter`, names.facet));
     checkFilter(ctx, def.hover?.filter, 'hover.filter', names.facet);
     if (def.hover?.total && !Object.values(ctx.dims).some(m => m.stacked))
@@ -1017,9 +1018,10 @@ const checkFilters = ctx => {
     // the facets of marks and annotations: keys of facets or, of a grid, an
     // object of the values of the dims of its rows and columns
     const facets = facetBy(def.facets);
-    const parts = [...ctx.marks.map(([i, p]) => [`marks[${i}]`, p]), ...ctx.annotations.map(([i, a]) => [`annotations[${i}]`, a])]
+    const parts = [...ctx.marks.filter(([, p]) => p.panel === undefined).map(([i, p]) => [`marks[${i}]`, p]),
+        ...ctx.annotations.filter(([i]) => !(def.facets?.panels ?? []).some(p => p.annotations?.[i])).map(([i, a]) => [`annotations[${i}]`, a])]
         // (the facet of a part of a panel: see panelWarnings)
-        .filter(([, p]) => p.facet !== undefined && p.facet !== null && p.panel === undefined);
+        .filter(([, p]) => p.facet !== undefined && p.facet !== null);
     if (parts.length == 0)
         return;
     if (!def.facets)
@@ -1112,7 +1114,7 @@ const checkAnnotations = ctx => {
         if (coordName == 'geo' && !(typeof a.lon == 'number' && typeof a.lat == 'number'))
             warn(path, `an annotation of a map needs 'lon' and 'lat'`);
         // the names of the facet and the ones of the row of the annotation, e.g. its value
-        const row = Object.keys(a).filter(k => !['type', 'props', 'above', 'layer', 'before', 'legend', 'facet', 'panel', 'path'].includes(k));
+        const row = Object.keys(a).filter(k => !['type', 'props', 'above', 'layer', 'before', 'legend', 'facet'].includes(k));
         checkProp(a.props, `${path}.props`, warn, new Set([...names.facet, ...row]));
         if (a.layer !== undefined && !['below', 'above'].includes(a.layer))
             warn(`${path}.layer`, `expected 'below' (below the marks, the default) or 'above' (above them), or 'before' a mark`);
@@ -1241,7 +1243,8 @@ const checkFacets = ({ def, dims, names, warn }) => {
         });
     if (!grid)
         checkProp(def.facets.cols, 'facets.cols', warn, names.global);
-    if (def.facets.minWidth !== undefined) {
+    // (of panels see panelWarnings)
+    if (def.facets.minWidth !== undefined && !def.facets.panels) {
         if (grid)
             warn('facets.minWidth', `a grid keeps its columns (the categories of '${cols ?? rows}'), minWidth is of the facets of one dim ("by": "<dim>")`);
         else if (typeof def.facets.minWidth == 'number' && !(def.facets.minWidth > 0))
@@ -1288,8 +1291,9 @@ const checkTexts = ({ def, dims, globals, warn, annotations, authored }) => {
         Object.entries(m.categories ?? {}).forEach(([k, e]) => checkText(e?.name, `dims.${n}.categories.${k}.name`));
     });
     annotations.forEach(([i, a]) => ['label', 'text'].forEach(k => checkText(a[k], `annotations[${i}].${k}`)));
+    (def.facets?.panels ?? []).forEach(p => checkText(p.title, `${p.path}.title`));
     // the texts of the marks as written, e.g. "in {unit}" (not an expression, see templated of utils/language.js)
-    [authored?.marks ?? []].flat().forEach((m, i) => typeof m?.text == 'string' && !/^[=@]/.test(m.text) && checkText(m.text, `marks[${i}].text`));
+    markList(authored ?? {}).forEach(([m, path]) => typeof m?.text == 'string' && !/^[=@]/.test(m.text) && checkText(m.text, `${path}.text`));
 };
 
 // the options: the locale and the sizes
@@ -1774,7 +1778,8 @@ const defaultProps = (def, normalized, marks = []) => {
 
 // a warning of the engine's form with the path of the definition, see authoredPath
 // (the path of a mark or an annotation of a panel its own, e.g. "panels[1].marks[0].fill")
-const pathed = (engine, [p, m]) => [authoredPath(p).replace(/^(marks|annotations)\[(\d+)\]/, (at, k, i) => [engine[k] ?? []].flat()[i]?.path ?? at), m];
+const pathed = (engine, [p, m]) => [authoredPath(p).replace(/^(marks|annotations)\[(\d+)\]/, (at, k, i) => (k == 'marks' ? [engine.marks ?? []].flat()[i]?.path
+    : (engine.facets?.panels ?? []).map(q => q.annotations?.[i]).find(Boolean)) ?? at), m];
 
 // a warning of a part of an expression of the string syntax (`resolved` is
 // the definition as written), e.g. "filter.==[1]" of "@a == @p", at the
@@ -1811,7 +1816,7 @@ const checkResolved = (authored, names, rows) => {
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers),
-        ...panelWarnings(resolved)];
+        ...panelWarnings(resolved, normalized)];
     return { resolved, warnings };
 };
 
@@ -1819,11 +1824,13 @@ const checkResolved = (authored, names, rows) => {
 // areas or arcs of another `filter` (see readersOf of utils/language.js):
 // its rows which are not stacked there are at their own values
 const stackFilters = (resolved, readers) => {
-    const marks = [resolved.marks ?? []].flat();
+    // (in the order of the engine, the marks of the panels after the ones of the top level)
+    const list = markList(resolved);
+    const marks = list.map(([m]) => m);
     const typeAt = j => isObject(marks[j]) && typeof marks[j].type == 'string' ? marks[j].type : 'mark';
     return readers.map(({ mark: i, dim, of }) => {
-        const owners = of.map(j => `marks[${j}]`).join(', ');
-        return [`marks[${i}].${marks[i]?.filter === undefined ? 'stack' : 'filter'}`,
+        const owners = of.map(j => list[j]?.[1] ?? `marks[${j}]`).join(', ');
+        return [`${list[i]?.[1] ?? `marks[${i}]`}.${marks[i]?.filter === undefined ? 'stack' : 'filter'}`,
             `the ${typeAt(i)} reads the stacks of '${dim}' of the ${typeAt(of[0])}s of ${owners}, which have another filter: its rows which are not stacked there are drawn at their own values, not on the stacks; the filter of ${owners} (or one which adds conditions to it)`];
     });
 };
@@ -1916,10 +1923,8 @@ const hoverColumns = (resolved, columns = null) => {
 };
 
 const constantChannels = resolved => {
-    const marks = resolved.marks;
-    const list = Array.isArray(marks) ? marks : isObject(marks) ? [marks] : [];
     const coord = typeof resolved.coord == 'string' ? resolved.coord : 'cartesian';
-    return list.flatMap((m, i) => !isObject(m) ? [] : valueChannels(typeOf(m.type, coord), m.type, coord).flatMap(k => {
+    return markList(resolved).flatMap(([m, path]) => !isObject(m) ? [] : valueChannels(typeOf(m.type, coord), m.type, coord).flatMap(k => {
         const v = m[k];
         let n;
         try {
@@ -1930,7 +1935,7 @@ const constantChannels = resolved => {
         if (typeof n != 'number')
             return [];
         const axis = positionChannels[k];
-        return [[`marks[${i}].${k}`, `${JSON.stringify(v)} is the number ${n}, here a value on the scale of ${axis}, not pixels: write ${n} for the value,`
+        return [[`${path}.${k}`, `${JSON.stringify(v)} is the number ${n}, here a value on the scale of ${axis}, not pixels: write ${n} for the value,`
             + ` an expression of the plot area for pixels, e.g. "=@plot:${axis == 'x' ? 'left' : 'top'} ${n < 0 ? '-' : '+'} ${Math.abs(n)}" (or "=literal(${n})")`]];
     }));
 };
@@ -1985,16 +1990,33 @@ const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks
     ...listOf(resolved.panels).flatMap((p, i) => isObject(p) ? listOf(p.marks).map((m, j) => [m, Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`]) : [])];
 
 /**
- * The warnings of the panels (as written, `resolved`): ids of two panels, a
- * height of no weight above 0, rows of a grid of facets (the panels are
- * the rows), another coordinate system than cartesian and a `facet` of a
- * mark or an annotation of a panel (it is drawn in its panel only).
+ * The warnings of the panels (as written, `resolved`, the dims `normalized`):
+ * ids of two panels, a height of no weight above 0, rows of a grid of
+ * facets (the panels are the rows), another coordinate system than
+ * cartesian, a `facet` of a mark or an annotation of a panel (it is drawn in
+ * its panel only), a `y` of an expression (the value dim is the one of a
+ * dim), a vertical scale shared by columns or all facets (one per panel),
+ * the options of facets and dims the panels ignore (`facets.cols`,
+ * `minWidth`, the `step` of a vertical band scale).
  */
-const panelWarnings = resolved => {
+const panelWarnings = (resolved, normalized) => {
     const panels = listOf(resolved.panels);
     const out = [];
     if (panels.length == 0)
         return out;
+    const dims = isObject(normalized?.dims) ? normalized.dims : {};
+    const vertical = n => dims[n]?.scale?.orientation == 'vertical';
+    const facets = isObject(resolved.facets) ? resolved.facets : {};
+    const shared = `with panels a vertical scale is one per panel (of its height), of all columns of facets ("row") or of each cell, not shared by the panels`;
+    if (Array.isArray(facets.scales))
+        facets.scales.forEach((n, i) => vertical(n) && out.push([`facets.scales[${i}]`, `${shared}: '${n}' is a scale of the row`]));
+    else if (isObject(facets.scales))
+        Object.entries(facets.scales).filter(([n, v]) => vertical(n) && ['all', 'col'].includes(v)).forEach(([n, v]) =>
+            out.push([`facets.scales.${n}`, `${shared}: '${v}' is ${v == 'all' ? `a scale of the row ("row")` : 'a scale per cell'}`]));
+    ['cols', 'minWidth'].filter(k => facets[k] !== undefined).forEach(k =>
+        out.push([`facets.${k}`, `the columns of the panels are the categories of the dim of the facets ("by": "<dim>"), ${k} is ignored`]));
+    Object.entries(dims).filter(([n, m]) => vertical(n) && m.scale.step !== undefined).forEach(([n]) =>
+        out.push([`dims.${n}.scale.step`, `the heights of the panels are the shares of the height of the chart ("height" of the panels), the step is ignored`]));
     const coord = resolved.coord ?? 'cartesian';
     if (coord != 'cartesian')
         out.push(['panels', `the panels are rows of a cartesian chart, not of the coordinate system '${coord}'; facets of a dim are plots of the same marks`]);
@@ -2012,6 +2034,14 @@ const panelWarnings = resolved => {
             if (isObject(m) && m.facet !== undefined)
                 out.push([`panels[${i}].${k}${Array.isArray(p[k]) ? `[${j}]` : ''}.facet`, `the ${k == 'marks' ? 'mark' : 'annotation'} is drawn in its panel only, its facet has no effect (a facet of a dim is a column of the panels, see the top level)`]);
         }));
+        // the value dim of the panel is the dim of y of its marks, not an expression
+        const ys = listOf(p.marks).map(m => isObject(m) ? m.y : undefined);
+        // (an expression of the row, not a constant, e.g. "=4" of a rule)
+        const j = ys.findIndex(y => typeof y == 'string' && /^[@=]/.test(y) && y.includes('@'));
+        if (j >= 0 && !ys.some(y => typeof y == 'string' && !/^[@=]/.test(y)))
+            out.push([`panels[${i}].marks${Array.isArray(p.marks) ? `[${j}]` : ''}.y`, `the value dim of a panel (its scale and its axis) is the dim of "y" of its marks, not an expression: the panel has the one of 'y';`
+                + (/^=?@[\p{L}_][\p{L}\p{N}_]*$/u.test(ys[j]) ? ` name the dim, "y": "${ys[j].replace(/^=?@/, '')}"`
+                    : ` name a dim, e.g. "y": "value", of a column of a transform for an expression of the row, e.g. "transform": { "type": "calc", "as": "value", "expr": ${JSON.stringify(ys[j])} }`)]);
     });
     return out;
 };

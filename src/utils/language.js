@@ -930,7 +930,7 @@ const panelFacets = f => {
 // the value dim of the marks of a panel: the dim of `y` of the first one with
 // one (a dim, the dim y of its column or the implicit dim of a column), y otherwise
 const valueDim = (marks, dims) => {
-    const y = marks.map(m => isObject(m) ? m.y : undefined).find(v => typeof v == 'string' && !v.startsWith('@'));
+    const y = marks.map(m => isObject(m) ? m.y : undefined).find(v => typeof v == 'string' && !/^[@=]/.test(v));
     return y === undefined || Object.hasOwn(dims, y) ? y ?? 'y' : isObject(dims.y) && dims.y.column === y ? 'y' : y;
 };
 
@@ -1054,19 +1054,26 @@ const translated = raw => {
             const path = Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`;
             marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v), panel: k, path });
         });
-        return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, filter: p.filter, v, zero: [] };
+        return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, filter: p.filter, v, zero: [], annotations: {}, path: `panels[${i}]` };
     });
     if (panels.length > 0) {
         facets.panels = panels;
         panelDims(dims, panels, marks, bases, panelBases);
-        // the annotations of a panel only in it, their y on its value dim
-        const own = panelList.flatMap(([p, i], k) => listOf(p.annotations).map((a, j) => {
+        // the annotations of a panel only in it, their y on its value dim,
+        // after the ones of the top level; the panel knows them by their
+        // index and path (`annotations` of the panel, not keys of the
+        // annotation: its other keys are dims, e.g. a dim 'panel'), the
+        // paths by the index
+        const top = listOf(out.annotations);
+        const n = top.length;
+        panelList.forEach(([p, i], k) => listOf(p.annotations).forEach((a, j) => {
             const { y, ...rest } = isObject(a) ? a : {};
             const v = panels[k].v;
-            return !isObject(a) ? a : { ...(y === undefined || v == 'y' || a[v] !== undefined ? a : { ...rest, [v]: y }), panel: k, path: Array.isArray(p.annotations) ? `panels[${i}].annotations[${j}]` : `panels[${i}].annotations` };
+            panels[k].annotations[top.length] = Array.isArray(p.annotations) ? `panels[${i}].annotations[${j}]` : `panels[${i}].annotations`;
+            top.push(!isObject(a) ? a : y === undefined || v == 'y' || a[v] !== undefined ? a : { ...rest, [v]: y });
         }));
-        if (own.length > 0)
-            out.annotations = [...listOf(out.annotations), ...own];
+        if (top.length > n)
+            out.annotations = top;
     }
     if (isObject(facets) && def.facets?.scales == 'shared')
         facets.scales = sharedScales(dims);
@@ -1076,15 +1083,28 @@ const translated = raw => {
     });
     // the stacked value dims, a condition of the rows which are stacked;
     // the ones of lines, points and texts only of a dim no other mark stacks
-    const owned = new Set(stacks.filter(s => !s.reads).map(s => s.dim));
-    stacks.filter(s => !s.reads || !owned.has(s.dim)).forEach(({ dim: n, by, condition, group, diverging }) => {
+    const stackedOf = list => {
+        const owned = new Set(list.filter(s => !s.reads).map(s => s.dim));
+        return list.filter(s => !s.reads || !owned.has(s.dim));
+    };
+    const joined = (c, condition) => c === undefined || c === true || condition === true ? (c === true || condition === true ? true : condition)
+        : JSON.stringify(c) == JSON.stringify(condition) ? c : { or: [c, condition] };
+    // of panels the stacks of each panel are the ones of its marks and the
+    // ones of the top level (`stacked` of the panel, by the dim, see stacks
+    // of utils/panels.js), the dims have the ones of all panels
+    stacks.forEach(s => s.panel = marks[s.mark]?.panel);
+    panels.forEach((p, k) => {
+        p.stacked = {};
+        stackedOf(stacks.filter(s => s.panel === undefined || s.panel === k))
+            .forEach(({ dim: n, condition }) => p.stacked[n] = joined(p.stacked[n], condition));
+    });
+    stackedOf(stacks).forEach(({ dim: n, by, condition, group, diverging }) => {
         const m = dims[n];
         if (!isObject(m))
             return;
         if (diverging)
             m.stackDiverging = true;
-        m.stacked = m.stacked === undefined || m.stacked === true || condition === true ? (m.stacked === true || condition === true ? true : condition)
-            : JSON.stringify(m.stacked) == JSON.stringify(condition) ? m.stacked : { or: [m.stacked, condition] };
+        m.stacked = joined(m.stacked, condition);
         if (by !== undefined)
             m.stackBy = by;
         // the stacks of dodged bars are the ones of each slot, see stackGroups of layout.js
@@ -1140,12 +1160,13 @@ const conditionsOf = f => f === undefined || f === null || f === true ? []
  * and the indices of the marks it reads, e.g. a label without the filter of
  * its bars places the labels of the other rows at their own values, not on
  * the stacks; a filter of more conditions is fine (a label of the larger
- * segments only).
+ * segments only). Of panels (`panel` of a stack) the marks of its panel and
+ * of the top level.
  */
 const readersOf = stacks => {
     const owners = stacks.filter(s => !s.reads);
     return stacks.filter(s => s.reads).flatMap(s => {
-        const of = owners.filter(o => o.dim == s.dim && o.mark != s.mark);
+        const of = owners.filter(o => o.dim == s.dim && o.mark != s.mark && (o.panel ?? s.panel) === (s.panel ?? o.panel));
         const own = new Set(conditionsOf(s.filter));
         const kept = of.some(o => conditionsOf(o.filter).every(c => own.has(c)));
         return of.length == 0 || kept ? [] : [{ mark: s.mark, dim: s.dim, of: [...new Set(of.map(o => o.mark))] }];
