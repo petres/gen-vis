@@ -54,5 +54,5 @@
             "zero": true
         }
     },
-    "hover": {"columns": []}
+    "hover": {"columns": [], "empty": true}
 }

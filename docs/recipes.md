@@ -139,7 +139,8 @@ expression of the row.
 A polar chart (`coord`) of an `arc` per source, stacked into a ring, with a
 hole of an expression of the radius (`innerRadius`). The filter keeps the year
 and the country of the select: `@country` is the column of the row,
-`@globals.country` the global of the control.
+`@globals.country` the global of the control. The legend has only the
+sources of the selected country (`onlyData`), e.g. no nuclear of Austria.
 
 <!-- data/recipes/donut.json -->
 ```json
@@ -157,7 +158,7 @@ and the country of the select: `@country` is the column of the row,
     "filter": "@country == @globals.country and @year == 2024",
     "dims": {
         "x": {"column": "twh_share", "format": ".0%", "axis": false},
-        "source": {"column": "source", "legend": {}, "categories": {
+        "source": {"column": "source", "legend": {"onlyData": true}, "categories": {
             "Coal": "#5B5B5B", "Gas": "#B07AA1", "Nuclear": "#F28E2B", "Hydro": "#4E79A7", "Wind": "#76B7B2", "Solar": "#EDC948", "Other": "#BAB0AC"}}
     },
     "marks": {"type": "arc", "by": "source", "stack": true, "stroke": "white", "innerRadius": "@radius * 0.55"}

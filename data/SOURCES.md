@@ -1,7 +1,8 @@
 # Sources of the data of the gallery and the recipes
 
 The data of the examples in `data/recipes/`, `data/panels/`, `data/stats/`,
-`data/axis/`, `data/basics/` and `data/facets/` are real data, retrieved in
+`data/axis/`, `data/basics/`, `data/facets/`, `data/climate/`,
+`data/districts/` and `data/eu/` are real data, retrieved in
 December 2026. Each entry names the
 dataset, the filter of the query and what was computed of it; the source line
 of the definition names the dataset too.
@@ -60,9 +61,18 @@ Countries of the EU are the EU-27 (2020).
 | File | Examples | Source | Transformation |
 |---|---|---|---|
 | `basics/hot-days.csv` | columns | GeoSphere Austria `klima-v2-1d`, station 105 (Wien Hohe Warte), `tlmax`, 1900–2025 (no day missing) | the days of a maximum of 30 °C or more per year; the chart computes the mean of ten years (`rolling`). 1961–1990: 9.6 hot days a year, 2016–2025: 31.3 |
-| `basics/electricity.csv` | area | Eurostat `nrg_bal_peh`, `nrg_bal=GEP` (gross electricity production), `unit=GWH`, `geo=EU27_2020`, 1990–2025 | in TWh: coal (`C0000X0350-0370`), gas (`G3000`), nuclear (`N900H`), hydro without pumped storage (`RA100` less `RA130`), wind (`RA300`), solar (`RA410` and `RA420`); *other* is the rest of the total (bioenergy, oil, waste, geothermal, pumped storage, manufactured gases). 2025: wind and solar 855 TWh, coal and gas 752 |
+| `basics/electricity.csv` | area, log (`solar-log.json`: wind and solar from 2005, the first year of more than 1 TWh of solar, so the rounding to 0.1 TWh does not bend the log scale) | Eurostat `nrg_bal_peh`, `nrg_bal=GEP` (gross electricity production), `unit=GWH`, `geo=EU27_2020`, 1990–2025 | in TWh: coal (`C0000X0350-0370`), gas (`G3000`), nuclear (`N900H`), hydro without pumped storage (`RA100` less `RA130`), wind (`RA300`), solar (`RA410` and `RA420`); *other* is the rest of the total (bioenergy, oil, waste, geothermal, pumped storage, manufactured gases). 2025: wind and solar 855 TWh, coal and gas 752 |
 | `basics/inflation.csv` | heatmap | Eurostat `prc_hicp_minr` (HICP, ECOICOP 2), `unit=RCH_A`, `coicop18=TOTAL`, the EU countries | the annual rate, 2021-01 to 2026-10 (as `panels/inflation.csv`) |
 | `facets/unemployment.csv` | grid | Eurostat `une_rt_a`, `unit=PC_ACT`, `age=Y15-24`, `Y25-74`, `sex=F`, `M`, ES, IT, SE, AT | 2009–2025 (the first year of all four) |
+
+## data/climate/, data/districts/, data/eu/
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `climate/linz.csv` | gaps | GeoSphere Austria `klima-v2-1y` (annual values), station 56 (Linz Stadt), `tl_mittel` | the annual mean temperature 1896–2025 as GeoSphere gives it; the 14 years without an annual mean (1897, 1938–1942, 1945–1948, 1971, 1973, 1974, 1992) are no rows. 1961–1990: 9.1 °C (27 years), 2016–2025: 11.4 °C, 2024 the warmest year (12.4 °C) |
+| `climate/vienna-months.csv` | stripes | GeoSphere Austria `klima-v2-1m` (monthly values), station 105 (Wien Hohe Warte), `tl_mittel` | the monthly mean temperature 1900–2025 (no month missing) and its difference to the mean of the same month of 1961–1990; 106 of the 120 months of 2016–2025 are warmer than it (79 of 1996–2005) |
+| `districts/population.csv` | districts | Statistik Austria OGD `OGD_bevstandjbab2002_BevStand_2016` and `_2026` (population at the beginning of the year by Gemeinde, sex and age, on the boundaries of 2025 and 2026, the same 2,114 codes) | the sum of the Gemeinden per political district (the first three digits of the code, Vienna as one district, 900), 1 January 2016 and 2026, the change in %. Austria +5.9%, Vienna +200,688 (+10.9%), 26 of 94 districts smaller |
+| `eu/rd.csv` | ranks | Eurostat `rd_e_gerdtot`, `sectperf=TOTAL`, `unit=PC_GDP`, the EU countries, 2004–2024 (2025 is provisional) | as given; the chart ranks the countries per year. Austria 5th in 2004, 2nd in 2024 (3.30%, estimated) |
 
 ## Other examples of the gallery
 

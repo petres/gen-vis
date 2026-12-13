@@ -10,6 +10,16 @@ commits.
   the colors of the interpolator from the other end; before it reversed a range of its two or three
   ends, so the colors between them were others (e.g. gray-blue instead of the light blue of `RdBu`)
   and values outside of a fixed domain were black instead of the color of its end.
+- The gallery: five new charts of features without an example, 47 in all: a line with gaps (the
+  years of Linz without an annual mean, `gaps`, `nice` of a date dim, an annotation `circle`), wind
+  and solar power on a log scale with a radio of the type of the scale, warming stripes of the
+  months of Vienna (a `diverging` scale), the R&D ranking of the EU countries (transform `rank`,
+  `monotoneX`, `clip`) and the population change of the districts of Austria (a threshold scale,
+  `legend.classes`, texts in English and German); the stacked area shows the total in the hover,
+  the donut only the sources of its country in the legend (`onlyData`), the map of Europe the
+  countries without data in the hover (`empty`), the time series beside its latest values whole
+  years (`"nice": "year"`). The data and their sources: `data/climate/`, `data/districts/`,
+  `data/eu/`, `data/SOURCES.md`.
 - The hover of dodged marks (`dodge`, e.g. grouped bars per year): the nearest row is the one of the
   slot under the pointer, of vertical bars by the horizontal position in the band (moving left and
   right selects the categories), of horizontal bars by the vertical one; before it was the row of the

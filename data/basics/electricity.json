@@ -12,5 +12,6 @@
         "source": {"column": "source", "legend": {}, "categories": {
             "Hydro": "#4E79A7", "Wind": "#76B7B2", "Solar": "#EDC948", "Nuclear": "#F28E2B", "Other": "#BAB0AC", "Gas": "#B07AA1", "Coal": "#5B5B5B"}}
     },
+    "hover": {"total": true},
     "marks": {"type": "area", "by": "source", "stack": true, "stroke": "white", "stroke-width": 0.5}
 }

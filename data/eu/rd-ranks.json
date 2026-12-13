@@ -1,0 +1,26 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "rd.csv",
+    "title": "Austria climbed from fifth to second place in R&D spending in the EU",
+    "subtitle": "rank of the EU countries by their gross domestic expenditure on R&D in % of the GDP, the first ten",
+    "source": "Eurostat (rd_e_gerdtot)",
+    "locale": "en",
+    "height": 340,
+    "transform": {"type": "rank", "column": "rd", "by": "year", "descending": true, "as": "rank"},
+    "dims": {
+        "x": {"column": "year", "name": "Year", "pad": 0, "scale": {"inset": 6}, "axis": {"format": "d"}},
+        "y": {"column": "rank", "name": "Rank", "domain": [0.5, 10.5], "pad": 0, "reverse": true, "axis": {"values": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}, "hover": {"format": "d"}},
+        "country": {"column": "country", "fromData": true, "hover": {}, "common": {"color": "#C8C8C8"},
+            "categories": {"Austria": {"color": "#C3423F"}, "Belgium": {"color": "#4269D0"}, "Finland": {"color": "#3CA951"}, "Sweden": {"color": "#EFB118"}}},
+        "rd": {"column": "rd", "name": "R&D, % of GDP", "format": ".2f"}
+    },
+    "hover": {"mode": "point", "columns": ["y", "rd"]},
+    "marks": [
+        {"type": "line", "by": "country", "curve": "monotoneX", "clip": true, "stroke-width": 2.5,
+            "highlight": {"stroke-width": 4}, "others": {"opacity": 0.3}},
+        {"type": "point", "by": "country", "clip": true, "r": 3,
+            "others": {"opacity": 0.3}},
+        {"type": "label", "by": "country", "filter": "@x == 2024 and @rank <= 10", "anchor": "end", "dx": 8, "text": "@country", "font-size": 12,
+            "others": {"opacity": 0.3}}
+    ]
+}
