@@ -1,15 +1,15 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "balance.csv",
-    "title": "Erträge nach Teilen",
-    "subtitle": "in Mio. €, die Achse der Jahre bei 0, ihre Beschriftung am Rand",
-    "source": "Erfundene Daten, Beispiel von axis.at",
+    "title": "Seit 2020 wächst Österreich nur durch Zuwanderung",
+    "subtitle": "Veränderung der Bevölkerung in 1.000 Personen, die Achse der Jahre bei 0, ihre Beschriftung am Rand",
+    "source": "Q: Eurostat (demo_gind)",
     "height": 300,
     "locale": { "base": "de" },
     "dims": {
-        "x": { "column": "year", "type": "categorical", "axis": { "at": 0, "values": [2010, 2015, 2020, 2025] } },
-        "y": { "column": "value", "nice": true, "ticks": 6, "grid": true },
-        "part": { "column": "part", "legend": {}, "categories": { "Markt": "#4C78A8", "Förderung": "#F58518" } }
+        "x": { "column": "year", "type": "categorical", "axis": { "at": 0, "values": [2005, 2010, 2015, 2020, 2025] } },
+        "y": { "column": "value", "format": ",.1f", "nice": true, "ticks": 6, "grid": true, "axis": { "format": ",.0f" } },
+        "part": { "column": "part", "legend": {}, "categories": { "Wanderungssaldo": "#4C78A8", "Geburtenbilanz": "#F58518" } }
     },
     "marks": { "type": "bar", "by": "part", "stack": true }
 }

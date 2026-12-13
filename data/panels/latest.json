@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "inflation.csv",
-    "title": "Inflation seit 2021",
-    "subtitle": "Veränderung der Verbraucherpreise gegenüber dem Vorjahresmonat in %",
-    "source": "Erfundene Daten, Beispiel der Panels nebeneinander",
+    "title": "In Österreich blieb die Inflation länger hoch als im Euroraum",
+    "subtitle": "Veränderung der Verbraucherpreise (HVPI) gegenüber dem Vorjahresmonat in %",
+    "source": "Q: Eurostat (prc_hicp_minr)",
     "height": 340,
     "locale": { "base": "de" },
     "dims": {
@@ -15,7 +15,7 @@
     "panels": [
         { "id": "series", "title": "Monatlich", "width": 1.6,
           "marks": { "type": "line", "by": "country", "y": "rate", "stroke-width": 2 } },
-        { "id": "latest", "title": "Oktober 2025", "row": 0, "col": 1, "filter": { "x": "2025-10-01" },
+        { "id": "latest", "title": "Oktober 2026", "row": 0, "col": 1, "filter": { "x": "2026-10-01" },
           "marks": [
               { "type": "bar", "x": "country", "y": "rate", "fill": "country" },
               { "type": "label", "x": "country", "y": "rate", "anchor": "top", "text": "@rate:formatted", "font-size": 12 }

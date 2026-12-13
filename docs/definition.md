@@ -409,12 +409,13 @@ column:
   `data/stats/histogram.json`. With `"replace": true` the rows of the
   classes replace the rows, they only have their own columns. The transforms
   after it compute values of the rows of the classes too, e.g. the
-  awards per month and class of 5 (`months` a global):
+  Gemeinden per percentage point of classes of different widths (as
+  `"per": 1` of the bin does):
   ```json
   {
       "transform": [
-          { "type": "bin", "column": "value", "edges": [{ "from": 50, "to": 250, "step": 5 }, 143], "start": "lo", "end": "hi" },
-          { "type": "calc", "as": "perMonth", "expr": "@count / @months / ((@hi - @lo) / 5)" }
+          { "type": "bin", "column": "old", "edges": [10, { "from": 14, "to": 34, "step": 1 }, 42], "start": "lo", "end": "hi" },
+          { "type": "calc", "as": "perPoint", "expr": "@count / (@hi - @lo)" }
       ]
   }
   ```
@@ -2649,15 +2650,15 @@ only:
     "dims": {
         "x": { "column": "date", "interval": "month" },
         "price": { "column": "price", "name": "Preis" },
-        "volume": { "column": "volume", "name": "Volumen" },
+        "volume": { "column": "volume", "name": "Solarstrom" },
         "country": { "column": "country", "legend": {} }
     },
     "panels": [
         { "id": "price", "title": "Preis", "height": 2, "marks": { "type": "line", "by": "country", "y": "price" } },
-        { "id": "volume", "title": "Volumen", "marks": { "type": "bar", "by": "country", "y": "volume", "stack": true },
-          "annotations": { "type": "line", "y": 50, "label": "Ziel" } }
+        { "id": "volume", "title": "Solarstrom", "marks": { "type": "bar", "by": "country", "y": "volume", "stack": true },
+          "annotations": { "type": "line", "y": 13.57, "label": "Rekord 2025" } }
     ],
-    "annotations": { "type": "line", "x": "2025-01-01" }
+    "annotations": { "type": "line", "x": "2026-01-01" }
 }
 ```
 
@@ -2721,10 +2722,10 @@ classes of two bins (`data/panels/marginal.json`):
 ```json
 {
     "transform": [
-        { "type": "bin", "column": "productivity", "step": 10, "start": "xlo", "end": "xhi", "as": "xcount" },
-        { "type": "bin", "column": "wage", "step": 4, "start": "ylo", "end": "yhi", "as": "ycount" }
+        { "type": "bin", "column": "jobs", "step": 10, "start": "xlo", "end": "xhi", "as": "xcount" },
+        { "type": "bin", "column": "commuters", "step": 5, "start": "ylo", "end": "yhi", "as": "ycount" }
     ],
-    "dims": { "x": "productivity", "y": "wage" },
+    "dims": { "x": "jobs", "y": "commuters" },
     "panels": [
         { "id": "top", "row": 0, "col": 0, "marks": { "type": "bar", "x0": "xlo", "x1": "xhi", "y": "xcount" } },
         { "id": "main", "row": 1, "col": 0, "height": 3, "width": 4, "marks": { "type": "point" } },
@@ -2756,7 +2757,7 @@ ruler through the panels which share its position: the one of x through the
 column, the one of y (e.g. of the horizontal bars) through the row.
 Panels side by side sharing y, e.g. a line of monthly rates and bars of the
 last month: `{"width": 2, ...}` and `{"row": 0, "col": 1, "filter": {"x":
-"2025-10-01"}, "marks": {"type": "bar", "x": "country", "y": "rate"}}`
+"2026-10-01"}, "marks": {"type": "bar", "x": "country", "y": "rate"}}`
 (`data/panels/latest.json`). Panels in more than one column and
 `facets.by` do not combine (the check warns, the columns are the ones of the
 panels). The marks

@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "districts.csv",
-    "title": "Haushalte ohne eigenes Auto",
-    "subtitle": "Anteil an allen Haushalten nach politischem Bezirk, Wien nach Gemeindebezirk, in %",
-    "source": "Erfundene Daten, Beispiel der Panels einer Karte; Grenzen: Statistik Austria",
+    "title": "In Wien-Neubau hat fast jede:r Zweite einen Hochschulabschluss",
+    "subtitle": "Anteil der Personen ab 15 Jahren mit tertiärem Abschluss nach politischem Bezirk, Wien nach Gemeindebezirk, 2024, in %",
+    "source": "Q: Statistik Austria, Abgestimmte Erwerbsstatistik 2024 (CC BY 4.0); Grenzen: Statistik Austria",
     "height": 300,
     "locale": { "base": "de" },
     "coord": "geo",
@@ -18,8 +18,8 @@
         "district": { "column": "district", "type": "categorical" },
         "land": "land",
         "name": "name",
-        "share": { "column": "share", "name": "Haushalte ohne Auto", "format": ",.1f", "hover": {},
-                   "scale": { "type": "sequential", "interpolator": "YlGnBu", "domain": [0, 60] },
+        "share": { "column": "share", "name": "Tertiärer Abschluss", "format": ",.1f", "hover": {},
+                   "scale": { "type": "sequential", "interpolator": "YlGnBu", "domain": [0, 50] },
                    "legend": { "format": ",.0f" } }
     },
     "marks": [

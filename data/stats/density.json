@@ -1,30 +1,30 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
-    "data": "awards.csv",
+    "data": "gemeinden.csv",
     "transform": {
-        "type": "bin", "column": "value", "edges": [{ "from": 50, "to": 250, "step": 5 }, 143], "by": ["group", "period"],
+        "type": "bin", "column": "old", "edges": [{ "from": 9, "to": 44, "step": 1 }], "by": ["trend", "year"],
         "start": "lo", "end": "hi", "normalize": "density", "as": "density"
     },
-    "title": "Verteilung der Auftragswerte nach Zeitraum",
-    "subtitle": "Dichte in Klassen von 5.000 € (eine Grenze bei 143.000 €), nach Vergabeverfahren",
-    "source": "Erfundene Daten, Beispiel des Transforms bin und der Treppen einer Linie",
+    "title": "Die Gemeinden altern, die schrumpfenden schneller",
+    "subtitle": "Verteilung des Anteils der Personen ab 65 Jahren 2015 und 2024, Dichte in Klassen von einem Prozentpunkt, nach der Entwicklung der Gemeinden seit 2015",
+    "source": "Q: Statistik Austria, Abgestimmte Erwerbsstatistik (CC BY 4.0); Gemeinden ohne Wien mit dem Gebiet von 2015",
     "height": 180,
-    "hover": { "title": "{title}–{hi}k" },
+    "hover": { "title": "{title}–{hi} %" },
     "locale": { "base": "de" },
     "dims": {
         "x": {
-            "column": "lo", "type": "numeric", "domain": [46, 254],
-            "axis": { "values": [50, 100, 150, 200, 250], "labels": { "props": { "text": "=cat(format(@x, ',.0f'), 'k')" } } }
+            "column": "lo", "type": "numeric", "domain": [8, 45],
+            "axis": { "values": [10, 20, 30, 40], "labels": { "props": { "text": "=cat(format(@x, ',.0f'), ' %')" } } }
         },
-        "y": { "column": "density", "name": "Dichte", "zero": true, "pad": [0, 0.1], "axis": { "values": [], "tickMarks": false }, "hover": { "format": ".4f" } },
+        "y": { "column": "density", "name": "Dichte", "zero": true, "pad": [0, 0.1], "axis": { "values": [], "tickMarks": false }, "hover": { "format": ".3f" } },
         "hi": { "column": "hi", "hover": { "cell": false } },
-        "period": {
-            "column": "period",
-            "categories": { "bis Jul 2025": "#6CC5B0", "VO 2025": { "color": "#EFB118", "dash": "4 2" }, "VRG 2026": "#A463F2" },
+        "year": {
+            "column": "year",
+            "categories": { "2015": { "color": "#6CC5B0", "dash": "4 2" }, "2024": "#A463F2" },
             "legend": { "symbol": { "type": "auto", "width": 24 } }
         },
-        "group": "group"
+        "trend": { "column": "trend", "categories": { "w": { "name": "wachsende Gemeinden" }, "s": { "name": "schrumpfende Gemeinden" } } }
     },
-    "facets": { "by": "group", "cols": 2, "scales": ["x"] },
-    "marks": { "type": "line", "by": "period", "x0": "x", "x1": "hi", "stroke-width": 1.4, "stroke-dasharray": "@dash" }
+    "facets": { "by": "trend", "cols": 2, "scales": ["x"] },
+    "marks": { "type": "line", "by": "year", "x0": "x", "x1": "hi", "stroke-width": 1.4, "stroke-dasharray": "@dash" }
 }
