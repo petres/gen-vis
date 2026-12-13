@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "targets.csv",
-    "title": "Austria and its targets for 2030",
-    "subtitle": "in %; bands: the least, the average and the largest value of the EU, line: the target",
-    "source": "Illustrative data",
+    "title": "Austria and the EU targets for 2030",
+    "subtitle": "in %, 2025 (renewables 2024); bands: the least, the average and the largest value of the EU countries, line: the EU-wide target",
+    "source": "Eurostat (lfsi_emp_a, edat_lfse_03, nrg_ind_ren)",
     "locale": "en",
     "height": 260,
     "dims": {

@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "states.csv",
-    "title": "Unemployment rate by state, 2025",
-    "subtitle": "in %",
-    "source": "Illustrative data",
+    "title": "Unemployment in Vienna is more than twice as high as in the west",
+    "subtitle": "unemployment rate by state 2025, in % of the labour force aged 15–74",
+    "source": "Eurostat (lfst_r_lfu3rt); boundaries: © EuroGeographics",
     "locale": "en",
     "coord": "geo",
     "height": 320,

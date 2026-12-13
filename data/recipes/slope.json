@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "slope.csv",
-    "title": "Unemployment rate, 2015 and 2025",
-    "subtitle": "in % of the labour force, rising in red",
-    "source": "Illustrative data",
+    "title": "Unemployment fell steeply in the south of the EU",
+    "subtitle": "unemployment rate 2015 and 2025 in %: the five largest falls, every rise (in red) and Austria",
+    "source": "Eurostat (une_rt_a)",
     "locale": "en",
     "height": 420,
     "width": 520,

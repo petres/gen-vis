@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "power.csv",
-    "title": "Wholesale electricity prices",
-    "subtitle": "monthly average of the day-ahead market, EUR per MWh",
-    "source": "Illustrative data",
+    "title": "Electricity prices are rising again",
+    "subtitle": "Austria, monthly average of the day-ahead market until November 2026, EUR per MWh",
+    "source": "Bundesnetzagentur | SMARD.de via Energy-Charts, CC BY 4.0",
     "locale": "en",
     "height": 340,
     "dims": {
@@ -17,7 +17,7 @@
             "stroke": "#C3423F", "stroke-width": 1.5, "marker-start": "arrow", "marker-end": "arrow"},
         {"type": "text", "data": [{"x": "2022-06-01", "y": 30, "note": "Energy crisis"}], "text": "@note", "anchor": "top",
             "fill": "#C3423F", "font-size": 12, "font-weight": "bold"},
-        {"type": "rule", "data": [{"x": "2022-08-01", "from": 550, "to": 485}], "y1": "from", "y2": "to", "stroke": "#333", "marker-end": "arrow"},
-        {"type": "text", "data": [{"x": "2022-08-01", "y": 550, "note": "Peak: 471 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11}
+        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y1": "from", "y2": "to", "stroke": "#333", "marker-end": "arrow"},
+        {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11}
     ]
 }

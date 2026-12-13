@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "wages.csv",
-    "title": "Gross hourly earnings by sector",
-    "subtitle": "in EUR, box: quartiles, whiskers: 1.5 times the interquartile range",
-    "source": "Illustrative data",
+    "title": "An hour in finance pays more than twice as much as one in hospitality",
+    "subtitle": "wages and salaries per hour worked 2024 in the EU countries, in EUR; box: quartiles, whiskers: 1.5 times the interquartile range",
+    "source": "Eurostat (lc_lci_lev), enterprises with 10 or more employees",
     "locale": "en",
     "height": 340,
     "transform": [
@@ -13,10 +13,11 @@
     ],
     "dims": {
         "x": {"column": "sector", "type": "categorical", "scale": {"order": {"by": "median"}, "padding": 0.4}},
-        "y": {"column": "wage", "name": "Hourly earnings", "format": ",.2f", "zero": true, "grid": true, "axis": {"format": ",.0f"}},
-        "q1": {"column": "q1", "name": "Lower quartile", "format": ",.2f"},
-        "median": {"column": "median", "name": "Median", "format": ",.2f"},
-        "q3": {"column": "q3", "name": "Upper quartile", "format": ",.2f"}
+        "y": {"column": "wage", "name": "Per hour", "format": ",.1f", "zero": true, "grid": true, "axis": {"format": ",.0f"}},
+        "q1": {"column": "q1", "name": "Lower quartile", "format": ",.1f"},
+        "median": {"column": "median", "name": "Median", "format": ",.1f"},
+        "q3": {"column": "q3", "name": "Upper quartile", "format": ",.1f"},
+        "country": {"column": "country", "hover": {}}
     },
     "hover": {"mode": "point", "columns": ["q1", "median", "q3"]},
     "marks": [

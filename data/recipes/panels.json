@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "gdp.csv",
-    "title": "Real GDP and its growth, 2015–2025",
-    "subtitle": "bn EUR (a scale per country) and growth in %",
-    "source": "Illustrative data",
+    "title": "Austria's economy has stalled since 2022, Poland's keeps growing",
+    "subtitle": "bn EUR of 2020 (a scale per country) and growth in %",
+    "source": "Eurostat (nama_10_gdp), chain-linked volumes of 2020",
     "locale": "en",
     "height": 340,
     "filter": {"country": ["Austria", "Germany", "Poland"]},

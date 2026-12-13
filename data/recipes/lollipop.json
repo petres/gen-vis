@@ -1,13 +1,13 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "rd.csv",
-    "title": "Spending on research and development, 2023",
-    "subtitle": "in % of GDP",
-    "source": "Illustrative data",
+    "title": "Austria spends the second most on research in the EU",
+    "subtitle": "gross domestic expenditure on research and development 2024, in % of GDP",
+    "source": "Eurostat (rd_e_gerdtot)",
     "locale": "en",
-    "height": 420,
+    "height": 560,
     "dims": {
-        "x": {"column": "rd", "name": "R&D", "format": ".1f", "zero": true, "grid": true},
+        "x": {"column": "rd", "name": "R&D", "format": ".2f", "zero": true, "grid": true, "axis": {"format": ".1f"}},
         "y": {"column": "country", "scale": {"order": {"by": "x", "descending": true}}}
     },
     "marks": [

@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "contributions.csv",
-    "title": "Contributions to real GDP growth, 2025",
-    "subtitle": "in percentage points",
-    "source": "Illustrative data",
+    "title": "Why Austria's economy shrank in 2024",
+    "subtitle": "contributions to the real GDP growth of Austria 2024, in percentage points (the total differs from their sum by rounding)",
+    "source": "Eurostat (nama_10_gdp)",
     "locale": "en",
     "height": 320,
     "transform": [

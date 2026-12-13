@@ -1,9 +1,9 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "prices.csv",
-    "title": "Electricity prices, 2025",
-    "subtitle": "day-ahead price per day, EUR/MWh",
-    "source": "Illustrative data",
+    "title": "Electricity is cheapest on spring and summer weekends",
+    "subtitle": "day-ahead price in Austria per day of 2025, EUR/MWh",
+    "source": "Bundesnetzagentur | SMARD.de via Energy-Charts, CC BY 4.0",
     "locale": "en",
     "height": 220,
     "transform": [
