@@ -1,0 +1,63 @@
+# Sources of the data of the gallery and the recipes
+
+The data of the examples in `data/recipes/`, `data/panels/`, `data/stats/` and
+`data/axis/` are real data, retrieved in December 2026. Each entry names the
+dataset, the filter of the query and what was computed of it; the source line
+of the definition names the dataset too.
+
+Licences:
+
+- **Eurostat**: the Eurostat reuse policy (Commission Decision 2011/833/EU),
+  equivalent to [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+  "Source: Eurostat". API: `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/<code>?format=JSON&<filter>`.
+- **Statistik Austria** (Open Government Data, `https://data.statistik.gv.at`): CC BY 4.0.
+- **GeoSphere Austria** (data hub, `https://dataset.api.hub.geosphere.at`): CC BY 4.0.
+- **Bundesnetzagentur | SMARD.de** via the Energy-Charts API of Fraunhofer ISE
+  (`https://api.energy-charts.info/price?bzn=<zone>&start=…&end=…`): CC BY 4.0
+  (the licence information of the API).
+- Boundaries of the maps: © EuroGeographics (NUTS), Statistik Austria (districts).
+
+Countries of the EU are the EU-27 (2020).
+
+## data/recipes/
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `unemp.csv` | bars | Eurostat `une_rt_a`, `age=Y15-74`, `unit=PC_ACT`, `sex=T` | the unemployment rate of 2025 of the EU countries, sorted |
+| `slope.csv` | slope | as `unemp.csv` | 2015 and 2025: the five largest falls, all rises and Austria |
+| `employment.csv` | dumbbell | Eurostat `lfsi_emp_a`, `indic_em=EMP_LFS`, `age=Y20-64`, `unit=PC_POP`, `sex=F`, `M` | 2025, sorted by the gap of men and women |
+| `rd.csv` | lollipop | Eurostat `rd_e_gerdtot`, `sectperf=TOTAL`, `unit=PC_GDP` | 2024, sorted |
+| `pyramid.csv` | pyramid | Eurostat `demo_pjangroup`, `geo=AT` | 1 January 2025, five-year groups, in thousands |
+| `states.csv` | map | Eurostat `lfst_r_lfu3rt`, `age=Y15-74`, `sex=T`, `isced11=TOTAL`, NUTS 2 of Austria | 2025 |
+| `gdp.csv` | lines, panels | Eurostat `nama_10_gdp`, `na_item=B1GQ`, `unit=CLV20_MEUR`, `CLV_PCH_PRE` | 2015–2025 of six countries, the level in billions |
+| `okun.csv` | trend | Eurostat `nama_10_gdp` (`CLV_PCH_PRE`), `une_rt_a` (as above) of AT, DE, ES | 2010–2025: the real growth and the change of the unemployment rate on the year before |
+| `contributions.csv` | waterfall | Eurostat `nama_10_gdp`, `unit=CON_PPCH_PRE`, `geo=AT` | 2024: the contributions to the growth of the real GDP; the imports as Eurostat gives them (positive: falling imports add to the growth), so the parts add up to the growth of the GDP |
+| `scatter.csv` | bubbles | Eurostat `prc_ppp_ind` (`na_item=VI_PPS_EU27_2020_HAB`, `ppp_cat=GDP`), `nama_10_pc` (`CLV20_EUR_HAB`), `demo_pjan` | the GDP per head 2015 in PPS (EU = 100), the mean yearly growth of the real GDP per head 2015–2025, the population of 2025 in millions |
+| `wages.csv` | boxplot | Eurostat `lc_lci_lev`, `lcstruct=D11` (wages and salaries), `unit=EUR`, 2024 | per hour, eight NACE sections, enterprises with 10 or more employees |
+| `energy.csv` | donut | Eurostat `nrg_bal_peh`, `nrg_bal=GEP` (gross electricity production), `unit=GWH`, 2024 | shares of the total: coal (incl. lignite), gas, nuclear, hydro without pumped storage, wind, solar; *other* is the rest (bioenergy, oil, waste, pumped storage); shares of 0 are left out |
+| `likert.csv` | likert | Eurostat `hlth_silc_10`, `geo=AT`, `age=Y_GE16`, `sex=T`, 2025 | the shares of the five answers by income quintile (EU-SILC) |
+| `targets.csv` | bullet | Eurostat `lfsi_emp_a` (20–64, 2025), `edat_lfse_03` (`age=Y25-34`, `isced11=ED5-8`, 2025), `nrg_ind_ren` (`nrg_bal=REN`, 2024) | Austria, the least, the EU-27 and the largest value of the EU countries; the targets are the EU-wide ones for 2030 (78% employment, 45% tertiary, 42.5% renewables), not national ones |
+| `population.csv` | band | Eurostat `demo_pjan` (`geo=AT`), EUROPOP2023 `proj_23np` (`BSL`, `LMIGR`, `HMIGR`) | in millions; the outcome to the last year, the projection from its base year 2022, the band from the variant of lower to the one of higher migration |
+| `temperature.csv` | errorbars | GeoSphere Austria `klima-v2-1d`, station 105 (Wien Hohe Warte), `tl_mittel` | the monthly mean of the daily means of each year; per month and period (1961–1990, 1996–2025) the mean of the 30 years with its 95% confidence interval (t of 29 degrees of freedom, 2.045) |
+| `hot-days.csv` | limits | GeoSphere Austria `klima-v2-1d`, station 105, `tlmax` | the daily maxima of 20 °C or more of the two periods (the chart divides the counts by 30: days per year) |
+| `prices.csv` | calendar | Energy-Charts `/price`, `bzn=AT` (day-ahead) | the mean of the hourly (from October 2025 quarter-hourly) prices of each day of 2025, in €/MWh |
+| `power.csv` | arrows | as `prices.csv` | the mean of the daily means of each month, 2021-01 to 2026-11 |
+
+## data/panels/, data/stats/, data/axis/
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `axis/balance.csv` | balance | Eurostat `demo_gind`, `geo=AT`, `CNMIGRAT`, `NATGROW` | net migration (adjusted) and natural change, 2002–2025, in thousands |
+| `panels/inflation.csv` | latest | Eurostat `prc_hicp_minr` (HICP, ECOICOP 2), `unit=RCH_A`, `coicop18=TOTAL`, AT, DE, EA (the euro area of each month) | the annual rate, 2021-01 to 2026-10 (the last month that is not a flash estimate) |
+| `panels/prices.csv` | panels-prices | Energy-Charts `/price` (`bzn=AT`, `DE-LU`); Eurostat `nrg_cb_pem` (`siec=RA420`, `unit=GWH`) | the monthly mean of the daily means of the prices; the solar generation of AT and DE in TWh; 2025-01 to 2026-09 (Eurostat has AT monthly solar data from 2025) |
+| `panels/districts.csv` | panels-map | Statistik Austria OGD `OGDEXT_AEST_GEMTAB_1` (Abgestimmte Erwerbsstatistik, Gemeinden), 2024 | the share of people aged 15 and over with a tertiary education (`EDU_15_TER`) by political district, Vienna by Bezirk; the Gemeinden weighted by their population of 15 and over |
+| `panels/pendler.csv` | marginal | as above, 2024, the Gemeinden without Vienna | jobs at the place of work per 100 inhabitants (`BESCH_AST` / `BEV_ABSOLUT`), the share of out-commuters (`AUSPENDLER`) |
+| `stats/gemeinden.csv` | histogram, density, jitter | as above, 2015 and 2024 | the 2,064 Gemeinden without Vienna whose code is the same in 2015 and 2024 (28 of 2024 without a match are left out); the share of people aged 65 and over (`BEV_UEBER65`) of both years, the share with a tertiary education of 2024; growing (`w`) = a population of 2024 at least the one of 2015. Austria as a whole 2024: 65+ 20.2%, tertiary 17.6% (the lines of the charts) |
+
+## Other examples of the gallery
+
+`bev/` (population by Bundesland, Statistik Austria), `rechtsform/`
+(dwellings by legal status: Gebäude- und Wohnungszählungen 1971–2001,
+Registerzählung 2011, Mikrozensus 2020), `wc/` (Statistik Austria 2021) and
+`energy/emissions/` (Umweltbundesamt, Eurostat) are real data too; their
+source lines are in their definitions.

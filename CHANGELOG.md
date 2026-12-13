@@ -12,6 +12,10 @@ commits.
   value nearest to the height of the pointer. Labels, points, rules and ticks dodged with the bars
   share their slots, of the rows of a slot (dodged stacks) the value under the pointer decides; other
   hovers are unchanged.
+- The gallery and the recipes with real data: the examples of `data/recipes/`, `data/panels/`,
+  `data/stats/` and `data/axis/` draw data of Eurostat, Statistik Austria, GeoSphere Austria and
+  SMARD (via Energy-Charts) instead of made-up values, each with its finding in the title or
+  subtitle and its source; the datasets, licences and transformations are in `data/SOURCES.md`.
 
 ## 5.3.0
 
