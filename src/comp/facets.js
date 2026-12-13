@@ -21,15 +21,16 @@ const createFacets = (vis, parent) => {
     let shown = new Map();
     let faceted = null;
 
-    // the marker of the hover of a panel in the other panels of its column;
-    // the one of a hover during an update (`pending`, e.g. of the hover of
-    // the draw before shown again) after all facets are updated
+    // the marker of the hover of a panel in the other panels of its column
+    // (or its row, see ruled of utils/panels.js); the one of a hover during
+    // an update (`pending`, e.g. of the hover of the draw before shown again)
+    // after all facets are updated
     let pending = null;
     const rulers = (from, at) => {
         if (pending)
             pending = { from, at };
         else
-            shown.forEach(e => e !== from && e.col === from.col && e.facet?.rule(at));
+            shown.forEach(e => e !== from && e.facet && (!at || store.panels.ruled(from.f, e.f, at)) && e.facet.rule(at));
     };
 
     const remove = entry => {
@@ -130,7 +131,7 @@ const createFacets = (vis, parent) => {
                 // the title spans the plot area, its margins are the ones of
                 // the facet, a style of the page can replace them; of a grid
                 // the names of the columns above its first row
-                const title = view.faceted && (!cell || (cell.rowIndex == 0 && grid.cols)) ? el('div') : null;
+                const title = view.faceted && (!cell || f.titled || (cell.rowIndex == 0 && grid.cols)) ? el('div') : null;
                 const box = view.faceted ? el('div', null, ...[title, facet.el].filter(Boolean)) : facet.el;
                 entry = { el: box, title, facet, new: true };
             } else if (entry.facet)
@@ -149,7 +150,7 @@ const createFacets = (vis, parent) => {
                 });
                 setText(entry.title, store.text(f.name));
             }
-            entry.col = cell?.colIndex;
+            entry.f = f;
             next.set(key, entry);
             shown.delete(key);
             if (row)

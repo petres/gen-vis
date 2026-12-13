@@ -304,7 +304,7 @@ export interface GenVisDefinition {
      */
     annotations?: Annotation[] | `=${string}` | `@${string}` | Expression | Annotation;
     /**
-     * Plots of their own marks stacked vertically, from the top to the bottom, sharing x and its axis (the labels at the bottom one): each panel has its own vertical scale and axis of the dims its marks use (its value dim), its share of the height (`height`) and its stacks; the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels are the rows of a grid and the categories the columns. Cartesian charts only.
+     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts only.
      */
     panels?: Panel[];
     facets?: Facets;
@@ -1861,7 +1861,7 @@ export interface Annotation {
         | undefined;
 }
 /**
- * A panel, a plot of its own marks below the one before, sharing x with the others.
+ * A panel, a plot of its own marks in a cell of the grid of the panels (below the one before by default), sharing x with the panels of its column and y with the ones of its row.
  */
 export interface Panel {
     /**
@@ -1869,19 +1869,31 @@ export interface Panel {
      */
     id?: string;
     /**
-     * The title of the panel, the header of its row (see rowHeaders of facets), a template of the globals; none by default.
+     * The title of the panel, the header of its row (see rowHeaders of facets), of panels in columns the title above it, a template of the globals; none by default.
      */
     title?: string | InLanguages;
     /**
-     * The share of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the panels is split by the weights, e.g. 2 of a panel twice as high as one of 1.
+     * The row of the panel, from 0 at the top; the index of the panel by default.
+     */
+    row?: number;
+    /**
+     * The column of the panel, from 0 at the left; 0 by default, a cell without a panel is empty.
+     */
+    col?: number;
+    /**
+     * The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1.
      */
     height?: number | `=${string}` | `@${string}` | Expression;
     /**
-     * A mark or a list of marks drawn only in this panel; the value dim of the panel is the dim of y of its first mark with one (y by default), the marks without y are on it too.
+     * The share of the column of the panel of the width of the plots, a weight; 1 by default, as height.
+     */
+    width?: number | `=${string}` | `@${string}` | Expression;
+    /**
+     * A mark or a list of marks drawn only in this panel; the vertical value dim of the panel is the dim of y of its first mark with one, of a panel of its row or y, the horizontal one the dim of x of one, of a panel of its column or x; the marks without y or x are on them too.
      */
     marks?: Mark[] | Mark;
     /**
-     * An annotation or a list of them drawn only in this panel, y is a value of the value dim of the panel.
+     * An annotation or a list of them drawn only in this panel, y and x are values of the value dims of the panel.
      */
     annotations?: Annotation[] | Annotation;
     /**

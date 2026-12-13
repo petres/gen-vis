@@ -2634,7 +2634,8 @@ facets, e.g. `"outer"`.
 
 `panels` are plots of their own marks below each other, sharing x, e.g. a
 line of prices above bars of volumes, or a histogram above a strip of the
-single values. Each panel has its own value dim (its vertical scale and its
+single values; in columns as well, e.g. a scatter plot with its marginal
+distributions (see [below](#panels-in-rows-and-columns)). Each panel has its own value dim (its vertical scale and its
 axis at the left); the panels share x, its labels are at the bottom panel
 only:
 
@@ -2659,12 +2660,14 @@ only:
 The keys of a panel: `marks` (a mark or a list, drawn in this panel only),
 `annotations` (of this panel only), `id` (`panel-<index>` by default, the
 key of the panel in `@facet:row`), `title` (the header of the row, right of
-it as the rows of a grid of facets, `facets.rowHeaders`; none by default),
-`height` (a weight, 1 by default: the plot height, `height` of the chart, is
-split by the weights, less the margins of every panel) and `filter` (the
-rows of the panel, as the `filter` of the chart, e.g. of long data with a
-column of the kind of the value). The marks and annotations of the top level
-are drawn in every panel, e.g. a line at a date.
+it as the rows of a grid of facets, `facets.rowHeaders`; of panels in
+columns the title above the panel; none by default), `row` and `col` (its
+cell, below), `height` (a weight, 1 by default: the plot height, `height`
+of the chart, is split by the weights, less the margins of every panel),
+`width` (a weight of the width of panels in columns, 1 by default) and
+`filter` (the rows of the panel, as the `filter` of the chart, e.g. of long
+data with a column of the kind of the value). The marks and annotations of
+the top level are drawn in every panel, e.g. a line at a date.
 
 The value dim of a panel is the dim of `y` of its marks, e.g. `"y":
 "volume"`, `y` without one (not an expression: a column of a transform
@@ -2689,6 +2692,58 @@ cell (the check warns of both). `facets.by` with `rows`, `facets.cols`,
 `minWidth` and the `step` of a vertical band scale do not apply (the check
 warns). Panels are of cartesian charts (the check warns of another `coord`,
 the chart is not drawn).
+
+### Panels in rows and columns
+
+`row` and `col` place a panel in a cell of a grid: `row` from 0 at the top
+(the index of the panel by default, so the panels are below each other),
+`col` from 0 at the left (0 by default); the rows and the columns are the
+ones of the numbers used, in their order. A cell without a panel is empty
+(nothing is drawn there, no axes). The panels of a column share x, the
+ones of a row share y: a panel whose marks use another dim of a position
+has its own scale and axis of it, its value dim of y (as above) or of x
+(the dim of `x` of its marks, with a horizontal scale and an axis at the
+bottom), and the panels of its row (of y) or its column (of x) without one
+of their own take it. `height` is the weight of a row, `width` the one of a
+column (the first panel of a row or a column with one gives it, the check
+warns of another one of the same row or column). A scatter plot with the
+histograms of x above it and of y right of it (marginal distributions), the
+classes of two bins (`data/panels/marginal.json`):
+
+```json
+{
+    "transform": [
+        { "type": "bin", "column": "productivity", "step": 10, "start": "xlo", "end": "xhi", "as": "xcount" },
+        { "type": "bin", "column": "wage", "step": 4, "start": "ylo", "end": "yhi", "as": "ycount" }
+    ],
+    "dims": { "x": "productivity", "y": "wage" },
+    "panels": [
+        { "id": "top", "row": 0, "col": 0, "marks": { "type": "bar", "x0": "xlo", "x1": "xhi", "y": "xcount" } },
+        { "id": "main", "row": 1, "col": 0, "height": 3, "width": 4, "marks": { "type": "point" } },
+        { "id": "right", "row": 1, "col": 1, "marks": { "type": "bar", "y0": "ylo", "y1": "yhi", "x": "ycount" } }
+    ]
+}
+```
+
+The histogram above the scatter plot shares x (`xlo` and `xhi` are on the
+scale of x) and has its own value dim `xcount`, the one at the right shares y
+and has its own `ycount`; a bar of `y0`, `y1` and an `x` (no `y`) is a
+horizontal bar over the range, from 0 of x. The labels of a shared axis are
+at the outer panels only (x below the bottom row, y left of the first
+column, as of a grid of facets), the count axes of the histograms are at
+their left and their bottom. The margins of panels in columns are the ones
+of their column (left and right) and their row (top and bottom), measured
+of their axes (an axis without labels at an inner panel takes no room), so
+the histograms sit close to the scatter plot. The hover of a panel draws its
+ruler through the panels which share its position: the one of x through the
+column, the one of y (e.g. of the horizontal bars) through the row.
+Panels side by side sharing y, e.g. a line of monthly rates and bars of the
+last month: `{"width": 2, ...}` and `{"row": 0, "col": 1, "filter": {"x":
+"2025-10-01"}, "marks": {"type": "bar", "x": "country", "y": "rate"}}`
+(`data/panels/latest.json`). Panels in columns and `facets.by` do not
+combine (the check warns, the columns are the ones of the panels). The marks
+and annotations of the top level are drawn in every panel, also in the ones
+of another x or y: a line at a date belongs into the panels of the dates.
 
 ## `filter`
 

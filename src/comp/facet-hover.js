@@ -146,9 +146,10 @@ const clamp = (index, length) => Math.max(0, Math.min(length - 1, index));
  * box, `key(e)` moves the hover by the keyboard, `hide()` hides it,
  * `end()` ends it with the facet, `keyboard` tells whether the facet has
  * a hover, `visible` whether it is shown. `ruler(at)` is told the place of
- * the marker of a horizontal position (`{ x }` of a line, also `width` of a
- * band, null without one), `rule(at)` draws the one of another facet, e.g.
- * of the panels of a column (see facets.js).
+ * the marker of a position (`{ x }` of a line, also `width` of a band, of a
+ * vertical position `y` and `height`, null without one, see utils/panels.js),
+ * `rule(at)` draws the one of another facet, e.g. of the panels of a column
+ * (see facets.js).
  */
 const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin, facetOf, ruler = null }) => {
     // the hover shown and its position
@@ -548,8 +549,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                     noCross();
             }
             last = { key, nearest, position };
-            // the marker of a horizontal position in the other panels, see utils/panels.js
-            ruler?.(found.point || crossing || !['left', 'right'].includes(position.side) ? null : store.panels.rulerOf(line));
+            // the marker of the position in the other panels, see utils/panels.js
+            ruler?.(found.point || crossing ? null : store.panels.rulerOf(line, position.side));
             // the sum of the stacked values of the position (`total`), of the
             // format of the values
             const total = options.total && stackOf && ctx.isStacked
@@ -709,7 +710,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         if (hover.visible)
             return;
         ruled = Boolean(at);
-        store.panels.rule(marker.querySelector('line'), at, facetOf().innerHeight);
+        store.panels.rule(marker.querySelector('line'), at, facetOf());
         render();
     };
 

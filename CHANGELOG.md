@@ -23,10 +23,25 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
   panel only. `facets.by` of a dim draws the panels per category in columns. One legend, a hover
   per panel with a ruler of the hovered x through the other panels. Cartesian charts only. See
   [panels](docs/definition.md#panels) and the recipe of levels above growth rates.
+- Panels in rows and columns: `row` and `col` of a panel are its cell of a grid (the index and 0 by
+  default, so panels are below each other), `height` the weight of its row, `width` the one of its
+  column, a cell without a panel is empty. The panels of a column share x, the ones of a row share y;
+  a panel whose marks use another dim of x or y has its own scale and axis of it (its value dim of x
+  is the dim of `x` of its marks, horizontal), e.g. the counts of the histograms of a scatter plot
+  with its marginal distributions. The labels of shared axes are at the outer panels, the margins are
+  per column and per row (an axis without labels takes no room), the titles of panels in columns are
+  above them, the ruler of a hover runs through the column (x) or the row (y, e.g. of horizontal
+  bars). Bars of `y0`, `y1` and an `x` (no `y`) are horizontal bars over the range, e.g. the classes
+  of a bin of y. See [panels in rows and columns](docs/definition.md#panels-in-rows-and-columns).
+- Gallery: `data/panels/prices.json` (polished: lines of a normal width, units as titles of the axes
+  above them, the label of the target outside), `data/panels/marginal.json` (a scatter plot with the
+  histograms of x and y) and `data/panels/latest.json` (monthly rates beside the bars of the last
+  month); the gallery bundles the data files of the marks of panels.
 - The check warns of unknown keys of a panel, ids of two panels, a `height` of no weight, `facets.by`
   with `rows` and panels, panels of a polar or geo chart, a `facet` of a mark of a panel, a `y` of an
   expression (the value dim is a dim), a vertical scale of `"col"` or `"all"` (one per panel) and
-  `facets.cols`, `minWidth` and the `step` of a vertical band scale (ignored with panels); it checks
+  `facets.cols`, `minWidth` and the `step` of a vertical band scale (ignored with panels), of `col`
+  with `facets.by`, two panels in a cell and another `height` of a row or `width` of a column; it checks
   the `filter` and the `title` of a panel; the warnings of the marks of a panel name their path, e.g.
   `panels[1].marks[0].strok-width`.
 - `data/stats/histogram.json` draws its strip plot of the single values in a panel below the
@@ -34,7 +49,7 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
 - Fix: the facets of a chart of two value dims drew the axes of both in every facet (and reserved
   their margins); a facet draws the axes of the dims its marks use, at a side of none of them the
   axes there as before (a facet without marks keeps x and its axes).
-- The layout of the panels is a lazy part (1 kB gzip), loaded by definitions with panels.
+- The layout of the panels is a lazy part (1.9 kB gzip), loaded by definitions with panels.
 
 Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
 
@@ -100,8 +115,9 @@ Smaller (follow-ups of the general review of 2026-12-13):
   `until` of `tests/dom.js`, `rendered`) instead of sleeping 20 to 600 ms; the checks of no moves of a
   raised axis first make sure the redraw happened.
 
-The first load is 115.5 kB gzip (5.2.2: 113.3 kB): panels 1.7 kB (the translation, the axes of a
-facet, the ruler; their layout is lazy), the rest the wishes and the fixes.
+The first load is 115.8 kB gzip (5.2.2: 113.3 kB): panels 2 kB (the translation, the axes of a
+facet, the ruler, the cells of rows and columns; their layout is lazy), the rest the wishes and the
+fixes.
 
 ## 5.2.2
 

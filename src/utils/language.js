@@ -166,10 +166,10 @@ const dim = (raw, name) => {
 // the axis does not exist
 // the dims of the axes of the columns of channels, see channelOf
 const axisDims = new WeakSet();
-// (`vAxis` is the dim of the vertical axis, of a panel its value dim, see panelFacets)
-const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued = false, implicit = null, cartesian = true, vAxis = 'y') => {
-    if (axis == 'y')
-        axis = vAxis;
+// (`vAxis` and `hAxis` are the dims of the vertical and the horizontal axis,
+// of a panel its value dims, see panelFacets)
+const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued = false, implicit = null, cartesian = true, vAxis = 'y', hAxis = 'x') => {
+    axis = axis == 'y' ? vAxis : axis == 'x' ? hAxis : axis;
     const v = mark[channel];
     if (v === undefined)
         return axis && Object.hasOwn(dims, axis) ? { dim: axis, value: ref(axis) } : undefined;
@@ -335,10 +335,10 @@ const templated = (text, globals) => {
  * `stacks` collects the stacked value dims (`{ dim, by, condition }`),
  * `bases` the value dims of bars and areas from their base and the dims of
  * the radius of circles (0 of the scale, see translate), `coord` is the
- * coordinate system, a mark of a panel has its `path` and the value dim of the
- * panel (`vAxis`, the dim of its channels of y, see panelFacets).
+ * coordinate system, a mark of a panel has its `path` and the dims of the
+ * panel (`vAxis` and `hAxis`, the dims of its channels of y and x, see panelFacets).
  */
-const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y') => {
+const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y', hAxis = 'x') => {
     const { p, props } = markParts(raw, path);
     if (typeof props.text == 'string')
         props.text = templated(props.text, globals);
@@ -358,7 +358,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
 
     const kind = type.split(':')[1];
     const cartesian = coord == 'cartesian';
-    const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, false, implicit, cartesian, vAxis);
+    const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, false, implicit, cartesian, vAxis, hAxis);
     // the dims of the positions the mark uses, e.g. of the hover by default
     ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'].forEach(n => {
         const c = raw[n] !== undefined || n == 'x' || n == 'y' ? ch(n, n == 'x2' ? 'x' : n == 'y2' ? 'y' : undefined) : undefined;
@@ -371,7 +371,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // a channel only if the mark has it, e.g. the start of a bar
     const given = (name, axis) => raw[name] !== undefined ? ch(name, axis) : undefined;
     // a channel of a value: a number is one on the scale, e.g. the base of a bar
-    const valued = (name, axis = positionChannels[name]) => raw[name] !== undefined ? channelOf({ ...p, ...props }, name, dims, axis, true, implicit, cartesian, vAxis) : undefined;
+    const valued = (name, axis = positionChannels[name]) => raw[name] !== undefined ? channelOf({ ...p, ...props }, name, dims, axis, true, implicit, cartesian, vAxis, hAxis) : undefined;
     const take = (...names) => names.forEach(n => delete props[n]);
     const stack = p.stack;
     delete p.stack;
@@ -555,7 +555,15 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             // the tasks of a Gantt chart) are their ends
             const ranged = x0 && x1 && y;
             const horizontal = ranged ? horizontalOf(undefined, y) : horizontalOf(x, y);
-            if (ranged && !horizontal) {
+            // of `y0` and `y1` and an `x` (no `y`) of no categories or
+            // periods horizontal ones over the range, e.g. the classes of
+            // a bin of y beside a scatter plot
+            if (!ranged && y0 && y1 && x?.dim !== undefined && raw.x !== undefined && raw.y === undefined && orient != 'vertical' && !centered(x.dim) && !ofDim(x.dim)?.interval) {
+                props.y0 = y0.value;
+                props.y1 = y1.value;
+                props.x1 = x.value;
+                props.x0 = based(x) ?? ref(x.dim, 'scaled:0');
+            } else if (ranged && !horizontal) {
                 props.x0 = x0.value;
                 props.x1 = x1.value;
                 if (stack) {
@@ -927,27 +935,30 @@ const panelFacets = f => {
     return { ...(isObject(f) ? f : {}), by: typeof by == 'string' ? { cols: by } : {}, axisTitles: f?.axisTitles ?? 'outer' };
 };
 
-// the value dim of the marks of a panel: the dim of `y` of the first one with
-// one (a dim, the dim y of its column or the implicit dim of a column), y otherwise
-const valueDim = (marks, dims) => {
-    const y = marks.map(m => isObject(m) ? m.y : undefined).find(v => typeof v == 'string' && !/^[@=]/.test(v));
-    return y === undefined || Object.hasOwn(dims, y) ? y ?? 'y' : isObject(dims.y) && dims.y.column === y ? 'y' : y;
+// the value dim of the marks of a panel of the channel `c` (y or x): the
+// dim of the first one with one (a dim, the dim of its column or the implicit
+// dim of a column), undefined without one or of the dim of the axis (`c`)
+const valueDim = (marks, dims, c) => {
+    const v = marks.map(m => isObject(m) ? m[c] : undefined).find(v => typeof v == 'string' && !/^[@=]/.test(v));
+    const n = v === undefined || Object.hasOwn(dims, v) || !isObject(dims[c]) || dims[c].column !== v ? v : c;
+    return n == c ? undefined : n;
 };
 
-// the value dims of the panels have a vertical scale and an axis of their
-// own (at the left); the bases of the bars and areas of a panel (`panelBases`,
-// see translate) are the ones of the chart (`bases`), unless another panel
-// uses the dim without one, e.g. y of bars below a line of y: the panel has
-// its `zero`, so the line does not start at 0
+// the value dims of the panels have a scale and an axis of their own, a
+// vertical one (at the left) and a horizontal one (at the bottom, e.g. of
+// horizontal bars beside a scatter plot); the bases of the bars and areas
+// of a panel (`panelBases`, see translate) are the ones of the chart
+// (`bases`), unless another panel uses the dim without one, e.g. y of bars
+// below a line of y: the panel has its `zero`, so the line does not start at 0
 const panelDims = (dims, panels, marks, bases, panelBases) => {
-    panels.forEach(({ v }) => {
-        const m = dims[v];
-        if (v == 'y' || !isObject(m))
+    panels.forEach(p => [['v', 'y', 'vertical'], ['h', 'x', 'horizontal']].forEach(([k, c, orientation]) => {
+        const m = dims[p[k]];
+        if (p[k] == c || !isObject(m))
             return;
         if (m.scale === undefined || (isObject(m.scale) && m.scale.of === undefined && m.scale.orientation === undefined))
-            m.scale = { ...m.scale, orientation: 'vertical' };
+            m.scale = { ...m.scale, orientation };
         m.axis ??= {};
-    });
+    }));
     const uses = panels.map((p, k) => new Set([p.v, ...marks.filter(q => q.panel === k).flatMap(q => refNames(q.props).map(n => n.split(':')[0]))]));
     panelBases.forEach((own, k) => own.forEach(n => {
         if (bases.has(n) || !panels.some((p, j) => j != k && uses[j].has(n) && !panelBases[j].has(n)))
@@ -1046,15 +1057,24 @@ const translated = raw => {
     // the marks of the panels after the ones of the top level, with their
     // panel and their path, the dims of their bases per panel
     const panelBases = panelList.map(() => new Set());
+    // the cells of the panels: their `row` (the index of the panel by
+    // default) and `col` (0, see utils/panels.js); the panels of a row share
+    // their vertical value dim, the ones of a column their horizontal one,
+    // the first one of their marks (see valueDim), y and x by default (no
+    // `h`, the horizontal dim of the chart)
+    const rows = panelList.map(([p, i]) => Number.isInteger(p.row) ? p.row : i);
+    const cols = panelList.map(([p]) => Number.isInteger(p.col) ? p.col : 0);
+    const owned = panelList.map(([p]) => ['y', 'x'].map(c => valueDim(listOf(p.marks), dims, c)));
+    const shared = (k, at, c) => owned[k][c] ?? owned.find((o, j) => at[j] == at[k] && o[c])?.[c];
     const panels = panelList.map(([p, i], k) => {
-        const own = listOf(p.marks);
-        const v = valueDim(own, dims);
-        own.forEach((m, j) => {
+        const v = shared(k, rows, 0) ?? 'y', h = shared(k, cols, 1);
+        listOf(p.marks).forEach((m, j) => {
             // (a single mark, not a list, is the one of `marks`, as of the top level)
             const path = Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`;
-            marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v), panel: k, path });
+            marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v, h), panel: k, path });
         });
-        return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, filter: p.filter, v, zero: [], annotations: {}, path: `panels[${i}]` };
+        return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, width: p.width, filter: p.filter, v, h, row: rows[k], col: cols[k],
+            zero: [], annotations: {}, path: `panels[${i}]` };
     });
     if (panels.length > 0) {
         facets.panels = panels;
@@ -1067,10 +1087,10 @@ const translated = raw => {
         const top = listOf(out.annotations);
         const n = top.length;
         panelList.forEach(([p, i], k) => listOf(p.annotations).forEach((a, j) => {
-            const { y, ...rest } = isObject(a) ? a : {};
-            const v = panels[k].v;
+            const { v, h = 'x' } = panels[k];
             panels[k].annotations[top.length] = Array.isArray(p.annotations) ? `panels[${i}].annotations[${j}]` : `panels[${i}].annotations`;
-            top.push(!isObject(a) ? a : y === undefined || v == 'y' || a[v] !== undefined ? a : { ...rest, [v]: y });
+            // (x and y of the value dims of the panel)
+            top.push(!isObject(a) ? a : Object.fromEntries(Object.entries(a).map(([c, e]) => [c == 'y' && a[v] === undefined ? v : c == 'x' && a[h] === undefined ? h : c, e])));
         }));
         if (top.length > n)
             out.annotations = top;

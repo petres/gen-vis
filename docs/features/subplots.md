@@ -1,8 +1,11 @@
 # Subplots: panels with their own marks
 
-Status: panels in rows built for 5.3 (option A of the study below, 2026-12-13); panels in columns
-and marginal plots are open. The language: [panels](../definition.md#panels), a recipe:
-[levels above growth rates](../recipes.md#levels-above-growth-rates-in-panels).
+Status: panels in rows built for 5.3 (option A of the study below, 2026-12-13), panels in rows and
+columns (a grid of `row`, `col`, `width`) and marginal plots too (2026-12-13). The language:
+[panels](../definition.md#panels), [in rows and columns](../definition.md#panels-in-rows-and-columns),
+a recipe: [levels above growth rates](../recipes.md#levels-above-growth-rates-in-panels); in the
+gallery `data/panels/prices.json`, `marginal.json` (a scatter plot with its histograms) and
+`latest.json` (a time series beside the bars of its last month).
 
 ## What 5.3 has
 
@@ -27,14 +30,44 @@ and marginal plots are open. The language: [panels](../definition.md#panels), a 
 - `data/stats/histogram.json` is a histogram above a panel of a strip plot, without split ranges;
   `data/panels/prices.json` a line of prices above stacked bars of volumes.
 
+## Panels in rows and columns (5.3)
+
+- `row` and `col` of a panel are its cell (`row` the index, `col` 0 by default, so the panels of
+  before are below each other as they were), `height` the weight of its row, `width` the one of its
+  column. A cell without a panel is empty (no box of axes).
+- The panels of a column share the horizontal dim, the ones of a row the vertical one: the value
+  dims are of the channels of the marks of a panel (`y` as before, `x` too), a panel without one of
+  an axis takes the one of a panel of its row (y) or its column (x), the default the dims x and y.
+  `translate` gives a panel `v`, `h` (none of the horizontal dim of the chart), `row` and `col`; the
+  vertical scales of panels in columns are the ones of their row (`"row"` of `facets.scales`), the
+  `zero` of the bars of a panel is the one of the scale of its row or column.
+- Bars of `y0`, `y1` and an `x` (no `y`, an `x` of no categories or periods) are horizontal ones over
+  the range, e.g. the classes of a bin of y; the hover of such a panel is of their classes (positions
+  of y), see `axisOf` of `src/utils/panels.js`.
+- The margins of panels in columns are per column (left, right) and per row (top, bottom), measured
+  of the axes of the panels of each; an axis of an inner panel without labels takes no room, so a
+  marginal histogram sits close to the scatter plot. One column keeps one set of margins (as before).
+- The ruler of the hover: of x through the other panels of its column with the same horizontal dim,
+  of y (a hover of vertical positions, e.g. horizontal bars) through the ones of its row with the same
+  vertical dim.
+- The titles of panels in columns are above them (no headers of rows).
+- The check warns of `col` with `facets.by`, two panels in a cell and another `height` of a row or
+  `width` of a column than the one of a panel before.
+- The first load grew by about 0.3 kB gzip (the translation of x, horizontal bars over a range, the
+  sizes per cell); the lazy part is about 1.9 kB.
+
 ## What is left
 
-- **Panels in columns** with widths (sharing y), e.g. a bar chart beside a table of the values; and
-  both directions at once.
-- **Marginal plots**: a distribution beside and above a scatter plot (a panel in a column and one in
-  a row, of the dims of the scatter).
+- Panels in columns together with facets of a dim (`facets.by`), e.g. a marginal plot per country.
 - A hover of a panel which is not of its value dim (e.g. none in a strip panel, today a `hover.filter`)
-  and the ruler of a hover of points or of the crossing of the pointer.
+  and the ruler of a hover of points or of the crossing of the pointer, e.g. the classes of the
+  marginal histograms of the point under the pointer of a scatter plot.
+- Stacked horizontal bars over a range (`stack` of bars of `y0`, `y1`), e.g. stacked marginal
+  histograms of groups.
+- Titles of panels in columns which are not above them (e.g. the headers of their rows), a title of a
+  row of several panels.
+- The marks and annotations of the top level in the panels of their dims only (today in every panel,
+  also an annotation of x in a panel of another x).
 - The stacks of `domainIgnores` per panel. A vertical scale shared by the panels (`"col"`, `"all"`
   of `facets.scales`) is one per panel (`"all"` per row, `"col"` per cell), the check warns.
 

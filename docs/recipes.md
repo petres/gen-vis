@@ -725,7 +725,9 @@ country (the default), the growth rates one of the row (`"growth":
 of x are at the bottom panel only, the titles of the panels are the
 headers of the rows. The bars of the growth start at 0, the lines of the
 levels do not: a dim takes the options of the marks of its own panel. See
-[panels](definition.md#panels).
+[panels](definition.md#panels); panels in columns, e.g. a scatter plot with
+the histograms of x and y beside it, in
+[rows and columns](definition.md#panels-in-rows-and-columns).
 
 <!-- data/recipes/panels.json -->
 ```json

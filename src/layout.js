@@ -28,7 +28,8 @@ import { distinctKeys, gridOf, inFacet, unknownOf } from "@/utils/rows";
 // stacked, e.g. the angles of a pie in polar plots. A stacked dim of the
 // positions without one of the values is the one of the values, e.g. the
 // angle of a pie without a radius. The values of a `panel` are its value
-// dim, see translate of utils/language.js.
+// dim, its positions its horizontal one (`h`, of a panel of its own), see
+// translate of utils/language.js.
 const axisNames = (store, panel) => {
     if (store.coord.names)
         return store.coord.names(store);
@@ -37,7 +38,7 @@ const axisNames = (store, panel) => {
         const names = Object.keys(dims).filter(n => dims[n].scale?.orientation == orientation);
         return names.find(n => dims[n].stacked) ?? names.find(n => dims[n].hover) ?? names[0];
     };
-    let h = of(store.coord.axis.h);
+    let h = panel?.h ?? of(store.coord.axis.h);
     let v = !panel ? of(store.coord.axis.v) : Object.hasOwn(dims, panel.v) ? panel.v : undefined;
     const categorical = n => n !== undefined && !['numeric', 'date'].includes(dims[n].type);
     const flip = store.coord.flip;
@@ -400,7 +401,7 @@ const layout = (store, width, before = null) => {
     // (of panels, see utils/panels.js)
     const panels = grid?.panels;
     if (panels)
-        store.panels.sharing(def.dims, sharing);
+        store.panels.sharing(def.dims, sharing, panels);
     // the facets of the scale of a dim of a facet of a grid shared by its
     // row or its column, the facet alone otherwise
     const partOf = (n, f) => {
@@ -433,30 +434,31 @@ const layout = (store, width, before = null) => {
         if (!faceted || (def.coord ?? 'cartesian') != 'cartesian')
             return all;
         const own = usedBy((def.marks ?? []).filter(p => inFacet(def, p, f)));
-        own.add(f.panel?.v);
+        own.add(f.panel?.v).add(f.panel?.h);
         const at = n => def.dims[n].axis?.position;
         const taken = new Set(all.filter(n => own.has(n)).map(at));
         return all.filter(n => own.has(n) || !taken.has(at(n)));
     };
     // the facets of the margins: their sizes, scopes and scales
     const build = margins => {
-        // the sizes of a facet of a height, its scope and the dims of the
-        // coordinate system, of the height of the definition or of a panel
-        const sizing = height => {
-            const size = { width: usable/cols, height };
+        // the sizes of a facet of a height (and a width and margins), its
+        // scope and the dims of the coordinate system, of the height of the
+        // definition or of a cell of panels (see sizes of utils/panels.js)
+        const sizing = (height, width = usable/cols, m = margins) => {
+            const size = { width, height };
             // a container smaller than its margins has no room, not a negative one,
             // which would flip the ranges of the scales, e.g. a negative radius
-            size.innerWidth = Math.max(0, size.width - (margins.left + margins.right));
-            size.innerHeight = Math.max(0, size.height - (margins.top + margins.bottom));
+            size.innerWidth = Math.max(0, size.width - (m.left + m.right));
+            size.innerHeight = Math.max(0, size.height - (m.top + m.bottom));
             const dims = store.coord.dims(size.innerWidth, size.innerHeight);
             if (dims.radius !== undefined)
                 dims.radius = Math.max(0, dims.radius);
             // the radius of polar plots is a size of the facet, e.g. of the hole of a donut
             const facetScope = { ...scope, ...size, ...(dims.radius === undefined ? {} : { radius: dims.radius }), ...plotArea(store.coord, size) };
-            return { size, dims, facetScope };
+            return { size, dims, facetScope, margins: m };
         };
         const first = sizing(stepped === undefined ? sizeOf(store, evaluate(def.height, scope), 'height', 400) : stepped + margins.top + margins.bottom);
-        const heights = panels && store.panels.heights(store, scope, margins);
+        const sizes = panels && store.panels.sizes(store, scope, margins, usable, sizing);
 
         // the dims with the scale of another one (`"scale": { "of": "y" }`),
         // e.g. the end of a band, their values are in its domain
@@ -507,9 +509,9 @@ const layout = (store, width, before = null) => {
                 left: !beyond(cell, 'rowIndex', 'colIndex', -1), right: !beyond(cell, 'rowIndex', 'colIndex', 1) }
             : { top: i < cols, bottom: i + cols >= count, left: i % cols == 0, right: i % cols == cols - 1 || i == count - 1 };
         const facets = (faceted ? entries : [{ key: undefined, name: undefined, rows }]).map((f, i) => {
-            // of a panel its height, its value dim and its stacks
+            // of a panel its value dim and its stacks, of a cell of panels its size
             const own = f.panel ? { panel: f.panel, ...parts.panels[f.cell.panel] } : null;
-            const z = own ? sizing(heights[f.cell.panel]) : first;
+            const z = sizes ? sizes(f.cell) : first;
             const scales = {
                 ...common,
                 ...Object.fromEntries(scaled.filter(n => !Object.hasOwn(common, n))
@@ -519,7 +521,7 @@ const layout = (store, width, before = null) => {
             return {
                 ...f,
                 ...z.size,
-                margins,
+                margins: z.margins,
                 dims: z.dims,
                 axis: own?.axis ?? axis,
                 stackOf: own ? own.stackOf : stackOf,
@@ -541,10 +543,11 @@ const layout = (store, width, before = null) => {
         return { size: first.size, facets, colors: Object.fromEntries(colors.map(n => [n, common[n]])) };
     };
     // the margins of "auto" are measured of the axes of the facets of
-    // provisional margins, then the facets are built again with them
+    // provisional margins, then the facets are built again with them (of
+    // panels in columns per row and column, see utils/panels.js)
     let built = build(auto ? Object.fromEntries(Object.entries(given).map(([k, v]) => [k, v === 'auto' ? 30 : v])) : given);
     if (auto)
-        built = build(autoMargins(store, built.facets, given, f => textBoxes(store, f), stepped !== undefined));
+        built = build((panels ? store.panels.margins : autoMargins)(store, built.facets, given, f => textBoxes(store, f), stepped !== undefined));
     const { size, facets } = built;
 
     return {

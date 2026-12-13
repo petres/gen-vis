@@ -1997,7 +1997,10 @@ const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks
  * its panel only), a `y` of an expression (the value dim is the one of a
  * dim), a vertical scale shared by columns or all facets (one per panel),
  * the options of facets and dims the panels ignore (`facets.cols`,
- * `minWidth`, the `step` of a vertical band scale).
+ * `minWidth`, the `step` of a vertical band scale), panels in columns with
+ * facets of a dim (`col` and `facets.by`), two panels in one cell, other
+ * weights of a row (`height`) or a column (`width`) than the ones of a
+ * panel before.
  */
 const panelWarnings = (resolved, normalized) => {
     const panels = listOf(resolved.panels);
@@ -2023,6 +2026,10 @@ const panelWarnings = (resolved, normalized) => {
     if (isObject(resolved.facets?.by) && resolved.facets.by.rows !== undefined)
         out.push(['facets.by.rows', `the panels are the rows of the grid, its columns are the categories of a dim, e.g. "by": "${resolved.facets.by.cols ?? resolved.facets.by.rows}"`]);
     const ids = panels.map((p, i) => isObject(p) && p.id !== undefined ? p.id : `panel-${i}`);
+    const cellOf = (p, i) => [Number.isInteger(p.row) ? p.row : i, Number.isInteger(p.col) ? p.col : 0];
+    const c = panels.findIndex(p => isObject(p) && p.col !== undefined);
+    if (c >= 0 && facets.by !== undefined)
+        out.push([`panels[${c}].col`, `panels in columns and facets of a dim (facets.by) do not combine: the columns of the grid are the ones of the panels (with more than one, facets.by is ignored) or the categories of the dim`]);
     panels.forEach((p, i) => {
         if (!isObject(p))
             return;
@@ -2030,6 +2037,17 @@ const panelWarnings = (resolved, normalized) => {
             out.push([`panels[${i}].id`, `the id '${ids[i]}' is the one of panels[${ids.indexOf(ids[i])}]`]);
         if (typeof p.height == 'number' && !(p.height > 0))
             out.push([`panels[${i}].height`, `expected a weight above 0, the share of the panel of the height, e.g. 2 of a panel twice as high as one of 1`]);
+        // the cell of the panel (see translate of utils/language.js) and the
+        // weights of its row and its column, the first panel of a cell is drawn
+        const [row, col] = cellOf(p, i);
+        const same = panels.findIndex((q, k) => k < i && isObject(q) && cellOf(q, k).join() == [row, col].join());
+        if (same >= 0)
+            out.push([`panels[${i}]`, `the cell of row ${row} and column ${col} is the one of panels[${same}], the panel is not drawn`]);
+        [['height', 0], ['width', 1]].forEach(([k, at]) => {
+            const w = panels.findIndex((q, m) => m < i && isObject(q) && q[k] !== undefined && cellOf(q, m)[at] == [row, col][at]);
+            if (same < 0 && p[k] !== undefined && w >= 0 && JSON.stringify(panels[w][k]) != JSON.stringify(p[k]))
+                out.push([`panels[${i}].${k}`, `the ${k} of the ${at ? 'column' : 'row'} is the one of panels[${w}], ${JSON.stringify(panels[w][k])}, the ${k} of a panel is the one of its ${at ? 'column' : 'row'}`]);
+        });
         [['marks', listOf(p.marks)], ['annotations', listOf(p.annotations)]].forEach(([k, list]) => list.forEach((m, j) => {
             if (isObject(m) && m.facet !== undefined)
                 out.push([`panels[${i}].${k}${Array.isArray(p[k]) ? `[${j}]` : ''}.facet`, `the ${k == 'marks' ? 'mark' : 'annotation'} is drawn in its panel only, its facet has no effect (a facet of a dim is a column of the panels, see the top level)`]);

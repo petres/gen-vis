@@ -2,47 +2,87 @@
 // of utils/language.js), loaded for the definitions with panels (see
 // requirements of utils/load.js), the rest is the one of a grid of facets,
 // see layout.js
-export { cells, stacks, sharing, heights, dimOf, rulerOf, rule };
+export { cells, headers, stacks, sharing, sizes, margins, dimOf, rulerOf, ruled, rule };
 
 import { filterRows } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
 import { unknownOf } from "@/utils/rows";
 import { sizeOf } from "@/utils/warn";
+import { autoMargins } from "@/utils/margins";
 import { axisNames, stacksOf } from "@/layout";
 import { placeBand, placeLine } from "@/coords/hover";
 
+// the numbers of the rows and the columns of the grid of the panels and the
+// indexes of the row and the column of a panel (`at`): of their `row` and
+// `col` (see translate of utils/language.js) in the order of their values
+const shapeOf = panels => {
+    const sorted = k => [...new Set(panels.map(p => p[k]))].sort((a, b) => a - b);
+    const [rows, cols] = [sorted('row'), sorted('col')];
+    return { rows: rows.length, cols: cols.length, at: p => [rows.indexOf(p.row), cols.indexOf(p.col)] };
+};
+const indexes = n => [...Array(n).keys()];
+
 /**
- * The cells of a grid of panels (see gridEntries of layout.js): the panels
- * are its rows (`cell.panel` is the index, `cell.row` the id, `cell.rowName`
- * the title), the categories of the dim of the columns (`columns`) its
- * columns; a cell has the rows of its column (`groups` by their key, also
- * its `group`, e.g. of their domains) of the `filter` of its panel. Of
- * cartesian charts only.
+ * The cells of a grid of panels (see gridEntries of layout.js): the rows of
+ * the panels are its rows (`cell.panel` is the index of the panel, `cell.row`
+ * its id, `cell.rowName` its title), the categories of the dim of the
+ * columns (`columns`) its columns; of panels in columns (`col`) their
+ * columns, a panel has its title above it (`name`, `titled`) and a cell
+ * without a panel is empty. A cell has the rows of its column (`groups` by
+ * their key, also its `group`, e.g. of their domains) of the `filter` of
+ * its panel. Of cartesian charts only.
  */
 const cells = (store, groups, columns, panels, scope) => {
     const coord = store.def.coord ?? 'cartesian';
     if (coord != 'cartesian')
         throw new Error(`panels: the panels are rows of a cartesian chart, not of the coordinate system '${coord}'`);
-    return panels.flatMap((p, ri) => columns.map((c, ci) => {
+    const shape = shapeOf(panels);
+    const many = shape.cols > 1;
+    // (of panels in columns all rows, also of a dim of columns, the check warns)
+    const list = many ? indexes(shape.cols).map(() => ({})) : columns;
+    const all = many ? [...groups.values()].flat() : null;
+    return indexes(shape.rows).flatMap(ri => list.map((c, ci) => {
+        // (the first panel of a cell, the check warns of others)
+        const k = panels.findIndex(p => shape.at(p)[0] == ri && (!many || shape.at(p)[1] == ci));
+        const p = panels[k];
         const group = JSON.stringify(['', c.key ?? '']);
-        return {
-            key: JSON.stringify([ri, c.key ?? '']),
+        const cell = { row: p?.id, col: many ? ci : c.key, rowName: many ? undefined : p?.title, colName: c.name, rowIndex: ri, colIndex: ci, rows: shape.rows, cols: list.length, panel: p ? k : undefined };
+        return !p ? { key: JSON.stringify([ri, ci]), rows: [], empty: true, cell } : {
+            key: JSON.stringify([ri, many ? ci : c.key ?? '']),
             group,
             panel: p,
-            name: c.name,
-            rows: filterRows(groups.get(group) ?? [], p.filter, store.def.dims, scope, { columns: store.columns, path: `panels[${ri}].filter`, unknown: unknownOf(store) }),
+            name: many ? p.title : c.name,
+            titled: many && p.title !== undefined && p.title !== null && p.title !== '',
+            rows: filterRows(all ?? groups.get(group) ?? [], p.filter, store.def.dims, scope, { columns: store.columns, path: `${p.path}.filter`, unknown: unknownOf(store) }),
             empty: false,
-            cell: { row: p.id, col: c.key, rowName: p.title, colName: c.name, rowIndex: ri, colIndex: ci, rows: panels.length, cols: columns.length, panel: ri },
+            cell,
         };
     }));
 };
 
-// the value dim of each panel (`axis`, see axisNames of layout.js) and its
-// stacks of the rows of the panel (of its cells, `entries`), of the stacking
-// marks of the panel and of the top level (`stacked` of the panel, see
-// translate of utils/language.js), a dim stacked in another panel only is not
+// the headers of the rows of the panels: their titles, none without one, of
+// panels in columns none (their titles are above them), see the measure of
+// comp/vis.js
+const headers = panels => shapeOf(panels).cols > 1 ? [] : panels.map(p => p.title).filter(t => t !== undefined && t !== null && t !== '');
+
+// the dims of the hover and the stacks of a panel, see axisNames of
+// layout.js: of horizontal bars over a range of the vertical position (y0
+// to y1 of a dim each, e.g. the classes of a bin of y) to the values of the
+// horizontal dim of the panel its positions are their starts and ends, e.g.
+// of a histogram beside a scatter plot
+const axisOf = (store, p) => {
+    const dim = v => typeof v == 'string' ? /^@([^:\s]+):scaled$/.exec(v)?.[1] : undefined;
+    const bar = p.h === undefined ? null : store.def.marks.find(m => m.panel !== undefined && store.def.facets.panels[m.panel] === p
+        && m.type == 'cartesian:bar' && dim(m.props?.y0) && dim(m.props?.y1) && dim(m.props?.x1) == p.h);
+    return bar ? { h: dim(bar.props.y0), v: p.h, end: dim(bar.props.y1) } : axisNames(store, p);
+};
+
+// the value dim of each panel (`axis`, see axisOf) and its stacks of the
+// rows of the panel (of its cells, `entries`), of the stacking marks of the
+// panel and of the top level (`stacked` of the panel, see translate of
+// utils/language.js), a dim stacked in another panel only is not
 const stacks = (store, entries, scope, stackOrder) => store.def.facets.panels.map(p => {
-    const axis = axisNames(store, p);
+    const axis = axisOf(store, p);
     const stacked = axis.v ? p.stacked?.[axis.v] : undefined;
     const s = stacked ? stacksOf(store, store.def, axis, scope, stacked, entries.filter(e => e.panel === p).flatMap(e => e.rows), stackOrder) : null;
     return { axis, stackOf: s?.stackOf ?? null, isStacked: s?.has ?? null };
@@ -51,46 +91,116 @@ const stacks = (store, entries, scope, stackOrder) => store.def.facets.panels.ma
 // the panels share the horizontal scales in their column (`shared` of
 // `facets.scales`, all facets, or `col`), their vertical ones are their own
 // (of their heights): a scale of all facets is one of the row (the panel
-// in all columns), one of a column one per cell (the check warns of both)
-const sharing = (dims, shared) => Object.keys(dims).forEach(n => {
-    const o = dims[n].scale?.orientation;
-    if (o == 'horizontal' && shared[n] != 'all')
-        shared[n] = 'col';
-    else if (o == 'vertical' && shared[n] == 'all')
-        shared[n] = 'row';
-    else if (o == 'vertical' && shared[n] == 'col')
-        delete shared[n];
-});
+// in all columns), one of a column one per cell (the check warns of both);
+// of panels in columns the vertical scales are the ones of their row
+const sharing = (dims, shared, panels) => {
+    const many = shapeOf(panels).cols > 1;
+    Object.keys(dims).forEach(n => {
+        const o = dims[n].scale?.orientation;
+        if (o == 'horizontal' && shared[n] != 'all')
+            shared[n] = 'col';
+        else if (o == 'vertical' && (shared[n] == 'all' || (many && shared[n] === undefined)))
+            shared[n] = 'row';
+        else if (o == 'vertical' && shared[n] == 'col')
+            delete shared[n];
+    });
+};
 
-// the heights of the panels with their margins: the height of the
-// definition less the margins of every panel split by their weights
-// (`height`, 1 by default)
-const heights = (store, scope, margins) => {
+/**
+ * The sizes of the cells of the panels (see `sizing` of layout.js) by their
+ * cell: the height of a row of the height of the definition less the
+ * margins of every row split by the weights of the rows (`height` of its
+ * panels, 1 by default), the width of a column of panels in columns of the
+ * `width` (the width of the facets less the margins of every column split
+ * by the weights `width`), else the one of the grid; the margins of a cell
+ * are the ones of its row (top, bottom) and its column (left, right) of
+ * panels in columns (`rows` and `cols` of `margins`, see margins).
+ */
+const sizes = (store, scope, margins, width, sizing) => {
     const panels = store.def.facets.panels;
-    const weights = panels.map(p => (w => w > 0 ? w : 1)(Number(evaluate(p.height, scope))));
-    const sum = weights.reduce((a, b) => a + b, 0);
-    const free = Math.max(0, sizeOf(store, evaluate(store.def.height, scope), 'height', 400) - panels.length*(margins.top + margins.bottom));
-    return weights.map(w => Math.round(free*w/sum) + margins.top + margins.bottom);
+    const shape = shapeOf(panels);
+    const many = shape.cols > 1;
+    const of = (r, c) => many ? { ...margins, ...margins.cols?.[c], ...margins.rows?.[r] } : margins;
+    // the weights of the rows or the columns, of the first panel of one with one
+    const weights = (key, at, n) => indexes(n).map(i => {
+        const w = Number(evaluate(panels.find(p => shape.at(p)[at] == i && p[key] !== undefined && p[key] !== null)?.[key], scope));
+        return w > 0 ? w : 1;
+    });
+    const split = (total, ws, edges) => {
+        const sum = ws.reduce((a, b) => a + b, 0);
+        const free = Math.max(0, total - edges.reduce((a, b) => a + b, 0));
+        return ws.map((w, i) => [free*w/sum, edges[i]]);
+    };
+    const heights = split(sizeOf(store, evaluate(store.def.height, scope), 'height', 400), weights('height', 0, shape.rows),
+        indexes(shape.rows).map(r => of(r, 0).top + of(r, 0).bottom)).map(([h, m]) => Math.round(h) + m);
+    const widths = many ? split(width, weights('width', 1, shape.cols), indexes(shape.cols).map(c => of(0, c).left + of(0, c).right)).map(([w, m]) => w + m) : [];
+    return cell => sizing(heights[cell.rowIndex], widths[cell.colIndex], of(cell.rowIndex, cell.colIndex));
+};
+
+/**
+ * The margins of the facets of panels (see autoMargins of utils/margins.js),
+ * of panels in columns the left and the right one of each column
+ * (`cols`) and the top and the bottom one of each row (`rows`), measured
+ * of the panels of each, so a marginal plot has no gap of the axes of the
+ * other panels; the axes of the inner facets of a shared scale (they have
+ * no labels, the titles only at the outer facets) take no room.
+ */
+const margins = (store, facets, given, texts, stepped) => {
+    const shape = shapeOf(store.def.facets.panels);
+    if (shape.cols < 2)
+        return autoMargins(store, facets, given, texts, stepped);
+    const hidden = (f, n) => {
+        const i = store.dim(n).axis;
+        const across = ['left', 'right'].includes(i?.position) ? 'row' : 'col';
+        return ['all', across].includes(f.sharing[n]) && f.outer[i?.position] === false && (!i.title || store.def.facets.axisTitles == 'outer');
+    };
+    const drawn = facets.filter(f => !f.empty).map(f => ({ ...f, axes: f.axes.filter(n => !hidden(f, n)) }));
+    const of = (key, n, sides) => indexes(n).map(i => {
+        const m = autoMargins(store, drawn.filter(f => f.cell[key] == i), given, texts, stepped);
+        return Object.fromEntries(sides.map(k => [k, m[k]]));
+    });
+    return { ...autoMargins(store, drawn, given, texts, stepped), rows: of('rowIndex', shape.rows, ['top', 'bottom']), cols: of('colIndex', shape.cols, ['left', 'right']) };
 };
 
 // the dim of a panel, with the `zero` of the bars of the panel, e.g. of y of
-// bars below a line of y
+// bars below a line of y, also of the ones of the panels of its row (of a
+// vertical dim) or its column (a horizontal one), which share its scale
 const dimOf = (store, name, panel) => {
     const m = store.dim(name);
-    return panel.zero.includes(name) ? { ...m, scale: { ...m.scale, zero: true } } : m;
+    const o = m.scale?.orientation;
+    const zero = store.def.facets.panels.some(q => q.zero.includes(name)
+        && (q === panel || (o == 'vertical' && q.row == panel.row) || (o == 'horizontal' && q.col == panel.col)));
+    return zero ? { ...m, scale: { ...m.scale, zero: true } } : m;
 };
 
-// the place of the marker of the hover of a horizontal position (its `line`
-// or the band beside it, see coords/hover.js), `{ x }` of a line, also the
-// `width` of a band, for the other panels of the column, see rule
-const rulerOf = line => {
+// the place of the marker of the hover (its `line` or the band beside it,
+// see coords/hover.js) for the other panels: of a horizontal position `{ x }`
+// of a line, also the `width` of a band, of a vertical one (the hover
+// `side` above or below it, e.g. of horizontal bars) `{ y }` and `height`,
+// see rule
+const rulerOf = (line, side) => {
     const band = line.parentNode.querySelector(':scope > rect.vis-hover-band');
-    return band ? { x: +band.getAttribute('x'), width: +band.getAttribute('width') } : { x: +line.getAttribute('x1') };
+    const [p, s] = side == 'above' || side == 'below' ? ['y', 'height'] : ['x', 'width'];
+    return band ? { [p]: +band.getAttribute(p), [s]: +band.getAttribute(s) } : { [p]: +line.getAttribute(`${p}1`) };
 };
 
-// the marker of the hover of another panel (`at`, see rulerOf) across a panel
-// of the height `h`, null none
-const rule = (line, at, h) => {
-    placeLine(line, at && at.width === undefined ? at.x : null, 0, at?.x, h);
-    placeBand(line, at && at.width !== undefined ? at.x : null, 0, at?.width, h);
+// the facets of the view (`to`) the marker of the hover of a panel (`from`)
+// is drawn through: of a horizontal position (`at.x`) the other panels of its
+// column of the same horizontal dim, of a vertical one the ones of its row
+// of the same vertical dim
+const ruled = (from, to, at) => !to.empty && (at.y === undefined
+    ? to.cell.colIndex == from.cell.colIndex && to.panel.h === from.panel.h
+    : to.cell.rowIndex == from.cell.rowIndex && to.panel.v === from.panel.v);
+
+// the marker of the hover of another panel (`at`, see rulerOf) across the
+// facet `f`, null none
+const rule = (line, at, { innerWidth: w, innerHeight: h }) => {
+    const band = at && (at.width ?? at.height) !== undefined;
+    if (at?.y !== undefined) {
+        placeLine(line, band ? null : 0, at.y, w, at.y);
+        placeBand(line, band ? 0 : null, at.y, w, at.height);
+    } else {
+        placeLine(line, at && !band ? at.x : null, 0, at?.x, h);
+        placeBand(line, band ? at.x : null, 0, at?.width, h);
+    }
 };

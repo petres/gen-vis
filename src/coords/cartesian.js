@@ -110,7 +110,9 @@ const freeSide = (ctx, n, cross, position) => {
 };
 
 // the positions of the hover are vertical, e.g. of horizontal bars
-const isVertical = (ctx, names) => ctx.store.dim(names.h).scale?.orientation == 'vertical';
+// (of a dim of the scale of another one, e.g. the start of a class of a bin
+// of y, the orientation of that one)
+const isVertical = (ctx, names) => (s => (s?.of ? ctx.store.dim(s.of).scale : s)?.orientation == 'vertical')(ctx.store.dim(names.h).scale);
 
 // horizontal lines for a vertical axis and vice versa, the part of the
 // axes, the lines of the draw before are moved, e.g. with a transition

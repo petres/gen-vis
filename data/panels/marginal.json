@@ -1,0 +1,24 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "firms.csv",
+    "transform": [
+        { "type": "bin", "column": "productivity", "edges": [{ "from": 20, "to": 180, "step": 10 }], "start": "xlo", "end": "xhi", "as": "xcount" },
+        { "type": "bin", "column": "wage", "edges": [{ "from": 20, "to": 80, "step": 4 }], "start": "ylo", "end": "yhi", "as": "ycount" }
+    ],
+    "title": "Produktivität und Löhne",
+    "subtitle": "400 Betriebe, darüber und rechts die Zahl der Betriebe je Klasse",
+    "source": "Erfundene Daten, Beispiel eines Streudiagramms mit Randverteilungen",
+    "height": 460,
+    "locale": { "base": "de" },
+    "dims": {
+        "x": { "column": "productivity", "name": "Wertschöpfung", "domain": [20, 180], "ticks": 4, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Wertschöpfung je Beschäftigten, 1.000 €" } } },
+        "y": { "column": "wage", "name": "Lohn", "domain": [20, 80], "grid": true, "ticks": 6, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Lohn je Beschäftigten, 1.000 €" } } },
+        "xcount": { "column": "xcount", "name": "Betriebe", "ticks": 2, "format": ",.0f", "grid": true },
+        "ycount": { "column": "ycount", "name": "Betriebe", "ticks": 2, "format": ",.0f", "grid": true }
+    },
+    "panels": [
+        { "id": "top", "row": 0, "col": 0, "height": 1, "marks": { "type": "bar", "x0": "xlo", "x1": "xhi", "y": "xcount", "fill": "#9BB5D6", "stroke": "#fff" } },
+        { "id": "main", "row": 1, "col": 0, "height": 3, "width": 4, "marks": { "type": "point", "r": 2.5, "fill": "#1E4F77", "opacity": 0.45 } },
+        { "id": "right", "row": 1, "col": 1, "width": 1, "marks": { "type": "bar", "y0": "ylo", "y1": "yhi", "x": "ycount", "fill": "#9BB5D6", "stroke": "#fff" } }
+    ]
+}

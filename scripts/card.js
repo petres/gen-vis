@@ -26,7 +26,7 @@ const parts = [
     ['`annotations[]`', 'annotation', ['type', 'label', 'text', 'labelPosition', 'layer']],
     ['`hover`', 'hover', ['title', 'row', 'mode']],
     ['`transform[]`', 'transform', ['type', 'column', 'as', 'by', 'expr', 'op']],
-    ['`panels[]`', 'panel', ['title', 'height', 'marks', 'annotations']],
+    ['`panels[]`', 'panel', ['title', 'row', 'col', 'height', 'width', 'marks', 'annotations']],
     ['`facets`', 'facets', ['by', 'cols', 'scales']],
     ['`controls[]`', 'control', ['type', 'global', 'name', 'values']],
 ];

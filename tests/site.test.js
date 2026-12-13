@@ -2,7 +2,9 @@
 // the examples of the page (site/), they are checked as the ones of data/, so
 // they stay valid with the changes of the package
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import Ajv from 'ajv';
 import schema from '../schema.json';
 import { validateDef } from '@/utils/validate';
@@ -90,6 +92,18 @@ describe('the gallery of the page', () => {
         expect(files.length).toBeGreaterThan(gallery.length);
         files.forEach(f => expect(existsSync(`${root}/data/${f}`), f).toBe(true));
         expect(new Set(gallery.map(e => e.id)).size).toBe(gallery.length);
+    });
+
+    test('the files of a definition: also the data of the marks of its panels', () => {
+        const dir = mkdtempSync(path.join(tmpdir(), 'gen-vis-gallery-'));
+        try {
+            mkdirSync(path.join(dir, 'a'));
+            writeFileSync(path.join(dir, 'a/def.json'), JSON.stringify({ data: 'rows.csv', marks: { type: 'line', data: 'line.csv' },
+                panels: [{ marks: [{ type: 'bar', data: '../bars.csv' }, { type: 'rule', data: [{ x: 1 }] }] }, { marks: { type: 'point', data: 'points.csv' } }, null] }));
+            expect(galleryFiles(dir, ['a/def.json'])).toEqual(['a/def.json', 'a/line.csv', 'a/points.csv', 'a/rows.csv', 'bars.csv']);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     test.each(gallery.map(e => [e.id, e.file]))('%s is valid and drawn', async (id, file) => {

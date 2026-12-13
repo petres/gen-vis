@@ -423,3 +423,196 @@ describe('the panels after a review', () => {
         });
     });
 });
+
+// panels in a grid of rows and columns (`row`, `col`, `width`), e.g. a
+// scatter plot with the histograms of x above it and of y right of it
+describe('panels in rows and columns', () => {
+    // points of two values and the classes of a bin of each
+    const points = ['px,py', '12,31', '18,35', '24,33', '31,48', '37,44', '43,52', '48,57', '55,51', '61,63', '66,68', '72,61', '78,74'].join('\n');
+    const marginal = (more = {}) => ({
+        height: 400, width: 600, margins,
+        transform: [
+            { type: 'bin', column: 'px', step: 20, start: 'xlo', end: 'xhi', as: 'xn' },
+            { type: 'bin', column: 'py', step: 20, start: 'ylo', end: 'yhi', as: 'yn' },
+        ],
+        dims: { x: { column: 'px', name: 'X', domain: [0, 80] }, y: { column: 'py', name: 'Y', domain: [20, 80] } },
+        panels: [
+            { id: 'top', row: 0, col: 0, marks: { type: 'bar', x0: 'xlo', x1: 'xhi', y: 'xn' } },
+            { id: 'main', row: 1, col: 0, height: 3, width: 3, marks: { type: 'point' } },
+            { id: 'right', row: 1, col: 1, marks: { type: 'bar', y0: 'ylo', y1: 'yhi', x: 'yn' } },
+        ],
+        ...more,
+    });
+    const facetsOf = el => [...el.querySelectorAll('.vis-facet')];
+    const svgs = el => [...el.querySelectorAll('.vis-facet svg.vis-svg')];
+    const labels = (svg, side) => [...svg.querySelectorAll(`g.vis-axis-${side} text`)].map(t => t.textContent).filter(Boolean);
+    const axes = svg => [...svg.querySelectorAll('g.vis-axis')].map(g => g.getAttribute('class').match(/vis-axis-(left|right|bottom|top)/)?.[1]).sort();
+
+    test('the translation: the cells, the value dims of a row and a column, horizontal bars over a range of y', () => {
+        const engine = translate(marginal());
+        expect(engine.facets.panels.map(p => [p.id, p.row, p.col, p.v, p.h, p.width])).toEqual([
+            ['top', 0, 0, 'xn', undefined, undefined], ['main', 1, 0, 'y', undefined, 3], ['right', 1, 1, 'y', 'yn', undefined]]);
+        expect(engine.dims.xn.scale.orientation).toBe('vertical');
+        expect(engine.dims.yn.scale.orientation).toBe('horizontal');
+        expect(engine.dims.ylo.scale).toEqual({ of: 'y' });
+        expect(engine.marks[2].props).toEqual({ y0: '@ylo:scaled', y1: '@yhi:scaled', x1: '@yn:scaled', x0: '@yn:scaled:0' });
+        // the panels of a row share the value dim of one of them, the ones of a column the one of x
+        const shared = translate({ ...marginal(), panels: [{ col: 0, marks: { type: 'line', y: 'q' } }, { row: 0, col: 1, marks: { type: 'bar', x: 'n' } }] });
+        expect(shared.facets.panels.map(p => [p.row, p.col, p.v, p.h])).toEqual([[0, 0, 'q', undefined], [0, 1, 'q', 'n']]);
+        // (the column of the dim of the axis is that dim)
+        expect(translate({ ...marginal(), panels: [{ marks: { type: 'line', y: 'py', x: 'px' } }] }).facets.panels.map(p => [p.v, p.h])).toEqual([['y', undefined]]);
+        // a vertical bar of y0 and y1 at a category of x (or with orient) stays one
+        expect(translate({ dims: { c: { column: 'c', type: 'categorical' } }, marks: { type: 'bar', x: 'c', y0: 'lo', y1: 'hi' } }).marks[0].props).toEqual({ x: '@c:scaled', y0: '@lo:scaled', y1: '@hi:scaled' });
+        expect(translate({ marks: { type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orient: 'vertical', width: 4 } }).marks[0].props.x1).toBeUndefined();
+    });
+
+    test('the cells of the grid: a row per row, a column per column, the cell without a panel empty, the sizes of the weights', async () => {
+        const { view: v } = await view(marginal(), points, 600);
+        expect(v.facets.map(f => [f.key, f.empty, f.cell.rowIndex, f.cell.colIndex, f.cell.panel, f.panel?.id])).toEqual([
+            ['[0,0]', false, 0, 0, 0, 'top'], ['[0,1]', true, 0, 1, undefined, undefined], ['[1,0]', false, 1, 0, 1, 'main'], ['[1,1]', false, 1, 1, 2, 'right']]);
+        // 600 less 2 times 50 of margins split 3 to 1, 400 less 2 times 30 split 1 to 3
+        expect(v.facets.map(f => [f.width, f.height])).toEqual([[425, 115], [175, 115], [425, 285], [175, 285]]);
+        expect(v.facets.map(f => [f.innerWidth, f.innerHeight])).toEqual([[375, 85], [125, 85], [375, 255], [125, 255]]);
+        expect(v.facets.map(f => f.margins)).toEqual(v.facets.map(() => margins));
+    });
+
+    test('x is shared in a column, y in a row, the counts of the histograms have their own scales', async () => {
+        const { view: v } = await view(marginal(), points, 600);
+        const [top, , main, right] = v.facets;
+        expect(top.scales.x).toBe(main.scales.x);
+        expect(main.scales.y).toBe(right.scales.y);
+        expect(right.scales.ylo).toBe(right.scales.y);
+        expect(top.scales.x.range()).toEqual([0, 375]);
+        expect(right.scales.y.range()).toEqual([255, 0]);
+        expect(top.scales.xn.range()).toEqual([85, 0]);
+        expect(right.scales.yn.range()).toEqual([0, 125]);
+        expect(top.scales.xn.domain()[0]).toBe(0);
+        expect(right.scales.yn.domain()[0]).toBe(0);
+        expect([top, main, right].map(f => f.sharing.y)).toEqual(['row', 'row', 'row']);
+        expect([top, main, right].map(f => f.sharing.x)).toEqual(['col', 'col', 'col']);
+        // the hover of the histogram of y: the classes of y, their counts
+        expect(right.axis).toEqual({ h: 'ylo', v: 'yn', end: 'yhi' });
+        expect(top.axis).toEqual({ h: 'xlo', v: 'xn', end: 'xhi' });
+    });
+
+    test('the axes of the outer edges: x below the scatter plot, y left of it, the counts at the left and the bottom of their panels', async () => {
+        const el = await mount({ def: marginal(), data: points });
+        expect(el.querySelectorAll('.vis-facet-empty').length).toBe(1);
+        expect(el.querySelector('.vis-facet-empty svg')).toBeNull();
+        const [top, main, right] = svgs(el);
+        expect([axes(top), axes(main), axes(right)]).toEqual([['bottom', 'left'], ['bottom', 'left'], ['bottom', 'left']]);
+        expect(labels(top, 'bottom')).toEqual([]);
+        expect(labels(right, 'left')).toEqual([]);
+        expect(labels(main, 'bottom')).toContain('40');
+        expect(labels(main, 'left')).toContain('40');
+        expect(labels(top, 'left').length).toBeGreaterThan(0);
+        expect(labels(right, 'bottom').length).toBeGreaterThan(0);
+        // no headers of rows, the bars of the histogram of y horizontal
+        expect(el.querySelector('.vis-facet-row-title')).toBeNull();
+        const bars = [...right.querySelectorAll('g.vis-mark rect')];
+        expect(bars.length).toBeGreaterThan(0);
+        expect(bars.every(b => +b.getAttribute('x') == 0)).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    test('the measured margins: the left and the right one per column, the top and the bottom one per row, no room for hidden labels', async () => {
+        const { view: v } = await view(marginal({ margins: undefined }), points, 600);
+        const [top, , main, right] = v.facets;
+        // the left margin of the scatter plot has the labels of y, the one of the histogram of y not
+        expect(main.margins.left).toBe(top.margins.left);
+        expect(right.margins.left).toBeLessThan(main.margins.left);
+        // the bottom margin of the histogram of x has no labels, the one of the scatter plot has
+        expect(top.margins.bottom).toBeLessThan(main.margins.bottom);
+        expect(right.margins.bottom).toBe(main.margins.bottom);
+        // the widths and heights of the cells of the margins of their column and row
+        expect(main.innerWidth / right.innerWidth).toBeCloseTo(3, 5);
+        expect(main.innerHeight / top.innerHeight).toBeCloseTo(3, 1);
+        expect(top.width + right.width).toBeCloseTo(600, 5);
+        // a single column keeps the margins of all panels (as before)
+        const { view: w } = await view(pricesAndVolumes({ margins: undefined }));
+        expect(w.facets[0].margins).toEqual(w.facets[1].margins);
+    });
+
+    test('the ruler of the hover: of x through the column, of y through the row, again after a new width', async () => {
+        const { el } = await mountVis({ def: marginal({ width: undefined }), data: points });
+        const marker = facet => facet.querySelector('g.vis-hover-marker');
+        const line = facet => marker(facet).querySelector('line');
+        const visible = () => facetsOf(el).filter(f => !f.classList.contains('vis-facet-empty')).map(f => marker(f).getAttribute('visibility'));
+        let [top, , main, right] = facetsOf(el);
+        top.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 60 }));
+        await nextTick();
+        expect(visible()).toEqual(['visible', 'visible', 'hidden']);
+        expect(line(main).getAttribute('x1')).toBe(line(top).getAttribute('x1'));
+        expect(line(main).getAttribute('y2')).toBe(String(main.querySelector('rect.vis-events').getAttribute('height')));
+        top.querySelector('rect.vis-events').dispatchEvent(pointer('pointerleave'));
+        await nextTick();
+        expect(visible()).toEqual(['hidden', 'hidden', 'hidden']);
+        // the histogram of y: a horizontal line through the scatter plot, not the histogram of x
+        right.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 50, clientY: 100 }));
+        await nextTick();
+        expect(visible()).toEqual(['hidden', 'visible', 'visible']);
+        expect(line(right).getAttribute('y1')).toBe(line(right).getAttribute('y2'));
+        expect(line(main).getAttribute('y1')).toBe(line(right).getAttribute('y1'));
+        expect(+line(main).getAttribute('x2')).toBe(+main.querySelector('rect.vis-events').getAttribute('width'));
+        const width = () => +facetsOf(el)[2].querySelector('rect.vis-events').getAttribute('width');
+        const before = width();
+        resize(500);
+        await until(() => width() != before);
+        await nextTick();
+        [top, , main, right] = facetsOf(el);
+        expect(visible()).toEqual(['hidden', 'visible', 'visible']);
+        expect(line(main).getAttribute('y1')).toBe(line(right).getAttribute('y1'));
+        expect(+line(main).getAttribute('x2')).toBe(width());
+        right.querySelector('rect.vis-events').dispatchEvent(pointer('pointerleave'));
+        await nextTick();
+        expect(visible()).toEqual(['hidden', 'hidden', 'hidden']);
+        expect(errors).toEqual([]);
+    });
+
+    test('the titles of panels in columns are above them', async () => {
+        const def = { ...pricesAndVolumes({ width: 600 }), panels: [
+            { ...pricesAndVolumes().panels[0], width: 2 }, { ...pricesAndVolumes().panels[1], row: 0, col: 1 }] };
+        const { view: v } = await view(def, wide, 600);
+        // (600 less 2 times 50 of margins split 2 to 1)
+        expect(v.facets.map(f => [f.cell.rowIndex, f.cell.colIndex, f.name, f.titled, Math.round(f.innerWidth)])).toEqual([[0, 0, 'Preis', true, 333], [0, 1, 'Volumen', true, 167]]);
+        const el = await mount({ def, data: wide });
+        expect([...el.querySelectorAll('.vis-facet-title')].map(t => t.textContent)).toEqual(['Preis', 'Volumen']);
+        expect(el.querySelector('.vis-facet-row-title')).toBeNull();
+        expect(errors).toEqual([]);
+    });
+
+    test('the defaults are the panels below each other: row and col of the indexes change nothing', async () => {
+        const plain = await view(pricesAndVolumes());
+        const placed = await view({ ...pricesAndVolumes(), panels: pricesAndVolumes().panels.map((p, i) => ({ ...p, row: i, col: 0 })) });
+        const of = v => v.facets.map(f => [f.key, f.width, f.height, f.margins, f.axes, f.outer, f.scales.price.range(), f.scales.x.range()]);
+        expect(of(placed.view)).toEqual(of(plain.view));
+        // the rows in the order of `row`, not of the list
+        const swapped = await view({ ...pricesAndVolumes(), panels: pricesAndVolumes().panels.map((p, i) => ({ ...p, row: 1 - i })) });
+        expect(swapped.view.facets.map(f => f.panel.id)).toEqual(['volume', 'price']);
+    });
+
+    describe('the check', () => {
+        const warnings = def => validateDef({ dims: dims(), ...def });
+        const [a, b] = pricesAndVolumes().panels;
+
+        test('none of a grid of panels', () => {
+            expect(validateDef(marginal())).toEqual([]);
+            expect(warnings({ panels: [{ ...a, width: 2 }, { ...b, row: 0, col: 1 }] })).toEqual([]);
+        });
+
+        test('col with facets.by, two panels in a cell, other weights of a row or a column', async () => {
+            expect(warnings({ panels: [a, { ...b, row: 0, col: 1 }], facets: { by: 'country' } }))
+                .toEqual([expect.stringMatching(/^panels\[1\]\.col: panels in columns and facets of a dim \(facets\.by\) do not combine/)]);
+            // (drawn without the columns of the dim, of all rows)
+            const { view: v } = await view({ ...pricesAndVolumes(), panels: [a, { ...b, row: 0, col: 1 }], facets: { by: 'country' } }, wide, 600);
+            expect(v.facets.map(f => [f.panel.id, f.rows.length])).toEqual([['price', 8], ['volume', 8]]);
+            expect(warnings({ panels: [a, { ...b, row: 0 }] })).toEqual(["panels[1]: the cell of row 0 and column 0 is the one of panels[0], the panel is not drawn"]);
+            expect(warnings({ panels: [{ ...a, height: 2 }, { ...b, row: 0, col: 1, height: 1 }] }))
+                .toEqual([expect.stringMatching(/^panels\[1\]\.height: the height of the row is the one of panels\[0\], 2/)]);
+            expect(warnings({ panels: [{ ...a, width: 2 }, { ...b, width: 3 }] }))
+                .toEqual([expect.stringMatching(/^panels\[1\]\.width: the width of the column is the one of panels\[0\], 2/)]);
+            expect(warnings({ panels: [{ ...a, width: 2 }, { ...b, width: 2 }] })).toEqual([]);
+            expect(warnings({ panels: [{ ...a, col: -1 }, b] })).toEqual([expect.stringMatching(/^panels\[0\]\.col: /)]);
+        });
+    });
+});

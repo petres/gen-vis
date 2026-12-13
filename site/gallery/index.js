@@ -107,4 +107,13 @@ export default [
     { id: 'panels', name: 'Levels above growth rates in panels', file: 'recipes/panels.json',
         description: 'Two panels of their own marks and value dims below each other, sharing x, a column per country: the levels on a scale per country, the growth rates on one of the row.',
         features: ['panels: height', 'facets × panels', 'facets.scales: row', 'bar: fill of an expression'] },
+    { id: 'panels-prices', name: 'Prices above volumes', file: 'panels/prices.json',
+        description: 'Lines of prices above stacked bars of volumes, two panels sharing the axis of the months and one legend; a line at a date through both, a target line in the panel of the volumes.',
+        features: ['panels: height, title, annotations', 'bar: stack', 'legend', 'axis.title: top', 'labelPosition: outside'] },
+    { id: 'marginal', name: 'Scatter plot with marginal histograms', file: 'panels/marginal.json',
+        description: 'A grid of panels: the scatter plot of two values, above it the histogram of x, right of it the one of y as horizontal bars, the bins of two transforms; the histograms share the scales of the scatter plot and have their own count axes, the cell at the top right is empty.',
+        features: ['panels: row, col, width, height', 'transform: bin', 'bar: y0 y1 (horizontal)', 'point'] },
+    { id: 'panels-latest', name: 'A time series beside its latest values', file: 'panels/latest.json',
+        description: 'Two panels side by side sharing y: the monthly rates as lines, beside them the last month as bars with labels, a title above each panel, a narrower column of its width.',
+        features: ['panels: col, width, title', 'line', 'bar', 'label', 'select: last'] },
 ];

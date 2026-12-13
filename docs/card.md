@@ -147,8 +147,11 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 
 ## `panels[]`
 
-- `title`: The title of the panel, the header of its row (see rowHeaders of facets), a template of the globals
-- `height`: The share of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the panels is split by the weights, e.g. 2 of a panel twice as high as one of 1
+- `title`: The title of the panel, the header of its row (see rowHeaders of facets), of panels in columns the title above it, a template of the globals
+- `row`: The row of the panel, from 0 at the top
+- `col`: The column of the panel, from 0 at the left
+- `height`: The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1
+- `width`: The share of the column of the panel of the width of the plots, a weight
 - `marks`: see `marks[]`
 - `annotations`: see `annotations[]`
 
