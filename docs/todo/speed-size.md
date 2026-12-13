@@ -32,3 +32,10 @@ The bar: a change must not make the first load bigger or the mount slower, unles
   [architecture.md](architecture.md).
 - **`layout` builds all facets twice with automatic margins** and runs the marks of texts once more
   per layout (`textBoxes`).
+
+## Build
+
+- **Vite 8.4 breaks `inlineRuntime`** (`vite.config.js`, 2026-12-13): the helper of rolldown is
+  written another way, the build of the browser module fails on purpose ("the helper of the bundler
+  was not found"). Vite is kept at `~8.3.4` until the pattern is adapted to the new output (and the
+  first load is measured again). (Small.)
