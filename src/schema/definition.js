@@ -426,6 +426,15 @@ const definitions = {
         },
     }),
 
+    panel: object({
+        id: string('The name of the panel, panel-<index> by default (@facet:row of its facets), the panels of a parent are merged by their ids, as the marks.'),
+        title: text('The title of the panel, the header of its row (see rowHeaders of facets), a template of the globals; none by default.'),
+        height: ofGlobals({ type: 'number', exclusiveMinimum: 0 }, 'The share of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the panels is split by the weights, e.g. 2 of a panel twice as high as one of 1.'),
+        marks: cases([[isArray, array(ref('mark'))]], ref('mark'), 'A mark or a list of marks drawn only in this panel; the value dim of the panel is the dim of y of its first mark with one (y by default), the marks without y are on it too.'),
+        annotations: cases([[isArray, array(ref('annotation'))]], ref('annotation'), 'An annotation or a list of them drawn only in this panel, y is a value of the value dim of the panel.'),
+        filter: conditions('The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default.'),
+    }, 'A panel, a plot of its own marks below the one before, sharing x with the others.'),
+
     facets: object({
         by: anyOf([
             string('The dim of the facets, a plot for every category of it, in `cols` columns.'),
@@ -567,7 +576,7 @@ const schema = {
         title: text('The title above the chart, a template of the globals, e.g. "Population {year}".'),
         subtitle: text('The text below the title, e.g. the unit, a template of the globals.'),
         source: text('The source of the data below the chart, HTML, e.g. a link, a template of the globals, their values are text.'),
-        height: ref('number', 'The height of a facet in pixels, 400 by default, e.g. steps of totalWidth.', { default: 400 }),
+        height: ref('number', 'The height of a facet in pixels (of the panels together), 400 by default, e.g. steps of totalWidth.', { default: 400 }),
         width: number('The width of the image of the export without one given, the one of the container otherwise.'),
         margins: ref('margins'),
         coord: cases([[globalText, globalText], [{ type: 'string', pattern: registeredName }, anyOf([
@@ -586,6 +595,7 @@ const schema = {
         dims: map(cases([[isObject, ref('dim')], [isString, string('The column, e.g. "year".')]], ref('none')), 'The dims of the columns of the data by their names, the marks and all other parts of the definition refer to them, a text is the column, null removes a dim, e.g. of a parent.'),
         marks: cases([[isArray, array(ref('mark'))], [isString, expressionText], [isOperator, expression]], ref('mark'), 'A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. "=match(@kind, {map: literal([...])}, literal([...]))".'),
         annotations: cases([[isArray, array(ref('annotation'))], [isString, expressionText], [isOperator, expression]], ref('annotation'), 'An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }; also an expression of a global.'),
+        panels: array(ref('panel'), 'Plots of their own marks stacked vertically, from the top to the bottom, sharing x and its axis (the labels at the bottom one): each panel has its own vertical scale and axis of the dims its marks use (its value dim), its share of the height (`height`) and its stacks; the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels are the rows of a grid and the categories the columns. Cartesian charts only.'),
         facets: ref('facets'),
         geo: anyOf([ref('geo'), ref('none')], 'The geometry of a map (coord geo), the rows are joined to its features, null removes the one of a parent.'),
     },

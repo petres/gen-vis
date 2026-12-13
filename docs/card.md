@@ -39,11 +39,12 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `title`: The title above the chart, a template of the globals, e.g. "Population {year}"
 - `subtitle`: The text below the title, e.g. the unit, a template of the globals
 - `source`: The source of the data below the chart, HTML, e.g. a link, a template of the globals, their values are text
-- `height`: The height of a facet in pixels, 400 by default, e.g. steps of totalWidth
+- `height`: The height of a facet in pixels (of the panels together), 400 by default, e.g. steps of totalWidth
 - `hover`: see `hover`
 - `dims`: see `dims.<name>`
 - `marks`: see `marks[]`
 - `annotations`: see `annotations[]`
+- `panels`: see `panels[]`
 - `facets`: see `facets`
 - `coord`: The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map)
 
@@ -143,6 +144,13 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `"type": "window"`: the value `offset` rows before or after the row (`op` lag, lead, diff, pct) or the `op` (sum, mean, min, max, median, ...) of a window of `size` rows
 - `"type": "regression"`: the value of the least squares fit of `column` on `x` in the group (`method`), e.g. a trend line
 - `"type": "format"`: the text of a date in a time `format`, e.g. %W the week of the year
+
+## `panels[]`
+
+- `title`: The title of the panel, the header of its row (see rowHeaders of facets), a template of the globals
+- `height`: The share of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the panels is split by the weights, e.g. 2 of a panel twice as high as one of 1
+- `marks`: see `marks[]`
+- `annotations`: see `annotations[]`
 
 ## `facets`
 

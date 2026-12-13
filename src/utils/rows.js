@@ -28,8 +28,8 @@ const ownProp = (props, key) => props && Object.hasOwn(props, key) ? props[key] 
  * otherwise, e.g. of the facets of one dim.
  */
 const gridOf = def => {
-    const { grid, rows, cols } = facetBy(def.facets);
-    return grid ? { rows, cols } : null;
+    const { grid, rows, cols, panels } = facetBy(def.facets);
+    return grid ? { rows, cols, panels } : null;
 };
 
 // a value of a row of the data of a mark as the ones of the data, e.g. a
@@ -152,6 +152,9 @@ const inCell = (def, cell, r) => {
  * all facets without one.
  */
 const inFacet = (def, part, facet) => {
+    // a part of a panel only in it, see translate of utils/language.js
+    if (part.panel !== undefined && part.panel !== facet.cell?.panel)
+        return false;
     if (part.facet === undefined)
         return true;
     if (part.facet !== null && typeof part.facet == 'object' && !Array.isArray(part.facet)) {

@@ -12,7 +12,7 @@
     "source": "Erfundene Daten, Beispiel des Transforms bin und random",
     "height": 330,
     "locale": { "base": "de" },
-    "hover": { "title": "{title}–{hi} Tsd. €"},
+    "hover": { "title": "{title}–{hi} Tsd. €", "filter": "@lo != null" },
     "globals": { "months": 36 },
     "dims": {
         "x": {
@@ -22,22 +22,23 @@
         "lo": { "column": "lo", "hover": { "format": ",.0f" } },
         "hi": { "column": "hi", "hover": { "format": ",.0f", "cell": false } },
         "y": {
-            "column": "perMonth", "format": ",.1f", "zero": true, "nice": true, "range": ["@height * 0.62", 0], "ticks": 5, "grid": true,
+            "column": "perMonth", "format": ",.1f", "zero": true, "nice": true, "ticks": 5, "grid": true,
             "stacked": true, "stackBy": "lo", "hover": { "format": ",.2f" }
         },
         "group": {
             "column": "group",
             "categories": { "Direktvergabe": "#4269D0", "Andere Verfahren": "#3CA951" },
-            "scale": { "type": "band", "orientation": "vertical", "range": ["@height * 0.7", "@height"], "padding": 0.08 },
-            "axis": {}
+            "scale": { "type": "band", "padding": 0.08 }
         },
         "jitter": { "column": "jitter", "type": "numeric" },
         "n": { "column": "n", "type": "numeric" }
     },
-    "marks": [
-        { "type": "bar", "x0": "lo", "x1": "hi", "fill": "#4269D0" },
-        { "type": "point", "by": "group", "y": "@group:scaled + @jitter * @group:bandwidth", "r": 1.5, "opacity": 0.4 },
-        { "type": "label", "by": "group", "x": 250, "y": "group", "anchor": "end", "dx": 6, "text": "=cat('n=', format(@n, ',.0f'))", "fill": "#333", "font-size": 11 }
+    "panels": [
+        { "height": 2, "marks": { "type": "bar", "x0": "lo", "x1": "hi", "fill": "#4269D0" } },
+        { "marks": [
+            { "type": "point", "by": "group", "y": "group", "cy": "@group:scaled + @jitter * @group:bandwidth", "r": 1.5, "opacity": 0.4 },
+            { "type": "label", "by": "group", "x": 250, "y": "group", "anchor": "end", "dx": 6, "text": "=cat('n=', format(@n, ',.0f'))", "fill": "#333", "font-size": 11 }
+        ] }
     ],
     "annotations": [
         { "type": "line", "x": 100, "above": true, "props": { "stroke": "#888", "stroke-dasharray": "2 2" } },

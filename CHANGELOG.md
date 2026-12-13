@@ -6,6 +6,30 @@ commits.
 
 ## Unreleased (main)
 
+Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
+
+- `panels` of the top level: plots of their own marks below each other, sharing x, e.g. a line of
+  prices above bars of volumes. A panel has `marks`, `annotations`, an `id`, a `title` (the header of
+  its row), a `height` (a weight of the plot height, 1 by default) and a `filter`; the marks and
+  annotations of the top level are drawn in every panel. The value dim of a panel is the dim of `y` of
+  its marks, with its own scale and axis; the `zero` of bars and the stacks are of the marks of their
+  panel only. `facets.by` of a dim draws the panels per category in columns. One legend, a hover
+  per panel with a ruler of the hovered x through the other panels. Cartesian charts only. See
+  [panels](docs/definition.md#panels) and the recipe of levels above growth rates.
+- The check warns of unknown keys of a panel, ids of two panels, a `height` of no weight, `facets.by`
+  with `rows` and panels, panels of a polar or geo chart, a `facet` of a mark of a panel, a `y` of an
+  expression (the value dim is a dim), a vertical scale of `"col"` or `"all"` (one per panel) and
+  `facets.cols`, `minWidth` and the `step` of a vertical band scale (ignored with panels); it checks
+  the `filter` and the `title` of a panel; the warnings of the marks of a panel name their path, e.g.
+  `panels[1].marks[0].strok-width`.
+- `data/stats/histogram.json` draws its strip plot of the single values in a panel below the
+  histogram, without the split ranges of the scales (its image changed a little).
+- Fix: the facets of a chart of two value dims drew the axes of both in every facet (and reserved
+  their margins); a facet draws the axes of the dims its marks use, at a side of none of them the
+  axes there as before (a facet without marks keeps x and its axes).
+- The layout of the panels is a lazy part, loaded by definitions with panels; the first load is about
+  1.7 kB gzip bigger.
+
 Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
 
 - `nice` of a date dim rounds the ends of the domain taken from the data to the units of the calendar:

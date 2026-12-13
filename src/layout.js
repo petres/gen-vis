@@ -1,4 +1,4 @@
-export { layout, axisNames, facetDims };
+export { layout, axisNames, facetDims, stacksOf };
 
 import { categoryOrder, filter, filterRows, groupBy, keptRows, stack, withoutConditions } from "@/utils/data";
 import { evaluate, isOperator, refNames } from "@/utils/expr";
@@ -7,7 +7,7 @@ import { autoMargins, textBoxes } from "@/utils/margins";
 import { logProblems, makeScale } from "@/utils/scales";
 import { facetBy } from "@/utils/normalize";
 import { sizeOf, warnOnce, withPath } from "@/utils/warn";
-import { distinctKeys, gridOf, unknownOf } from "@/utils/rows";
+import { distinctKeys, gridOf, inFacet, unknownOf } from "@/utils/rows";
 
 /**
  * The view of a visualisation, computed from its store without Vue: the rows
@@ -27,8 +27,9 @@ import { distinctKeys, gridOf, unknownOf } from "@/utils/rows";
 // e.g. of horizontal bars, with `"flip": "stacked"` only if they are
 // stacked, e.g. the angles of a pie in polar plots. A stacked dim of the
 // positions without one of the values is the one of the values, e.g. the
-// angle of a pie without a radius.
-const axisNames = store => {
+// angle of a pie without a radius. The values of a `panel` are its value
+// dim, see translate of utils/language.js.
+const axisNames = (store, panel) => {
     if (store.coord.names)
         return store.coord.names(store);
     const dims = store.def.dims;
@@ -37,7 +38,7 @@ const axisNames = store => {
         return names.find(n => dims[n].stacked) ?? names.find(n => dims[n].hover) ?? names[0];
     };
     let h = of(store.coord.axis.h);
-    let v = of(store.coord.axis.v);
+    let v = !panel ? of(store.coord.axis.v) : Object.hasOwn(dims, panel.v) ? panel.v : undefined;
     const categorical = n => n !== undefined && !['numeric', 'date'].includes(dims[n].type);
     const flip = store.coord.flip;
     if (flip && h !== undefined && (v === undefined ? dims[h].stacked
@@ -52,7 +53,8 @@ const axisNames = store => {
     // x1, e.g. of a bin) are the positions of the hover, their start (h)
     // and their end (`end`), e.g. of a histogram whose x are the values of
     // the rows and whose class rows have no x
-    const range = !by && h !== undefined && v !== undefined ? barRange(store.def.marks, v) : null;
+    const marks = panel ? store.def.marks.filter(p => p.panel === undefined || store.def.facets.panels[p.panel] === panel) : store.def.marks;
+    const range = !by && h !== undefined && v !== undefined ? barRange(marks, v) : null;
     if (range && Object.hasOwn(dims, range.start) && Object.hasOwn(dims, range.end))
         return { h: range.start, v, end: range.end };
     return { ...(h === undefined ? {} : { h }), ...(v === undefined ? {} : { v }) };
@@ -113,9 +115,10 @@ const facetDim = (store, part, d) => {
  * rows and of the columns which are in the rows, in the order of their
  * categories, also of the combinations without rows (`empty`, a box of
  * the size of a facet), each with its `cell`: the keys, the names and the
- * indexes of its row and column. Without categories with rows none.
+ * indexes of its row and column. Without categories with rows none. The
+ * rows of a grid of panels are the panels, see cells of utils/panels.js.
  */
-const gridEntries = (store, rows, grid) => {
+const gridEntries = (store, rows, grid, scope) => {
     const groups = new Map(groupBy(rows, facetDims(store.def)).map(g => [facetKey(store.def, g.group), g.entries]));
     const keysOf = (part, d) => {
         if (!d)
@@ -124,8 +127,10 @@ const gridEntries = (store, rows, grid) => {
         const present = new Set(rows.map(r => String(r[d])));
         return m.keys.filter(k => present.has(k)).map(k => ({ key: k, name: m.categoryProps[k].name }));
     };
-    const rowKeys = keysOf('rows', grid.rows);
     const colKeys = keysOf('cols', grid.cols);
+    if (grid.panels)
+        return store.panels.cells(store, groups, colKeys, grid.panels, scope);
+    const rowKeys = keysOf('rows', grid.rows);
     return rowKeys.flatMap((r, ri) => colKeys.map((c, ci) => {
         const key = JSON.stringify([r.key ?? '', c.key ?? '']);
         const cellRows = groups.get(key) ?? [];
@@ -142,10 +147,10 @@ const gridEntries = (store, rows, grid) => {
 
 // the facets in the order of the categories of their dim, not of the
 // rows, only the ones with rows
-const facetEntries = (store, rows) => {
+const facetEntries = (store, rows, scope) => {
     const grid = gridOf(store.def);
     if (grid)
-        return gridEntries(store, rows, grid);
+        return gridEntries(store, rows, grid, scope);
     const d = facetBy(store.def.facets).dim;
     const { categoryProps: props, keys } = facetDim(store, null, d);
     return groupBy(rows, [d])
@@ -251,9 +256,11 @@ const rowsOf = (store, def, axis, scope, stacked) => {
     const isStacked = stacks?.has ?? null;
 
     // without facets, or if no facet has rows, one of all rows
-    const entries = def.facets ? facetEntries(store, rows) : [];
+    const entries = def.facets ? facetEntries(store, rows, scope) : [];
     return {
         rows, stackOrder, stackOf, isStacked, entries,
+        // the value dim of each panel and its stacks
+        panels: def.facets?.panels && store.panels.stacks(store, entries, scope, stackOrder),
         domains: domainRows(store, def, axis, scope, stacked, shown, stackOrder),
         // the categories of the filtered rows of the legends with `onlyData`,
         // also the hidden ones, e.g. the sources of the selected year
@@ -321,7 +328,8 @@ const layout = (store, width, before = null) => {
     // (`totalWidth` is the width of the visualisation, not the one of plots
     // beside legends; without a visualisation the width given)
     const scope = store.scopeAt(store.visWidth ?? width);
-    const stacked = axis.v ? store.dim(axis.v).stacked : undefined;
+    // (the stacks of panels are their own, see rowsOf)
+    const stacked = axis.v && !def.facets?.panels ? store.dim(axis.v).stacked : undefined;
     const kept = before?.[rowsKept];
     const reuse = kept?.keep && kept.store === store && kept.def === def && kept.data === store.data && kept.columns === store.columns
         && kept.coord === store.coord && kept.stateSets === store.stateSets && kept.loads === store.loads
@@ -334,7 +342,7 @@ const layout = (store, width, before = null) => {
     const { rows, stackOrder, stackOf, isStacked, entries, domains } = parts;
 
     // the rows of the domain of a scale with `domainIgnores`, of the rows of
-    // a facet (`key`) or of all rows (undefined), null of other scales
+    // a facet (`key`, of a panel the one of its rows, `group`) or of all rows (undefined), null of other scales
     const domainOf = (name, key) => {
         const d = Object.hasOwn(domains, name) ? domains[name] : null;
         return d && (key === undefined || !d.facets ? d : { rows: d.facets.get(String(key)) ?? [], stackOf: d.stackOf });
@@ -388,7 +396,11 @@ const layout = (store, width, before = null) => {
     // the scales of all facets (a list of dims) or of each row or column
     // of a grid (`{ "y": "row", "x": "all" }`)
     const raw = faceted && def.facets.scales ? evaluate(def.facets.scales, scope) : [];
-    const sharing = Array.isArray(raw) ? Object.fromEntries(raw.map(n => [n, 'all'])) : (raw && typeof raw == 'object' ? raw : {});
+    const sharing = Array.isArray(raw) ? Object.fromEntries(raw.map(n => [n, 'all'])) : (raw && typeof raw == 'object' ? { ...raw } : {});
+    // (of panels, see utils/panels.js)
+    const panels = grid?.panels;
+    if (panels)
+        store.panels.sharing(def.dims, sharing);
     // the facets of the scale of a dim of a facet of a grid shared by its
     // row or its column, the facet alone otherwise
     const partOf = (n, f) => {
@@ -399,39 +411,67 @@ const layout = (store, width, before = null) => {
     };
     // the rows of the domain of the scale of the facets, e.g. of a row
     const domainOfAll = (n, part) => {
-        const of = part.map(e => domainOf(n, e.key));
+        const of = part.map(e => domainOf(n, e.group ?? e.key));
         return of[0] ? { rows: of.flatMap(d => d.rows), stackOf: of[0].stackOf } : null;
     };
     // the height of the categories of a scale with a `step`, e.g. of the rows
     // of horizontal bars, the height of the definition otherwise, of the rows
     // of the scale of each facet, e.g. the ones of its row of a grid
-    const stepped = stepHeight(store, n => !faceted || sharing[n] == 'all' ? [[rows, domainOf(n)?.rows]]
+    const stepped = panels ? undefined : stepHeight(store, n => !faceted || sharing[n] == 'all' ? [[rows, domainOf(n)?.rows]]
         : entries.map(f => partOf(n, f)).map(part => [part.flatMap(e => e.rows), domainOfAll(n, part)?.rows]), scope);
+    // the dims whose axes a facet draws (`axes`): the ones its marks use (of
+    // their props, of a dim of the scale of another one also that one, of a
+    // panel its value dim), at a position of the axes of none of them all
+    // the ones there, e.g. x of a facet without marks, not the ones of the
+    // marks of other facets beside its own, e.g. of the value dim of another
+    // panel at the left (of cartesian charts)
+    const usedBy = marks => new Set(marks.filter(p => !String(p.type).startsWith('annotation:'))
+        .flatMap(p => refNames(p.props ?? {}).map(r => r.split(':')[0]))
+        .flatMap(n => [n, def.dims[n]?.scale?.of]).filter(n => typeof n == 'string'));
+    const axesOf = f => {
+        const all = store.dimNamesWithKey('axis');
+        if (!faceted || (def.coord ?? 'cartesian') != 'cartesian')
+            return all;
+        const own = usedBy((def.marks ?? []).filter(p => inFacet(def, p, f)));
+        own.add(f.panel?.v);
+        const at = n => def.dims[n].axis?.position;
+        const taken = new Set(all.filter(n => own.has(n)).map(at));
+        return all.filter(n => own.has(n) || !taken.has(at(n)));
+    };
     // the facets of the margins: their sizes, scopes and scales
     const build = margins => {
-        const size = { width: usable/cols, height: stepped === undefined ? sizeOf(store, evaluate(def.height, scope), 'height', 400) : stepped + margins.top + margins.bottom };
-        // a container smaller than its margins has no room, not a negative one,
-        // which would flip the ranges of the scales, e.g. a negative radius
-        size.innerWidth = Math.max(0, size.width - (margins.left + margins.right));
-        size.innerHeight = Math.max(0, size.height - (margins.top + margins.bottom));
-        const dims = store.coord.dims(size.innerWidth, size.innerHeight);
-        if (dims.radius !== undefined)
-            dims.radius = Math.max(0, dims.radius);
-        // the radius of polar plots is a size of the facet, e.g. of the hole of a donut
-        const facetScope = { ...scope, ...size, ...(dims.radius === undefined ? {} : { radius: dims.radius }), ...plotArea(store.coord, size) };
+        // the sizes of a facet of a height, its scope and the dims of the
+        // coordinate system, of the height of the definition or of a panel
+        const sizing = height => {
+            const size = { width: usable/cols, height };
+            // a container smaller than its margins has no room, not a negative one,
+            // which would flip the ranges of the scales, e.g. a negative radius
+            size.innerWidth = Math.max(0, size.width - (margins.left + margins.right));
+            size.innerHeight = Math.max(0, size.height - (margins.top + margins.bottom));
+            const dims = store.coord.dims(size.innerWidth, size.innerHeight);
+            if (dims.radius !== undefined)
+                dims.radius = Math.max(0, dims.radius);
+            // the radius of polar plots is a size of the facet, e.g. of the hole of a donut
+            const facetScope = { ...scope, ...size, ...(dims.radius === undefined ? {} : { radius: dims.radius }), ...plotArea(store.coord, size) };
+            return { size, dims, facetScope };
+        };
+        const first = sizing(stepped === undefined ? sizeOf(store, evaluate(def.height, scope), 'height', 400) : stepped + margins.top + margins.bottom);
+        const heights = panels && store.panels.heights(store, scope, margins);
 
         // the dims with the scale of another one (`"scale": { "of": "y" }`),
         // e.g. the end of a band, their values are in its domain
         const borrowed = Object.keys(def.dims).filter(n => def.dims[n].scale?.of !== undefined);
         const also = name => borrowed.filter(n => def.dims[n].scale.of === name);
 
-        // the scale of a dim for the rows, in the sizes of a facet, of the
-        // facet `key` (undefined of all rows), of the rows of `domain` if given
-        // an error names the dim, e.g. of a domain which is no list
-        const scaleOf = (name, rows, key, domain = domainOf(name, key)) => {
+        // the scale of a dim for the rows, in the sizes of a facet (`z`, see
+        // sizing), of the facet `key` (undefined of all rows), of the rows of
+        // `domain` if given, of the values and the stacks of `own` (of a
+        // panel), an error names the dim, e.g. of a domain which is no list
+        const scaleOf = (name, rows, key, domain = domainOf(name, key), z = first, own = null) => {
+            const a = own?.axis ?? axis;
             try {
-                return makeScale(name, store.dim(name), rows, { dims, coord: store.coord, scope: facetScope, allDims: def.dims,
-                    stackOf: name == axis.v ? stackOf : null, also: also(name), domainRows: domain?.rows, domainStackOf: domain?.stackOf });
+                return makeScale(name, own ? store.panels.dimOf(store, name, own.panel) : store.dim(name), rows, { dims: z.dims, coord: store.coord, scope: z.facetScope, allDims: def.dims,
+                    stackOf: name == a.v ? (own ? own.stackOf : stackOf) : null, also: also(name), domainRows: domain?.rows, domainStackOf: domain?.stackOf });
             } catch (error) {
                 throw withPath(error, `dims.${name}.scale`);
             }
@@ -447,11 +487,11 @@ const layout = (store, width, before = null) => {
         // the scales of a row or a column of a grid, of the rows of its facets
         const partScales = new Map();
         // of the rows of the domains of its facets, e.g. of `domainIgnores`
-        const partScale = (n, f) => {
+        const partScale = (n, f, z, own) => {
             const id = `${n} ${sharing[n]} ${sharing[n] == 'row' ? f.cell.rowIndex : f.cell.colIndex}`;
             if (!partScales.has(id)) {
                 const part = partOf(n, f);
-                partScales.set(id, scaleOf(n, part.flatMap(e => e.rows), undefined, domainOfAll(n, part)));
+                partScales.set(id, scaleOf(n, part.flatMap(e => e.rows), undefined, domainOfAll(n, part), z, own));
             }
             return partScales.get(id);
         };
@@ -467,34 +507,38 @@ const layout = (store, width, before = null) => {
                 left: !beyond(cell, 'rowIndex', 'colIndex', -1), right: !beyond(cell, 'rowIndex', 'colIndex', 1) }
             : { top: i < cols, bottom: i + cols >= count, left: i % cols == 0, right: i % cols == cols - 1 || i == count - 1 };
         const facets = (faceted ? entries : [{ key: undefined, name: undefined, rows }]).map((f, i) => {
+            // of a panel its height, its value dim and its stacks
+            const own = f.panel ? { panel: f.panel, ...parts.panels[f.cell.panel] } : null;
+            const z = own ? sizing(heights[f.cell.panel]) : first;
             const scales = {
                 ...common,
                 ...Object.fromEntries(scaled.filter(n => !Object.hasOwn(common, n))
-                    .map(n => [n, f.cell && ['row', 'col'].includes(sharing[n]) ? partScale(n, f) : scaleOf(n, f.rows, f.key)])),
+                    .map(n => [n, f.cell && ['row', 'col'].includes(sharing[n]) ? partScale(n, f, z, own) : scaleOf(n, f.rows, f.group ?? f.key, undefined, z, own)])),
             };
             borrowed.filter(n => Object.hasOwn(scales, def.dims[n].scale.of)).forEach(n => scales[n] = scales[def.dims[n].scale.of]);
             return {
                 ...f,
-                ...size,
+                ...z.size,
                 margins,
-                dims,
-                axis,
-                stackOf,
-                isStacked,
+                dims: z.dims,
+                axis: own?.axis ?? axis,
+                stackOf: own ? own.stackOf : stackOf,
+                isStacked: own ? own.isStacked : isStacked,
                 stackOrder,
                 outer: outerOf(i, f.cell),
+                axes: axesOf(f),
                 slotKeys,
                 // the dims whose scale is the one of all facets or of the row or the column
                 sharing,
                 // the sizes of the bands of the scales, e.g. "@y:bandwidth" of annotations
                 // also the key and the name of the facet, e.g. of a text once per facet
-                scope: { ...facetScope, ...scaleSizes(scales), ...(faceted ? { facet: f.key, 'facet:name': f.name } : {}),
+                scope: { ...z.facetScope, ...scaleSizes(scales), ...(faceted ? { facet: f.key, 'facet:name': f.name } : {}),
                     // the row and the column of a facet of a grid
                     ...(f.cell ? { 'facet:row': f.cell.row, 'facet:col': f.cell.col, 'facet:row:name': f.cell.rowName, 'facet:col:name': f.cell.colName } : {}) },
                 scales,
             };
         });
-        return { size, facets, colors: Object.fromEntries(colors.map(n => [n, common[n]])) };
+        return { size: first.size, facets, colors: Object.fromEntries(colors.map(n => [n, common[n]])) };
     };
     // the margins of "auto" are measured of the axes of the facets of
     // provisional margins, then the facets are built again with them

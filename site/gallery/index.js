@@ -41,8 +41,8 @@ export default [
         description: 'Positive and negative bars of two categories, the axis of the years at zero with its labels at the edge of the plot.',
         features: ['bar', 'axis: at', 'axis.labels: at'] },
     { id: 'histogram', name: 'Histogram and strip plot', file: 'stats/histogram.json',
-        description: 'The classes of a bin as bars, the rows themselves as jittered points below them, the count of a class as a label; ranges of edges of different widths.',
-        features: ['transform: bin, random', 'bar: x0 x1', 'point', 'text', 'hover: title'] },
+        description: 'The classes of a bin as bars, the rows themselves as jittered points in a panel below them, the count of a class as a label; ranges of edges of different widths.',
+        features: ['transform: bin, random', 'panels', 'bar: x0 x1', 'point', 'text', 'hover: title, filter'] },
     { id: 'density', name: 'Densities in facets', file: 'stats/density.json',
         description: 'A line per period of the density of the classes of a bin, normalized, a facet per period with a shared scale.',
         features: ['transform: bin normalize', 'line', 'facets: scales'] },
@@ -104,4 +104,7 @@ export default [
     { id: 'limits', name: 'Boundary lines with labels above the plot', file: 'recipes/limits.json',
         description: 'Annotation lines at the limits of the procedures, their labels above the plot area in rows where they would overlap, the margin grows to fit them.',
         features: ['annotations: line', 'labelPosition: outside', 'transform: bin'] },
+    { id: 'panels', name: 'Levels above growth rates in panels', file: 'recipes/panels.json',
+        description: 'Two panels of their own marks and value dims below each other, sharing x, a column per country: the levels on a scale per country, the growth rates on one of the row.',
+        features: ['panels: height', 'facets × panels', 'facets.scales: row', 'bar: fill of an expression'] },
 ];

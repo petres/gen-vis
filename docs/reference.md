@@ -24,7 +24,7 @@ See [definition.md](definition.md#definition).
 | `title` | string \| text |  | The title above the chart, a template of the globals, e.g. "Population {year}". |
 | `subtitle` | string \| text |  | The text below the title, e.g. the unit, a template of the globals. |
 | `source` | string \| text |  | The source of the data below the chart, HTML, e.g. a link, a template of the globals, their values are text. |
-| `height` | number | `400` | The height of a facet in pixels, 400 by default, e.g. steps of totalWidth. |
+| `height` | number | `400` | The height of a facet in pixels (of the panels together), 400 by default, e.g. steps of totalWidth. |
 | `width` | number |  | The width of the image of the export without one given, the one of the container otherwise. |
 | `margins` | margins | measured | The space around the plot area of a facet in pixels, of the axes and their titles, measured by default: leave it out (a fixed side cuts a longer text, gen-vis check notes it), set a side only to align charts, e.g. { "left": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured ("auto") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of "auto" (an expression without a value is no side). |
 | `coord` | expression \| `"cartesian"`, `"polar"`, `"geo"` \| string \| `"cartesian"`, `"polar"`, `"geo"` | `"cartesian"` | The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map). |
@@ -40,6 +40,7 @@ See [definition.md](definition.md#definition).
 | `dims` | map |  | The dims of the columns of the data by their names, the marks and all other parts of the definition refer to them, a text is the column, null removes a dim, e.g. of a parent. |
 | `marks` | list of [mark](#mark) \| expression \| expression \| [mark](#mark) |  | A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. "=match(@kind, {map: literal([...])}, literal([...]))". |
 | `annotations` | list of [annotation](#annotation) \| expression \| expression \| [annotation](#annotation) |  | An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }; also an expression of a global. |
+| `panels` | list of panel |  | Plots of their own marks stacked vertically, from the top to the bottom, sharing x and its axis (the labels at the bottom one): each panel has its own vertical scale and axis of the dims its marks use (its value dim), its share of the height (`height`) and its stacks; the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels are the rows of a grid and the categories the columns. Cartesian charts only. |
 | `facets` | [facets](#facets) |  | A plot per category of a dim, or a grid of two dims. |
 | `geo` | [geo](#geo) \| null |  | The geometry of a map (coord geo), the rows are joined to its features, null removes the one of a parent. |
 

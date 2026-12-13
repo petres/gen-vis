@@ -1,6 +1,43 @@
 # Subplots: panels with their own marks
 
-Status: idea, studied on 2026-12-13 (below), not scheduled.
+Status: panels in rows built for 5.3 (option A of the study below, 2026-12-13); panels in columns
+and marginal plots are open. The language: [panels](../definition.md#panels), a recipe:
+[levels above growth rates](../recipes.md#levels-above-growth-rates-in-panels).
+
+## What 5.3 has
+
+- `panels` of the top level: plots below each other sharing x, each with `marks`, `annotations`,
+  `id`, `title` (the header of its row), `height` (a weight of the plot height) and `filter`. The
+  marks and annotations of the top level are drawn in every panel.
+- The value dim of a panel is the dim of `y` of its marks (`y` without one), with its own vertical
+  scale and its axis at the left; a dim of two panels has a scale per panel. The options a dim gets
+  of its marks (the `zero` of bars) are the ones of the marks of its panel, the stacks are per panel.
+- The panels are the rows of the grid of the facets (`translate` turns them into `facets.panels`
+  and gives every mark of a panel its `panel`): `facets.by` of a dim adds columns (x per column),
+  `facets.scales` and `axisTitles` (`"outer"` by default) work as of a grid.
+- One legend (its highlight in all panels), a hover per panel (its value dim) and a ruler of the
+  hovered x (the line or the band of the hover) through the other panels of the column.
+- The layout of the panels, the cells of the grid and the ruler are a lazy part
+  (`src/utils/panels.js`, about 0.9 kB gzip), loaded by definitions with panels only; the first load
+  grew by about 1.7 kB gzip (with the fixes of a review).
+- The check warns of unknown keys of a panel, ids of two panels, a `height` of no weight, `facets.by`
+  with `rows`, another `coord` than cartesian (the chart is not drawn: an error) and a `facet` of a
+  mark of a panel; the warnings of the marks of a panel name their path (`panels[1].marks[0]...`).
+- The facets of a grid draw the axes of the dims their marks use only (the bug of the study, below).
+- `data/stats/histogram.json` is a histogram above a panel of a strip plot, without split ranges;
+  `data/panels/prices.json` a line of prices above stacked bars of volumes.
+
+## What is left
+
+- **Panels in columns** with widths (sharing y), e.g. a bar chart beside a table of the values; and
+  both directions at once.
+- **Marginal plots**: a distribution beside and above a scatter plot (a panel in a column and one in
+  a row, of the dims of the scatter).
+- A hover of a panel which is not of its value dim (e.g. none in a strip panel, today a `hover.filter`)
+  and the ruler of a hover of points or of the crossing of the pointer.
+- The stacks of `domainIgnores` per panel. A vertical scale shared by the panels (`"col"`, `"all"`
+  of `facets.scales`) is one per panel (`"all"` per row, `"col"` per cell), the check warns.
+
 
 ## The need
 
@@ -8,9 +45,9 @@ A chart of several panels which share an axis but show different things, e.g. a 
 strip plot of the single values below it (`data/stats/histogram.json`), a line of prices above bars
 of volumes, a main plot with a marginal distribution.
 
-## Today
+## Before 5.3
 
-There is no concept for it. Two ways come close:
+There was no concept for it. Two ways came close:
 
 - **Facets** repeat the same marks over subsets of the rows. A panel cannot have marks or a value dim
   of its own.
@@ -75,7 +112,7 @@ What is missing, by place:
 
 - **The axes of the dims a facet uses**: every facet draws the axes of all dims with an axis
   (`axes` of `coords/cartesian.js`, `autoMargins` of `utils/margins.js`), so a second value dim draws
-  its axis over the first one (a bug of today, see [bugs.md](../todo/bugs.md)). 1–2 days, worth it
+  its axis over the first one (a bug until 5.3, fixed with the panels). 1–2 days, worth it
   alone.
 - **The options a dim gets of its marks** apply to all panels: the bars of the volumes give `y` its
   `zero`, also in the panel of the prices. A value dim per panel avoids it.

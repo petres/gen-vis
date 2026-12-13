@@ -1,6 +1,6 @@
 // the parts which are loaded when a chart needs them, so a bundler of an
 // application puts them into chunks of their own: the check of the
-// definitions, the colors of d3,
+// definitions, the colors of d3, the layout of panels,
 // the parts of maps, the parquet reader, the SVG of the images and their PNG and the table of
 // the rows shown.
 export const lazy = {
@@ -19,4 +19,5 @@ export const lazy = {
     svg: () => import('@/utils/export-svg.js'),
     raster: () => import('@/utils/raster.js'),
     table: () => import('@/utils/table.js'),
+    panels: () => import('@/utils/panels.js'),
 };

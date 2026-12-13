@@ -1,5 +1,5 @@
 // docs/card.md, a short reference of the definition language for agents and
-// quick lookups (at most about 12,000 characters, docs/reference.md has all
+// quick lookups (at most about 13,000 characters, docs/reference.md has all
 // keys with their full texts): the example of the README, the main keys of
 // the main parts with the first sentence of their texts (up to its first
 // semicolon) or the values of their lists, the mark types and the transform
@@ -17,7 +17,7 @@ const docs = 'https://github.com/petres/gen-vis/blob/main/docs';
 
 // the parts, their keys of the card (all of them without a list)
 const parts = [
-    ['top level', null, ['parent', 'data', 'transform', 'filter', 'globals', 'controls', 'title', 'subtitle', 'source', 'height', 'hover', 'dims', 'marks', 'annotations', 'facets', 'coord']],
+    ['top level', null, ['parent', 'data', 'transform', 'filter', 'globals', 'controls', 'title', 'subtitle', 'source', 'height', 'hover', 'dims', 'marks', 'annotations', 'panels', 'facets', 'coord']],
     ['`dims.<name>`', 'dim', ['column', 'name', 'type', 'format', 'scale', 'axis', 'legend', 'domain', 'zero', 'categories', 'fromData', 'scheme']],
     ['`dims.<name>.scale`', 'scale', ['type', 'domain', 'nice', 'reverse', 'scheme', 'interpolator']],
     ['`dims.<name>.axis`', 'axis', ['position', 'title', 'format', 'ticks', 'grid', 'rotate']],
@@ -26,6 +26,7 @@ const parts = [
     ['`annotations[]`', 'annotation', ['type', 'label', 'text', 'labelPosition', 'layer']],
     ['`hover`', 'hover', ['title', 'row', 'mode']],
     ['`transform[]`', 'transform', ['type', 'column', 'as', 'by', 'expr', 'op']],
+    ['`panels[]`', 'panel', ['title', 'height', 'marks', 'annotations']],
     ['`facets`', 'facets', ['by', 'cols', 'scales']],
     ['`controls[]`', 'control', ['type', 'global', 'name', 'values']],
 ];

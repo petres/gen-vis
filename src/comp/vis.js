@@ -273,12 +273,14 @@ const createVis = (app, failed = null) => {
     const rowHeaderWidth = () => {
         const grid = store.def?.facets ? gridOf(store.def) : null;
         const m = grid?.rows ? store.def.dims[grid.rows] : null;
-        if (!m?.categoryProps)
+        // (of panels their titles, none without)
+        const titles = grid?.panels?.map(p => p.title).filter(t => t !== undefined && t !== null && t !== '');
+        if (!m?.categoryProps && !titles?.length)
             return 0;
         const { side, vertical } = rowHeadersOf(store.def.facets);
         const probe = root.appendChild(el('div', { class: `vis-facet-row-title vis-facet-row-title-${side} vis-facet-row-title-${vertical ? 'vertical' : 'horizontal'}`,
             style: 'position: absolute; visibility: hidden; height: auto; padding-top: 0; padding-bottom: 0; white-space: nowrap;' }));
-        const names = m.keys.map(k => store.text(m.categoryProps[k].name));
+        const names = (titles ?? m.keys.map(k => m.categoryProps[k].name)).map(t => store.text(t));
         const size = !vertical
             ? Math.max(0, ...names.map(n => { setText(probe, n); return probe.getBoundingClientRect().width; }))
             : (setText(probe, names[0] ?? ''), probe.getBoundingClientRect().height + 4);

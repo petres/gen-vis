@@ -713,6 +713,45 @@ their steps.
 }
 ```
 
+## Levels above growth rates in panels
+
+Two plots of their own marks below each other, sharing x: `panels`, each
+with its marks, its value dim (the dim of `y` of its marks, here `gdp` and
+`growth`, each with its own axis) and a `height` as a weight (the levels
+get two thirds of the height). With `facets` of a dim the panels are the
+rows and the countries the columns of a grid: the levels have a scale per
+country (the default), the growth rates one of the row (`"growth":
+"row"`), so they compare across countries, x is shared by all. The labels
+of x are at the bottom panel only, the titles of the panels are the
+headers of the rows. The bars of the growth start at 0, the lines of the
+levels do not: a dim takes the options of the marks of its own panel. See
+[panels](definition.md#panels).
+
+<!-- data/recipes/panels.json -->
+```json
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "gdp.csv",
+    "title": "Real GDP and its growth, 2015–2025",
+    "subtitle": "bn EUR (a scale per country) and growth in %",
+    "source": "Illustrative data",
+    "locale": "en",
+    "height": 340,
+    "filter": {"country": ["Austria", "Germany", "Poland"]},
+    "dims": {
+        "x": {"column": "year", "interval": "year", "format": "%Y", "axis": {"ticks": 3}},
+        "gdp": {"column": "gdp", "name": "GDP", "format": ",.0f", "grid": true, "ticks": 4},
+        "growth": {"column": "growth", "type": "numeric", "name": "Growth", "format": "+.1f", "grid": true, "ticks": 3},
+        "country": {"column": "country", "categories": {"Austria": {}, "Germany": {}, "Poland": {}}}
+    },
+    "facets": {"by": "country", "scales": {"x": "all", "growth": "row"}},
+    "panels": [
+        {"title": "GDP", "height": 2, "marks": {"type": "line", "y": "gdp", "stroke": "#1E4F77", "stroke-width": 2}},
+        {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#6DCBF3'"}}
+    ]
+}
+```
+
 ## Things to know
 
 - The default locale is `de` (decimal commas, `1.234,5`): `"locale": "en"`

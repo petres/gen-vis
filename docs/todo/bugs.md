@@ -20,11 +20,6 @@ in the CHANGELOG.
 - **`labels.at: "axis"` of a category of bars on both sides** (diverging stacks) keeps its label under
   the bars; the bottom margin stays reserved for labels moved into the plot. (Small; review of 2026-12-06)
 
-- **Facets of a chart of two value dims draw both axes in every facet** (2026-12-13, seen in the
-  study of subplots): the axes and the margins are of all dims with an axis (`axes` of
-  `coords/cartesian.js`, `autoMargins`), not of the dims the marks of a facet use. With marks per
-  facet (`facet`) a facet of prices draws the axis of the volumes on top of its own. The first step of
-  [subplots](../features/subplots.md) too. (Small to medium.)
 
 ## Live behaviour
 

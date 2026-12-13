@@ -247,7 +247,7 @@ export interface GenVisDefinition {
      */
     source?: string | InLanguages;
     /**
-     * The height of a facet in pixels, 400 by default, e.g. steps of totalWidth.
+     * The height of a facet in pixels (of the panels together), 400 by default, e.g. steps of totalWidth.
      */
     height?: number | `=${string}` | `@${string}` | Expression;
     /**
@@ -303,6 +303,10 @@ export interface GenVisDefinition {
      * An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }; also an expression of a global.
      */
     annotations?: Annotation[] | `=${string}` | `@${string}` | Expression | Annotation;
+    /**
+     * Plots of their own marks stacked vertically, from the top to the bottom, sharing x and its axis (the labels at the bottom one): each panel has its own vertical scale and axis of the dims its marks use (its value dim), its share of the height (`height`) and its stacks; the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels are the rows of a grid and the categories the columns. Cartesian charts only.
+     */
+    panels?: Panel[];
     facets?: Facets;
     /**
      * The geometry of a map (coord geo), the rows are joined to its features, null removes the one of a parent.
@@ -1855,6 +1859,35 @@ export interface Annotation {
           }
         | number
         | undefined;
+}
+/**
+ * A panel, a plot of its own marks below the one before, sharing x with the others.
+ */
+export interface Panel {
+    /**
+     * The name of the panel, panel-<index> by default (@facet:row of its facets), the panels of a parent are merged by their ids, as the marks.
+     */
+    id?: string;
+    /**
+     * The title of the panel, the header of its row (see rowHeaders of facets), a template of the globals; none by default.
+     */
+    title?: string | InLanguages;
+    /**
+     * The share of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the panels is split by the weights, e.g. 2 of a panel twice as high as one of 1.
+     */
+    height?: number | `=${string}` | `@${string}` | Expression;
+    /**
+     * A mark or a list of marks drawn only in this panel; the value dim of the panel is the dim of y of its first mark with one (y by default), the marks without y are on it too.
+     */
+    marks?: Mark[] | Mark;
+    /**
+     * An annotation or a list of them drawn only in this panel, y is a value of the value dim of the panel.
+     */
+    annotations?: Annotation[] | Annotation;
+    /**
+     * The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default.
+     */
+    filter?: boolean | `=${string}` | `@${string}` | Expression | Conditions;
 }
 /**
  * A plot per category of a dim, or a grid of two dims.

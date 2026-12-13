@@ -218,13 +218,16 @@ const normalizeDims = (dims, coord, marks = [], used = new Set()) => {
  * The dims of the facets (`facets.by`): of a grid (an object of `rows` and
  * `cols`, the dims of its rows and its columns) or the dim `dim` (a text),
  * `all` are the names of both; a reference to a global ("@by") is no dim.
+ * The panels of a definition (`facets.panels`, see translate of
+ * utils/language.js) are the rows of a grid.
  */
 const facetBy = facets => {
     const by = facets?.by;
     const dim = v => typeof v == 'string' && !v.startsWith('@') ? v : null;
-    const rows = isObject(by) ? dim(by.rows) : null;
+    const panels = Array.isArray(facets?.panels) && facets.panels.length > 0 ? facets.panels : null;
+    const rows = isObject(by) && !panels ? dim(by.rows) : null;
     const cols = isObject(by) ? dim(by.cols) : null;
-    return rows || cols ? { grid: true, rows, cols, all: [rows, cols].filter(Boolean) }
+    return rows || cols || panels ? { grid: true, rows, cols, panels, all: [rows, cols].filter(Boolean) }
         : { grid: false, rows: null, cols: null, dim: isObject(by) ? undefined : by, all: typeof by == 'string' ? [by] : [] };
 };
 

@@ -1,0 +1,23 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "prices.csv",
+    "title": "Preise und Volumen",
+    "subtitle": "Monatlich, Preis in € je Einheit, Volumen in 1.000 Einheiten",
+    "source": "Erfundene Daten, Beispiel der Panels",
+    "height": 420,
+    "locale": { "base": "de" },
+    "dims": {
+        "x": { "column": "date", "interval": "month" },
+        "price": { "column": "price", "name": "Preis", "format": ",.0f", "grid": true, "ticks": 5 },
+        "volume": { "column": "volume", "name": "Volumen", "format": ",.0f", "grid": true, "ticks": 3 },
+        "country": { "column": "country", "categories": { "AT": { "name": "Österreich", "color": "#4269D0" }, "DE": { "name": "Deutschland", "color": "#EFB118" } }, "legend": {} }
+    },
+    "panels": [
+        { "id": "price", "title": "Preis", "height": 2, "marks": { "type": "line", "by": "country", "y": "price" } },
+        { "id": "volume", "title": "Volumen", "marks": { "type": "bar", "by": "country", "y": "volume", "stack": true },
+          "annotations": { "type": "line", "y": 50, "label": "Ziel", "above": true, "props": { "stroke": "#888", "stroke-dasharray": "3 3" } } }
+    ],
+    "annotations": [
+        { "type": "line", "x": "2025-01-01", "above": true, "props": { "stroke": "#888", "stroke-dasharray": "2 2" } }
+    ]
+}

@@ -65,6 +65,7 @@ part which is merged into its parent):
 | `annotations` | bands, lines, texts and circles at values, see [annotations](#annotations) |
 | `hover`, `highlight` | the hover and the highlight, see [`hover`](#hover) and [`highlight`](#highlight) |
 | `facets` | a plot per category, see [`facets`](#facets) |
+| `panels` | plots of their own marks below each other, sharing x, see [panels](#panels) |
 | `geo` | the geometry of a map, see [maps](#maps) |
 
 Every key of every part in a table: the [reference](reference.md); common charts step by step: the [recipes](recipes.md). Values are [expressions](#expressions) almost everywhere, e.g.
@@ -2628,6 +2629,66 @@ of `y` in the first column. The names of a facet of a grid are also
 the rows and columns, e.g. `{"group": "Bau"}` (a column), `{"band":
 "50–100k"}` (a row) or both (a cell). `axisTitles` works as in other
 facets, e.g. `"outer"`.
+
+## Panels
+
+`panels` are plots of their own marks below each other, sharing x, e.g. a
+line of prices above bars of volumes, or a histogram above a strip of the
+single values. Each panel has its own value dim (its vertical scale and its
+axis at the left); the panels share x, its labels are at the bottom panel
+only:
+
+```json
+{
+    "height": 420,
+    "dims": {
+        "x": { "column": "date", "interval": "month" },
+        "price": { "column": "price", "name": "Preis" },
+        "volume": { "column": "volume", "name": "Volumen" },
+        "country": { "column": "country", "legend": {} }
+    },
+    "panels": [
+        { "id": "price", "title": "Preis", "height": 2, "marks": { "type": "line", "by": "country", "y": "price" } },
+        { "id": "volume", "title": "Volumen", "marks": { "type": "bar", "by": "country", "y": "volume", "stack": true },
+          "annotations": { "type": "line", "y": 50, "label": "Ziel" } }
+    ],
+    "annotations": { "type": "line", "x": "2025-01-01" }
+}
+```
+
+The keys of a panel: `marks` (a mark or a list, drawn in this panel only),
+`annotations` (of this panel only), `id` (`panel-<index>` by default, the
+key of the panel in `@facet:row`), `title` (the header of the row, right of
+it as the rows of a grid of facets, `facets.rowHeaders`; none by default),
+`height` (a weight, 1 by default: the plot height, `height` of the chart, is
+split by the weights, less the margins of every panel) and `filter` (the
+rows of the panel, as the `filter` of the chart, e.g. of long data with a
+column of the kind of the value). The marks and annotations of the top level
+are drawn in every panel, e.g. a line at a date.
+
+The value dim of a panel is the dim of `y` of its marks, e.g. `"y":
+"volume"`, `y` without one (not an expression: a column of a transform
+`calc` is a dim of computed values, the check warns); marks of the panel
+without a `y` and the `y` of its annotations (`"y": 50`) are of it. The
+panel takes the options a dim gets of its marks from its own marks only:
+the bars of the volumes start at 0, a line of prices does not. A dim of two
+panels has a scale per panel, e.g. `y` of long data with a `filter` per
+panel. The bars and areas of a panel stack in their panel (with the ones of
+the top level), a line of the same dim in another panel is not on their
+stacks. There is one legend (its highlight in all panels), the hover is of
+the panel under the pointer (the rows of its value dim) with a ruler of the
+hovered x through the other panels.
+
+The panels are the rows of a grid of facets: `facets` of a dim with panels
+are the columns, `"facets": {"by": "country"}` draws the panels of every
+country beside each other (x per column). `facets.scales` and
+`axisTitles` (`"outer"` by default with panels) work as of a grid, with
+one exception: a vertical scale is one of its panel (of its height), `"row"`
+the one of the panel in all columns, `"all"` is `"row"` and `"col"` one per
+cell (the check warns of both). `facets.by` with `rows`, `facets.cols`,
+`minWidth` and the `step` of a vertical band scale do not apply (the check
+warns). Panels are of cartesian charts (the check warns of another `coord`,
+the chart is not drawn).
 
 ## `filter`
 
