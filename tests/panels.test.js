@@ -116,9 +116,9 @@ describe('the layout of panels', () => {
         });
         def.panels[1].annotations = { type: 'line', y: 50 };
         const engine = translate(def);
-        expect(engine.annotations.at(-1)).toMatchObject({ type: 'line', volume: 50, panel: 1, path: 'panels[1].annotations[0]' });
+        expect(engine.annotations.at(-1)).toMatchObject({ type: 'line', volume: 50, panel: 1, path: 'panels[1].annotations' });
         expect(engine.marks.map(m => [m.type, m.panel, m.path])).toEqual([
-            ['cartesian:rule', undefined, undefined], ['cartesian:line', 0, 'panels[0].marks[0]'], ['cartesian:bar', 1, 'panels[1].marks[0]']]);
+            ['cartesian:rule', undefined, undefined], ['cartesian:line', 0, 'panels[0].marks'], ['cartesian:bar', 1, 'panels[1].marks']]);
         const el = await mount({ def, data: wide });
         const [top, bottom] = [...el.querySelectorAll('.vis-facet svg')];
         const ids = svg => [...svg.querySelectorAll('g.vis-mark')].map(g => g.getAttribute('data-mark'));
@@ -225,13 +225,13 @@ describe('the check of panels', () => {
             .toEqual([expect.stringMatching(/^facets\.by\.rows: the panels are the rows of the grid/)]);
         expect(warnings({ panels: [a, b], coord: 'polar' })).toContainEqual(expect.stringMatching(/^panels: the panels are rows of a cartesian chart, not of the coordinate system 'polar'/));
         expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, facet: 'AT' } }] }))
-            .toEqual([expect.stringMatching(/^panels\[1\]\.marks\[0\]\.facet: the mark is drawn in its panel only/)]);
+            .toEqual([expect.stringMatching(/^panels\[1\]\.marks\.facet: the mark is drawn in its panel only/)]);
     });
 
     test('the warnings of the marks and annotations of a panel name their paths', () => {
         const [a, b] = panels();
-        expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, 'strok-width': 2 } }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\[0\]\.strok-width: /)]);
-        expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, by: 'land' } }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\[0\]\.by: unknown dim 'land'/)]);
-        expect(warnings({ panels: [a, { ...b, annotations: { type: 'line', z: 1 } }] })).toEqual(["panels[1].annotations[0].z: unknown dim 'z'"]);
+        expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, 'strok-width': 2 } }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\.strok-width: /)]);
+        expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, by: 'land' } }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\.by: unknown dim 'land'/)]);
+        expect(warnings({ panels: [a, { ...b, annotations: { type: 'line', z: 1 } }] })).toEqual(["panels[1].annotations.z: unknown dim 'z'"]);
     });
 });

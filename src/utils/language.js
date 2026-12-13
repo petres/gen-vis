@@ -1050,7 +1050,8 @@ const translated = raw => {
         const own = listOf(p.marks);
         const v = valueDim(own, dims);
         own.forEach((m, j) => {
-            const path = `panels[${i}].marks[${j}]`;
+            // (a single mark, not a list, is the one of `marks`, as of the top level)
+            const path = Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`;
             marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v), panel: k, path });
         });
         return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, filter: p.filter, v, zero: [] };
@@ -1062,7 +1063,7 @@ const translated = raw => {
         const own = panelList.flatMap(([p, i], k) => listOf(p.annotations).map((a, j) => {
             const { y, ...rest } = isObject(a) ? a : {};
             const v = panels[k].v;
-            return !isObject(a) ? a : { ...(y === undefined || v == 'y' || a[v] !== undefined ? a : { ...rest, [v]: y }), panel: k, path: `panels[${i}].annotations[${j}]` };
+            return !isObject(a) ? a : { ...(y === undefined || v == 'y' || a[v] !== undefined ? a : { ...rest, [v]: y }), panel: k, path: Array.isArray(p.annotations) ? `panels[${i}].annotations[${j}]` : `panels[${i}].annotations` };
         }));
         if (own.length > 0)
             out.annotations = [...listOf(out.annotations), ...own];

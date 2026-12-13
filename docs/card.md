@@ -147,12 +147,10 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 
 ## `panels[]`
 
-- `id`: The name of the panel, panel-<index> by default (@facet:row of its facets), the panels of a parent are merged by their ids, as the marks
 - `title`: The title of the panel, the header of its row (see rowHeaders of facets), a template of the globals
 - `height`: The share of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the panels is split by the weights, e.g. 2 of a panel twice as high as one of 1
 - `marks`: see `marks[]`
 - `annotations`: see `annotations[]`
-- `filter`: The rows of the panel, an expression of the row or the values of dims, see filter of the definition
 
 ## `facets`
 

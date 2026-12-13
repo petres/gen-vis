@@ -170,7 +170,7 @@ npx gen-vis check data/*/def*.json --strict   # the schema, the checks and the d
 - [Reference](docs/reference.md): the keys of every part of a definition in
   tables, with their types and texts (generated of the schema).
 - [Card](docs/card.md): the example above, the main keys with a line each and the types of the
-  marks and the transforms (about 12,000 characters), e.g. for agents that write definitions.
+  marks and the transforms (about 13,000 characters), e.g. for agents that write definitions.
 - [Definition](docs/definition.md): the definition language, `$schema`,
   parents and mixins, [data](docs/definition.md#data),
   [`transform`](docs/definition.md#transform),

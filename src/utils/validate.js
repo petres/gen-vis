@@ -1982,7 +1982,7 @@ const markKeyWarnings = (resolved, columns = null) => {
 // the marks of a definition as written with their paths, also the ones of its panels
 const listOf = v => Array.isArray(v) ? v : isObject(v) ? [v] : [];
 const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks[${i}]`]),
-    ...listOf(resolved.panels).flatMap((p, i) => isObject(p) ? listOf(p.marks).map((m, j) => [m, `panels[${i}].marks[${j}]`]) : [])];
+    ...listOf(resolved.panels).flatMap((p, i) => isObject(p) ? listOf(p.marks).map((m, j) => [m, Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`]) : [])];
 
 /**
  * The warnings of the panels (as written, `resolved`): ids of two panels, a
@@ -2010,7 +2010,7 @@ const panelWarnings = resolved => {
             out.push([`panels[${i}].height`, `expected a weight above 0, the share of the panel of the height, e.g. 2 of a panel twice as high as one of 1`]);
         [['marks', listOf(p.marks)], ['annotations', listOf(p.annotations)]].forEach(([k, list]) => list.forEach((m, j) => {
             if (isObject(m) && m.facet !== undefined)
-                out.push([`panels[${i}].${k}[${j}].facet`, `the ${k == 'marks' ? 'mark' : 'annotation'} is drawn in its panel only, its facet has no effect (a facet of a dim is a column of the panels, see the top level)`]);
+                out.push([`panels[${i}].${k}${Array.isArray(p[k]) ? `[${j}]` : ''}.facet`, `the ${k == 'marks' ? 'mark' : 'annotation'} is drawn in its panel only, its facet has no effect (a facet of a dim is a column of the panels, see the top level)`]);
         }));
     });
     return out;
