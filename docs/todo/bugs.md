@@ -20,6 +20,16 @@ in the CHANGELOG.
 - **`labels.at: "axis"` of a category of bars on both sides** (diverging stacks) keeps its label under
   the bars; the bottom margin stays reserved for labels moved into the plot. (Small; review of 2026-12-06)
 
+- **Facets of a chart of two value dims draw both axes in every facet** (2026-12-13, seen in the
+  study of subplots): the axes and the margins are of all dims with an axis (`axes` of
+  `coords/cartesian.js`, `autoMargins`), not of the dims the marks of a facet use. With marks per
+  facet (`facet`) a facet of prices draws the axis of the volumes on top of its own. The first step of
+  [subplots](../features/subplots.md) too. (Small to medium.)
+- **A dim named like a CSS color** (`gold`, `red`) turns `"stroke": "gold"` into the colors of its
+  categories, without a warning (2026-12-13, reproduced): the paint attributes and `r`, `opacity`,
+  `stroke-width`, `font-size` take bare dim names (`language.js`). A warning of the check of such a
+  name. (Small.)
+
 ## Live behaviour
 
 - **The group of the labels of the annotations is made anew at every draw**, so a raised axis still

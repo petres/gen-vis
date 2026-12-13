@@ -1,6 +1,6 @@
 # Subplots: panels with their own marks
 
-Status: idea, not designed in detail, not scheduled (after 5.0).
+Status: idea, studied on 2026-12-13 (below), not scheduled.
 
 ## The need
 
@@ -63,3 +63,51 @@ annotations of the shared direction through all panels.
 
 Large: the layout of the facets, the scales per panel, the hover, the check and the docs. It must
 not make the first load bigger for charts without panels.
+
+## The study of 2026-12-13
+
+Most of what panels need is in the grid of the facets already. Today a chart of prices above volumes
+works as a grid of facets by a column `panel` of long data (`"by": {"rows": "panel"}`, `"scales": {"x":
+"all", "y": "row"}`, every mark with `"facet": {"panel": "..."}`): the plot areas line up (one
+`margins` of all facets), x has its labels at the bottom only, one legend of the colors.
+
+What is missing, by place:
+
+- **The axes of the dims a facet uses**: every facet draws the axes of all dims with an axis
+  (`axes` of `coords/cartesian.js`, `autoMargins` of `utils/margins.js`), so a second value dim draws
+  its axis over the first one (a bug of today, see [bugs.md](../todo/bugs.md)). 1–2 days, worth it
+  alone.
+- **The options a dim gets of its marks** apply to all panels: the bars of the volumes give `y` its
+  `zero`, also in the panel of the prices. A value dim per panel avoids it.
+- **One value axis per chart** (`axisNames` of `layout.js`, the stacks, the hover): per panel.
+- **One size of all facets** (`build` of `layout.js`): a height per row (a share or pixels).
+- **Facets only of the values of a dim of the rows** (`facetEntries`, `gridEntries`): panels are no
+  values, each panel has all rows (or the ones of its `filter`).
+- **The hover and its highlight stay in their facet** (`comp/facet.js`): a ruler through all panels
+  at the shared value (`placeLine` of `comp/facet-hover.js`) through `facets.js`.
+
+What carries over: the marks per facet (`inFacet`), the grid (empty cells, headers, the outer
+facets), the scales per row or column, one legend and one scale of colors, the highlight of the
+legend in all facets, the export (it copies the drawn DOM).
+
+Options:
+
+- **A, panels as a direction of the grid** (the shape above): the translation turns `panels` into the
+  rows of the grid and gives each mark the `facet` of its panel; panels by a dim of the columns
+  combine. First version 6–8 days (panels in rows sharing x, a height per panel, the axes of the dims
+  of a panel, the value dim and the stacks per panel, one legend, the hover per panel as today, the
+  check, the schema, docs and the histogram of `data/stats/histogram.json` as an example); the ruler
+  across panels 2–3 more, panels in columns with widths 2–3, marginal plots beside a scatter 3+. About
+  1–2 kB gzip of the first load (or a lazy part).
+- **B, a composition of whole definitions** (`concat` with a `resolve` of shared scales and legends,
+  as Vega-Lite): a store per definition, a second engine around the first (titles, controls, globals,
+  data, the state and the margins across stores). 12–15 days for a first version, 20–30 in all.
+- **C, charts beside each other on the page** (works today): the `hover` event and the `highlight`
+  prop of the other chart, a shared `state` (`state.visible` by the name of the dim, so the legend of
+  one chart toggles the categories of both), the legend in one of them, the colors of a shared
+  parent, fixed `margins` so the plot areas line up. Missing: one image of both, a ruler across
+  charts. A recipe, and a small helper of the links and an export of a page element (2–4 days).
+
+The choice: A, the grid has the hard parts (aligned plot areas, outer axes, shared scales, one
+legend, marks per cell); one definition, one store and one state. C as a recipe for unrelated charts
+beside each other; B only if panels need data or coordinate systems of their own in one image.

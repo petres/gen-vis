@@ -9,6 +9,5 @@ column of `docs/reference.md`.
 
 Left:
 
-- the templates of the Vue components of the site (no vue-tsc);
 - the Default column has the defaults which depend on nothing; band padding, the columns of facets of a
   `minWidth` and the channels of marks are in the text only.
