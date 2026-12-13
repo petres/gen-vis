@@ -6,6 +6,10 @@ commits.
 
 ## 5.3.1 (unreleased)
 
+- `"reverse": true` of a sequential or diverging scale of colors (`interpolator`, e.g. `RdBu`) takes
+  the colors of the interpolator from the other end; before it reversed a range of its two or three
+  ends, so the colors between them were others (e.g. gray-blue instead of the light blue of `RdBu`)
+  and values outside of a fixed domain were black instead of the color of its end.
 - The hover of dodged marks (`dodge`, e.g. grouped bars per year): the nearest row is the one of the
   slot under the pointer, of vertical bars by the horizontal position in the band (moving left and
   right selects the categories), of horizontal bars by the vertical one; before it was the row of the

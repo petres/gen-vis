@@ -1031,7 +1031,9 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   warns of them.
 - `reverse` (also of the dim) turns the range around, e.g. the largest
   value at the bottom or the first category of a vertical axis at the
-  bottom.
+  bottom, of a sequential or diverging scale of colors the colors of its
+  interpolator from the other end, e.g. `RdBu` blue below the middle and
+  red above it.
 - `range` (also of the dim): by default the width or the height of the
   plot area, of a scale without `orientation` the range given, e.g. colors
   or the radius of points; references to the sizes of the coordinate

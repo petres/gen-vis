@@ -153,6 +153,18 @@ describe('the domain of a diverging scale', () => {
         expect(s(0)).toBe(d3.interpolateRdBu(0.5));
     });
 
+    test('reverse: the colors of the interpolator from the other end, values outside of the domain have the color of its end', () => {
+        const s = diverging({ domain: [-6, 0, 6], reverse: true }, rows);
+        expect(s(-6)).toBe(d3.interpolateRdBu(1));
+        expect(s(-3)).toBe(d3.interpolateRdBu(0.75));
+        expect(s(0)).toBe(d3.interpolateRdBu(0.5));
+        expect(s(6)).toBe(d3.interpolateRdBu(0));
+        expect(s(-11)).toBe(d3.interpolateRdBu(1));
+        expect(s(9)).toBe(d3.interpolateRdBu(0));
+        const blues = makeScale('v', { type: 'numeric', scale: { type: 'sequential', interpolator: 'Blues', domain: [0, 10], reverse: true } }, rows, options);
+        expect(blues(2.5)).toBe(d3.interpolateBlues(0.75));
+    });
+
     test('the colors of a scheme of 5: all of them along the scale, of sequential ones too (d3 takes the first 3 or 2)', () => {
         const colors = d3.schemeRdBu[5];
         const s = makeScale('v', { type: 'numeric', scale: { type: 'diverging', scheme: 'RdBu', domain: [null, null] } }, [{ v: -4 }, { v: 4 }], options);

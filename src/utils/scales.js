@@ -438,8 +438,16 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
     }
     // the range in the other direction, e.g. the largest value at the bottom
     // or the first category at the end
-    if (scaleDef.reverse === true)
-        s.range([...s.range()].reverse());
+    // (the colors of a sequential or diverging scale: its interpolator from
+    // the other end, not a range of its ends and middle, which would be other
+    // colors between them and would not clamp values outside of the domain)
+    if (scaleDef.reverse === true) {
+        if (s.interpolator) {
+            const colors = s.interpolator();
+            s.interpolator(t => colors(1 - t));
+        } else
+            s.range([...s.range()].reverse());
+    }
 
     // the values of a fixed domain are converted as the ones of the data, e.g.
     // dates of "2020-01-01" or numbers of a global "100", the values can be
