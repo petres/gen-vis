@@ -62,11 +62,6 @@ version, or need an alias for a while.
 - Without the check most mistakes are silent in the browser (a page without `data-check`). The
   warnings of the draw could name the check once when a chart is empty.
 
-- Messages (2026-12-13): "a area needs ..." (`validate.js`), "expected one of " with an empty list
-  without dims (`choices`), `legend.title` and `axis.label` get a list of keys or "did you mean
-  'labels'?" where the user means the `name` of the dim or `title`: a table of synonyms (label →
-  title, field → column, legend.title → name).
-
 ## Other implementations
 
 The expression language has a portable suite (`spec/expressions/`). Implementations outside of this

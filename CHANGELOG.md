@@ -58,6 +58,12 @@ Smaller (follow-ups of the general review of 2026-12-13):
   naming both readings and how to write each (`"by": "gold"` with `"stroke": "@color"`, or
   `"#ffd700"`). The named colors are the ones d3 knows (in the first load already), nothing is added
   to it.
+- Messages of the check: the keys users mean for another one get a hint before the "did you mean" of a
+  typo: `axis.label` (and `name`) is `title`, `legend.title` (and `name`) the `name` of the dim,
+  `title` and `label` of a dim its `name`, `field` of a dim or a transform `column`, `label` of a
+  control `name`. "an area needs ...", "an ordinal scale ..." (the article); an unknown dim of a
+  definition without dims says so (it listed nothing); an annotation or a transform without a type
+  says "no type" (it was "unknown type 'undefined'").
 
 The first load is 0.4 kB gzip bigger.
 

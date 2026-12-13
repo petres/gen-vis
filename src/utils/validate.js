@@ -29,13 +29,21 @@ const show = v => typeof v == 'string' ? `'${v}'` : String(v);
 const list = a => a.map(show).join(', ');
 
 // the known names of a warning of an unknown one, the one it is probably a
-// typo of or a list of them if it is short
-const choices = (name, names) => {
+// typo of or a list of them if it is short, `none` the text of no names
+const choices = (name, names, none = '') => {
+    if (names.length == 0)
+        return none;
     const close = similar(name, names);
     if (close !== undefined)
         return `, did you mean ${show(close)}?`;
     return names.length <= 24 ? `, expected one of ${list(names)}` : '';
 };
+
+// the known dims of a warning of an unknown one
+const dimChoices = (name, dims) => choices(name, Object.keys(dims), ', the definition has no dims');
+
+// a word with its article, e.g. "an area", "a line"
+const withArticle = word => `${/^([aeio]|un)/i.test(word) ? 'an' : 'a'} ${word}`;
 
 // the parts of a dim which are objects, see prepareDim of utils/def.js
 const dimParts = ['scale', 'axis', 'legend', 'hover'];
@@ -52,7 +60,7 @@ const checkRef = (ref, path, warn, names) => {
     const close = similar(ref, [...names, ...(names.columns ?? [])].filter(n => typeof n == 'string'));
     // the globals are listed once, not also as `globals.<name>`
     const listed = [...names].filter(n => !n.startsWith('globals.'));
-    const known = close !== undefined ? `, did you mean ${show(close)}?` : listed.length <= 12 ? `, expected one of ${list(listed)}` : '';
+    const known = close !== undefined ? `, did you mean ${show(close)}?` : listed.length && listed.length <= 12 ? `, expected one of ${list(listed)}` : '';
     warn(path, `unknown reference '${ref}'${known}`);
 };
 
@@ -292,6 +300,18 @@ const keyWarning = (k, node) => {
     return names.enum ? `unknown key${choices(k, names.enum)}` : `the key '${k}' does not match ${names.pattern}`;
 };
 
+// the keys users write for another key of a part of the schema (the name
+// of its definition), the hint comes before the "did you mean" of a typo
+const synonyms = [
+    ['axis', ['label', 'name'], `, the title of an axis is 'title', e.g. "title": "Revenue"`],
+    ['legend', ['title', 'name'], `, the title of a legend is the 'name' of its dim, e.g. "dims": { "land": { "name": "State" } }`],
+    ['dim', ['title', 'label'], `, the name of a dim (the title of its legend and of the hover) is 'name', the title of its axis 'axis.title'`],
+    ['dim', ['field'], `, the column of the data of a dim is 'column', e.g. { "column": "value" }`],
+    ['transform', ['field'], `, the column of a transform is 'column'`],
+    ['control', ['label'], `, the label of a control is 'name'`],
+];
+const synonymOf = (node, k) => synonyms.find(([part, keys]) => keys.includes(k) && resolveNode(schema.definitions[part]) === node)?.[2];
+
 // the keys of a dim, e.g. `legend`, a part of a dim at the top is named so
 const dimProperties = () => resolveNode(schema.definitions.dim)?.properties ?? {};
 
@@ -362,7 +382,7 @@ const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
             else if (Object.hasOwn(properties, k))
                 schemaWarnings(e, properties[k], p, k, out);
             else if (node.additionalProperties === false)
-                out.push([p, `unknown key${choices(k, Object.keys(properties))}${!path && Object.hasOwn(dimProperties(), k) ? `, a part of a dim: dims.<name>.${k}` : ''}`]);
+                out.push([p, `unknown key${synonymOf(node, k) ?? choices(k, Object.keys(properties))}${!path && Object.hasOwn(dimProperties(), k) ? `, a part of a dim: dims.<name>.${k}` : ''}`]);
             else
                 schemaWarnings(e, node.additionalProperties, p, k, out);
         });
@@ -535,14 +555,14 @@ const checkScale = (ctx, n, m, path) => {
         const continuous = ['ticks', 'invertExtent', 'interpolator'].some(f => typeof s[f] == 'function');
         // a band per date is one of the dates as categories, see the interval of docs/definition.md
         if (typed && type != 'ordinal' && continuous != ['numeric', 'date'].includes(m.type))
-            warn(`${path}.scale.type`, `a ${type} scale does not fit ${typeName}${m.type == 'date' && !continuous ? `, a ${type} per date is one of categories: leave out "type": "date"` : ''}`);
+            warn(`${path}.scale.type`, `${withArticle(type)} scale does not fit ${typeName}${m.type == 'date' && !continuous ? `, ${withArticle(type)} per date is one of categories: leave out "type": "date"` : ''}`);
         if (m.scale.interpolator !== undefined && typeof s.interpolator != 'function')
-            warn(`${path}.scale.interpolator`, `a ${type} scale has no interpolator, e.g. a sequential one has`);
+            warn(`${path}.scale.interpolator`, `${withArticle(type)} scale has no interpolator, e.g. a sequential one has`);
     }
     // a log scale has no position of 0 (and of negative values with positive ones)
     if (typeof type == 'string' && /log$/i.test(type) && !/symlog$/i.test(type)) {
         if (m.scale.zero === true)
-            warn(`${path}.zero`, `a ${type} scale has no 0, the domain cannot include it; bars and areas start at the end of the domain nearest to 0, e.g. "type": "symlog" has a 0`);
+            warn(`${path}.zero`, `${withArticle(type)} scale has no 0, the domain cannot include it; bars and areas start at the end of the domain nearest to 0, e.g. "type": "symlog" has a 0`);
         if (m.stacked !== undefined && m.stacked !== false)
             warn(`${path}.scale.type`, `stacks start at 0, which a ${type} scale has no position of, the stacked marks are not drawn, e.g. "type": "symlog" has a 0`);
     }
@@ -817,7 +837,7 @@ const checkMarks = ctx => {
         const categories = [p.by ?? []].flat().filter(c => typeof c == 'string');
         categories.filter(c => !Object.hasOwn(dims, c)).forEach(c =>
             warn(`${path}.by`, ctx.columns?.has(c) ? `unknown dim '${c}', a column of the data: a dim of it is needed, e.g. "dims": { "${c}": "${c}" }`
-                : `unknown dim '${c}'${choices(c, Object.keys(dims))}`));
+                : `unknown dim '${c}'${dimChoices(c, dims)}`));
         if (p.curve !== undefined && curveNames.includes(p.curve) && types.includes(p.type) && !curveMarks.includes(p.type))
             warn(`${path}.curve`, `only used by ${list(curveMarks)}`);
         // the data of the mark: rows of the definition, their names are known
@@ -944,7 +964,7 @@ const checkLinePositions = ({ dims, warn, written }, i, path, props) => {
         return;
     const kind = written?.get(i) ?? 'line';
     [['y', 'vertical', ['y', 'y0', 'y1']], ['x', 'horizontal', ['x', 'x0', 'x1']]].filter(([, , keys]) => !keys.some(k => k in props.d))
-        .forEach(([n, side]) => warn(path, `a ${kind} needs a ${side} position, there is ${Object.hasOwn(dims, n) ? `the dim '${n}' but no scale of it` : `no dim '${n}'`} and the mark has no channel '${n}', nothing is drawn, e.g. "dims": { "${n}": "value" } or "${n}": "value"`));
+        .forEach(([n, side]) => warn(path, `${withArticle(kind)} needs a ${side} position, there is ${Object.hasOwn(dims, n) ? `the dim '${n}' but no scale of it` : `no dim '${n}'`} and the mark has no channel '${n}', nothing is drawn, e.g. "dims": { "${n}": "value" } or "${n}": "value"`));
 };
 
 // the geometry of a map
@@ -1078,8 +1098,8 @@ const checkAnnotations = ctx => {
         const elsewhere = Object.values(coords).some(c => (c.annotations ?? []).includes(a.type));
         if (!annotationTypes.includes(a.type))
             warn(`${path}.type`, elsewhere
-                ? `a ${a.type} is not available in the coordinate system '${coordName}', expected one of ${list(annotationTypes)}`
-                : `unknown type '${a.type}'${choices(a.type, annotationTypes)}`);
+                ? `${withArticle(a.type)} is not available in the coordinate system '${coordName}', expected one of ${list(annotationTypes)}`
+                : a.type === undefined ? `no type, expected one of ${list(annotationTypes)}` : `unknown type '${a.type}'${choices(a.type, annotationTypes)}`);
         Object.keys(a).filter(k => !annotationKeys.includes(k)).forEach(k => {
             if (!Object.hasOwn(dims, k))
                 warn(`${path}.${k}`, `unknown dim '${k}'`);
@@ -1197,7 +1217,7 @@ const checkFacets = ({ def, dims, names, warn }) => {
     const named = grid ? [['facets.by.rows', rows], ['facets.by.cols', cols]].filter(([, d]) => d !== null) : typeof by == 'string' ? [['facets.by', by]] : [];
     named.forEach(([path, d]) => {
         if (!Object.hasOwn(dims, d))
-            warn(path, `unknown dim '${d}'${choices(d, Object.keys(dims))}`);
+            warn(path, `unknown dim '${d}'${dimChoices(d, dims)}`);
         else if (!hasCategories(dims[d]))
             warn(path, `the dim '${d}' needs categories, e.g. "type": "categorical"`);
     });
@@ -1210,7 +1230,7 @@ const checkFacets = ({ def, dims, names, warn }) => {
     const scales = def.facets.scales;
     if (Array.isArray(scales))
         scales.filter(n => !Object.hasOwn(dims, n)).forEach(n =>
-            warn('facets.scales', `unknown dim '${n}'${choices(n, Object.keys(dims))}`));
+            warn('facets.scales', `unknown dim '${n}'${dimChoices(n, dims)}`));
     if (isObject(scales))
         Object.entries(scales).forEach(([n, v]) => {
             if (!Object.hasOwn(dims, n))
@@ -1368,7 +1388,9 @@ const checkTransforms = ({ def, globals, warn, rows }) => {
         if (!isObject(t))
             return warn(path, `expected a transform, e.g. { "type": "index", "column": "value", "base": { "year": "{base}" } }`);
         // the registered transforms, see utils/transform.js
-        if (!transformNames.includes(t.type))
+        if (t.type === undefined)
+            warn(`${path}.type`, `no type, expected one of ${list(transformNames)}`);
+        else if (!transformNames.includes(t.type))
             warn(`${path}.type`, `unknown transform '${t.type}'${choices(t.type, transformNames)}`);
         if (t.type == 'calc' || t.type == 'filter') {
             if (t.expr === undefined)
@@ -1887,7 +1909,7 @@ const hoverColumns = (resolved, columns = null) => {
     const list = isObject(resolved.hover) ? [resolved.hover.columns ?? []].flat() : [];
     return list.filter(n => typeof n == 'string' && !Object.hasOwn(dims, n)).map(n => ['hover.columns', columns?.has(n)
         ? `unknown dim '${n}', a column of the data: the hover lists dims, a dim of it is needed, e.g. "dims": { "${n}": "${n}" }`
-        : `unknown dim '${n}'${choices(n, Object.keys(dims))}`]);
+        : `unknown dim '${n}'${dimChoices(n, dims)}`]);
 };
 
 const constantChannels = resolved => {
