@@ -434,7 +434,7 @@ const definitions = {
 
     panel: object({
         id: string('The name of the panel, panel-<index> by default (@facet:row of its facets), the panels of a parent are merged by their ids, as the marks.'),
-        title: text('The title of the panel, the header of its row (see rowHeaders of facets), of panels in columns the title above it, a template of the globals; none by default.'),
+        title: text('The title of the panel, above it of panels in columns and of maps, else the header of its row (see rowHeaders of facets), a template of the globals; none by default.'),
         row: integer('The row of the panel, from 0 at the top; the index of the panel by default.', { minimum: 0 }),
         col: integer('The column of the panel, from 0 at the left; 0 by default, a cell without a panel is empty.', { minimum: 0 }),
         height: ofGlobals({ type: 'number', exclusiveMinimum: 0 }, 'The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1.'),

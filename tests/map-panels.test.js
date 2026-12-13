@@ -8,7 +8,8 @@ import { createStore } from '@/store';
 import { layout } from '@/layout';
 import { translate } from '@/utils/language';
 import { validateDef } from '@/utils/validate';
-import { errors, useDom, mount, pointer, nextTick } from './dom.js';
+import { readFileSync } from 'node:fs';
+import { errors, useDom, mount, pointer, nextTick, root } from './dom.js';
 
 useDom();
 beforeAll(loadColors);
@@ -109,7 +110,28 @@ describe('the panels of a map', () => {
 
     test('keys of fit of no feature are named once', async () => {
         await mount({ def: zoomDef({ filter: undefined, geo: { fit: ['2', 'X'] } }), data });
-        expect(errors.filter(e => e.startsWith('gen-vis'))).toEqual([expect.stringMatching(/panels\[1\]\.geo\.fit: no feature has the key 'X'/)]);
+        expect(errors.filter(e => e.startsWith('gen-vis'))).toEqual([expect.stringMatching(/panels\[1\]\.geo\.fit: no feature has the key 'X' \(geo\.key 'id'\), the map is fitted to the others$/)]);
+    });
+
+    test('the keys of fit are matched as the values of the join, e.g. 2 of the id "02", as the ones of "data"', async () => {
+        const def = zoomDef({ filter: undefined, geo: { fit: [2] } });
+        def.geo.data = { ...regions, features: regions.features.map(f => ({ ...f, id: `0${f.id}` })) };
+        const el = await mount({ def, data });
+        // (the elements have the keys of the rows)
+        expect(extent(paths(facetsOf(el)[1])['2'])).toEqual([0, 0, 100, 100]);
+        expect(errors.filter(e => e.startsWith('gen-vis'))).toEqual([]);
+    });
+
+    test('a list of fit without a feature: all features, named; a key left out by exclude', async () => {
+        const el = await mount({ def: zoomDef({ filter: undefined, geo: { fit: ['X', 'Y'] } }), data });
+        // the zoom of all regions, as the map of all (100 pixels of 12 units)
+        expect(extent(paths(facetsOf(el)[1])['2'])).toEqual([33, 33, 67, 67]);
+        expect(errors.filter(e => e.startsWith('gen-vis'))).toEqual([expect.stringMatching(/panels\[1\]\.geo\.fit: no feature has the key 'X', 'Y' \(geo\.key 'id'\), the map is fitted to all features$/)]);
+        errors.length = 0;
+        const def = zoomDef({ filter: undefined, geo: { fit: ['1', '2'] } });
+        def.geo.exclude = ['2'];
+        await mount({ def, data });
+        expect(errors.filter(e => e.startsWith('gen-vis'))).toEqual([expect.stringMatching(/panels\[1\]\.geo\.fit: '2' is left out by geo\.include or geo\.exclude, the map is fitted to the others$/)]);
     });
 
     test('one scale of colors and one legend of all panels', async () => {
@@ -137,6 +159,28 @@ describe('the panels of a map', () => {
         const red = await mount({ def: zoomDef({ frame: { stroke: '#C00', 'stroke-dasharray': '2 2' } }), data });
         const f = facetsOf(red)[0].querySelector('rect.vis-geo-frame');
         expect([f.getAttribute('stroke'), f.getAttribute('stroke-dasharray')]).toEqual(['#C00', '2 2']);
+    });
+
+    test('no frame of features split by the edge of the other map, e.g. Fiji across the antimeridian of the world', async () => {
+        const world = JSON.parse(readFileSync(`${root}/data/geo/world.json`, 'utf8'));
+        const def = c => ({
+            coord: 'geo', width: 400, height: 100, margins,
+            geo: { data: world, join: 'country', projection: { type: 'mercator' } },
+            dims: { country: { column: 'country', type: 'categorical' }, value: { column: 'value', type: 'numeric', hover: {} } },
+            marks: { type: 'region', by: 'country', fill: '#999' },
+            panels: [{ id: 'world', width: 3 }, { id: 'zoom', col: 1, row: 0, filter: { country: c }, geo: { fit: 'data' }, frame: true }],
+        });
+        const rows = 'country,value\nAT,1\nRU,2\nFJ,3';
+        const at = await mount({ def: def('AT'), data: rows });
+        const frame = facetsOf(at)[0].querySelector('rect.vis-geo-frame');
+        expect(+frame.getAttribute('width')).toBeLessThan(20);
+        expect(errors.filter(e => e.startsWith('gen-vis'))).toEqual([]);
+        for (const c of ['FJ', 'RU']) {
+            errors.length = 0;
+            const el = await mount({ def: def(c), data: rows });
+            expect(facetsOf(el)[0].querySelector('rect.vis-geo-frame')).toBeNull();
+            expect(errors.filter(e => e.startsWith('gen-vis'))).toEqual([expect.stringMatching(/^gen-vis.*panels\[1\]\.frame: the features of the panel are split by the edge of the map of panels\[0\]/)]);
+        }
     });
 
     test('the hover of a panel, its region highlighted in the other panels too', async () => {
@@ -169,9 +213,20 @@ describe('the check of the panels of maps', () => {
         expect(warned(cartesian)).toEqual(['panels[0].geo', 'panels[0].frame']);
         expect(warned(zoomDef({ geo: { fit: 'data', data: 'x.json' } }))).toEqual(['panels[1].geo.data']);
     });
-    test('a frame of all features, facets of a dim', () => {
+    test('a frame of the section of the chart, facets of a dim', () => {
+        // the fit of the chart (all features), also with a filter
         expect(warned(zoomDef({ frame: true, geo: undefined }))).toEqual(['panels[1].frame']);
-        expect(warned(zoomDef({ frame: true, filter: undefined }))).toEqual(['panels[1].frame']);
+        // "data" of all rows: a zoom of a chart of all features (the rows may be of a part of the map)
+        expect(warned(zoomDef({ frame: true, filter: undefined }))).toEqual([]);
+        // "data" of a chart of "data" without a filter, the keys of the chart
+        const ofData = zoomDef({ frame: true, filter: undefined });
+        ofData.geo.fit = 'data';
+        expect(warned(ofData)).toEqual(['panels[1].frame']);
+        ofData.panels[1].filter = { state: 'B' };
+        expect(warned(ofData)).toEqual([]);
+        const ofKeys = zoomDef({ frame: true, geo: { fit: ['31', '32'] } });
+        ofKeys.geo.fit = ['31', '32'];
+        expect(warned(ofKeys)).toEqual(['panels[1].frame']);
         expect(warned(zoomDef({}, { facets: { by: 'state' } }))).toEqual(['facets.by']);
         expect(warned({ ...zoomDef(), coord: 'polar' })).toContain('panels');
     });

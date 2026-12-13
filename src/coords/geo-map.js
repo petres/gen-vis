@@ -47,19 +47,26 @@ const geoOf = (store, panel) => {
 
 // the keys of the features the projection is fitted to, `fit` are the ones of
 // all keys (default, null), of the keys with data ("data", of the `rows`) or
-// a list of keys, e.g. ["AT"], sorted, keys of no feature are named once
+// a list of keys, e.g. ["AT"], both matched as the values of the join (e.g.
+// 1 of the id "01"), sorted; the keys of a list without a feature are named
+// once, without any the map is fitted to all features (see projection)
 const fitKeys = (store, { fit, at }, rows) => {
-    const join = store.def.geo?.join;
-    if (fit == 'data' && join) {
-        const { key } = store.geo;
-        return [...new Set(rows.map(e => featureByKey(store.geo, e[join])).filter(f => f).map(key))].sort();
-    }
+    const { join, include, exclude, key: by = 'id' } = store.def.geo ?? {};
+    const keysOf = list => [...new Set(list.map(k => featureByKey(store.geo, k)).filter(f => f).map(store.geo.key))].sort();
+    if (fit == 'data' && join)
+        return keysOf(rows.map(e => e[join]));
     if (!Array.isArray(fit))
         return null;
     const none = fit.filter(k => !featureByKey(store.geo, k));
+    // (a key left out by include or exclude is no feature of the map)
+    const out = k => (include && !include.map(String).includes(String(k))) || (exclude ?? []).map(String).includes(String(k));
+    const names = ks => ks.slice(0, 3).map(k => `'${k}'`).join(', ') + (ks.length > 3 ? ', ...' : '');
+    const [left, unknown] = [none.filter(out), none.filter(k => !out(k))];
     if (none.length)
-        warnOnce(store, `fit:${at('fit')}`, `${at('fit')}: no feature has the key ${none.slice(0, 3).map(k => `'${k}'`).join(', ')}${none.length > 3 ? ', ...' : ''} (geo.key '${store.def.geo.key ?? 'id'}'), the map is fitted to the others`);
-    return [...new Set(fit.map(String))].sort();
+        warnOnce(store, `fit:${at('fit')}`, `${at('fit')}: ${[unknown.length && `no feature has the key ${names(unknown)} (geo.key '${by}')`,
+            left.length && `${names(left)} ${left.length > 1 ? 'are' : 'is'} left out by geo.include or geo.exclude`].filter(Boolean).join(', ')}, `
+            + `the map is fitted to ${none.length == fit.length ? 'all features' : 'the others'}`);
+    return keysOf(fit);
 };
 
 // the projection of the definition (`geo` of the facet, see geoOf), e.g.
@@ -396,10 +403,23 @@ const frames = ctx => (ctx.cell?.frames ?? []).flatMap(({ panel, rows }) => {
     const set = keys && new Set(keys);
     const { features, key } = ctx.store.geo;
     const fitted = features.filter(f => f.geometry && (!set || set.has(key(f))));
-    const [[x0, y0], [x1, y1]] = geoPath(ctx.projection).bounds({ type: 'FeatureCollection', features: fitted });
-    if (!fitted.length || ![x0, y0, x1, y1].every(Number.isFinite))
+    if (!fitted.length)
         return [];
+    const collection = { type: 'FeatureCollection', features: fitted };
+    const [[x0, y0], [x1, y1]] = geoPath(ctx.projection).bounds(collection);
+    // features split by the edge of this map, e.g. Fiji or Russia across the
+    // antimeridian of a map of the world (their west right of their east),
+    // have no rectangle, the frame would span the map: none, a warning
+    const [[west, south], [east, north]] = geoBounds(collection);
+    const [w, e] = [west, east].map(lon => visiblePoint(ctx.projection, [lon, (south + north)/2]));
     const p = ctx.store.def.facets.panels[panel];
+    if (w && e && w[0] > e[0] + 1) {
+        warnOnce(ctx.store, `frame:${p.path}:${ctx.cell.panel}`, `${p.path}.frame: the features of the panel are split by the edge of the map of `
+            + `${ctx.store.def.facets.panels[ctx.cell.panel].path} (e.g. across the antimeridian), the frame is not drawn there`);
+        return [];
+    }
+    if (![x0, y0, x1, y1].every(Number.isFinite))
+        return [];
     // (3 pixels around the features)
     return [{ key: `frame ${panel}`, element: 'rect', raised: true, attrs: {
         class: 'vis-geo-frame', 'data-panel': p.id, x: x0 - 3, y: y0 - 3, width: x1 - x0 + 6, height: y1 - y0 + 6,

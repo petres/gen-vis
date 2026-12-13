@@ -75,7 +75,13 @@ The question of Peter: a map of Austria with all districts and Vienna zoomed in 
   `projection` instead of the chart's (`geoOf` of `src/coords/geo-map.js`, its paths in the errors and
   warnings, e.g. `panels[1].geo.projection.parallels`). The form of a zoom: a `filter` of the panel
   (the rows of Vienna) and `"geo": {"fit": "data"}`, the map is fitted to the features of its rows; a
-  list of keys works as well (a key of no feature: a warning of the console, also of `geo.fit`).
+  list of keys works as well, its keys matched as the values of the join (e.g. `1` of `"01"`, as of
+  `"data"`; before, a list compared the keys as strings and fitted to all features without a warning
+  if none matched); a key of no feature or one left out by `include`/`exclude` is named in a warning
+  of the console (also of `geo.fit`), without any the map is fitted to all features.
+- A frame of features split by the edge of the other map (e.g. Fiji or Russia across the
+  antimeridian of a mercator map of the world: their west projected right of their east) is not
+  drawn there, a warning of the console names it (it would span the whole map).
 - `"frame": true` (or the attributes of the rectangle) of a panel: a rectangle around the features of
   its fit in the projection of every other panel (3 pixels around their extent), above the marks
   (`axes` and `raise` of the lazy part of maps, class `vis-geo-frame`); the rows of the framed panels
@@ -88,10 +94,11 @@ The question of Peter: a map of Austria with all districts and Vienna zoomed in 
   hovered in the zoom is highlighted on the whole map, and the other way round.
 - The check warns of a `coord` of a panel (a map beside a cartesian plot is not available), the `geo`
   or `frame` of a panel of no map, unknown keys of a panel's `geo` (only `fit` and `projection`), a
-  frame of a panel of all features (no fit of its own, `"data"` without a `filter`) and `facets.by`
+  frame of a panel which shows the section of the chart (its fit the chart's, `"data"` without a
+  `filter` only of a chart of `"data"`) and `facets.by`
   with the panels of a map.
 - Size: the first load grew by about 50 B gzip (the highlight of the ruler), the lazy part of maps by
-  about 0.6 kB, the one of panels by 0.1 kB.
+  about 0.8 kB, the one of panels by 0.1 kB.
 
 ## What is left
 

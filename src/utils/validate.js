@@ -1994,7 +1994,7 @@ const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks
  * ids of two panels, a height of no weight above 0, rows of a grid of
  * facets (the panels are the rows), another coordinate system than
  * cartesian or geo, of a panel (`coord`), the `geo` and the `frame` of a
- * panel of no map, a frame of all features, a map with `facets.by`, a `facet` of a mark or an annotation of a panel (it is drawn in
+ * panel of no map, a frame of the section of the chart (the fit of the chart), a map with `facets.by`, a `facet` of a mark or an annotation of a panel (it is drawn in
  * its panel only), a `y` of an expression (the value dim is the one of a
  * dim), a vertical scale shared by columns or all facets (one per panel),
  * the options of facets and dims the panels ignore (`facets.cols`,
@@ -2045,9 +2045,11 @@ const panelWarnings = (resolved, normalized) => {
             out.push([`panels[${i}].coord`, `the panels have the coordinate system of the chart ('${coord}'), a map beside a cartesian plot is not available: two charts side by side`]);
         ['geo', 'frame'].filter(k => p[k] !== undefined && coord != 'geo').forEach(k =>
             out.push([`panels[${i}].${k}`, `the ${k} of a panel is one of maps ("coord": "geo"), it is ignored`]));
-        const fit = isObject(p.geo) && p.geo.fit !== undefined ? p.geo.fit : resolved.geo?.fit;
-        if (coord == 'geo' && (p.frame === true || isObject(p.frame)) && (fit === undefined || fit == 'all' || (fit == 'data' && p.filter === undefined)))
-            out.push([`panels[${i}].frame`, `the panel shows the features of all ${fit == 'data' ? 'rows' : 'keys'}, its frame is the whole map: a zoom has a fit of its own, e.g. "geo": { "fit": "data" } and a filter of the panel`]);
+        // (the fit of the chart, "all" by default; "data" of the rows of a filter of the panel is a section of its own)
+        const chartFit = JSON.stringify(resolved.geo?.fit ?? 'all');
+        const fit = isObject(p.geo) && p.geo.fit !== undefined ? JSON.stringify(p.geo.fit) : chartFit;
+        if (coord == 'geo' && (p.frame === true || isObject(p.frame)) && fit == chartFit && !(fit == '"data"' && p.filter !== undefined))
+            out.push([`panels[${i}].frame`, `the panel shows the section of the chart (its fit ${chartFit}), its frame is the whole map: a zoom has a fit of its own, e.g. "geo": { "fit": "data" } and a filter of the panel`]);
         if (typeof p.height == 'number' && !(p.height > 0))
             out.push([`panels[${i}].height`, `expected a weight above 0, the share of the panel of the height, e.g. 2 of a panel twice as high as one of 1`]);
         if (typeof p.width == 'number' && !(p.width > 0))

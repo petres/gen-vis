@@ -42,8 +42,11 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
   chart; `"frame": true` (or the attributes of the rectangle) draws a rectangle around the features of
   its fit on the other panels, e.g. the part of the map of the zoom. The titles are above the panels
   (also below each other), the scale of colors, the legend and the data are shared, the hover is the
-  one of the panel under the pointer, its region highlighted in the other panels too; a key of a
-  list of `fit` without a feature is named in a warning of the console (also of `geo.fit`). See
+  one of the panel under the pointer, its region highlighted in the other panels too; no frame of
+  features split by the edge of the other map (e.g. across the antimeridian, a warning). The keys of
+  a list of `fit` (also of `geo.fit`) are matched as the values of the join (e.g. `1` of the id
+  `"01"`, as of `"data"`), a key of no feature (or left out by `include`/`exclude`) is named in a
+  warning of the console, without any the map is fitted to all features (as before). See
   [panels of maps](docs/definition.md#panels-of-maps).
 - Gallery: `data/panels/prices.json` (polished: lines of a normal width, units as titles of the axes
   above them, the label of the target outside), `data/panels/marginal.json` (a scatter plot with the
@@ -53,7 +56,7 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
   `data/geo/austria-districts-wien.json` of Statistik Austria).
 - The check warns of unknown keys of a panel, ids of two panels, a `height` of no weight, `facets.by`
   with `rows` and panels, panels of a polar chart, a `coord` of a panel (a map beside a cartesian
-  plot is not available), the `geo` or `frame` of a panel of no map, a `frame` of all features,
+  plot is not available), the `geo` or `frame` of a panel of no map, a `frame` of the section of the chart (the fit of the chart),
   `facets.by` with the panels of a map, a `facet` of a mark of a panel, a `y` of an
   expression (the value dim is a dim), a vertical scale of `"col"` or `"all"` (one per panel) and
   `facets.cols`, `minWidth` and the `step` of a vertical band scale (ignored with panels), of `col`
@@ -68,7 +71,7 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
   their margins); a facet draws the axes of the dims its marks use, at a side of none of them the
   axes there as before (a facet without marks keeps x and its axes).
 - The layout of the panels is a lazy part (2.4 kB gzip), loaded by definitions with panels; the
-  fit per panel and the frames of maps are in the lazy part of maps (0.6 kB gzip more).
+  fit per panel and the frames of maps are in the lazy part of maps (0.8 kB gzip more).
 
 Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
 

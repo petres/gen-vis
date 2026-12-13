@@ -1869,7 +1869,7 @@ export interface Panel {
      */
     id?: string;
     /**
-     * The title of the panel, the header of its row (see rowHeaders of facets), of panels in columns the title above it, a template of the globals; none by default.
+     * The title of the panel, above it of panels in columns and of maps, else the header of its row (see rowHeaders of facets), a template of the globals; none by default.
      */
     title?: string | InLanguages;
     /**

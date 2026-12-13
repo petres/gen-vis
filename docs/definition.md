@@ -2785,16 +2785,21 @@ its own fit, e.g. the districts of Austria and Vienna zoomed in beside them
   `geo` of the chart (the geometry, `join`, `key` and `name` are the
   chart's): `"fit": "data"` fits the map to the features of the rows of the
   panel, the ones of its `filter` (the simplest form of a zoom: the rows of a
-  state), a list of keys to these features, e.g. `["901", "902"]` (a key of
-  no feature is named in a warning of the console). A `projection` of a
-  panel replaces the one of the chart as a whole.
+  state), a list of keys to these features, e.g. `["901", "902"]`, matched
+  as the values of the join (e.g. `1` of the id `"01"`); a key of no feature
+  (or one left out by `include` or `exclude`) is named in a warning of the
+  console, without any the map is fitted to all features. A `projection` of
+  a panel replaces the one of the chart as a whole.
 - `frame` of a panel draws a rectangle around the features of its fit (3
   pixels around their extent) on the other panels, above their marks, e.g.
   the part of the map of a zoom on the whole map: `true` or the attributes
   of the rectangle, e.g. `{ "stroke": "#C00", "stroke-dasharray": "3 2" }`
   (`#333` of a width of 1 by default, its class is `vis-geo-frame`). The
-  check warns of a frame of a panel of all features (no fit of its own, or
-  `"data"` without a `filter`): it would frame the whole map.
+  check warns of a frame of a panel which shows the section of the chart (no
+  fit of its own, the one of the chart, or `"data"` of a chart of `"data"`
+  without a `filter`): it would frame the whole map. Features split by the
+  edge of the other map (e.g. Fiji across the antimeridian of a map of the
+  world) have no frame there (a warning of the console).
 - The marks of a panel are drawn in it only, e.g. the names of the districts
   of the zoom (`{ "type": "text", "by": "district", "text": "@name", "fit":
   true }`), the ones of the top level in every panel. The rows of a panel
