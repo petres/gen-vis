@@ -7,7 +7,7 @@
     "locale": "en",
     "height": 360,
     "dims": {
-        "x": {"column": "gdp_pc", "name": "GDP per capita 2015", "format": ",.0f", "grid": true, "axis": {"title": {"name": "GDP per capita 2015, in PPS, EU = 100"}}},
+        "x": {"column": "gdp_pc", "name": "GDP per capita 2015", "format": ",.0f", "grid": true, "pad": 0.08, "axis": {"title": {"name": "GDP per capita 2015, in PPS, EU = 100"}}},
         "y": {"column": "growth", "name": "Growth", "format": ".1f", "grid": true, "pad": 0.06, "axis": {"title": {"name": "Real GDP per capita, growth per year, %"}}},
         "pop": {"column": "pop", "name": "Population, m", "format": ",.1f", "zero": true, "hover": {}, "scale": {"type": "sqrt", "range": [0, 24]}},
         "country": {"column": "country", "fromData": "rows", "hover": {}}
