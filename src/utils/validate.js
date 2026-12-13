@@ -29,13 +29,21 @@ const show = v => typeof v == 'string' ? `'${v}'` : String(v);
 const list = a => a.map(show).join(', ');
 
 // the known names of a warning of an unknown one, the one it is probably a
-// typo of or a list of them if it is short
-const choices = (name, names) => {
+// typo of or a list of them if it is short, `none` the text of no names
+const choices = (name, names, none = '') => {
+    if (names.length == 0)
+        return none;
     const close = similar(name, names);
     if (close !== undefined)
         return `, did you mean ${show(close)}?`;
     return names.length <= 24 ? `, expected one of ${list(names)}` : '';
 };
+
+// the known dims of a warning of an unknown one
+const dimChoices = (name, dims) => choices(name, Object.keys(dims), ', the definition has no dims');
+
+// a word with its article, e.g. "an area", "a line"
+const withArticle = word => `${/^([aeio]|un)/i.test(word) ? 'an' : 'a'} ${word}`;
 
 // the parts of a dim which are objects, see prepareDim of utils/def.js
 const dimParts = ['scale', 'axis', 'legend', 'hover'];
@@ -52,7 +60,7 @@ const checkRef = (ref, path, warn, names) => {
     const close = similar(ref, [...names, ...(names.columns ?? [])].filter(n => typeof n == 'string'));
     // the globals are listed once, not also as `globals.<name>`
     const listed = [...names].filter(n => !n.startsWith('globals.'));
-    const known = close !== undefined ? `, did you mean ${show(close)}?` : listed.length <= 12 ? `, expected one of ${list(listed)}` : '';
+    const known = close !== undefined ? `, did you mean ${show(close)}?` : listed.length && listed.length <= 12 ? `, expected one of ${list(listed)}` : '';
     warn(path, `unknown reference '${ref}'${known}`);
 };
 
@@ -199,6 +207,9 @@ const registered = new Set([schema.definitions.scale.properties.orientation, sch
 const kind = v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
 const typeFits = (v, type) => type == 'integer' ? Number.isInteger(v) : type == 'object' ? isObject(v) : kind(v) == type;
 const matches = (v, pattern) => typeof v != 'string' || new RegExp(pattern, 'u').test(v);
+// the number of the keys of an object is the one of the schema, e.g. an
+// operator is an object of one key
+const keysFit = (v, node) => !(Object.keys(v).length < node.minProperties) && !(Object.keys(v).length > node.maxProperties);
 
 // the condition of an if/then/else of the schema holds (see cases of
 // src/schema/dsl.js): its type, pattern, number of keys and their names
@@ -225,8 +236,13 @@ const fits = (v, node) => {
         return false;
     if (node.pattern && !matches(v, node.pattern))
         return false;
+    if (isObject(v) && !keysFit(v, node))
+        return false;
     return !(isObject(v) && node.not?.required?.every(k => k in v));
 };
+
+// a text in several languages, see inLanguages of the schema
+const inLanguages = 'the text in several languages by their tags, e.g. { "de": "Bevölkerung", "en": "Population" }';
 
 const typeNames = { string: 'a string', number: 'a number', integer: 'an integer', boolean: 'true or false', object: 'an object', array: 'a list', null: 'null' };
 // the values of a part of the schema, e.g. "a number or a reference "@name""
@@ -240,6 +256,8 @@ const describe = node => {
         return [...new Set(branches.map(describe))].join(' or ');
     if (node === schema.definitions.expression)
         return 'an expression';
+    if (node === schema.definitions.inLanguages)
+        return inLanguages;
     if (node.enum)
         return node.enum.length == 1 ? show(node.enum[0]) : `one of ${list(node.enum)}`;
     if ('const' in node)
@@ -252,6 +270,48 @@ const describe = node => {
     return typeNames[node.type] ?? 'a value';
 };
 
+// the warning of a required key which is missing
+const missingKey = 'missing, it is needed';
+
+// the warning of an object of too few or too many keys, e.g. an empty text in
+// several languages or an operator of two keys
+const keysMessage = (v, node) => {
+    const n = Object.keys(v).length;
+    if (node === schema.definitions.inLanguages)
+        return `expected a string or ${inLanguages}`;
+    if (node === schema.definitions.expression)
+        return n ? `an operator is an object of one key, the operator, e.g. { "*": ["@innerWidth", 0.5] }, not of ${n}`
+            : `an empty object, expected an operator, e.g. { "*": ["@innerWidth", 0.5] }`;
+    const of = node.properties ? ` of ${list(Object.keys(node.properties))}` : '';
+    if (n < node.minProperties)
+        return `${n ? '' : 'an empty object, '}expected at least ${node.minProperties == 1 ? 'one key' : `${node.minProperties} keys`}${of}`;
+    return `expected ${node.maxProperties == 1 ? 'one key' : `at most ${node.maxProperties} keys`}${of}, not ${n}`;
+};
+
+// the warning of a key of an object which is not one of the names of the
+// schema (propertyNames), e.g. no tag of a language of a text in several
+// languages
+const keyWarning = (k, node) => {
+    const names = node.propertyNames;
+    if (!names || (names.pattern === undefined || matches(k, names.pattern)) && (names.enum === undefined || names.enum.includes(k)))
+        return undefined;
+    if (node === schema.definitions.inLanguages)
+        return `'${k}' is no language tag, e.g. de, en or de-AT: a text in several languages is an object of the texts by their tags, e.g. { "de": "Bevölkerung", "en": "Population" }`;
+    return names.enum ? `unknown key${choices(k, names.enum)}` : `the key '${k}' does not match ${names.pattern}`;
+};
+
+// the keys users write for another key of a part of the schema (the name
+// of its definition), the hint comes before the "did you mean" of a typo
+const synonyms = [
+    ['axis', ['label', 'name'], `, the title of an axis is 'title', e.g. "title": "Revenue"`],
+    ['legend', ['title', 'name'], `, the title of a legend is the 'name' of its dim, e.g. "dims": { "land": { "name": "State" } }`],
+    ['dim', ['title', 'label'], `, the name of a dim (the title of its legend and of the hover) is 'name', the title of its axis 'axis.title'`],
+    ['dim', ['field'], `, the column of the data of a dim is 'column', e.g. { "column": "value" }`],
+    ['transform', ['field'], `, the column of a transform is 'column'`],
+    ['control', ['label'], `, the label of a control is 'name'`],
+];
+const synonymOf = (node, k) => synonyms.find(([part, keys]) => keys.includes(k) && resolveNode(schema.definitions[part]) === node)?.[2];
+
 // the keys of a dim, e.g. `legend`, a part of a dim at the top is named so
 const dimProperties = () => resolveNode(schema.definitions.dim)?.properties ?? {};
 
@@ -260,8 +320,10 @@ const dimProperties = () => resolveNode(schema.definitions.dim)?.properties ?? {
  * unknown keys of objects without additionalProperties, values which are
  * not of an enum, of another type or out of range. Of anyOf and oneOf the
  * branch with the fewest warnings, `key` is the name of the value, e.g.
- * "type" of "unknown type 'x'". Required keys are not checked, a definition
- * can be a part of its parent.
+ * "type" of "unknown type 'x'". Also the number of the keys of objects, their
+ * names (e.g. the tags of a text in several languages), the length of texts
+ * and the required keys of the parts; the definition itself has none, it can
+ * be a part of its parent.
  */
 const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
     node = resolveNode(node);
@@ -276,6 +338,9 @@ const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
     // the branch of the value, e.g. of its type, see cases of src/schema/dsl.js
     if (node.if) {
         const branch = branchOf(v, node);
+        // a value of none of the types of the branches is described by all of them, e.g. a text or texts by languages
+        if (branch !== undefined && !fits(v, branch) && !typeFits(v, resolveNode(branch).type ?? kind(v)))
+            return at(`expected ${describe(node)}`);
         return branch === undefined ? out : schemaWarnings(v, branch, path, key, out);
     }
     if (node.type && !typeFits(v, node.type))
@@ -292,22 +357,32 @@ const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
         return at(`expected at most ${node.maximum}`);
     if (typeof v == 'number' && v >= node.exclusiveMaximum)
         return at(`expected less than ${node.exclusiveMaximum}`);
+    if (typeof v == 'string' && v.length < node.minLength)
+        return at(`${v ? '' : 'an empty text, '}expected at least ${node.minLength == 1 ? 'one character' : `${node.minLength} characters`}`);
+    if (isObject(v) && !keysFit(v, node))
+        return at(keysMessage(v, node));
     const branches = node.anyOf ?? node.oneOf;
     if (branches) {
         const fitting = branches.filter(b => fits(v, b));
         if (fitting.length == 0)
-            return at(`expected ${describe(node)}`);
+            return at(`${isObject(v) && !Object.keys(v).length ? 'an empty object, ' : ''}expected ${describe(node)}`);
         out.push(...fitting.map(b => schemaWarnings(v, b, path, key, [])).reduce((a, b) => b.length < a.length ? b : a));
     }
     (node.allOf ?? []).forEach(b => schemaWarnings(v, b, path, key, out));
     if (isObject(v)) {
         const properties = node.properties ?? {};
+        // (a definition has no required keys, it can be a part of its parent)
+        if (path)
+            (node.required ?? []).filter(k => !Object.hasOwn(v, k)).forEach(k => out.push([`${path}.${k}`, missingKey]));
         Object.entries(v).forEach(([k, e]) => {
             const p = path ? `${path}.${k}` : k;
-            if (Object.hasOwn(properties, k))
+            const name = keyWarning(k, node);
+            if (name)
+                out.push([p, name]);
+            else if (Object.hasOwn(properties, k))
                 schemaWarnings(e, properties[k], p, k, out);
             else if (node.additionalProperties === false)
-                out.push([p, `unknown key${choices(k, Object.keys(properties))}${!path && Object.hasOwn(dimProperties(), k) ? `, a part of a dim: dims.<name>.${k}` : ''}`]);
+                out.push([p, `unknown key${synonymOf(node, k) ?? choices(k, Object.keys(properties))}${!path && Object.hasOwn(dimProperties(), k) ? `, a part of a dim: dims.<name>.${k}` : ''}`]);
             else
                 schemaWarnings(e, node.additionalProperties, p, k, out);
         });
@@ -480,14 +555,14 @@ const checkScale = (ctx, n, m, path) => {
         const continuous = ['ticks', 'invertExtent', 'interpolator'].some(f => typeof s[f] == 'function');
         // a band per date is one of the dates as categories, see the interval of docs/definition.md
         if (typed && type != 'ordinal' && continuous != ['numeric', 'date'].includes(m.type))
-            warn(`${path}.scale.type`, `a ${type} scale does not fit ${typeName}${m.type == 'date' && !continuous ? `, a ${type} per date is one of categories: leave out "type": "date"` : ''}`);
+            warn(`${path}.scale.type`, `${withArticle(type)} scale does not fit ${typeName}${m.type == 'date' && !continuous ? `, ${withArticle(type)} per date is one of categories: leave out "type": "date"` : ''}`);
         if (m.scale.interpolator !== undefined && typeof s.interpolator != 'function')
-            warn(`${path}.scale.interpolator`, `a ${type} scale has no interpolator, e.g. a sequential one has`);
+            warn(`${path}.scale.interpolator`, `${withArticle(type)} scale has no interpolator, e.g. a sequential one has`);
     }
     // a log scale has no position of 0 (and of negative values with positive ones)
     if (typeof type == 'string' && /log$/i.test(type) && !/symlog$/i.test(type)) {
         if (m.scale.zero === true)
-            warn(`${path}.zero`, `a ${type} scale has no 0, the domain cannot include it; bars and areas start at the end of the domain nearest to 0, e.g. "type": "symlog" has a 0`);
+            warn(`${path}.zero`, `${withArticle(type)} scale has no 0, the domain cannot include it; bars and areas start at the end of the domain nearest to 0, e.g. "type": "symlog" has a 0`);
         if (m.stacked !== undefined && m.stacked !== false)
             warn(`${path}.scale.type`, `stacks start at 0, which a ${type} scale has no position of, the stacked marks are not drawn, e.g. "type": "symlog" has a 0`);
     }
@@ -762,7 +837,7 @@ const checkMarks = ctx => {
         const categories = [p.by ?? []].flat().filter(c => typeof c == 'string');
         categories.filter(c => !Object.hasOwn(dims, c)).forEach(c =>
             warn(`${path}.by`, ctx.columns?.has(c) ? `unknown dim '${c}', a column of the data: a dim of it is needed, e.g. "dims": { "${c}": "${c}" }`
-                : `unknown dim '${c}'${choices(c, Object.keys(dims))}`));
+                : `unknown dim '${c}'${dimChoices(c, dims)}`));
         if (p.curve !== undefined && curveNames.includes(p.curve) && types.includes(p.type) && !curveMarks.includes(p.type))
             warn(`${path}.curve`, `only used by ${list(curveMarks)}`);
         // the data of the mark: rows of the definition, their names are known
@@ -889,7 +964,7 @@ const checkLinePositions = ({ dims, warn, written }, i, path, props) => {
         return;
     const kind = written?.get(i) ?? 'line';
     [['y', 'vertical', ['y', 'y0', 'y1']], ['x', 'horizontal', ['x', 'x0', 'x1']]].filter(([, , keys]) => !keys.some(k => k in props.d))
-        .forEach(([n, side]) => warn(path, `a ${kind} needs a ${side} position, there is ${Object.hasOwn(dims, n) ? `the dim '${n}' but no scale of it` : `no dim '${n}'`} and the mark has no channel '${n}', nothing is drawn, e.g. "dims": { "${n}": "value" } or "${n}": "value"`));
+        .forEach(([n, side]) => warn(path, `${withArticle(kind)} needs a ${side} position, there is ${Object.hasOwn(dims, n) ? `the dim '${n}' but no scale of it` : `no dim '${n}'`} and the mark has no channel '${n}', nothing is drawn, e.g. "dims": { "${n}": "value" } or "${n}": "value"`));
 };
 
 // the geometry of a map
@@ -1024,8 +1099,8 @@ const checkAnnotations = ctx => {
         const elsewhere = Object.values(coords).some(c => (c.annotations ?? []).includes(a.type));
         if (!annotationTypes.includes(a.type))
             warn(`${path}.type`, elsewhere
-                ? `a ${a.type} is not available in the coordinate system '${coordName}', expected one of ${list(annotationTypes)}`
-                : `unknown type '${a.type}'${choices(a.type, annotationTypes)}`);
+                ? `${withArticle(a.type)} is not available in the coordinate system '${coordName}', expected one of ${list(annotationTypes)}`
+                : a.type === undefined ? `no type, expected one of ${list(annotationTypes)}` : `unknown type '${a.type}'${choices(a.type, annotationTypes)}`);
         Object.keys(a).filter(k => !annotationKeys.includes(k)).forEach(k => {
             if (!Object.hasOwn(dims, k))
                 warn(`${path}.${k}`, `unknown dim '${k}'`);
@@ -1143,7 +1218,7 @@ const checkFacets = ({ def, dims, names, warn }) => {
     const named = grid ? [['facets.by.rows', rows], ['facets.by.cols', cols]].filter(([, d]) => d !== null) : typeof by == 'string' ? [['facets.by', by]] : [];
     named.forEach(([path, d]) => {
         if (!Object.hasOwn(dims, d))
-            warn(path, `unknown dim '${d}'${choices(d, Object.keys(dims))}`);
+            warn(path, `unknown dim '${d}'${dimChoices(d, dims)}`);
         else if (!hasCategories(dims[d]))
             warn(path, `the dim '${d}' needs categories, e.g. "type": "categorical"`);
     });
@@ -1156,7 +1231,7 @@ const checkFacets = ({ def, dims, names, warn }) => {
     const scales = def.facets.scales;
     if (Array.isArray(scales))
         scales.filter(n => !Object.hasOwn(dims, n)).forEach(n =>
-            warn('facets.scales', `unknown dim '${n}'${choices(n, Object.keys(dims))}`));
+            warn('facets.scales', `unknown dim '${n}'${dimChoices(n, dims)}`));
     if (isObject(scales))
         Object.entries(scales).forEach(([n, v]) => {
             if (!Object.hasOwn(dims, n))
@@ -1314,7 +1389,9 @@ const checkTransforms = ({ def, globals, warn, rows }) => {
         if (!isObject(t))
             return warn(path, `expected a transform, e.g. { "type": "index", "column": "value", "base": { "year": "{base}" } }`);
         // the registered transforms, see utils/transform.js
-        if (!transformNames.includes(t.type))
+        if (t.type === undefined)
+            warn(`${path}.type`, `no type, expected one of ${list(transformNames)}`);
+        else if (!transformNames.includes(t.type))
             warn(`${path}.type`, `unknown transform '${t.type}'${choices(t.type, transformNames)}`);
         if (t.type == 'calc' || t.type == 'filter') {
             if (t.expr === undefined)
@@ -1733,7 +1810,7 @@ const checkResolved = (authored, names, rows) => {
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers),
+        .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers),
         ...panelWarnings(resolved)];
     return { resolved, warnings };
 };
@@ -1835,7 +1912,7 @@ const hoverColumns = (resolved, columns = null) => {
     const list = isObject(resolved.hover) ? [resolved.hover.columns ?? []].flat() : [];
     return list.filter(n => typeof n == 'string' && !Object.hasOwn(dims, n)).map(n => ['hover.columns', columns?.has(n)
         ? `unknown dim '${n}', a column of the data: the hover lists dims, a dim of it is needed, e.g. "dims": { "${n}": "${n}" }`
-        : `unknown dim '${n}'${choices(n, Object.keys(dims))}`]);
+        : `unknown dim '${n}'${dimChoices(n, dims)}`]);
 };
 
 const constantChannels = resolved => {
@@ -1939,6 +2016,40 @@ const panelWarnings = resolved => {
     return out;
 };
 
+// the CSS color of a name, e.g. "rgb(255, 215, 0)" of gold, undefined of
+// no color: d3 knows the named colors of CSS (d3-color, in the first load
+// already), interpolate takes a color of one (interpolateRgb) and a text
+// as it is of others
+const cssColor = name => {
+    const color = d3.interpolate('#000', name)(1);
+    return color !== name ? color : ['none', 'currentcolor', 'inherit'].includes(name.toLowerCase()) ? name : undefined;
+};
+const hex = rgb => `#${rgb.match(/\d+/g).slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('')}`;
+// the keywords of the sizes of fonts of CSS
+const fontSizes = ['xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger'];
+
+// a value of a paint attribute (fill, stroke) or of font-size of a mark
+// which is the name of a dim and a keyword of CSS, e.g. "stroke": "gold" of
+// a dim gold: the translation takes the dim (see mark of utils/language.js),
+// the colors of its categories or its values on its scale; (r, opacity and
+// stroke-width take dims as well, a keyword of CSS is no value of them)
+const keywordDims = resolved => {
+    const dims = isObject(resolved.dims) ? resolved.dims : {};
+    const isDim = v => typeof v == 'string' && Object.hasOwn(dims, v) && dims[v] !== null && dims[v] !== false;
+    return markList(resolved).flatMap(([m, path]) => !isObject(m) ? [] : ['fill', 'stroke', 'font-size'].filter(k => isDim(m[k])).flatMap(k => {
+        const v = m[k];
+        const color = k != 'font-size' ? cssColor(v) : undefined;
+        if (color === undefined && !(k == 'font-size' && fontSizes.includes(v)))
+            return [];
+        const scale = isObject(dims[v]) && isObject(dims[v].scale) && (dims[v].scale.range !== undefined || dims[v].scale.scheme !== undefined);
+        const reading = k == 'font-size' ? 'its values as the size' : scale ? 'its values on its scale of colors' : 'the colors of its categories';
+        const dim = k == 'font-size' || scale ? `"@${v}:scaled"` : `"${k}": "@color" with "by": "${v}"`;
+        const other = color !== undefined && /^rgb/.test(color) ? `e.g. "${hex(color)}"` : `{ "literal": "${v}" }`;
+        const what = k == 'font-size' ? 'size' : 'color';
+        return [[`${path}.${k}`, `'${v}' is the dim ${v} (${reading}), not the ${what} ${v} of CSS: ${dim} for the dim, ${other} for the ${what}`]];
+    }));
+};
+
 // the options of a mark of a built-in type (of the kind `kind` of its
 // element) which have no effect on it, see mark of utils/language.js:
 // `stack` of other marks than bars, areas, arcs, lines, points and texts,
@@ -2007,12 +2118,14 @@ const validateDef = (raw, rows = null) => {
     // globals resolved (their values are checked), a warning of the schema
     // is left out if a check warns of the same path, or of a value of a path
     // above it, e.g. "expected a list" of the parts of a list; a mark, an
-    // annotation or a transform is the one of a list, e.g. marks[0]
+    // annotation or a transform is the one of a list, e.g. marks[0]; a missing
+    // key of a part of which a check warns is left out as well
     const paths = new Set(own.map(([p]) => p));
+    const under = (p, list) => list.some(v => p.startsWith(`${v}.`) || p.startsWith(`${v}[`));
     const values = own.filter(([, m]) => /^(expected|unknown)/.test(m)).map(([p]) => p);
-    const below = p => values.some(v => p.startsWith(`${v}.`) || p.startsWith(`${v}[`));
+    const below = (p, m) => under(p, values) || (m == missingKey && under(p, [...paths]));
     const listed = { ...resolved, ...Object.fromEntries(['marks', 'annotations', 'transform'].filter(k => isObject(resolved[k])).map(k => [k, [resolved[k]]])) };
-    const fromSchema = schemaWarnings(listed, schema).filter(([p]) => !paths.has(p) && !below(p));
+    const fromSchema = schemaWarnings(listed, schema).filter(([p, m]) => !paths.has(p) && !below(p, m));
     const warnings = [...new Set([...own, ...fromSchema].map(([p, m]) => `${p}: ${m}`))];
     const known = new Set(warnings);
     // the definitions of the other values of the controls

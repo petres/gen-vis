@@ -231,8 +231,9 @@ export default defineConfig(({ mode }) => {
         test: {
             environment: 'node',
             // the snapshots of the time scales are the ones of Vienna, the positions of
-            // the days differ by the changes of the daylight saving time of a zone
-            env: { TZ: 'Europe/Vienna' },
+            // the days differ by the changes of the daylight saving time of a zone;
+            // TEST_TZ runs the tests in another one, e.g. UTC (npm run test:utc)
+            env: { TZ: process.env.TEST_TZ || 'Europe/Vienna' },
             // the worktrees of agents, e.g. of Claude Code, have tests of their own
             exclude: ['**/node_modules/**', '.claude/**'],
         },

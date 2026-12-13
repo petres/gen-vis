@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createGenVis } from '@/index.js';
 import { definitions } from '@/dev/definitions.js';
 import { clearCache } from '@/utils/load';
+import { targetOf } from '@/utils/dom';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -80,6 +81,21 @@ export const useDom = () => {
 export const rendered = el => vi.waitFor(() => {
     if (!el.querySelector('svg.vis-svg, .vis-error, .vis-message'))
         throw new Error('not rendered');
+}, { timeout: 20000, interval: 10 });
+
+// the animations of the elements of `el` ended, e.g. of a transition of a
+// draw or of an axis (see animate of utils/dom.js), instead of a wait of
+// their duration
+export const settled = el => vi.waitFor(() => {
+    if ([...el.querySelectorAll('*')].some(n => targetOf(n) !== null))
+        throw new Error('animating');
+}, { timeout: 20000, interval: 10 });
+
+// `check` holds, e.g. a draw of a change happened, instead of a wait of a
+// fixed time (a check which throws or returns false waits)
+export const until = check => vi.waitFor(() => {
+    if (check() === false)
+        throw new Error('not yet');
 }, { timeout: 20000, interval: 10 });
 
 // the changes drawn, the visualisation draws them in microtasks, e.g. the

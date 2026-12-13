@@ -912,8 +912,31 @@ describe('the faster dates and types are the ones of before', () => {
         expect(toDate('2023-05-01')).toBe(new Date(2023, 4, 1).getTime());
     });
 
+    // the change of the zone of the tests to summer time in 2024 (its offset
+    // shrinks), e.g. 01:00 UTC of the 31st March in Vienna, and its gap in
+    // minutes; none of a zone without one, e.g. UTC
+    const summerTime = () => {
+        const offset = t => new Date(t).getTimezoneOffset();
+        for (let t = Date.UTC(2024, 0, 1); t < Date.UTC(2025, 0, 1); t += 3600000)
+            if (offset(t) < offset(t - 3600000)) {
+                let change = t - 3600000;
+                while (offset(change) == offset(t - 3600000))
+                    change += 60000;
+                return { change, gap: offset(t - 3600000) - offset(t) };
+            }
+        return null;
+    };
+
     test('a local time skipped at the change to summer time is the one an hour later, as documented', () => {
-        expect(toDate('2024-03-31 02:30')).toBe(toDate('2024-03-31 03:30'));
+        const zone = summerTime();
+        if (zone) {
+            // the middle of the skipped times, e.g. 02:30 in Vienna, is the time of the gap later (03:30)
+            const { change, gap } = zone;
+            const at = new Date(change);
+            const skipped = new Date(Date.UTC(at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes()) - gap / 2 * 60000);
+            const text = `${skipped.getUTCFullYear()}-${pad(skipped.getUTCMonth() + 1)}-${pad(skipped.getUTCDate())} ${pad(skipped.getUTCHours())}:${pad(skipped.getUTCMinutes())}`;
+            expect(toDate(text)).toBe(change + gap / 2 * 60000);
+        }
         expect(toDate('2024-03-31 02:30', true)).toBe(Date.UTC(2024, 2, 31, 2, 30));
     });
 

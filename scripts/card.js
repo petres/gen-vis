@@ -1,38 +1,65 @@
 // docs/card.md, a short reference of the definition language for agents and
-// quick lookups (a few thousand characters, docs/reference.md has all
-// keys with their full texts): the keys of the main parts with the first
-// clause of their texts, written of src/schema/definition.js by `npm run
-// schema` (a test checks that the file is the one of the source); it is in
-// the package, so a house style can build its own card of it (e.g. with
-// its examples and checklist)
-import { writeFileSync } from 'node:fs';
+// quick lookups (at most about 12,000 characters, docs/reference.md has all
+// keys with their full texts): the example of the README, the main keys of
+// the main parts with the first sentence of their texts (up to its first
+// semicolon) or the values of their lists, the mark types and the transform
+// types, written of src/schema/definition.js by
+// `npm run schema` (a test checks that the file is the one of the source);
+// it is in the package, so a house style can build its own card of it (e.g.
+// with its examples and checklist, of its sections from the first "## " on)
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { schema } from '../src/schema/definition.js';
+import { schema, markNames, transformTypes } from '../src/schema/definition.js';
 
 const target = fileURLToPath(new URL('../docs/card.md', import.meta.url));
+// the docs are not in the package: their urls on GitHub
+const docs = 'https://github.com/petres/gen-vis/blob/main/docs';
 
 // the parts, their keys of the card (all of them without a list)
 const parts = [
-    ['top level', null, ['$schema', 'parent', 'data', 'transform', 'filter', 'globals', 'controls', 'title', 'subtitle', 'source', 'height', 'hover', 'dims', 'marks', 'annotations', 'panels', 'facets', 'coord']],
-    ['`dims.<name>`', 'dim', ['column', 'name', 'type', 'format', 'scale', 'axis', 'legend', 'domain', 'zero', 'categories', 'fromData', 'order', 'ranks', 'scheme']],
-    ['`dims.<name>.scale`', 'scale', ['type', 'domain', 'zero', 'nice', 'reverse', 'scheme', 'range', 'interpolator']],
-    ['`dims.<name>.axis`', 'axis', ['position', 'title', 'format', 'ticks', 'values', 'grid', 'tickMarks', 'rotate', 'at']],
-    ['`dims.<name>.legend`', 'legend', ['position', 'title', 'symbol', 'onlyData']],
-    ['`marks[]`', 'mark', ['type', 'by', 'x', 'y', 'x0', 'y0', 'y1', 'stack', 'dodge', 'orient', 'filter', 'curve', 'layer']],
-    ['`panels[]`', 'panel'],
-    ['`facets`', 'facets'],
-    ['`controls[]`', 'control', ['type', 'global', 'name', 'values', 'inImage']],
+    ['top level', null, ['parent', 'data', 'transform', 'filter', 'globals', 'controls', 'title', 'subtitle', 'source', 'height', 'hover', 'dims', 'marks', 'annotations', 'panels', 'facets', 'coord']],
+    ['`dims.<name>`', 'dim', ['column', 'name', 'type', 'format', 'scale', 'axis', 'legend', 'domain', 'zero', 'categories', 'fromData', 'scheme']],
+    ['`dims.<name>.scale`', 'scale', ['type', 'domain', 'nice', 'reverse', 'scheme', 'interpolator']],
+    ['`dims.<name>.axis`', 'axis', ['position', 'title', 'format', 'ticks', 'grid', 'rotate']],
+    ['`dims.<name>.legend`', 'legend', ['position', 'symbol', 'onlyData']],
+    ['`marks[]`', 'mark', ['type', 'by', 'x', 'y', 'y0', 'y1', 'stack', 'dodge', 'orient', 'anchor', 'filter', 'curve', 'layer']],
+    ['`annotations[]`', 'annotation', ['type', 'label', 'text', 'labelPosition', 'layer']],
+    ['`hover`', 'hover', ['title', 'row', 'mode']],
+    ['`transform[]`', 'transform', ['type', 'column', 'as', 'by', 'expr', 'op']],
+    ['`panels[]`', 'panel', ['id', 'title', 'height', 'marks', 'annotations', 'filter']],
+    ['`facets`', 'facets', ['by', 'cols', 'scales']],
+    ['`controls[]`', 'control', ['type', 'global', 'name', 'values']],
 ];
 
 const refName = node => node.$ref?.replace('#/definitions/', '');
 const resolveNode = node => refName(node) ? schema.definitions[refName(node)] : node;
 
-// the first clause of a text, at most `max` characters
-// (with its example, "e.g." and "i.e." end no sentence)
-const clause = (text, max = 96) => {
-    const first = String(text ?? '').replace(/\s+/g, ' ').replace(/\b(e\.g|i\.e)\./g, '$1\u0000')
-        .split(/(?<=[a-z0-9)"'`\]}])\. /)[0].replace(/\.$/, '').replace(/\u0000/g, '.');
-    return first.length <= max ? first : `${first.slice(0, first.lastIndexOf(' ', max - 1))} …`;
+// the first sentence of a text, up to its first semicolon ("e.g." and
+// "i.e." end none)
+const sentence = text => String(text ?? '').replace(/\s+/g, ' ').replace(/\b(e\.g|i\.e)\./g, '$1\u0000')
+    .split(/(?<=[a-z0-9)"'`\]}])\. /)[0].split('; ')[0].replace(/\.$/, '').replace(/\u0000/g, '.');
+
+// the values of a list of a key, e.g. the types of a scale, through the
+// branches of its schema (not the expressions of the globals)
+const valuesOf = node => {
+    node = resolveNode(node);
+    if (!node)
+        return [];
+    if (node.enum)
+        return node.enum.filter(v => typeof v == 'string');
+    return [node.then, node.else, ...(node.anyOf ?? node.oneOf ?? [])].filter(Boolean).flatMap(valuesOf);
+};
+
+// the text of a key: its sentence, of a list which the sentence does not
+// name its values instead (and a short sentence before them)
+const textOf = v => {
+    const text = sentence(v.description ?? resolveNode(v)?.description ?? '');
+    const values = [...new Set(valuesOf(v))];
+    const words = new Set(text.match(/[\w:-]+/g) ?? []);
+    if (values.length < 2 || (values.every(e => words.has(e)) && text.length <= 200))
+        return text;
+    const listed = values.map(e => `\`${e}\`${e === v.default ? ' (default)' : ''}`).join(', ');
+    return text.length <= 180 ? `${text}${text ? ': ' : ''}${listed}` : listed;
 };
 
 const keysOf = name => {
@@ -43,28 +70,68 @@ const keysOf = name => {
     return keys;
 };
 
+// the lines of the keys of a part
+const keyLines = (name, only) => {
+    const keys = keysOf(name);
+    // (a key of the list which the schema has not is an error, not left out)
+    (only ?? []).filter(k => !keys.has(k)).forEach(k => {
+        throw new Error(`card: the schema has no key '${k}' of ${name ?? 'the definition'}`);
+    });
+    return (only ?? [...keys.keys()]).map(k => {
+        const v = keys.get(k);
+        // the names of the mark types, the transform types have lines of their own
+        if (name == 'mark' && k == 'type') {
+            const text = sentence(v.description);
+            const others = markNames.filter(n => !new RegExp(`\\b${n}\\b`).test(text));
+            return `- \`type\`: ${text}; also ${others.map(n => `\`${n}\``).join(', ')} (svg elements) or a full name, e.g. \`polar:line\`, \`svg:circle\`, \`annotation:band\``;
+        }
+        if (name == 'transform' && k == 'type')
+            return `- \`type\`: one of the types below, e.g. \`{ "type": "index", "column": "value", "base": { "year": 2020 } }\``;
+        // a part of its own section, e.g. the axis of a dim or the marks
+        const refs = [v, ...(v.anyOf ?? v.oneOf ?? []), v.then, v.else].filter(Boolean).map(refName);
+        const own = parts.find(([title, n]) => n && (refs.includes(n) || (!name && title.replace(/`|\[\]|\.<name>/g, '') == k)));
+        return `- \`${k}\`: ${own ? `see ${own[0]}` : textOf(v)}`;
+    });
+};
+
+// more lines of a part: the keys of the dims of an annotation, the
+// transform types with their texts
+const moreLines = name => {
+    if (name == 'annotation')
+        return [`- \`<dim>\`, e.g. \`x\` or \`y\`: ${sentence(schema.definitions.annotation.additionalProperties.description)}`];
+    if (name == 'transform') {
+        // the text of the types, "year: the year of a date, align: ...", a line per type
+        const text = schema.definitions.transform.properties.type.description.replace(/\.$/, '');
+        const at = new RegExp(`(?:^|, )(${transformTypes.join('|')}): `, 'g');
+        const starts = [...text.matchAll(at)];
+        return starts.map((m, i) => `- \`"type": "${m[1]}"\`: ${text.slice(m.index + m[0].length, starts[i + 1]?.index ?? text.length)}`);
+    }
+    return [];
+};
+
+// the example of the README, its first JSON
+const example = () => /## Example\n[\s\S]*?```json\n([\s\S]*?)```/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))[1].trimEnd();
+
 export const cardText = () => [
     '# gen-vis 5: the definition in short',
     '',
-    'The main keys of a definition with the first clause of their texts, written of',
+    'The main keys of a definition with the first sentence of their texts, written of',
     '`src/schema/definition.js` (`npm run schema`, do not edit this file). All keys with their types and',
-    'defaults: [reference.md](reference.md); the language with examples: [definition.md](definition.md).',
+    `defaults: [reference.md](${docs}/reference.md); the language with examples: [definition.md](${docs}/definition.md).`,
     'Values can be expressions: `"=@innerWidth * 0.5"`, `"@globals.year"`, `"=match(@kind, {...}, ...)"`.',
     'The other keys of a mark are the attributes of its svg elements, of the props of the row (`"stroke": "@color"`,',
     '`"r": 3`, `"fill-opacity": 0.5`); a dim\'s categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).',
+    'Texts in several languages are objects of language tags, e.g. `"title": { "de": "Bevölkerung", "en": "Population" }`.',
     '',
-    ...parts.flatMap(([title, name, only]) => {
-        const keys = keysOf(name);
-        const listed = (only ?? [...keys.keys()]).filter(k => keys.has(k));
-        return [`## ${title}`, '', ...listed.map(k => {
-            const v = keys.get(k);
-            const text = clause(v.description ?? resolveNode(v)?.description ?? '');
-            // a part of its own section, e.g. the axis of a dim
-            const refs = [v, ...(v.anyOf ?? v.oneOf ?? []), v.then, v.else].filter(Boolean).map(refName);
-            const own = parts.find(([, n]) => n && refs.includes(n));
-            return `- \`${k}\`${text ? `: ${text}` : own ? `: see ${own[0]}` : ''}`;
-        }), ''];
-    }),
+    '## Example',
+    '',
+    'A line per state of the population of the Austrian states (columns `Jahr`, `Bundesland`, `Einwohner`):',
+    '',
+    '```json',
+    example(),
+    '```',
+    '',
+    ...parts.flatMap(([title, name, only]) => [`## ${title}`, '', ...keyLines(name, only), ...moreLines(name), '']),
 ].join('\n');
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

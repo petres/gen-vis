@@ -62,11 +62,6 @@ version, or need an alias for a while.
 - Without the check most mistakes are silent in the browser (a page without `data-check`). The
   warnings of the draw could name the check once when a chart is empty.
 
-- Messages (2026-12-13): "a area needs ..." (`validate.js`), "expected one of " with an empty list
-  without dims (`choices`), `legend.title` and `axis.label` get a list of keys or "did you mean
-  'labels'?" where the user means the `name` of the dim or `title`: a table of synonyms (label →
-  title, field → column, legend.title → name).
-
 ## Other implementations
 
 The expression language has a portable suite (`spec/expressions/`). Implementations outside of this
@@ -77,10 +72,4 @@ chains of mixed comparisons of 5.0: the cases are in `spec/expressions/syntax.js
 
 - `docs/reference.md`: the Default column is filled for 142 of 204 keys; a type of `marks` reads
   "expression | expression" (two branches of the same name).
-- `docs/card.md` (2026-12-13), the short guide of the editor's bot: 54 of its 76 lines are cut at 96
-  characters ("…"), also the lists of the mark types, `coord` and `scale.type`; no complete example,
-  no annotations, hover or transforms; its links to `reference.md` and `definition.md` are relative,
-  and those are not in the package. `scripts/card.js` asks for `legend.title`, which does not exist.
-  Whole sentences or the values of an enum, the example of the README, the lists of the types,
-  absolute URLs. (Small, worth it: the editor reads it.)
 - `docs/usage.md` "the rest is ~68 kB gzipped" (the build of a bundler) is not measured again.

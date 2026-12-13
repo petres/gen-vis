@@ -20,10 +20,6 @@ in the CHANGELOG.
 - **`labels.at: "axis"` of a category of bars on both sides** (diverging stacks) keeps its label under
   the bars; the bottom margin stays reserved for labels moved into the plot. (Small; review of 2026-12-06)
 
-- **A dim named like a CSS color** (`gold`, `red`) turns `"stroke": "gold"` into the colors of its
-  categories, without a warning (2026-12-13, reproduced): the paint attributes and `r`, `opacity`,
-  `stroke-width`, `font-size` take bare dim names (`language.js`). A warning of the check of such a
-  name. (Small.)
 
 ## Live behaviour
 

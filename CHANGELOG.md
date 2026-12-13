@@ -58,6 +58,38 @@ Fixes of 5.2.1 and 5.2.2 (a review of the changes since 5.2.0):
   (5.2.2 left it out).
 - `nice` of weeks rounds to Mondays (the weeks of `%V`), not to d3's Sundays.
 
+Smaller (follow-ups of the general review of 2026-12-13):
+
+- The schema walker of `validateDef` (the editor, `data-check`) warns of what ajv (`gen-vis check`)
+  finds: the keys of a text in several languages which are no language tags (`"title": {"text":
+  "..."}`, `{"xx_YY": "..."}`), empty objects (`"title": {}`, an operator `{}`), an operator of two
+  keys, an empty separator of `dataFormat` and the missing required keys of a part (`legend.missing`
+  without `name`). A test changes the definitions of `data/` at every place and requires a warning of
+  `validateDef` wherever ajv finds an error (`tests/validate-schema.test.js`).
+- `docs/card.md` (the short guide an agent reads, e.g. the bot of the WIFO editor): whole first
+  sentences instead of lines cut at 96 characters (54 of 76 were), the values of the lists written
+  out (mark types, `coord`, `scale.type`, `curve`, `anchor`, ...), the example of the README, the keys
+  of annotations, the hover and the transforms with a line per transform type, absolute links to
+  `reference.md` and `definition.md` (they are not in the package); `legend.title`, which does not
+  exist, is gone (`scripts/card.js` fails of a key the schema has not). About 12,200 characters
+  (8,250 before).
+- The check warns of a bare value of `fill`, `stroke` or `font-size` of a mark which is both a dim and
+  a keyword of CSS, e.g. `"stroke": "gold"` of a dim `gold` (the colors of its categories, silently),
+  naming both readings and how to write each (`"by": "gold"` with `"stroke": "@color"`, or
+  `"#ffd700"`). The named colors are the ones d3 knows (in the first load already), nothing is added
+  to it.
+- Messages of the check: the keys users mean for another one get a hint before the "did you mean" of a
+  typo: `axis.label` (and `name`) is `title`, `legend.title` (and `name`) the `name` of the dim,
+  `title` and `label` of a dim its `name`, `field` of a dim or a transform `column`, `label` of a
+  control `name`. "an area needs ...", "an ordinal scale ..." (the article); an unknown dim of a
+  definition without dims says so (it listed nothing); an annotation or a transform without a type
+  says "no type" (it was "unknown type 'undefined'").
+- The tests hold in any time zone but their snapshots and images (of Vienna): three assumed Vienna (the
+  gap of its summer time, a timestamp of 2024, a rounding of a regression of local dates); `npm run
+  test:utc` runs them in UTC (`TEST_TZ` another zone). Tests of a redraw wait for it (`settled`,
+  `until` of `tests/dom.js`, `rendered`) instead of sleeping 20 to 600 ms; the checks of no moves of a
+  raised axis first make sure the redraw happened.
+
 The first load is 0.4 kB gzip bigger.
 
 ## 5.2.2

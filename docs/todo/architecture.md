@@ -66,11 +66,6 @@ schema, check, apply).
 
 ## Smaller ones
 
-- **The schema walker misses what ajv reports** (2026-12-13, reproduced): `"title": {"text": "..."}`,
-  `"title": {}`, `name: {"xx_YY": ...}` are warned of by `gen-vis check` (ajv, in cryptic words) and
-  not by `validateDef` (the editor, `data-check`): `fits`/`holds` of `utils/validate.js` ignore
-  `propertyNames.pattern` and `minProperties`. A test which runs both over mutated definitions, and
-  a hint of texts in several languages ({de, en}). (Small, worth it.)
 - **`validate.js` (~1,950 lines) and `data.js` (~1,330)** have clear seams: the schema walker, dims and
   scales, formats and dates, marks, transforms, the resolved context, the attribute warnings; of
   `data.js` the parse, the dates, convert, the filters, the values, the types. Duplicates on the way:
@@ -93,14 +88,9 @@ schema, check, apply).
 
 From the general review of 2026-12-13:
 
-- **Only the time zone of Vienna** (`vite.config.js`): in UTC, New York and Auckland 3 unit tests fail
-  by their assumptions (`data.test.js` of the gap of the daylight saving time of Vienna,
-  `transform.test.js` of 1704067200000 as 2024, a rounding of the regression), not by bugs; the export
-  on a server in UTC is never tested. Zone-free assertions and one run in UTC without the snapshots.
-  (Small.)
-- **Fixed sleeps** (`review3-axes`, `parts`, `cache`, `cli`, `vue` tests, 20 to 600 ms) on a shared box;
-  a "no moves" check after 20 ms passes also if the draw never happened. `rendered` or `vi.waitFor`.
-  (Small.)
+- **Fixed sleeps left in `render.test.js`** (2026-12-13: nine of 30 to 250 ms, of redraws and
+  transitions) and `store`, `polar`, `export` (10 to 15 ms): `settled`, `until` of `tests/dom.js`
+  as in the other files. (Small.)
 - **Files of review rounds** (`review*.test.js`, 3,100 lines) and `render.test.js` (4,900 lines): into
   files of their modules when they are touched; no coverage tool yet (`@vitest/coverage-v8`). CI is
   the Pages build only. (Medium, mechanical.)
