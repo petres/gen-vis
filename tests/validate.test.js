@@ -262,10 +262,11 @@ describe('validateDef', () => {
     test('operators which are not evaluated as they are meant', () => {
         const def = base();
         def.dims.x.axis = { ticks: { steps: ['@innerWidth'] } };
-        def.marks['stroke-width'] = { format: ['@y'] };
-        def.marks.fill = { fromat: ['@y', ',.1f'] };
+        // (of the dim of the lines, one value per line)
+        def.marks['stroke-width'] = { format: ['@c'] };
+        def.marks.fill = { fromat: ['@c', ',.1f'] };
         def.marks.opacity = { steps: ['@innerWidth', { small: 0.5, 500: 1 }] };
-        def.marks.title = { if: ['@y'] };
+        def.marks.title = { if: ['@c'] };
         def.marks['data-v'] = { var: 1 };
         expect(validateDef(def)).toEqual([
             `dims.x.axis.ticks.steps: expected a value and its steps, e.g. ["@totalWidth", { "0": 220, "550": 250 }]`,
@@ -1151,7 +1152,7 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
 
     test('invalid d3 formats of numbers and dates, of dims, axes, hovers, expressions and transforms', () => {
         expect(validateDef(def({ dims: { x: { column: 'month', type: 'date', axis: { format: '%b %J' } }, y: { column: 'revenue', format: ',.2q' } },
-            marks: { type: 'line', 'data-v': "=format(@y, '.1z')" }, transform: { type: 'format', column: 'month', format: '%W%', as: 'w' } }))).toEqual([
+            marks: { type: 'point', 'data-v': "=format(@y, '.1z')" }, transform: { type: 'format', column: 'month', format: '%W%', as: 'w' } }))).toEqual([
             `dims.x.axis.format: '%b %J' is no d3 time format (unknown directive '%J'), e.g. "%b %Y"`,
             `dims.y.format: ',.2q' is no d3 format of numbers (unknown type 'q'), e.g. ",.0f"`,
             `marks[0].data-v: expression "=format(@y, '.1z')": '.1z' is no d3 format of numbers (unknown type 'z'), e.g. ",.0f"`,

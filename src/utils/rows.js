@@ -328,8 +328,8 @@ const sameForAll = mark => perRowTypes.has(mark.type) && mark.once === undefined
  * The groups of the rows of a mark by its categories, see marks/index.js:
  * the props of their categories (`props`), their `rows`, the values of the
  * props of the mark of a row (`at(row)`, `prop(name)(row)` of one prop) and
- * the ones which are the same for all rows (`attrs`), e.g. the color of a
- * line. The names of the props are the props of the categories, the names
+ * the ones which are the same for all rows (`attrs`, also of the dims of
+ * `by`), e.g. the color of a line. The names of the props are the props of the categories, the names
  * of the rows (see rowValue) and the ones of the facet (`ctx.scope`), in
  * this order. `complete(row)` is false if a dim of the props has no
  * value, e.g. a point is not drawn.
@@ -353,8 +353,11 @@ const markGroups = (mark, rows, ctx) => {
     return (categorized.length ? groups.filter(g => categorized.every(c => g.group[c] !== null && g.group[c] !== undefined)) : groups).map(g => {
         const props = withColor(mark.by.map(c => ownProp(dims[c].categoryProps, g.group[c])));
         const scoped = name => Object.hasOwn(ctx.scope, name) ? constant(ctx.scope[name]) : undefined;
+        // the value of a dim of `by` (also formatted) is the one of the group,
+        // the same for all its rows, e.g. the color of a line of "=match(@land, ...)"
+        const ofGroup = name => mark.by.includes(name.replace(/:formatted$/, ''));
         const resolve = name => typeof name == 'symbol' ? scoped(name) : (Object.hasOwn(props, name) ? constant(props[name])
-            : rowValue(ctx, name, rows) ?? scoped(name));
+            : ofGroup(name) ? constant(rowValue(ctx, name, rows)(g.entries[0])) : rowValue(ctx, name, rows) ?? scoped(name));
         const at = bind(mark.props, resolve);
         return {
             categories: g.group,

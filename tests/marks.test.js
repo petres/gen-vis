@@ -916,3 +916,33 @@ describe('clip', () => {
         expect(validateDef(def([{ type: 'bar', clip: 'yes' }])).join(' ')).toContain('marks[0].clip');
     });
 });
+
+describe('the props of a path per group (lines and areas) of an expression of a dim of `by`', () => {
+    const data = 'year,value,country\n2020,1,AT\n2021,2,AT\n2020,2,DE\n2021,3,DE\n2020,3,FR\n2021,1,FR';
+    const color = "=match(@country, {AT: '#c00', DE: '#06c'}, '#999')";
+    const paths = async (marks, extra = {}) => [...(await mount({ def: { width: 400, height: 200, dims: { x: 'year', y: 'value', country: 'country' }, marks, ...extra }, data }))
+        .querySelectorAll('g.vis-mark path')].map(p => Object.fromEntries([...p.attributes].filter(a => a.name != 'd').map(a => [a.name, a.value])));
+    test('is the one of the group (it was left out: no stroke), also with globals, of lines, areas and polar lines', async () => {
+        expect((await paths([{ type: 'line', by: 'country', stroke: color }])).map(a => a.stroke)).toEqual(['#c00', '#06c', '#999']);
+        expect((await paths([{ type: 'area', by: 'country', fill: color }])).map(a => a.fill)).toEqual(['#c00', '#06c', '#999']);
+        expect((await paths([{ type: 'line', by: 'country', 'stroke-width': '=if(@country == @focus, 3, 1)', 'data-c': '@country:formatted' }], { globals: { focus: 'DE' } })))
+            .toEqual(['AT', 'DE', 'FR'].map(c => expect.objectContaining({ 'stroke-width': c == 'DE' ? '3' : '1', 'data-c': c })));
+        expect((await paths([{ type: 'line', by: 'country', stroke: color }], { coord: 'polar' })).map(a => a.stroke)).toEqual(['#c00', '#06c', '#999']);
+        expect(errors).toEqual([]);
+    });
+
+    test('a value which differs between the rows of a group is the one of its first row, the check warns', async () => {
+        const line = { type: 'line', by: 'country', 'stroke-width': '=if(@y > 1, 3, 1)' };
+        expect((await paths([line])).map(a => a['stroke-width'])).toEqual(['1', '3', '3']);
+        const { validateDef } = await import('@/utils/validate');
+        const def = marks => ({ dims: { x: 'year', y: 'value', country: 'country' }, marks });
+        expect(validateDef(def([line]))).toEqual([`marks[0].stroke-width: a line is a path per group of its rows (of "by": 'country'), its 'stroke-width' is one per path: '@y' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`]);
+        // of the dims of `by`, the props of their categories, globals and sizes none
+        expect(validateDef({ ...def([{ type: 'area', by: 'country', fill: color, opacity: '=@innerWidth > 300 ? 1 : 0.5', 'data-c': '@country:formatted', 'data-m': '@y:scaled:max' }]), globals: { focus: 'AT' } })).toEqual([]);
+        // a line without `by` is one path of all rows
+        expect(validateDef(def([{ type: 'line', title: '@x' }]))).toEqual([`marks[0].title: a line is a path per group of its rows, its 'title' is one per path: '@x' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`]);
+        // not of points, one per row
+        expect(validateDef(def([{ type: 'point', by: 'country', r: '@y' }]))).toEqual([]);
+        expect(errors).toEqual([]);
+    });
+});

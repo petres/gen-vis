@@ -210,13 +210,16 @@ const bandOffset = (mark, ctx, path) => {
 
 // the layer of a path per group, e.g. a line, with the props of the group
 // and `d(group)`, the path, the paths of the draw before are updated, see
-// drawLayer of utils/draw.js
+// drawLayer of utils/draw.js; a prop which differs between the rows of the
+// group (other than `d`) is the one of its first row, e.g. a width of "@y"
 const perGroup = (groups, d) => ({
     element: 'path',
     key: item => item[keyOf],
     // the custom properties of the highlight of the group (see highlightVars) on its path
-    items: groups.map(g => ({ ...g.attrs, ...groupAttrs(g), ...(g.vars ?? {}), ...(d ? { d: d(g) } : {}), [keyOf]: groupKey(g) })),
+    items: groups.map(g => ({ ...firstRow(g), ...g.attrs, ...groupAttrs(g), ...(g.vars ?? {}), ...(d ? { d: d(g) } : {}), [keyOf]: groupKey(g) })),
 });
+const firstRow = g => g.at?.entries && g.rows?.length
+    ? Object.fromEntries([...g.at.entries].filter(([k, f]) => k != 'd' && !f.constant).map(([k, f]) => [k, f(g.rows[0])])) : {};
 
 // the layer of the paths of lines per group (see perGroup): a value between
 // missing ones, a sub-path of one point (`M x,yZ` of d3), is a dot of the

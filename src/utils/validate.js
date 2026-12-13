@@ -908,6 +908,8 @@ const checkMarks = ctx => {
         const namesOfMark = typeof p.data == 'string' ? null
             : names.mark(categories.filter(c => Object.hasOwn(dims, c))).with(rows.flatMap(r => Object.keys(r ?? {})));
         checkProp(p.props, `${path}.props`, warn, namesOfMark);
+        if (pathTypes.includes(p.type) && namesOfMark)
+            checkPathProps(ctx, i, path, isObject(p.props) ? p.props : {}, categories, namesOfMark);
         // labels inside the bands of an area mark, see marks/inside.js
         if (isObject(p.place)) {
             const area = markList.find(q => q?.id === p.place.in);
@@ -982,6 +984,27 @@ const checkLinePositions = ({ dims, warn, written }, i, path, props) => {
     const kind = written?.get(i) ?? 'line';
     [['y', 'vertical', ['y', 'y0', 'y1']], ['x', 'horizontal', ['x', 'x0', 'x1']]].filter(([, , keys]) => !keys.some(k => k in props.d))
         .forEach(([n, side]) => warn(path, `${withArticle(kind)} needs a ${side} position, there is ${Object.hasOwn(dims, n) ? `the dim '${n}' but no scale of it` : `no dim '${n}'`} and the mark has no channel '${n}', nothing is drawn, e.g. "dims": { "${n}": "value" } or "${n}": "value"`));
+};
+
+// a line or an area is a path per group of its rows (of the dims of `by`),
+// its other props than `d` are one per path: a reference to a value which
+// can differ between the rows of a group (a dim which is not one of `by`,
+// e.g. "@y", or its kinds, e.g. "@x:scaled") is the one of the first row
+// of the group (see perGroup of marks/elements.js), a dim of `by` (also
+// formatted), the props of its categories and the globals are the same for all
+const pathTypes = ['cartesian:line', 'cartesian:area', 'polar:line', 'polar:area'];
+const checkPathProps = ({ dims, warn, written }, i, path, props, by, known) => {
+    const varies = name => {
+        const [m, ...kind] = name.split(':');
+        const k = kind.join(':');
+        return known.has(name) && (name == 'row:index' ? !Object.hasOwn(dims, 'row')
+            : Object.hasOwn(dims, m) && !(by.includes(m) && (k == '' || k == 'formatted')) && !/^(scaled:(min|max)|bandwidth|step)$/.test(k) && !scaledNumber.test(k));
+    };
+    Object.entries(props).filter(([k]) => k != 'd').forEach(([k, v]) => {
+        const name = refNames(v).find(n => typeof n == 'string' && varies(n));
+        if (name !== undefined)
+            warn(`${path}.props.${k}`, `${withArticle(written?.get(i) ?? 'line')} is a path per group of its rows${by.length ? ` (of "by": ${by.map(c => `'${c}'`).join(', ')})` : ''}, its '${k}' is one per path: '@${name}' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`);
+    });
 };
 
 // the geometry of a map

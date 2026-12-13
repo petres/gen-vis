@@ -1624,6 +1624,14 @@ attributes are merged into the defaults, e.g. `d` of a path.
   `"scale": {"type": "sqrt", "range": [0, 20]}`; the domain of a dim of `r`
   starts at 0 (`zero`, as the one of bars), so the areas of the circles are
   the ones of the values, `"zero": false` keeps the domain of the data.
+- A `line` or an `area` (also of polar charts) is one path per group of
+  `by`, its attributes are one per path: of the dims of `by` (also
+  `:formatted`), the props of their categories, the globals and the names
+  of the facet, e.g. `{"type": "line", "by": "country", "stroke":
+  "=match(@country, {AT: '#c00', DE: '#06c'}, '#999')"}`. A reference to
+  a value which can differ between the rows of a group, e.g. `@y` or a dim
+  which is not one of `by`, is the one of the first row of the group (in
+  the order of the rows), `validateDef` (and `gen-vis check`) warns of it.
 - Values with `var(` are css variables, e.g. `"stroke":
   "var(--gen-vis-grid-color)"`, set as a style, see [styles](usage.md#styles).
 - `marker-end` and `marker-start` of `"arrow"` are arrowheads at the end or

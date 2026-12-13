@@ -16,8 +16,8 @@ mark type returns the shapes of the groups of rows of a mark
 the package draws them, it does not draw itself. A group has
 its `rows`, the keys of its categories (`categories`), their props (`props`)
 and the values of the props of the mark: of a row `at(row)`, of one prop
-`prop(name)(row)` and the ones which are the same for all rows `attrs`,
-e.g. the color of a line, `complete(row)` is false if a dim of the props
+`prop(name)(row)` and the ones which are the same for all rows `attrs`
+(also the ones of the dims of `by`), e.g. the color of a line, `complete(row)` is false if a dim of the props
 has no value. The values are plain values, e.g. the position of
 `"@x:scaled"`. `perRow(groups, element, translate, key)` are the marks of an
 element per row (without the rows of missing values and the ones without
@@ -25,8 +25,9 @@ a position: an `x`, `y`, `cx`, `cy`, `x1`, `x2`, `y1`, `y2`, `width` or
 `height` which is no finite number, e.g. of 0 of a log scale) with the
 values of its props as attributes, `translate(values, row, group)` changes
 them (null leaves the row out),
-`perGroup(groups, d)` the ones of a path per group with `attrs` and the path
-`d(group)`, both move their elements with the `transition` of the options:
+`perGroup(groups, d)` the ones of a path per group with `attrs` (a prop
+which differs between the rows of the group, other than `d`, of its first
+row) and the path `d(group)`, both move their elements with the `transition` of the options:
 
 ```js
 import { registerMarkType, perRow } from '@preschen/gen-vis';

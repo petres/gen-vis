@@ -6,6 +6,12 @@ commits.
 
 ## 5.3.1 (unreleased)
 
+- An attribute of a line or an area (one path per group, also of polar charts) of an expression of
+  a dim of `by`, e.g. `"stroke": "=match(@country, {AT: '#c00', DE: '#06c'}, '#999')"` of a line
+  per country, is the one of the group; before it was left out without a warning (only constants
+  were attributes of the path), so the line had no stroke. A reference to a value which differs
+  between the rows of a group (e.g. `@y`) is the one of the first row of the group, the check warns
+  of it.
 - The dates of a column which a transform made, e.g. a `calc` of `"=cat(@year, '-', @month)"`, are
   read in the time format `parse` of their dim as the ones of a column of the data (a value of
   another format as usual, e.g. the ISO dates of an `align`); before the `parse` was left out, so
