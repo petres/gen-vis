@@ -84,6 +84,12 @@ const props = description => ref('props', description);
 
 // --- the schema ---
 
+// the projection and the fit of a map, of `geo` and of the `geo` of a panel
+const projection = what => object({
+    type: option(projectionNames, undefined, { default: 'mercator' }),
+}, `A d3 projection (type, mercator by default) and its parameters, e.g. rotate, center or parallels${what}.`, { additional: true });
+const fit = what => anyOf([option(['all', 'data']), array(ref('key'))], `The features the projection is fitted to, all (default), the ones with data${what} or a list of keys.`, { default: 'all' });
+
 const definitions = {
     inLanguages: describe(map(string(), 'The text in several languages by their tags, e.g. { "de": "Bevölkerung", "en": "Population" }: the one of `language`, else the one of its language without the region (de of de-AT), else the first one.', { minProperties: 1, propertyNames: { pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$' } })),
 
@@ -436,6 +442,11 @@ const definitions = {
         marks: cases([[isArray, array(ref('mark'))]], ref('mark'), 'A mark or a list of marks drawn only in this panel; the vertical value dim of the panel is the dim of y of its first mark with one, of a panel of its row or y, the horizontal one the dim of x of one, of a panel of its column or x; the marks without y or x are on them too.'),
         annotations: cases([[isArray, array(ref('annotation'))]], ref('annotation'), 'An annotation or a list of them drawn only in this panel, y and x are values of the value dims of the panel.'),
         filter: conditions('The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default.'),
+        geo: object({
+            projection: projection(', the one of geo of the chart by default'),
+            fit: fit(' (the rows of the filter of the panel)'),
+        }, 'Maps: the projection and the fit of the panel instead of the ones of geo of the chart, e.g. a zoom of a part of the map: "fit": "data" and a filter of the panel.'),
+        frame: anyOf([{ type: 'boolean' }, { type: 'object' }], 'Maps: a rectangle around the features of the fit of the panel in the other panels, e.g. the part of the map of a zoom, true or its svg attributes, e.g. { "stroke": "#C00" }.'),
     }, 'A panel, a plot of its own marks in a cell of the grid of the panels (below the one before by default), sharing x with the panels of its column and y with the ones of its row.'),
 
     facets: object({
@@ -476,10 +487,8 @@ const definitions = {
         join: string('The dim whose values are the keys of the features.'),
         include: array(ref('key'), 'Only the features of these keys, e.g. the countries of the EU.'),
         exclude: array(ref('key'), 'The features of these keys are not drawn at all, e.g. ["RU", "BY"].'),
-        projection: object({
-            type: option(projectionNames, undefined, { default: 'mercator' }),
-        }, 'A d3 projection (type, mercator by default) and its parameters, e.g. rotate, center or parallels.', { additional: true }),
-        fit: anyOf([option(['all', 'data']), array(ref('key'))], 'The features the projection is fitted to, all (default), the ones with data or a list of keys.', { default: 'all' }),
+        projection: projection(''),
+        fit: fit(''),
     }, 'The geometry of a map (coord geo), the rows are joined to its features.'),
 
     control: object({
@@ -598,7 +607,7 @@ const schema = {
         dims: map(cases([[isObject, ref('dim')], [isString, string('The column, e.g. "year".')]], ref('none')), 'The dims of the columns of the data by their names, the marks and all other parts of the definition refer to them, a text is the column, null removes a dim, e.g. of a parent.'),
         marks: cases([[isArray, array(ref('mark'))], [isString, expressionText], [isOperator, expression]], ref('mark'), 'A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. "=match(@kind, {map: literal([...])}, literal([...]))".'),
         annotations: cases([[isArray, array(ref('annotation'))], [isString, expressionText], [isOperator, expression]], ref('annotation'), 'An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }; also an expression of a global.'),
-        panels: array(ref('panel'), 'Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts only.'),
+        panels: array(ref('panel'), 'Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).'),
         facets: ref('facets'),
         geo: anyOf([ref('geo'), ref('none')], 'The geometry of a map (coord geo), the rows are joined to its features, null removes the one of a parent.'),
     },

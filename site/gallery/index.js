@@ -116,4 +116,7 @@ export default [
     { id: 'panels-latest', name: 'A time series beside its latest values', file: 'panels/latest.json',
         description: 'Two panels side by side sharing y: the monthly rates as lines, beside them the last month as bars with labels, a title above each panel, a narrower column of its width.',
         features: ['panels: col, width, title', 'line', 'bar', 'label', 'select: last'] },
+    { id: 'panels-map', name: 'A map with a zoom beside it', file: 'panels/districts-map.json',
+        description: 'Two panels of a map: the districts of Austria and Vienna zoomed in beside them (its rows of a filter, the fit of its own to their features), a frame of the zoom on the map of Austria, one scale of colors and one legend; the labels of the districts in the zoom only, a hover per panel, the hovered district highlighted in both.',
+        features: ['panels: geo.fit, frame, filter, width', 'region', 'mesh', 'text: fit, overlap'] },
 ];

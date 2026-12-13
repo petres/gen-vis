@@ -1,0 +1,185 @@
+// @vitest-environment jsdom
+// the panels of a map (`panels` of `"coord": "geo"`): maps of the geometry of
+// the chart, each with its own fit (a zoom), e.g. Austria and Vienna beside
+// it, see docs/definition.md "Panels of maps"
+import { describe, test, expect, beforeAll } from 'vitest';
+import { loadColors } from '@/utils/d3';
+import { createStore } from '@/store';
+import { layout } from '@/layout';
+import { translate } from '@/utils/language';
+import { validateDef } from '@/utils/validate';
+import { errors, useDom, mount, pointer, nextTick } from './dom.js';
+
+useDom();
+beforeAll(loadColors);
+
+// a row of squares: 1 and 2 of the size 4, the small ones 31 to 34 of the
+// size 1 in the square 3 (its quarters), e.g. a country and the districts
+// of its capital
+const square = (id, x, y, size, state) => ({ type: 'Feature', id, properties: { name: `Region ${id}`, state },
+    geometry: { type: 'Polygon', coordinates: [[[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]]] } });
+const regions = { type: 'FeatureCollection', features: [
+    square('1', 0, 0, 4, 'A'), square('2', 4, 0, 4, 'A'),
+    square('31', 8, 0, 2, 'B'), square('32', 10, 0, 2, 'B'), square('33', 8, 2, 2, 'B'), square('34', 10, 2, 2, 'B'),
+] };
+const data = 'region,state,value\n1,A,10\n2,A,20\n31,B,30\n32,B,40\n33,B,50\n34,B,60';
+const margins = { top: 0, right: 0, bottom: 0, left: 0 };
+const zoomDef = (zoom = {}, more = {}) => ({
+    coord: 'geo', width: 400, height: 100, margins,
+    geo: { data: regions, join: 'region', projection: { type: 'equirectangular' } },
+    dims: {
+        region: { column: 'region', type: 'categorical' },
+        state: { column: 'state' },
+        value: { column: 'value', type: 'numeric', hover: {}, scale: { type: 'sequential', interpolator: 'Blues' }, legend: {} },
+    },
+    marks: { type: 'region', by: 'region', fill: 'value', highlight: { stroke: '#333' } },
+    panels: [
+        { id: 'all', title: 'Alle', width: 3 },
+        { id: 'zoom', title: 'Zoom', col: 1, row: 0, filter: { state: 'B' }, geo: { fit: 'data' }, ...zoom },
+    ],
+    ...more,
+});
+
+const view = async (def, width = 400) => {
+    const store = createStore();
+    await store.init({ def, data });
+    return { store, view: layout(store, width) };
+};
+const facetsOf = el => [...el.querySelectorAll('.vis-facet:not(.vis-facet-empty)')];
+// the paths of the regions of a facet by their key
+const paths = facet => Object.fromEntries([...facet.querySelectorAll('g.vis-mark path[data-geo-key]')].map(p => [p.getAttribute('data-geo-key'), p]));
+// the extent of a path of a square (its d of four corners)
+const extent = p => {
+    const n = p.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number);
+    const xs = n.filter((v, i) => i % 2 == 0), ys = n.filter((v, i) => i % 2 == 1);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(v => Math.round(v));
+};
+
+describe('the panels of a map', () => {
+    test('a cell per panel, the titles above them (no headers of rows), the rows of the filter of a panel', async () => {
+        const { view: v, store } = await view(zoomDef());
+        expect(v.facets.map(f => [f.cell.row, f.name, f.titled, f.cell.colIndex, f.rows.length])).toEqual([['all', 'Alle', true, 0, 6], ['zoom', 'Zoom', true, 1, 4]]);
+        // the width split 3:1
+        expect(v.facets.map(f => f.width)).toEqual([300, 100]);
+        expect(store.panels.headers(store)).toEqual([]);
+        // the frames of no panel
+        expect(v.facets.map(f => f.cell.frames)).toEqual([[], []]);
+    });
+
+    test('maps below each other have their titles above them too', async () => {
+        const def = zoomDef({ col: 0, row: 1 });
+        def.panels[0].height = 2;
+        const { view: v, store } = await view(def);
+        expect(v.facets.map(f => [f.name, f.titled, f.cell.rowIndex, f.height])).toEqual([['Alle', true, 0, 67], ['Zoom', true, 1, 33]]);
+        expect(store.panels.headers(store)).toEqual([]);
+    });
+
+    test('each panel fitted to its own features: the zoom shows the small squares of the size of the large ones', async () => {
+        const el = await mount({ def: zoomDef(), data });
+        const [all, zoom] = facetsOf(el);
+        const a = paths(all), z = paths(zoom);
+        // the map of all: the 12 units of width in 300 pixels
+        expect(extent(a['1'])).toEqual([0, 0, 100, 100]);
+        expect(extent(a['31'])).toEqual([200, 50, 250, 100]);
+        // the zoom of the filter (state B): 4 units in 100 pixels, only the rows of its filter
+        expect(Object.keys(z).sort()).toEqual(['31', '32', '33', '34']);
+        expect(extent(z['31'])).toEqual([0, 50, 50, 100]);
+        // the titles above the panels
+        expect([...el.querySelectorAll('.vis-facet-title')].map(t => t.textContent)).toEqual(['Alle', 'Zoom']);
+        expect(el.querySelector('.vis-facet-row-title')).toBeNull();
+        expect(errors).toEqual([]);
+    });
+
+    test('a list of keys of fit, a projection of its own', async () => {
+        const el = await mount({ def: zoomDef({ filter: undefined, geo: { fit: ['2'] } }), data });
+        const [all, zoom] = facetsOf(el);
+        // all regions in the zoom, fitted to the square 2
+        const z = paths(zoom);
+        expect(Object.keys(z)).toHaveLength(6);
+        expect(extent(z['2'])).toEqual([0, 0, 100, 100]);
+        expect(extent(paths(all)['2'])).toEqual([100, 0, 200, 100]);
+        // a projection of the panel instead of the one of the chart, e.g. turned by 45 degrees: the square a diamond
+        const turned = await mount({ def: zoomDef({ filter: undefined, geo: { fit: ['2'], projection: { type: 'equirectangular', angle: 45 } } }), data });
+        const corners = p => new Set(p.getAttribute('d').match(/-?\d+(\.\d+)?/g).filter((v, i) => i % 2 == 0).map(v => Math.round(v))).size;
+        expect([corners(paths(facetsOf(turned)[0])['2']), corners(paths(facetsOf(turned)[1])['2'])]).toEqual([2, 3]);
+        // an error names the path of the panel
+        const wrong = await mount({ def: zoomDef({ geo: { projection: { type: 'mercator', parallels: [1, 2] } } }), data });
+        expect(wrong.querySelector('.vis-error')?.textContent).toMatch(/panels\[1\]\.geo\.projection\.parallels: the projection 'mercator' has no parameter 'parallels'/);
+    });
+
+    test('keys of fit of no feature are named once', async () => {
+        await mount({ def: zoomDef({ filter: undefined, geo: { fit: ['2', 'X'] } }), data });
+        expect(errors.filter(e => e.startsWith('gen-vis'))).toEqual([expect.stringMatching(/panels\[1\]\.geo\.fit: no feature has the key 'X'/)]);
+    });
+
+    test('one scale of colors and one legend of all panels', async () => {
+        const { view: v } = await view(zoomDef());
+        expect(v.facets[0].scales.value).toBe(v.facets[1].scales.value);
+        expect(v.facets[1].scales.value.domain()).toEqual([10, 60]);
+        const el = await mount({ def: zoomDef(), data });
+        const [all, zoom] = facetsOf(el);
+        expect(paths(zoom)['34'].getAttribute('fill')).toBe(paths(all)['34'].getAttribute('fill'));
+        expect(el.querySelectorAll('.vis-legend')).toHaveLength(1);
+    });
+
+    test('the frame of a zoom on the other panels: a rectangle around its features', async () => {
+        const el = await mount({ def: zoomDef({ frame: true }), data });
+        const [all, zoom] = facetsOf(el);
+        const frame = all.querySelector('rect.vis-geo-frame');
+        // (the square 3 is at 200 to 300 of all, 3 pixels around it)
+        expect(['x', 'y', 'width', 'height'].map(k => Math.round(+frame.getAttribute(k)))).toEqual([197, -3, 106, 106]);
+        expect(['data-panel', 'fill', 'stroke'].map(k => frame.getAttribute(k))).toEqual(['zoom', 'none', '#333']);
+        // above the marks, none in the zoom itself
+        expect(frame.parentNode.lastElementChild === frame || !frame.nextElementSibling?.matches('g.vis-mark')).toBe(true);
+        expect([...frame.parentNode.children].indexOf(frame)).toBeGreaterThan([...frame.parentNode.children].indexOf(all.querySelector('g.vis-mark')));
+        expect(zoom.querySelector('rect.vis-geo-frame')).toBeNull();
+        // the attributes of an object
+        const red = await mount({ def: zoomDef({ frame: { stroke: '#C00', 'stroke-dasharray': '2 2' } }), data });
+        const f = facetsOf(red)[0].querySelector('rect.vis-geo-frame');
+        expect([f.getAttribute('stroke'), f.getAttribute('stroke-dasharray')]).toEqual(['#C00', '2 2']);
+    });
+
+    test('the hover of a panel, its region highlighted in the other panels too', async () => {
+        const el = await mount({ def: zoomDef(), data });
+        const [all, zoom] = facetsOf(el);
+        // jsdom has no layout: the region of the position of the pointer (25, 25 of the zoom is 31)
+        zoom.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 25, clientY: 75 }));
+        await nextTick();
+        expect(zoom.querySelector('.vis-hover')?.textContent).toMatch(/Region 31/);
+        expect(all.querySelector('.vis-hover')).toBeNull();
+        const lit = facet => [...facet.querySelectorAll('g.vis-mark path.vis-highlight, g.vis-mark .vis-highlight path')].map(p => p.getAttribute('data-geo-key'));
+        expect(lit(zoom)).toEqual(['31']);
+        expect(lit(all)).toEqual(['31']);
+        zoom.querySelector('rect.vis-events').dispatchEvent(pointer('pointerleave'));
+        await nextTick();
+        expect(lit(all)).toEqual([]);
+        expect(lit(zoom)).toEqual([]);
+    });
+});
+
+describe('the check of the panels of maps', () => {
+    const warned = def => validateDef(def).map(w => w.split(':')[0]);
+    test('a map of panels has no warnings', () => {
+        expect(validateDef(zoomDef({ frame: true }))).toEqual([]);
+        expect(validateDef(zoomDef({ filter: undefined, geo: { fit: ['31', '34'], projection: { type: 'mercator' } }, frame: { stroke: '#C00' } }))).toEqual([]);
+    });
+    test('a coord of a panel, the geo and the frame of a panel of a cartesian chart, a geo of other keys', () => {
+        expect(warned(zoomDef({ coord: 'cartesian' }))).toContain('panels[1].coord');
+        const cartesian = { dims: { x: 'x', y: 'y' }, panels: [{ marks: { type: 'line' }, geo: { fit: 'data' }, frame: true }] };
+        expect(warned(cartesian)).toEqual(['panels[0].geo', 'panels[0].frame']);
+        expect(warned(zoomDef({ geo: { fit: 'data', data: 'x.json' } }))).toEqual(['panels[1].geo.data']);
+    });
+    test('a frame of all features, facets of a dim', () => {
+        expect(warned(zoomDef({ frame: true, geo: undefined }))).toEqual(['panels[1].frame']);
+        expect(warned(zoomDef({ frame: true, filter: undefined }))).toEqual(['panels[1].frame']);
+        expect(warned(zoomDef({}, { facets: { by: 'state' } }))).toEqual(['facets.by']);
+        expect(warned({ ...zoomDef(), coord: 'polar' })).toContain('panels');
+    });
+});
+
+describe('the translation of the panels of maps', () => {
+    test('a panel has its geo and its frame', () => {
+        const t = translate(zoomDef({ frame: true }));
+        expect(t.facets.panels.map(p => [p.id, p.geo, p.frame])).toEqual([['all', undefined, undefined], ['zoom', { fit: 'data' }, true]]);
+    });
+});

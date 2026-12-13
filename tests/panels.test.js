@@ -174,10 +174,10 @@ describe('the layout of panels', () => {
         expect(errors).toEqual([]);
     });
 
-    test('of cartesian charts only: an error of the draw', async () => {
+    test('of cartesian charts and maps only: an error of the draw', async () => {
         const store = createStore();
         await store.init({ def: pricesAndVolumes({ coord: 'polar' }), data: wide });
-        expect(() => layout(store, 400)).toThrow(/^panels: the panels are rows of a cartesian chart, not of the coordinate system 'polar'/);
+        expect(() => layout(store, 400)).toThrow(/^panels: the panels are plots of a cartesian chart or maps, not of the coordinate system 'polar'/);
     });
 });
 
@@ -225,7 +225,7 @@ describe('the check of panels', () => {
         const [a, b] = panels();
         expect(warnings({ dims: { ...dims(), k: { column: 'country', type: 'categorical' } }, panels: [a, b], facets: { by: { rows: 'k', cols: 'country' } } }))
             .toEqual([expect.stringMatching(/^facets\.by\.rows: the panels are the rows of the grid/)]);
-        expect(warnings({ panels: [a, b], coord: 'polar' })).toContainEqual(expect.stringMatching(/^panels: the panels are rows of a cartesian chart, not of the coordinate system 'polar'/));
+        expect(warnings({ panels: [a, b], coord: 'polar' })).toContainEqual(expect.stringMatching(/^panels: the panels are plots of a cartesian chart or maps, not of the coordinate system 'polar'/));
         expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, facet: 'AT' } }] }))
             .toEqual([expect.stringMatching(/^panels\[1\]\.marks\.facet: the mark is drawn in its panel only/)]);
     });

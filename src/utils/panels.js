@@ -30,18 +30,21 @@ const indexes = n => [...Array(n).keys()];
  * columns, a panel has its title above it (`name`, `titled`) and a cell
  * without a panel is empty. A cell has the rows of its column (`groups` by
  * their key, also its `group`, e.g. of their domains) of the `filter` of
- * its panel. Of cartesian charts only.
+ * its panel. Of cartesian charts and maps: the panels of a map are maps of
+ * its geometry, each with its title above it (as in columns) and all rows
+ * of its `filter`, a cell knows the rows of the panels with a `frame`
+ * (`cell.frames`, their index and rows, see frames of coords/geo-map.js).
  */
 const cells = (store, groups, columns, panels, scope) => {
     const coord = store.def.coord ?? 'cartesian';
-    if (coord != 'cartesian')
-        throw new Error(`panels: the panels are rows of a cartesian chart, not of the coordinate system '${coord}'`);
+    if (coord != 'cartesian' && coord != 'geo')
+        throw new Error(`panels: the panels are plots of a cartesian chart or maps, not of the coordinate system '${coord}'`);
     const shape = shapeOf(panels);
-    const many = shape.cols > 1;
+    const many = shape.cols > 1 || coord == 'geo';
     // (of panels in columns all rows, also of a dim of columns, the check warns)
     const list = many ? indexes(shape.cols).map(() => ({})) : columns;
     const all = many ? [...groups.values()].flat() : null;
-    return indexes(shape.rows).flatMap(ri => list.map((c, ci) => {
+    const out = indexes(shape.rows).flatMap(ri => list.map((c, ci) => {
         // (the first panel of a cell, the check warns of others)
         const k = panels.findIndex(p => shape.at(p)[0] == ri && (!many || shape.at(p)[1] == ci));
         const p = panels[k];
@@ -58,12 +61,20 @@ const cells = (store, groups, columns, panels, scope) => {
             cell,
         };
     }));
+    if (coord == 'geo') {
+        const framed = out.filter(e => e.panel?.frame);
+        out.forEach(e => e.cell.frames = framed.filter(o => o !== e).map(o => ({ panel: o.cell.panel, rows: o.rows })));
+    }
+    return out;
 };
 
 // the headers of the rows of the panels: their titles, none without one, of
-// panels in columns none (their titles are above them), see the measure of
-// comp/vis.js
-const headers = panels => shapeOf(panels).cols > 1 ? [] : panels.map(p => p.title).filter(t => t !== undefined && t !== null && t !== '');
+// panels in columns and of maps none (their titles are above them), see the
+// measure of comp/vis.js
+const headers = store => {
+    const panels = store.def.facets.panels;
+    return shapeOf(panels).cols > 1 || store.def.coord == 'geo' ? [] : panels.map(p => p.title).filter(t => t !== undefined && t !== null && t !== '');
+};
 
 // the dims of the hover and the stacks of a panel, see axisNames of
 // layout.js: of horizontal bars over a range of the vertical position (y0
@@ -208,8 +219,11 @@ const dimOf = (store, name, panel) => {
 // see coords/hover.js) for the other panels: of a horizontal position `{ x }`
 // of a line, also the `width` of a band, of a vertical one (the hover
 // `side` above or below it, e.g. of horizontal bars) `{ y }` and `height`,
-// see rule
-const rulerOf = (line, side) => {
+// see rule; of a map the highlight of the hover (`{ entry }`, the row of
+// its region), the panels of a map show the same regions
+const rulerOf = (store, line, side, entry) => {
+    if (store.def.coord == 'geo')
+        return { entry };
     const band = line.parentNode.querySelector(':scope > rect.vis-hover-band');
     const [p, s] = side == 'above' || side == 'below' ? ['y', 'height'] : ['x', 'width'];
     return band ? { [p]: +band.getAttribute(p), [s]: +band.getAttribute(s) } : { [p]: +line.getAttribute(`${p}1`) };
@@ -218,14 +232,17 @@ const rulerOf = (line, side) => {
 // the facets of the view (`to`) the marker of the hover of a panel (`from`)
 // is drawn through: of a horizontal position (`at.x`) the other panels of its
 // column of the same horizontal dim, of a vertical one the ones of its row
-// of the same vertical dim
-const ruled = (from, to, at) => !to.empty && (at.y === undefined
+// of the same vertical dim, of the region of a map (`at.entry`) all
+const ruled = (from, to, at) => !to.empty && (Object.hasOwn(at, 'entry') || (at.y === undefined
     ? to.cell.colIndex == from.cell.colIndex && to.panel.h === from.panel.h
-    : to.cell.rowIndex == from.cell.rowIndex && to.panel.v === from.panel.v);
+    : to.cell.rowIndex == from.cell.rowIndex && to.panel.v === from.panel.v));
 
 // the marker of the hover of another panel (`at`, see rulerOf) across the
-// facet `f`, null none
+// facet `f`, null none, of a map none (its region is highlighted, see rule
+// of comp/facet-hover.js)
 const rule = (line, at, { innerWidth: w, innerHeight: h }) => {
+    if (at && Object.hasOwn(at, 'entry'))
+        return;
     const band = at && (at.width ?? at.height) !== undefined;
     if (at?.y !== undefined) {
         placeLine(line, band ? null : 0, at.y, w, at.y);

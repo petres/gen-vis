@@ -1,11 +1,14 @@
 # Subplots: panels with their own marks
 
 Status: panels in rows built for 5.3 (option A of the study below, 2026-12-13), panels in rows and
-columns (a grid of `row`, `col`, `width`) and marginal plots too (2026-12-13). The language:
+columns (a grid of `row`, `col`, `width`) and marginal plots too, panels of maps (a zoom beside the
+whole map, 2026-12-13). The language:
 [panels](../definition.md#panels), [in rows and columns](../definition.md#panels-in-rows-and-columns),
+[of maps](../definition.md#panels-of-maps),
 a recipe: [levels above growth rates](../recipes.md#levels-above-growth-rates-in-panels); in the
 gallery `data/panels/prices.json`, `marginal.json` (a scatter plot with its histograms) and
-`latest.json` (a time series beside the bars of its last month).
+`latest.json` (a time series beside the bars of its last month), `districts-map.json` (the districts
+of Austria with a zoom of Vienna's beside them).
 
 ## What 5.3 has
 
@@ -64,6 +67,32 @@ gallery `data/panels/prices.json`, `marginal.json` (a scatter plot with its hist
 - The first load grew by about 0.35 kB gzip (the translation of x, horizontal bars over a range, the
   sizes per cell); the lazy part is about 2.3 kB gzip (1 kB before).
 
+## Panels of maps (5.3)
+
+The question of Peter: a map of Austria with all districts and Vienna zoomed in beside it.
+
+- A panel of a chart of `"coord": "geo"` is a map of its geometry; its `geo` has its own `fit` and
+  `projection` instead of the chart's (`geoOf` of `src/coords/geo-map.js`, its paths in the errors and
+  warnings, e.g. `panels[1].geo.projection.parallels`). The form of a zoom: a `filter` of the panel
+  (the rows of Vienna) and `"geo": {"fit": "data"}`, the map is fitted to the features of its rows; a
+  list of keys works as well (a key of no feature: a warning of the console, also of `geo.fit`).
+- `"frame": true` (or the attributes of the rectangle) of a panel: a rectangle around the features of
+  its fit in the projection of every other panel (3 pixels around their extent), above the marks
+  (`axes` and `raise` of the lazy part of maps, class `vis-geo-frame`); the rows of the framed panels
+  come with the cells (`cell.frames`, see `cells` of `src/utils/panels.js`).
+- The cells of a map are the ones of panels in columns (titles above them, also of maps below each
+  other, all rows, no headers of rows); the colors, the legend and the data are shared as of other
+  panels.
+- The hover of a panel is the one of its region; the ruler of the other panels is the highlight of
+  that region (`rulerOf`: `{ entry }`, `rule` of `comp/facet-hover.js` highlights it), so the district
+  hovered in the zoom is highlighted on the whole map, and the other way round.
+- The check warns of a `coord` of a panel (a map beside a cartesian plot is not available), the `geo`
+  or `frame` of a panel of no map, unknown keys of a panel's `geo` (only `fit` and `projection`), a
+  frame of a panel of all features (no fit of its own, `"data"` without a `filter`) and `facets.by`
+  with the panels of a map.
+- Size: the first load grew by about 50 B gzip (the highlight of the ruler), the lazy part of maps by
+  about 0.6 kB, the one of panels by 0.1 kB.
+
 ## What is left
 
 - Panels in columns together with facets of a dim (`facets.by`), e.g. a marginal plot per country.
@@ -76,6 +105,12 @@ gallery `data/panels/prices.json`, `marginal.json` (a scatter plot with its hist
   row of several panels.
 - The marks and annotations of the top level in the panels of their dims only (today in every panel,
   also an annotation of x in a panel of another x).
+- Mixed coordinate systems: a map beside a cartesian plot (e.g. the map of the districts beside bars
+  of the states), a `coord` per panel; today two charts side by side (option C of the study), the
+  check warns of a `coord` of a panel.
+- Maps: a geometry of a panel of its own (`geo.data`, `object`, e.g. the states beside the
+  districts), panels of a map with `facets.by`, the frame as the visible area of the zoom (not the
+  extent of its features) and a line from the frame to the zoom.
 - The stacks of `domainIgnores` per panel. A vertical scale shared by the panels (`"col"`, `"all"`
   of `facets.scales`) is one per panel (`"all"` per row, `"col"` per cell), the check warns.
 

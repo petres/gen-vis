@@ -274,7 +274,7 @@ const createVis = (app, failed = null) => {
         const grid = store.def?.facets ? gridOf(store.def) : null;
         const m = grid?.rows ? store.def.dims[grid.rows] : null;
         // (of panels their titles, see utils/panels.js)
-        const titles = grid?.panels && store.panels.headers(grid.panels);
+        const titles = grid?.panels && store.panels.headers(store);
         if (!m?.categoryProps && !titles?.length)
             return 0;
         const { side, vertical } = rowHeadersOf(store.def.facets);

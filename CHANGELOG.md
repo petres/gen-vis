@@ -21,7 +21,7 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
   annotations of the top level are drawn in every panel. The value dim of a panel is the dim of `y` of
   its marks, with its own scale and axis; the `zero` of bars and the stacks are of the marks of their
   panel only. `facets.by` of a dim draws the panels per category in columns. One legend, a hover
-  per panel with a ruler of the hovered x through the other panels. Cartesian charts only. See
+  per panel with a ruler of the hovered x through the other panels. Cartesian charts and maps (below). See
   [panels](docs/definition.md#panels) and the recipe of levels above growth rates.
 - Panels in rows and columns: `row` and `col` of a panel are its cell of a grid (the index and 0 by
   default, so panels are below each other), `height` the weight of its row, `width` the one of its
@@ -36,12 +36,25 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
   `x` (no `y`) are horizontal bars over the range, e.g. the classes of a bin of y, of an `x` of the
   horizontal value dim of the panel or with `"orient": "horizontal"` (others stay vertical bars at
   x). See [panels in rows and columns](docs/definition.md#panels-in-rows-and-columns).
+- Panels of maps (`"coord": "geo"`): every panel is a map of the geometry of the chart with its own
+  fit, e.g. Austria and Vienna zoomed in beside it. A panel's `geo` has its own `fit` (`"data"`: the
+  features of the rows of its `filter`, or a list of keys) and `projection` instead of the ones of the
+  chart; `"frame": true` (or the attributes of the rectangle) draws a rectangle around the features of
+  its fit on the other panels, e.g. the part of the map of the zoom. The titles are above the panels
+  (also below each other), the scale of colors, the legend and the data are shared, the hover is the
+  one of the panel under the pointer, its region highlighted in the other panels too; a key of a
+  list of `fit` without a feature is named in a warning of the console (also of `geo.fit`). See
+  [panels of maps](docs/definition.md#panels-of-maps).
 - Gallery: `data/panels/prices.json` (polished: lines of a normal width, units as titles of the axes
   above them, the label of the target outside), `data/panels/marginal.json` (a scatter plot with the
   histograms of x and y) and `data/panels/latest.json` (monthly rates beside the bars of the last
-  month); the gallery bundles the data files of the marks of panels.
+  month); the gallery bundles the data files of the marks of panels; `data/panels/districts-map.json`
+  (the districts of Austria and a zoom of Vienna's districts beside them, a new geometry
+  `data/geo/austria-districts-wien.json` of Statistik Austria).
 - The check warns of unknown keys of a panel, ids of two panels, a `height` of no weight, `facets.by`
-  with `rows` and panels, panels of a polar or geo chart, a `facet` of a mark of a panel, a `y` of an
+  with `rows` and panels, panels of a polar chart, a `coord` of a panel (a map beside a cartesian
+  plot is not available), the `geo` or `frame` of a panel of no map, a `frame` of all features,
+  `facets.by` with the panels of a map, a `facet` of a mark of a panel, a `y` of an
   expression (the value dim is a dim), a vertical scale of `"col"` or `"all"` (one per panel) and
   `facets.cols`, `minWidth` and the `step` of a vertical band scale (ignored with panels), of `col`
   with `facets.by` (of more than one column), two panels in a cell, another `height` of a row or
@@ -54,7 +67,8 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
 - Fix: the facets of a chart of two value dims drew the axes of both in every facet (and reserved
   their margins); a facet draws the axes of the dims its marks use, at a side of none of them the
   axes there as before (a facet without marks keeps x and its axes).
-- The layout of the panels is a lazy part (2.3 kB gzip), loaded by definitions with panels.
+- The layout of the panels is a lazy part (2.4 kB gzip), loaded by definitions with panels; the
+  fit per panel and the frames of maps are in the lazy part of maps (0.6 kB gzip more).
 
 Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
 
@@ -120,9 +134,9 @@ Smaller (follow-ups of the general review of 2026-12-13):
   `until` of `tests/dom.js`, `rendered`) instead of sleeping 20 to 600 ms; the checks of no moves of a
   raised axis first make sure the redraw happened.
 
-The first load is 115.8 kB gzip (5.2.2: 113.3 kB): panels 2 kB (the translation, the axes of a
-facet, the ruler, the cells of rows and columns; their layout is lazy), the rest the wishes and the
-fixes.
+The first load is 115.9 kB gzip (5.2.2: 113.3 kB): panels 2 kB (the translation, the axes of a
+facet, the ruler, the cells of rows and columns, the highlight across the panels of a map; their
+layout is lazy), the rest the wishes and the fixes.
 
 ## 5.2.2
 

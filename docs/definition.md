@@ -2332,7 +2332,8 @@ dim (`join`) whose values are the keys of the features:
   with the values of the first numeric dim with a `hover`, the region is
   highlighted.
 - One row per region is usually shown, `filter` or facets select them, e.g.
-  a map per fuel type.
+  a map per fuel type. [Panels](#panels-of-maps) are maps of the same geometry
+  with a fit of their own, e.g. a zoom of a city beside the whole map.
 
 See `data/bev/def-map.json`, `data/sprit-nuts/def-map.json` and the maps of
 `data/energy/`. The geometries of `data/geo/` are of Eurostat (GISCO), see
@@ -2666,7 +2667,8 @@ cell, below), `height` (a weight, 1 by default: the plot height, `height`
 of the chart, is split by the weights, less the margins of every panel),
 `width` (a weight of the width of panels in columns, 1 by default) and
 `filter` (the rows of the panel, as the `filter` of the chart, e.g. of long
-data with a column of the kind of the value). The marks and annotations of
+data with a column of the kind of the value), of maps also `geo` and
+`frame` ([below](#panels-of-maps)). The marks and annotations of
 the top level are drawn in every panel, e.g. a line at a date.
 
 The value dim of a panel is the dim of `y` of its marks, e.g. `"y":
@@ -2690,8 +2692,9 @@ one exception: a vertical scale is one of its panel (of its height), `"row"`
 the one of the panel in all columns, `"all"` is `"row"` and `"col"` one per
 cell (the check warns of both). `facets.by` with `rows`, `facets.cols`,
 `minWidth` and the `step` of a vertical band scale do not apply (the check
-warns). Panels are of cartesian charts (the check warns of another `coord`,
-the chart is not drawn).
+warns). Panels are of cartesian charts and of maps (see [panels of
+maps](#panels-of-maps); the check warns of another `coord`, the chart is not
+drawn).
 
 ### Panels in rows and columns
 
@@ -2756,6 +2759,55 @@ last month: `{"width": 2, ...}` and `{"row": 0, "col": 1, "filter": {"x":
 panels). The marks
 and annotations of the top level are drawn in every panel, also in the ones
 of another x or y: a line at a date belongs into the panels of the dates.
+
+### Panels of maps
+
+The panels of a map (`"coord": "geo"`) are maps of its geometry, each with
+its own fit, e.g. the districts of Austria and Vienna zoomed in beside them
+(`data/panels/districts-map.json`):
+
+```json
+{
+    "coord": "geo",
+    "geo": { "data": "../geo/austria-districts-wien.json", "object": "districts", "join": "district", "name": "NAME",
+             "projection": { "type": "conicConformal", "parallels": [46, 49] } },
+    "dims": { "district": { "column": "district", "type": "categorical" }, "land": "land",
+              "share": { "column": "share", "hover": {}, "legend": {}, "scale": { "type": "sequential", "interpolator": "YlGnBu" } } },
+    "marks": { "type": "region", "by": "district", "fill": "share", "stroke": "white" },
+    "panels": [
+        { "id": "austria", "title": "Österreich", "width": 2 },
+        { "id": "wien", "title": "Wien", "col": 1, "row": 0, "filter": { "land": "Wien" }, "geo": { "fit": "data" }, "frame": true }
+    ]
+}
+```
+
+- `geo` of a panel has its own `fit` and `projection` instead of the ones of
+  `geo` of the chart (the geometry, `join`, `key` and `name` are the
+  chart's): `"fit": "data"` fits the map to the features of the rows of the
+  panel, the ones of its `filter` (the simplest form of a zoom: the rows of a
+  state), a list of keys to these features, e.g. `["901", "902"]` (a key of
+  no feature is named in a warning of the console). A `projection` of a
+  panel replaces the one of the chart as a whole.
+- `frame` of a panel draws a rectangle around the features of its fit (3
+  pixels around their extent) on the other panels, above their marks, e.g.
+  the part of the map of a zoom on the whole map: `true` or the attributes
+  of the rectangle, e.g. `{ "stroke": "#C00", "stroke-dasharray": "3 2" }`
+  (`#333` of a width of 1 by default, its class is `vis-geo-frame`). The
+  check warns of a frame of a panel of all features (no fit of its own, or
+  `"data"` without a `filter`): it would frame the whole map.
+- The marks of a panel are drawn in it only, e.g. the names of the districts
+  of the zoom (`{ "type": "text", "by": "district", "text": "@name", "fit":
+  true }`), the ones of the top level in every panel. The rows of a panel
+  are the ones of its `filter`: a region of no row is not drawn (a `base`
+  mark of the top level draws the features around it).
+- The titles of the panels are above them, also of maps below each other
+  (no headers of rows). `row`, `col`, `height` and `width` are as above.
+- One scale of colors and one legend of the rows of all panels, a hover per
+  panel (of the region under the pointer), the hovered region is highlighted
+  in the other panels too.
+- Not available: a map beside a cartesian plot (a `coord` of a panel, the
+  check warns), panels of a map and `facets.by` (the check warns, the
+  facets are ignored) and a geometry of a panel of its own.
 
 ## `filter`
 

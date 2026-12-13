@@ -304,7 +304,7 @@ export interface GenVisDefinition {
      */
     annotations?: Annotation[] | `=${string}` | `@${string}` | Expression | Annotation;
     /**
-     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts only.
+     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).
      */
     panels?: Panel[];
     facets?: Facets;
@@ -1900,6 +1900,49 @@ export interface Panel {
      * The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default.
      */
     filter?: boolean | `=${string}` | `@${string}` | Expression | Conditions;
+    /**
+     * Maps: the projection and the fit of the panel instead of the ones of geo of the chart, e.g. a zoom of a part of the map: "fit": "data" and a filter of the panel.
+     */
+    geo?: {
+        /**
+         * A d3 projection (type, mercator by default) and its parameters, e.g. rotate, center or parallels, the one of geo of the chart by default.
+         */
+        projection?: {
+            type?:
+                | `=${string}`
+                | (
+                      | 'albers'
+                      | 'albersUsa'
+                      | 'azimuthalEqualArea'
+                      | 'azimuthalEquidistant'
+                      | 'conicConformal'
+                      | 'conicEqualArea'
+                      | 'conicEquidistant'
+                      | 'equalEarth'
+                      | 'equirectangular'
+                      | 'gnomonic'
+                      | 'identity'
+                      | 'mercator'
+                      | 'naturalEarth1'
+                      | 'orthographic'
+                      | 'stereographic'
+                      | 'transverseMercator'
+                  );
+            [k: string]: unknown;
+        };
+        /**
+         * The features the projection is fitted to, all (default), the ones with data (the rows of the filter of the panel) or a list of keys.
+         */
+        fit?: (`=${string}` | ('all' | 'data')) | Key[];
+    };
+    /**
+     * Maps: a rectangle around the features of the fit of the panel in the other panels, e.g. the part of the map of a zoom, true or its svg attributes, e.g. { "stroke": "#C00" }.
+     */
+    frame?:
+        | boolean
+        | {
+              [k: string]: unknown;
+          };
 }
 /**
  * A plot per category of a dim, or a grid of two dims.

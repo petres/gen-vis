@@ -9,6 +9,8 @@ import { annotationItem } from "@/coords/annotations";
 import { rect, placeLine } from "@/coords/hover";
 import { featureByKey } from "@/marks/geo";
 import { labelSize } from "@/marks/elements";
+import { isObject } from "@/utils/values";
+import { warnOnce } from "@/utils/warn";
 
 // the projections of maps (`geo.projection.type`), e.g. mercator
 export const projections = {
@@ -32,32 +34,46 @@ const centered = {
     mercator: 'crossing', equalEarth: 'crossing', naturalEarth1: 'crossing', equirectangular: 'crossing',
 };
 
-// the keys of the features the projection is fitted to, `fit` are the ones of
-// all keys (default, null), of the keys with data ("data") or a list of keys,
-// e.g. ["AT"], sorted
-const fitKeys = ctx => {
-    const def = ctx.store.def.geo ?? {};
-    const join = ctx.store.def.geo?.join;
-    if (def.fit == 'data' && join) {
-        const { key } = ctx.store.geo;
-        return [...new Set(ctx.rows.map(e => featureByKey(ctx.store.geo, e[join])).filter(f => f).map(key))].sort();
-    }
-    if (Array.isArray(def.fit))
-        return [...new Set(def.fit.map(String))].sort();
-    return null;
+// the `fit` and the `projection` of a facet: the ones of `geo` of the chart,
+// of a panel (the index `panel`) the ones of its own `geo` instead, e.g. a
+// zoom of a part of the map beside it (see panels of utils/language.js)
+// (`at(key)` is the path of a key, e.g. of an error)
+const geoOf = (store, panel) => {
+    const p = store.def.facets?.panels?.[panel];
+    const own = isObject(p?.geo) ? p.geo : {};
+    const { fit, projection } = { ...store.def.geo, ...own };
+    return { fit, projection, at: k => own[k] !== undefined ? `${p.path}.geo.${k}` : `geo.${k}` };
 };
 
-// the projection of the definition, e.g. { "type": "conicConformal", "rotate": [-10, 0] },
-// fitted to the features of the keys in the facet
-const projection = (ctx, keys) => {
-    const { type = 'mercator', ...params } = ctx.store.def.geo?.projection ?? {};
+// the keys of the features the projection is fitted to, `fit` are the ones of
+// all keys (default, null), of the keys with data ("data", of the `rows`) or
+// a list of keys, e.g. ["AT"], sorted, keys of no feature are named once
+const fitKeys = (store, { fit, at }, rows) => {
+    const join = store.def.geo?.join;
+    if (fit == 'data' && join) {
+        const { key } = store.geo;
+        return [...new Set(rows.map(e => featureByKey(store.geo, e[join])).filter(f => f).map(key))].sort();
+    }
+    if (!Array.isArray(fit))
+        return null;
+    const none = fit.filter(k => !featureByKey(store.geo, k));
+    if (none.length)
+        warnOnce(store, `fit:${at('fit')}`, `${at('fit')}: no feature has the key ${none.slice(0, 3).map(k => `'${k}'`).join(', ')}${none.length > 3 ? ', ...' : ''} (geo.key '${store.def.geo.key ?? 'id'}'), the map is fitted to the others`);
+    return [...new Set(fit.map(String))].sort();
+};
+
+// the projection of the definition (`geo` of the facet, see geoOf), e.g.
+// { "type": "conicConformal", "rotate": [-10, 0] }, fitted to the features
+// of the keys in the facet
+const projection = (ctx, keys, geo) => {
+    const { type = 'mercator', ...params } = geo.projection ?? {};
     const make = named(projections, type);
     if (!make)
-        throw new Error(`geo.projection.type: unknown projection '${type}', e.g. 'mercator' or 'conicConformal'`);
+        throw new Error(`${geo.at('projection')}.type: unknown projection '${type}', e.g. 'mercator' or 'conicConformal'`);
     const p = make();
     Object.entries(params).forEach(([k, v]) => {
         if (typeof p[k] != 'function')
-            throw new Error(`geo.projection.${k}: the projection '${type}' has no parameter '${k}'`);
+            throw new Error(`${geo.at('projection')}.${k}: the projection '${type}' has no parameter '${k}'`);
         p[k](v);
     });
 
@@ -142,13 +158,14 @@ const memoPath = p => {
 // draws the paths again without computing them
 const cacheSize = 8;
 const projected = ctx => {
-    const keys = fitKeys(ctx);
-    const id = JSON.stringify([ctx.store.def.geo?.projection ?? null, keys, ctx.innerWidth, ctx.innerHeight]);
+    const geo = geoOf(ctx.store, ctx.cell?.panel);
+    const keys = fitKeys(ctx.store, geo, ctx.rows);
+    const id = JSON.stringify([geo.projection ?? null, keys, ctx.innerWidth, ctx.innerHeight]);
     const cache = ctx.store.geo.projections;
     if (!cache.has(id)) {
         if (cache.size >= cacheSize)
             cache.delete(cache.keys().next().value);
-        const p = projection(ctx, keys);
+        const p = projection(ctx, keys, geo);
         cache.set(id, { projection: p, path: memoPath(p) });
     }
     return cache.get(id);
@@ -369,8 +386,35 @@ const fitLabels = (items, mark, x, y, placeOf, ctx) => {
     return dropped;
 };
 
+// the frames of the panels with a `frame` in the other panels of a map
+// (`cell.frames`, see cells of utils/panels.js): a rectangle around the
+// features the panel is fitted to, in the projection of this one, e.g. of
+// Vienna on the map of Austria beside its zoom, above the marks; `frame`
+// is true or the attributes of the rectangle, e.g. { "stroke": "#C00" }
+const frames = ctx => (ctx.cell?.frames ?? []).flatMap(({ panel, rows }) => {
+    const keys = fitKeys(ctx.store, geoOf(ctx.store, panel), rows);
+    const set = keys && new Set(keys);
+    const { features, key } = ctx.store.geo;
+    const fitted = features.filter(f => f.geometry && (!set || set.has(key(f))));
+    const [[x0, y0], [x1, y1]] = geoPath(ctx.projection).bounds({ type: 'FeatureCollection', features: fitted });
+    if (!fitted.length || ![x0, y0, x1, y1].every(Number.isFinite))
+        return [];
+    const p = ctx.store.def.facets.panels[panel];
+    // (3 pixels around the features)
+    return [{ key: `frame ${panel}`, element: 'rect', raised: true, attrs: {
+        class: 'vis-geo-frame', 'data-panel': p.id, x: x0 - 3, y: y0 - 3, width: x1 - x0 + 6, height: y1 - y0 + 6,
+        fill: 'none', stroke: '#333', 'stroke-width': 1, ...(isObject(p.frame) ? p.frame : {}),
+    } }];
+});
+
 // the projection, the annotations and the hover of maps, see coords/geo.js
 export default {
+    // the frames of the zoomed panels, above the marks (see raise of coords/index.js)
+    axes: frames,
+    raise: ctx => ctx.inner.querySelectorAll(':scope > .vis-geo-frame').forEach(node => {
+        if (node.nextSibling)
+            node.parentNode.appendChild(node);
+    }),
     // the places of the labels of maps, loaded with them, see marks/geo.js
     labelPlace,
     fitLabels,

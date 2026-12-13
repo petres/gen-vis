@@ -154,8 +154,8 @@ const clamp = (index, length) => Math.max(0, Math.min(length - 1, index));
 const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin, facetOf, ruler = null }) => {
     // the hover shown and its position
     const hover = { visible: false, x: 0, y: 0 };
-    // the marker of another facet is drawn, see rule
-    let ruled = false;
+    // the marker of another facet is drawn, its highlight (of a map), see rule
+    let ruled = false, lit = false;
     // the facet has a hover, it can be moved by the keyboard
     let keyboard = false;
     // the hover was moved by the keyboard, so screen readers read it
@@ -534,7 +534,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
 
             // there is no entry e.g. if all categories are hidden, without
             // a value the elements of the key are highlighted, e.g. a region
-            highlight(nearest ?? (value === undefined ? {[names.h]: key} : null));
+            const entry = nearest ?? (value === undefined ? {[names.h]: key} : null);
+            highlight(entry);
 
             const p = payload(found);
             // a point has no line, the hover is beside it
@@ -549,7 +550,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             }
             last = { key, nearest, position };
             // the marker of the position in the other panels, see utils/panels.js
-            ruler?.(found.point || crossing ? null : store.panels.rulerOf(line, position.side));
+            ruler?.(found.point || crossing ? null : store.panels.rulerOf(store, line, position.side, entry));
             // the sum of the stacked values of the position (`total`), of the
             // format of the values
             const total = options.total && stackOf && ctx.isStacked
@@ -704,12 +705,16 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     };
 
     // the marker of the hover of another facet (`at`, see ruler) across this
-    // one, not over a hover of its own, null removes it
+    // one, not over a hover of its own, null removes it; of a map the
+    // highlight of its region (`at.entry`)
     const rule = at => {
         if (hover.visible)
             return;
         ruled = Boolean(at);
         store.panels.rule(marker.querySelector('line'), at, facetOf());
+        if (at?.entry || lit)
+            highlight(at?.entry ?? null);
+        lit = Boolean(at?.entry);
         render();
     };
 

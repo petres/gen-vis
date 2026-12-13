@@ -1993,7 +1993,8 @@ const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks
  * The warnings of the panels (as written, `resolved`, the dims `normalized`):
  * ids of two panels, a height of no weight above 0, rows of a grid of
  * facets (the panels are the rows), another coordinate system than
- * cartesian, a `facet` of a mark or an annotation of a panel (it is drawn in
+ * cartesian or geo, of a panel (`coord`), the `geo` and the `frame` of a
+ * panel of no map, a frame of all features, a map with `facets.by`, a `facet` of a mark or an annotation of a panel (it is drawn in
  * its panel only), a `y` of an expression (the value dim is the one of a
  * dim), a vertical scale shared by columns or all facets (one per panel),
  * the options of facets and dims the panels ignore (`facets.cols`,
@@ -2021,21 +2022,32 @@ const panelWarnings = (resolved, normalized) => {
     Object.entries(dims).filter(([n, m]) => vertical(n) && m.scale.step !== undefined).forEach(([n]) =>
         out.push([`dims.${n}.scale.step`, `the heights of the panels are the shares of the height of the chart ("height" of the panels), the step is ignored`]));
     const coord = resolved.coord ?? 'cartesian';
-    if (coord != 'cartesian')
-        out.push(['panels', `the panels are rows of a cartesian chart, not of the coordinate system '${coord}'; facets of a dim are plots of the same marks`]);
+    if (coord != 'cartesian' && coord != 'geo')
+        out.push(['panels', `the panels are plots of a cartesian chart or maps, not of the coordinate system '${coord}'; facets of a dim are plots of the same marks`]);
     if (isObject(resolved.facets?.by) && resolved.facets.by.rows !== undefined)
         out.push(['facets.by.rows', `the panels are the rows of the grid, its columns are the categories of a dim, e.g. "by": "${resolved.facets.by.cols ?? resolved.facets.by.rows}"`]);
     const ids = panels.map((p, i) => isObject(p) && p.id !== undefined ? p.id : `panel-${i}`);
     const cellOf = (p, i) => [Number.isInteger(p.row) ? p.row : i, Number.isInteger(p.col) ? p.col : 0];
     // (of more than one column, the panels of column 0 are the ones of a dim's facets)
     const c = panels.findIndex((p, i) => isObject(p) && cellOf(p, i)[1] != cellOf(isObject(panels[0]) ? panels[0] : {}, 0)[1]);
-    if (c >= 0 && facets.by !== undefined)
+    if (coord == 'geo' && facets.by !== undefined)
+        out.push(['facets.by', `the panels of a map and facets of a dim (facets.by) do not combine: the panels are the cells of the grid, facets.by is ignored`]);
+    else if (c >= 0 && facets.by !== undefined)
         out.push([`panels[${c}].col`, `panels in columns and facets of a dim (facets.by) do not combine: the columns of the grid are the ones of the panels (with more than one, facets.by is ignored) or the categories of the dim`]);
     panels.forEach((p, i) => {
         if (!isObject(p))
             return;
         if (ids.indexOf(ids[i]) < i)
             out.push([`panels[${i}].id`, `the id '${ids[i]}' is the one of panels[${ids.indexOf(ids[i])}]`]);
+        // the panels of a map: maps of its geometry, a fit and a frame of
+        // maps only, a frame of a panel of all features is the whole map
+        if (p.coord !== undefined && p.coord !== coord)
+            out.push([`panels[${i}].coord`, `the panels have the coordinate system of the chart ('${coord}'), a map beside a cartesian plot is not available: two charts side by side`]);
+        ['geo', 'frame'].filter(k => p[k] !== undefined && coord != 'geo').forEach(k =>
+            out.push([`panels[${i}].${k}`, `the ${k} of a panel is one of maps ("coord": "geo"), it is ignored`]));
+        const fit = isObject(p.geo) && p.geo.fit !== undefined ? p.geo.fit : resolved.geo?.fit;
+        if (coord == 'geo' && (p.frame === true || isObject(p.frame)) && (fit === undefined || fit == 'all' || (fit == 'data' && p.filter === undefined)))
+            out.push([`panels[${i}].frame`, `the panel shows the features of all ${fit == 'data' ? 'rows' : 'keys'}, its frame is the whole map: a zoom has a fit of its own, e.g. "geo": { "fit": "data" } and a filter of the panel`]);
         if (typeof p.height == 'number' && !(p.height > 0))
             out.push([`panels[${i}].height`, `expected a weight above 0, the share of the panel of the height, e.g. 2 of a panel twice as high as one of 1`]);
         if (typeof p.width == 'number' && !(p.width > 0))

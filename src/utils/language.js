@@ -928,7 +928,8 @@ const colorDims = (dims, rawMarks, coord = 'cartesian') => {
  * the dim of the facets (a text) its columns (`by.rows` are none, the panels
  * are the rows), the titles of the axes only at the outer facets by
  * default. A panel has its `id`, `title`, `height` (a weight), `filter`,
- * its value dim `v` (see valueDim) and the dims of `zero` of its own; its
+ * of a map its `geo` (its own `fit` and `projection`) and `frame` (see
+ * coords/geo-map.js), its value dim `v` (see valueDim) and the dims of `zero` of its own; its
  * marks are the ones of the top level with the index of their panel (`panel`)
  * and their `path`, as its annotations.
  */
@@ -1080,7 +1081,7 @@ const translated = raw => {
             marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v, h), panel: k, path });
         });
         return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, width: p.width, filter: p.filter, v, h, row: rows[k], col: cols[k],
-            zero: [], annotations: {}, path: `panels[${i}]` };
+            zero: [], annotations: {}, path: `panels[${i}]`, geo: p.geo, frame: p.frame };
     });
     if (panels.length > 0) {
         facets.panels = panels;
