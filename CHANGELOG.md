@@ -53,6 +53,11 @@ Smaller (follow-ups of the general review of 2026-12-13):
   `reference.md` and `definition.md` (they are not in the package); `legend.title`, which does not
   exist, is gone (`scripts/card.js` fails of a key the schema has not). About 12,200 characters
   (8,250 before).
+- The check warns of a bare value of `fill`, `stroke` or `font-size` of a mark which is both a dim and
+  a keyword of CSS, e.g. `"stroke": "gold"` of a dim `gold` (the colors of its categories, silently),
+  naming both readings and how to write each (`"by": "gold"` with `"stroke": "@color"`, or
+  `"#ffd700"`). The named colors are the ones d3 knows (in the first load already), nothing is added
+  to it.
 
 The first load is 0.4 kB gzip bigger.
 

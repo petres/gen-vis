@@ -25,10 +25,6 @@ in the CHANGELOG.
   `coords/cartesian.js`, `autoMargins`), not of the dims the marks of a facet use. With marks per
   facet (`facet`) a facet of prices draws the axis of the volumes on top of its own. The first step of
   [subplots](../features/subplots.md) too. (Small to medium.)
-- **A dim named like a CSS color** (`gold`, `red`) turns `"stroke": "gold"` into the colors of its
-  categories, without a warning (2026-12-13, reproduced): the paint attributes and `r`, `opacity`,
-  `stroke-width`, `font-size` take bare dim names (`language.js`). A warning of the check of such a
-  name. (Small.)
 
 ## Live behaviour
 

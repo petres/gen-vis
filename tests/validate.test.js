@@ -1253,3 +1253,19 @@ describe('the messages of the check in the words of the definition', () => {
             "marks[0].x: 'yaer' is neither a dim nor a column of the data, did you mean 'year'?"]);
     });
 });
+
+test('a dim named like a CSS color or a size of fonts: both readings of a bare value of fill, stroke and font-size', () => {
+    const def = marks => ({ data: [{ a: 1, b: 2, c: 'x' }], dims: { x: 'a', y: 'b', gold: 'c', large: { column: 'b', scale: { range: [8, 16] } } }, marks });
+    expect(validateDef(def({ type: 'line', stroke: 'gold' }))).toEqual([
+        `marks[0].stroke: 'gold' is the dim gold (the colors of its categories), not the color gold of CSS: "stroke": "@color" with "by": "gold" for the dim, e.g. "#ffd700" for the color`,
+    ]);
+    expect(validateDef(def({ type: 'text', text: 'a', 'font-size': 'large' }))).toEqual([
+        `marks[0].font-size: 'large' is the dim large (its values as the size), not the size large of CSS: "@large:scaled" for the dim, { "literal": "large" } for the size`,
+    ]);
+    // each reading written out, and a dim of no CSS name
+    expect(validateDef(def({ type: 'line', by: 'gold', stroke: '@color' }))).toEqual([]);
+    expect(validateDef(def({ type: 'line', stroke: '#ffd700' }))).toEqual([]);
+    expect(validateDef(def({ type: 'text', text: 'a', 'font-size': '@large:scaled' }))).toEqual([]);
+    expect(validateDef(def({ type: 'text', text: 'a', 'font-size': { literal: 'large' } }))).toEqual([]);
+    expect(validateDef({ ...def({ type: 'point', fill: 'land' }), dims: { x: 'a', y: 'b', land: 'c' } })).toEqual([]);
+});

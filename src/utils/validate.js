@@ -1786,7 +1786,7 @@ const checkResolved = (authored, names, rows) => {
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
+        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
     return { resolved, warnings };
 };
 
@@ -1954,6 +1954,41 @@ const markKeyWarnings = (resolved, columns = null) => {
         return [...keyWarnings(m, `marks[${i}]`, markOptionKeys), ...(element ? optionWarnings(m, i, kind, coord, dims) : []),
             ...['highlight', 'others'].filter(h => isObject(m[h])).flatMap(h => keyWarnings(m[h], `marks[${i}].${h}`, h == 'highlight' ? ['mode'] : []))];
     });
+};
+
+// the CSS color of a name, e.g. "rgb(255, 215, 0)" of gold, undefined of
+// no color: d3 knows the named colors of CSS (d3-color, in the first load
+// already), interpolate takes a color of one (interpolateRgb) and a text
+// as it is of others
+const cssColor = name => {
+    const color = d3.interpolate('#000', name)(1);
+    return color !== name ? color : ['none', 'currentcolor', 'inherit'].includes(name.toLowerCase()) ? name : undefined;
+};
+const hex = rgb => `#${rgb.match(/\d+/g).slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('')}`;
+// the keywords of the sizes of fonts of CSS
+const fontSizes = ['xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger'];
+
+// a value of a paint attribute (fill, stroke) or of font-size of a mark
+// which is the name of a dim and a keyword of CSS, e.g. "stroke": "gold" of
+// a dim gold: the translation takes the dim (see mark of utils/language.js),
+// the colors of its categories or its values on its scale; (r, opacity and
+// stroke-width take dims as well, a keyword of CSS is no value of them)
+const keywordDims = resolved => {
+    const marks = [resolved.marks ?? []].flat();
+    const dims = isObject(resolved.dims) ? resolved.dims : {};
+    const isDim = v => typeof v == 'string' && Object.hasOwn(dims, v) && dims[v] !== null && dims[v] !== false;
+    return marks.flatMap((m, i) => !isObject(m) ? [] : ['fill', 'stroke', 'font-size'].filter(k => isDim(m[k])).flatMap(k => {
+        const v = m[k];
+        const color = k != 'font-size' ? cssColor(v) : undefined;
+        if (color === undefined && !(k == 'font-size' && fontSizes.includes(v)))
+            return [];
+        const scale = isObject(dims[v]) && isObject(dims[v].scale) && (dims[v].scale.range !== undefined || dims[v].scale.scheme !== undefined);
+        const reading = k == 'font-size' ? 'its values as the size' : scale ? 'its values on its scale of colors' : 'the colors of its categories';
+        const dim = k == 'font-size' || scale ? `"@${v}:scaled"` : `"${k}": "@color" with "by": "${v}"`;
+        const other = color !== undefined && /^rgb/.test(color) ? `e.g. "${hex(color)}"` : `{ "literal": "${v}" }`;
+        const what = k == 'font-size' ? 'size' : 'color';
+        return [[`marks[${i}].${k}`, `'${v}' is the dim ${v} (${reading}), not the ${what} ${v} of CSS: ${dim} for the dim, ${other} for the ${what}`]];
+    }));
 };
 
 // the options of a mark of a built-in type (of the kind `kind` of its
