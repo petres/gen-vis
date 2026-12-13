@@ -66,11 +66,6 @@ schema, check, apply).
 
 ## Smaller ones
 
-- **The schema walker misses what ajv reports** (2026-12-13, reproduced): `"title": {"text": "..."}`,
-  `"title": {}`, `name: {"xx_YY": ...}` are warned of by `gen-vis check` (ajv, in cryptic words) and
-  not by `validateDef` (the editor, `data-check`): `fits`/`holds` of `utils/validate.js` ignore
-  `propertyNames.pattern` and `minProperties`. A test which runs both over mutated definitions, and
-  a hint of texts in several languages ({de, en}). (Small, worth it.)
 - **`validate.js` (~1,950 lines) and `data.js` (~1,330)** have clear seams: the schema walker, dims and
   scales, formats and dates, marks, transforms, the resolved context, the attribute warnings; of
   `data.js` the parse, the dates, convert, the filters, the values, the types. Duplicates on the way:

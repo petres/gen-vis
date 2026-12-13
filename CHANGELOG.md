@@ -38,6 +38,15 @@ Fixes of 5.2.1 and 5.2.2 (a review of the changes since 5.2.0):
   (5.2.2 left it out).
 - `nice` of weeks rounds to Mondays (the weeks of `%V`), not to d3's Sundays.
 
+Smaller (follow-ups of the general review of 2026-12-13):
+
+- The schema walker of `validateDef` (the editor, `data-check`) warns of what ajv (`gen-vis check`)
+  finds: the keys of a text in several languages which are no language tags (`"title": {"text":
+  "..."}`, `{"xx_YY": "..."}`), empty objects (`"title": {}`, an operator `{}`), an operator of two
+  keys, an empty separator of `dataFormat` and the missing required keys of a part (`legend.missing`
+  without `name`). A test changes the definitions of `data/` at every place and requires a warning of
+  `validateDef` wherever ajv finds an error (`tests/validate-schema.test.js`).
+
 The first load is 0.4 kB gzip bigger.
 
 ## 5.2.2

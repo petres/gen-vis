@@ -199,6 +199,9 @@ const registered = new Set([schema.definitions.scale.properties.orientation, sch
 const kind = v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v;
 const typeFits = (v, type) => type == 'integer' ? Number.isInteger(v) : type == 'object' ? isObject(v) : kind(v) == type;
 const matches = (v, pattern) => typeof v != 'string' || new RegExp(pattern, 'u').test(v);
+// the number of the keys of an object is the one of the schema, e.g. an
+// operator is an object of one key
+const keysFit = (v, node) => !(Object.keys(v).length < node.minProperties) && !(Object.keys(v).length > node.maxProperties);
 
 // the condition of an if/then/else of the schema holds (see cases of
 // src/schema/dsl.js): its type, pattern, number of keys and their names
@@ -225,8 +228,13 @@ const fits = (v, node) => {
         return false;
     if (node.pattern && !matches(v, node.pattern))
         return false;
+    if (isObject(v) && !keysFit(v, node))
+        return false;
     return !(isObject(v) && node.not?.required?.every(k => k in v));
 };
+
+// a text in several languages, see inLanguages of the schema
+const inLanguages = 'the text in several languages by their tags, e.g. { "de": "Bevölkerung", "en": "Population" }';
 
 const typeNames = { string: 'a string', number: 'a number', integer: 'an integer', boolean: 'true or false', object: 'an object', array: 'a list', null: 'null' };
 // the values of a part of the schema, e.g. "a number or a reference "@name""
@@ -240,6 +248,8 @@ const describe = node => {
         return [...new Set(branches.map(describe))].join(' or ');
     if (node === schema.definitions.expression)
         return 'an expression';
+    if (node === schema.definitions.inLanguages)
+        return inLanguages;
     if (node.enum)
         return node.enum.length == 1 ? show(node.enum[0]) : `one of ${list(node.enum)}`;
     if ('const' in node)
@@ -252,6 +262,36 @@ const describe = node => {
     return typeNames[node.type] ?? 'a value';
 };
 
+// the warning of a required key which is missing
+const missingKey = 'missing, it is needed';
+
+// the warning of an object of too few or too many keys, e.g. an empty text in
+// several languages or an operator of two keys
+const keysMessage = (v, node) => {
+    const n = Object.keys(v).length;
+    if (node === schema.definitions.inLanguages)
+        return `expected a string or ${inLanguages}`;
+    if (node === schema.definitions.expression)
+        return n ? `an operator is an object of one key, the operator, e.g. { "*": ["@innerWidth", 0.5] }, not of ${n}`
+            : `an empty object, expected an operator, e.g. { "*": ["@innerWidth", 0.5] }`;
+    const of = node.properties ? ` of ${list(Object.keys(node.properties))}` : '';
+    if (n < node.minProperties)
+        return `${n ? '' : 'an empty object, '}expected at least ${node.minProperties == 1 ? 'one key' : `${node.minProperties} keys`}${of}`;
+    return `expected ${node.maxProperties == 1 ? 'one key' : `at most ${node.maxProperties} keys`}${of}, not ${n}`;
+};
+
+// the warning of a key of an object which is not one of the names of the
+// schema (propertyNames), e.g. no tag of a language of a text in several
+// languages
+const keyWarning = (k, node) => {
+    const names = node.propertyNames;
+    if (!names || (names.pattern === undefined || matches(k, names.pattern)) && (names.enum === undefined || names.enum.includes(k)))
+        return undefined;
+    if (node === schema.definitions.inLanguages)
+        return `'${k}' is no language tag, e.g. de, en or de-AT: a text in several languages is an object of the texts by their tags, e.g. { "de": "Bevölkerung", "en": "Population" }`;
+    return names.enum ? `unknown key${choices(k, names.enum)}` : `the key '${k}' does not match ${names.pattern}`;
+};
+
 // the keys of a dim, e.g. `legend`, a part of a dim at the top is named so
 const dimProperties = () => resolveNode(schema.definitions.dim)?.properties ?? {};
 
@@ -260,8 +300,10 @@ const dimProperties = () => resolveNode(schema.definitions.dim)?.properties ?? {
  * unknown keys of objects without additionalProperties, values which are
  * not of an enum, of another type or out of range. Of anyOf and oneOf the
  * branch with the fewest warnings, `key` is the name of the value, e.g.
- * "type" of "unknown type 'x'". Required keys are not checked, a definition
- * can be a part of its parent.
+ * "type" of "unknown type 'x'". Also the number of the keys of objects, their
+ * names (e.g. the tags of a text in several languages), the length of texts
+ * and the required keys of the parts; the definition itself has none, it can
+ * be a part of its parent.
  */
 const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
     node = resolveNode(node);
@@ -276,6 +318,9 @@ const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
     // the branch of the value, e.g. of its type, see cases of src/schema/dsl.js
     if (node.if) {
         const branch = branchOf(v, node);
+        // a value of none of the types of the branches is described by all of them, e.g. a text or texts by languages
+        if (branch !== undefined && !fits(v, branch) && !typeFits(v, resolveNode(branch).type ?? kind(v)))
+            return at(`expected ${describe(node)}`);
         return branch === undefined ? out : schemaWarnings(v, branch, path, key, out);
     }
     if (node.type && !typeFits(v, node.type))
@@ -292,19 +337,29 @@ const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
         return at(`expected at most ${node.maximum}`);
     if (typeof v == 'number' && v >= node.exclusiveMaximum)
         return at(`expected less than ${node.exclusiveMaximum}`);
+    if (typeof v == 'string' && v.length < node.minLength)
+        return at(`${v ? '' : 'an empty text, '}expected at least ${node.minLength == 1 ? 'one character' : `${node.minLength} characters`}`);
+    if (isObject(v) && !keysFit(v, node))
+        return at(keysMessage(v, node));
     const branches = node.anyOf ?? node.oneOf;
     if (branches) {
         const fitting = branches.filter(b => fits(v, b));
         if (fitting.length == 0)
-            return at(`expected ${describe(node)}`);
+            return at(`${isObject(v) && !Object.keys(v).length ? 'an empty object, ' : ''}expected ${describe(node)}`);
         out.push(...fitting.map(b => schemaWarnings(v, b, path, key, [])).reduce((a, b) => b.length < a.length ? b : a));
     }
     (node.allOf ?? []).forEach(b => schemaWarnings(v, b, path, key, out));
     if (isObject(v)) {
         const properties = node.properties ?? {};
+        // (a definition has no required keys, it can be a part of its parent)
+        if (path)
+            (node.required ?? []).filter(k => !Object.hasOwn(v, k)).forEach(k => out.push([`${path}.${k}`, missingKey]));
         Object.entries(v).forEach(([k, e]) => {
             const p = path ? `${path}.${k}` : k;
-            if (Object.hasOwn(properties, k))
+            const name = keyWarning(k, node);
+            if (name)
+                out.push([p, name]);
+            else if (Object.hasOwn(properties, k))
                 schemaWarnings(e, properties[k], p, k, out);
             else if (node.additionalProperties === false)
                 out.push([p, `unknown key${choices(k, Object.keys(properties))}${!path && Object.hasOwn(dimProperties(), k) ? `, a part of a dim: dims.<name>.${k}` : ''}`]);
@@ -1970,12 +2025,14 @@ const validateDef = (raw, rows = null) => {
     // globals resolved (their values are checked), a warning of the schema
     // is left out if a check warns of the same path, or of a value of a path
     // above it, e.g. "expected a list" of the parts of a list; a mark, an
-    // annotation or a transform is the one of a list, e.g. marks[0]
+    // annotation or a transform is the one of a list, e.g. marks[0]; a missing
+    // key of a part of which a check warns is left out as well
     const paths = new Set(own.map(([p]) => p));
+    const under = (p, list) => list.some(v => p.startsWith(`${v}.`) || p.startsWith(`${v}[`));
     const values = own.filter(([, m]) => /^(expected|unknown)/.test(m)).map(([p]) => p);
-    const below = p => values.some(v => p.startsWith(`${v}.`) || p.startsWith(`${v}[`));
+    const below = (p, m) => under(p, values) || (m == missingKey && under(p, [...paths]));
     const listed = { ...resolved, ...Object.fromEntries(['marks', 'annotations', 'transform'].filter(k => isObject(resolved[k])).map(k => [k, [resolved[k]]])) };
-    const fromSchema = schemaWarnings(listed, schema).filter(([p]) => !paths.has(p) && !below(p));
+    const fromSchema = schemaWarnings(listed, schema).filter(([p, m]) => !paths.has(p) && !below(p, m));
     const warnings = [...new Set([...own, ...fromSchema].map(([p, m]) => `${p}: ${m}`))];
     const known = new Set(warnings);
     // the definitions of the other values of the controls
