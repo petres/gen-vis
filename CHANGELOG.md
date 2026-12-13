@@ -46,6 +46,13 @@ Smaller (follow-ups of the general review of 2026-12-13):
   keys, an empty separator of `dataFormat` and the missing required keys of a part (`legend.missing`
   without `name`). A test changes the definitions of `data/` at every place and requires a warning of
   `validateDef` wherever ajv finds an error (`tests/validate-schema.test.js`).
+- `docs/card.md` (the short guide an agent reads, e.g. the bot of the WIFO editor): whole first
+  sentences instead of lines cut at 96 characters (54 of 76 were), the values of the lists written
+  out (mark types, `coord`, `scale.type`, `curve`, `anchor`, ...), the example of the README, the keys
+  of annotations, the hover and the transforms with a line per transform type, absolute links to
+  `reference.md` and `definition.md` (they are not in the package); `legend.title`, which does not
+  exist, is gone (`scripts/card.js` fails of a key the schema has not). About 12,200 characters
+  (8,250 before).
 
 The first load is 0.4 kB gzip bigger.
 

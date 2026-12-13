@@ -77,10 +77,4 @@ chains of mixed comparisons of 5.0: the cases are in `spec/expressions/syntax.js
 
 - `docs/reference.md`: the Default column is filled for 142 of 204 keys; a type of `marks` reads
   "expression | expression" (two branches of the same name).
-- `docs/card.md` (2026-12-13), the short guide of the editor's bot: 54 of its 76 lines are cut at 96
-  characters ("…"), also the lists of the mark types, `coord` and `scale.type`; no complete example,
-  no annotations, hover or transforms; its links to `reference.md` and `definition.md` are relative,
-  and those are not in the package. `scripts/card.js` asks for `legend.title`, which does not exist.
-  Whole sentences or the values of an enum, the example of the README, the lists of the types,
-  absolute URLs. (Small, worth it: the editor reads it.)
 - `docs/usage.md` "the rest is ~68 kB gzipped" (the build of a bundler) is not measured again.
