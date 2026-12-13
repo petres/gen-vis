@@ -4,7 +4,14 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
-## Unreleased (main)
+## 5.3.0
+
+Panels: plots of their own marks below each other in one chart (subplots); the wishes of the WIFO
+editor (`nice` of dates, `gaps` of lines, a check of facets which match none); fixes of the labels of
+5.2.1 and 5.2.2; the follow-ups of a general review (the check as ajv, the card, messages, tests in
+every time zone). Definitions of 5.2 are read as before; drawn differently are the labels of half
+years and weeks and of a first year in part (fixes), facets of two value dims (one axis per side) and
+`data/stats/histogram.json` (in panels).
 
 Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
 
@@ -27,8 +34,7 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
 - Fix: the facets of a chart of two value dims drew the axes of both in every facet (and reserved
   their margins); a facet draws the axes of the dims its marks use, at a side of none of them the
   axes there as before (a facet without marks keeps x and its axes).
-- The layout of the panels is a lazy part, loaded by definitions with panels; the first load is about
-  1.7 kB gzip bigger.
+- The layout of the panels is a lazy part (1 kB gzip), loaded by definitions with panels.
 
 Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
 
@@ -75,8 +81,8 @@ Smaller (follow-ups of the general review of 2026-12-13):
   out (mark types, `coord`, `scale.type`, `curve`, `anchor`, ...), the example of the README, the keys
   of annotations, the hover and the transforms with a line per transform type, absolute links to
   `reference.md` and `definition.md` (they are not in the package); `legend.title`, which does not
-  exist, is gone (`scripts/card.js` fails of a key the schema has not). About 12,200 characters
-  (8,250 before).
+  exist, is gone (`scripts/card.js` fails of a key the schema has not), the keys of panels. About
+  12,700 characters (8,250 before).
 - The check warns of a bare value of `fill`, `stroke` or `font-size` of a mark which is both a dim and
   a keyword of CSS, e.g. `"stroke": "gold"` of a dim `gold` (the colors of its categories, silently),
   naming both readings and how to write each (`"by": "gold"` with `"stroke": "@color"`, or
@@ -94,7 +100,8 @@ Smaller (follow-ups of the general review of 2026-12-13):
   `until` of `tests/dom.js`, `rendered`) instead of sleeping 20 to 600 ms; the checks of no moves of a
   raised axis first make sure the redraw happened.
 
-The first load is 0.4 kB gzip bigger.
+The first load is 115.5 kB gzip (5.2.2: 113.3 kB): panels 1.7 kB (the translation, the axes of a
+facet, the ruler; their layout is lazy), the rest the wishes and the fixes.
 
 ## 5.2.2
 

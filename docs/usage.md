@@ -17,7 +17,7 @@ component](#vue-component)), `vue` is an optional peer dependency.
 ## Browser module
 
 The browser module includes d3 and the styles, for pages without a
-bundler, e.g. from a CDN (`dist-lib/esm/gen-vis.js`): it loads 114 kB
+bundler, e.g. from a CDN (`dist-lib/esm/gen-vis.js`): it loads 116 kB
 (gzipped) at first and fetches optional parts, e.g. for maps, from the
 files next to it when a chart needs them:
 
@@ -130,7 +130,7 @@ definitions (~30 kB, with the texts of the schema) with the first one of `check`
 (`d3-scale-chromatic`, ~8 kB) for definitions which name a scheme or an
 interpolator, the parts of maps (`d3-geo`, `topojson-client`, ~13 kB) with
 the first map, the parts of polar charts (~5 kB) with the first one, the
-transforms (~4 kB), the legend of scales of colors (~2 kB), the languages of
+transforms (~4 kB), the layout of panels (~1 kB), the legend of scales of colors (~2 kB), the languages of
 `Intl` (~1 kB) other than `de` and `en`, the parquet reader (~18 kB) for
 parquet data, and the PNG, the SVG and the CSV (~9 kB) with the first one.
 
