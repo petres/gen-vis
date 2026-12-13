@@ -13,12 +13,13 @@ const target = fileURLToPath(new URL('../docs/card.md', import.meta.url));
 
 // the parts, their keys of the card (all of them without a list)
 const parts = [
-    ['top level', null, ['$schema', 'parent', 'data', 'transform', 'filter', 'globals', 'controls', 'title', 'subtitle', 'source', 'height', 'hover', 'dims', 'marks', 'annotations', 'facets', 'coord']],
+    ['top level', null, ['$schema', 'parent', 'data', 'transform', 'filter', 'globals', 'controls', 'title', 'subtitle', 'source', 'height', 'hover', 'dims', 'marks', 'annotations', 'panels', 'facets', 'coord']],
     ['`dims.<name>`', 'dim', ['column', 'name', 'type', 'format', 'scale', 'axis', 'legend', 'domain', 'zero', 'categories', 'fromData', 'order', 'ranks', 'scheme']],
     ['`dims.<name>.scale`', 'scale', ['type', 'domain', 'zero', 'nice', 'reverse', 'scheme', 'range', 'interpolator']],
     ['`dims.<name>.axis`', 'axis', ['position', 'title', 'format', 'ticks', 'values', 'grid', 'tickMarks', 'rotate', 'at']],
     ['`dims.<name>.legend`', 'legend', ['position', 'title', 'symbol', 'onlyData']],
     ['`marks[]`', 'mark', ['type', 'by', 'x', 'y', 'x0', 'y0', 'y1', 'stack', 'dodge', 'orient', 'filter', 'curve', 'layer']],
+    ['`panels[]`', 'panel'],
     ['`facets`', 'facets'],
     ['`controls[]`', 'control', ['type', 'global', 'name', 'values', 'inImage']],
 ];

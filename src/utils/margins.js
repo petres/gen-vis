@@ -40,7 +40,8 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
     const spans = [];
     // the texts of polar charts around the center of the circle, see below
     const around = [];
-    facets.forEach(f => store.dimNamesWithKey('axis').forEach(n => {
+    // (the axes of a facet, see axesOf of layout.js)
+    facets.forEach(f => (f.axes ?? store.dimNamesWithKey('axis')).forEach(n => {
         const m = store.dim(n);
         const i = m.axis;
         const s = f.scales[n];

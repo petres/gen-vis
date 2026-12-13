@@ -267,6 +267,8 @@ const requirements = defOrg => {
         colorLegend: dims.some(m => m.legend && !hasCategories(m)),
         // labels inside the bands of an area, see marks/inside.js
         inside: all.some(d => [d.marks ?? []].flat().some(p => isObject(p) && isObject(p.place) && p.place.in !== undefined)),
+        // the layout of panels, see utils/panels.js
+        panels: all.some(d => Boolean(d.facets?.panels)),
         locales: [...new Set([...all.filter((d, i) => i == 0 || d.locale != null).map(d => d.locale ?? undefined), ...languagesOf(defOrg)])],
     };
 };
@@ -299,10 +301,11 @@ const loadParts = need => {
         need.transforms ? loadTransforms() : null,
         need.colorLegend ? lazy.colorLegend() : null,
         need.inside ? lazy.inside() : null,
+        need.panels ? lazy.panels() : null,
         Promise.all(need.coords.map(name => loadCoord(name))),
         ...need.locales.map(locale => loadLocale(locale)),
-    ]).then(([, , geo, , colorLegend, inside, coords]) =>
-        ({ coords: new Map(need.coords.map((name, i) => [name ?? 'cartesian', coords[i]])), geo, colorLegend, inside }));
+    ]).then(([, , geo, , colorLegend, inside, panels, coords]) =>
+        ({ coords: new Map(need.coords.map((name, i) => [name ?? 'cartesian', coords[i]])), geo, colorLegend, inside, panels }));
     // the errors are the ones of the load, not unhandled ones
     parts.catch(() => {});
     return parts;
@@ -623,7 +626,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         await validate();
         throw error;
     }
-    const [{ coords, geo: geoModule, colorLegend, inside }, rows, files, geometries] = loaded;
+    const [{ coords, geo: geoModule, colorLegend, inside, panels }, rows, files, geometries] = loaded;
     await validate(rows);
     let ready;
     try {
@@ -650,6 +653,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         coord: coords.get(prepared.coord ?? 'cartesian'),
         geoModule: geoModule ?? null,
         inside: inside ?? null,
+        panels: panels ?? null,
         geometries,
         geo: loadGeo(geometries, geoModule, prepared),
         files,

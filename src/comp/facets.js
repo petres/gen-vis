@@ -21,6 +21,9 @@ const createFacets = (vis, parent) => {
     let shown = new Map();
     let faceted = null;
 
+    // the marker of the hover of a panel in the other panels of its column
+    const rulers = (from, at) => shown.forEach(e => e !== from && e.col === from.col && e.facet?.rule(at));
+
     const remove = entry => {
         entry.facet?.destroy();
         entry.el.remove();
@@ -87,6 +90,8 @@ const createFacets = (vis, parent) => {
         };
         // the row of a grid, the container of its headers and facets
         const rowOf = cell => next.get(`rows ${cell.rowIndex}`)?.el ?? extra(`rows ${cell.rowIndex}`, () => el('div', { class: 'vis-facet-row' }));
+        // (panels without titles have no headers)
+        const headed = cell => cell?.row !== undefined && (!grid.panels || store.rowHeaderWidth > 0);
         facets.forEach(f => {
             const key = view.faceted ? String(f.key) : '';
             const cell = grid ? f.cell : null;
@@ -97,7 +102,7 @@ const createFacets = (vis, parent) => {
                 return extra(key, () => headers.vertical ? create('svg') : el('div'));
             };
             // the header of the row of a grid, left of its first facet
-            if (cell?.row !== undefined && headers.side == 'left' && cell.colIndex == 0)
+            if (headed(cell) && headers.side == 'left' && cell.colIndex == 0)
                 rowHeader(header(cell), f, headers);
             // an empty cell of a grid, a box of the size of a facet
             let entry = shown.get(key);
@@ -109,7 +114,7 @@ const createFacets = (vis, parent) => {
                 const title = cell && cell.rowIndex == 0 && grid.cols ? el('div') : null;
                 entry = { el: el('div', null, title, el('div', { class: 'vis-facet vis-facet-empty' })), title, facet: null, new: false };
             } else if (!entry) {
-                const facet = createFacet(vis, f);
+                const facet = createFacet(vis, f, grid?.panels ? at => rulers(entry, at) : null);
                 // the title spans the plot area, its margins are the ones of
                 // the facet, a style of the page can replace them; of a grid
                 // the names of the columns above its first row
@@ -132,12 +137,13 @@ const createFacets = (vis, parent) => {
                 });
                 setText(entry.title, store.text(f.name));
             }
+            entry.col = cell?.colIndex;
             next.set(key, entry);
             shown.delete(key);
             if (row)
                 into.set(key, row);
             // the header of the row right of its last facet
-            if (cell && cell.colIndex == cell.cols - 1 && cell.row !== undefined && headers.side != 'left')
+            if (headed(cell) && cell.colIndex == cell.cols - 1 && headers.side != 'left')
                 rowHeader(header(cell), f, headers);
         });
         shown.forEach(remove);

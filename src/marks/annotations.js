@@ -23,7 +23,7 @@ const placed = items => items.every(item => Object.values(item[directOf] ?? {})
 // the rows of a mark the one of the mark
 const pathOf = (ctx, mark) => {
     const m = /^annotation-(\d+)$/.exec(String(mark.id));
-    return m ? `annotations[${m[1]}]` : markPath(ctx.store.def, mark, true);
+    return mark.path ?? (m ? `annotations[${m[1]}]` : markPath(ctx.store.def, mark, true));
 };
 
 // the dims of the values of an annotation (`row`) which are never on their

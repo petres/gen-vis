@@ -943,7 +943,8 @@ const checkFilters = ctx => {
     // object of the values of the dims of its rows and columns
     const facets = facetBy(def.facets);
     const parts = [...ctx.marks.map(([i, p]) => [`marks[${i}]`, p]), ...ctx.annotations.map(([i, a]) => [`annotations[${i}]`, a])]
-        .filter(([, p]) => p.facet !== undefined && p.facet !== null);
+        // (the facet of a part of a panel: see panelWarnings)
+        .filter(([, p]) => p.facet !== undefined && p.facet !== null && p.panel === undefined);
     if (parts.length == 0)
         return;
     if (!def.facets)
@@ -1036,7 +1037,7 @@ const checkAnnotations = ctx => {
         if (coordName == 'geo' && !(typeof a.lon == 'number' && typeof a.lat == 'number'))
             warn(path, `an annotation of a map needs 'lon' and 'lat'`);
         // the names of the facet and the ones of the row of the annotation, e.g. its value
-        const row = Object.keys(a).filter(k => !['type', 'props', 'above', 'layer', 'before', 'legend', 'facet'].includes(k));
+        const row = Object.keys(a).filter(k => !['type', 'props', 'above', 'layer', 'before', 'legend', 'facet', 'panel', 'path'].includes(k));
         checkProp(a.props, `${path}.props`, warn, new Set([...names.facet, ...row]));
         if (a.layer !== undefined && !['below', 'above'].includes(a.layer))
             warn(`${path}.layer`, `expected 'below' (below the marks, the default) or 'above' (above them), or 'before' a mark`);
@@ -1695,7 +1696,8 @@ const defaultProps = (def, normalized, marks = []) => {
 };
 
 // a warning of the engine's form with the path of the definition, see authoredPath
-const pathed = ([p, m]) => [authoredPath(p), m];
+// (the path of a mark or an annotation of a panel its own, e.g. "panels[1].marks[0].fill")
+const pathed = (engine, [p, m]) => [authoredPath(p).replace(/^(marks|annotations)\[(\d+)\]/, (at, k, i) => [engine[k] ?? []].flat()[i]?.path ?? at), m];
 
 // a warning of a part of an expression of the string syntax (`resolved` is
 // the definition as written), e.g. "filter.==[1]" of "@a == @p", at the
@@ -1731,7 +1733,8 @@ const checkResolved = (authored, names, rows) => {
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(w))), ...markKeyWarnings(resolved, columns), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers)];
+        .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers),
+        ...panelWarnings(resolved)];
     return { resolved, warnings };
 };
 
@@ -1863,11 +1866,9 @@ const constantChannels = resolved => {
 // of the highlight and the other elements (`highlight`, `others`); the
 // columns of the data (`columns`) if they are known
 const markKeyWarnings = (resolved, columns = null) => {
-    const marks = resolved.marks;
-    const list = Array.isArray(marks) ? marks : isObject(marks) ? [marks] : [];
     const dims = isObject(resolved.dims) ? resolved.dims : {};
     const coord = typeof resolved.coord == 'string' ? resolved.coord : 'cartesian';
-    return list.flatMap((m, i) => {
+    return markList(resolved).flatMap(([m, path]) => {
         if (!isObject(m))
             return [];
         const type = typeOf(m.type, coord);
@@ -1896,9 +1897,46 @@ const markKeyWarnings = (resolved, columns = null) => {
                     ? `no attribute of the ${element} of a ${m.type} mark (it is one of other elements), it has no effect`
                     : `no key of a mark and no attribute of svg, it has no effect (the other keys of a mark are attributes of its elements)`]];
             });
-        return [...keyWarnings(m, `marks[${i}]`, markOptionKeys), ...(element ? optionWarnings(m, i, kind, coord, dims) : []),
-            ...['highlight', 'others'].filter(h => isObject(m[h])).flatMap(h => keyWarnings(m[h], `marks[${i}].${h}`, h == 'highlight' ? ['mode'] : []))];
+        return [...keyWarnings(m, path, markOptionKeys), ...(element ? optionWarnings(m, path, kind, coord, dims) : []),
+            ...['highlight', 'others'].filter(h => isObject(m[h])).flatMap(h => keyWarnings(m[h], `${path}.${h}`, h == 'highlight' ? ['mode'] : []))];
     });
+};
+
+// the marks of a definition as written with their paths, also the ones of its panels
+const listOf = v => Array.isArray(v) ? v : isObject(v) ? [v] : [];
+const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks[${i}]`]),
+    ...listOf(resolved.panels).flatMap((p, i) => isObject(p) ? listOf(p.marks).map((m, j) => [m, `panels[${i}].marks[${j}]`]) : [])];
+
+/**
+ * The warnings of the panels (as written, `resolved`): ids of two panels, a
+ * height of no weight above 0, rows of a grid of facets (the panels are
+ * the rows), another coordinate system than cartesian and a `facet` of a
+ * mark or an annotation of a panel (it is drawn in its panel only).
+ */
+const panelWarnings = resolved => {
+    const panels = listOf(resolved.panels);
+    const out = [];
+    if (panels.length == 0)
+        return out;
+    const coord = resolved.coord ?? 'cartesian';
+    if (coord != 'cartesian')
+        out.push(['panels', `the panels are rows of a cartesian chart, not of the coordinate system '${coord}'; facets of a dim are plots of the same marks`]);
+    if (isObject(resolved.facets?.by) && resolved.facets.by.rows !== undefined)
+        out.push(['facets.by.rows', `the panels are the rows of the grid, its columns are the categories of a dim, e.g. "by": "${resolved.facets.by.cols ?? resolved.facets.by.rows}"`]);
+    const ids = panels.map((p, i) => isObject(p) && p.id !== undefined ? p.id : `panel-${i}`);
+    panels.forEach((p, i) => {
+        if (!isObject(p))
+            return;
+        if (ids.indexOf(ids[i]) < i)
+            out.push([`panels[${i}].id`, `the id '${ids[i]}' is the one of panels[${ids.indexOf(ids[i])}]`]);
+        if (typeof p.height == 'number' && !(p.height > 0))
+            out.push([`panels[${i}].height`, `expected a weight above 0, the share of the panel of the height, e.g. 2 of a panel twice as high as one of 1`]);
+        [['marks', listOf(p.marks)], ['annotations', listOf(p.annotations)]].forEach(([k, list]) => list.forEach((m, j) => {
+            if (isObject(m) && m.facet !== undefined)
+                out.push([`panels[${i}].${k}[${j}].facet`, `the ${k == 'marks' ? 'mark' : 'annotation'} is drawn in its panel only, its facet has no effect (a facet of a dim is a column of the panels, see the top level)`]);
+        }));
+    });
+    return out;
 };
 
 // the options of a mark of a built-in type (of the kind `kind` of its
@@ -1910,8 +1948,7 @@ const markKeyWarnings = (resolved, columns = null) => {
 // (its wedge of a rose) and of a map
 // (an x without a type may be one of names, its type follows from the rows)
 const wedged = m => typeof m == 'string' || (isObject(m) && !isContinuous(m));
-const optionWarnings = (m, i, kind, coord, dims) => {
-    const path = `marks[${i}]`;
+const optionWarnings = (m, path, kind, coord, dims) => {
     const none = (k, why) => [`${path}.${k}`, `no effect on a ${m.type} mark, ${why}`];
     const out = [];
     const off = v => v === undefined || v === null || v === false;

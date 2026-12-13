@@ -52,6 +52,8 @@ class Store {
     geoModule = null;
     // the placement of labels inside of bands, loaded for them, see marks/inside.js
     inside = null;
+    // the layout of panels, loaded for them, see utils/panels.js
+    panels = null;
     geometries = null;
     def = null;
     rows = null;

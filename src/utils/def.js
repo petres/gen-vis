@@ -90,7 +90,7 @@ const withoutLeaves = (t, s, options) => {
         return withoutRemoved(structuredClone(b));
     return withoutRemoved((Array.isArray(a) && Array.isArray(b) ? arrayMerge : deepMerge)(a, b, { ...options, leafMerge: undefined }));
 };
-const customMerge = key => key == 'dims' ? mergeDims : key == 'marks' || key == 'annotations' ? withoutLeaves
+const customMerge = key => key == 'dims' ? mergeDims : key == 'marks' || key == 'annotations' || key == 'panels' ? withoutLeaves
     : key == 'controls' ? controlsMerge : undefined;
 // the controls merged by their keys, their
 // entries (`values`) as entries, see entriesMerge
@@ -487,7 +487,7 @@ const prepareDim = (m, name, dataKeys = () => [], marks = [], symbols = {}, rank
 // `above` above the marks), or right before the mark `before` in its layer,
 // see prepareMarks
 const annotationMarks = (annotations = []) => [annotations].flat().map((a, i) => {
-    const { type, props = {}, above, layer, before, legend, facet, ...row } = object(a, `annotations[${i}]`, 'an annotation, e.g. { "type": "line", "y": 0 }');
+    const { type, props = {}, above, layer, before, legend, facet, panel, path, ...row } = object(a, `annotations[${i}]`, 'an annotation, e.g. { "type": "line", "y": 0 }');
     return {
         type: `annotation:${type}`,
         id: `annotation-${i}`,
@@ -497,6 +497,8 @@ const annotationMarks = (annotations = []) => [annotations].flat().map((a, i) =>
         ...(before === undefined ? {} : { before }),
         ...(legend === undefined ? {} : { legend }),
         ...(facet === undefined ? {} : { facet }),
+        // of a panel, see translate of utils/language.js
+        ...(panel === undefined ? {} : { panel, path }),
     };
 });
 
@@ -626,6 +628,7 @@ const textPaths = {
     dims: [['*', 'name'], ['*', 'format'], ['*', 'axis', 'format'], ['*', 'axis', 'title', 'name'], ['*', 'hover', 'format'],
         ['*', 'legend', 'format'], ['*', 'legend', 'missing', 'name'], ['*', 'common', 'name'], ['*', 'categories', '*', 'name'], ['*', 'ranks', '*', 'name']],
     annotations: [['*', 'label'], ['*', 'text']],
+    facets: [['panels', '*', 'title']],
 };
 
 /**

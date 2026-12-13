@@ -166,7 +166,10 @@ const dim = (raw, name) => {
 // the axis does not exist
 // the dims of the axes of the columns of channels, see channelOf
 const axisDims = new WeakSet();
-const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued = false, implicit = null, cartesian = true) => {
+// (`vAxis` is the dim of the vertical axis, of a panel its value dim, see panelFacets)
+const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued = false, implicit = null, cartesian = true, vAxis = 'y') => {
+    if (axis == 'y')
+        axis = vAxis;
     const v = mark[channel];
     if (v === undefined)
         return axis && Object.hasOwn(dims, axis) ? { dim: axis, value: ref(axis) } : undefined;
@@ -209,9 +212,9 @@ const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued
 };
 
 // a mark whose `by` is a list, the attributes of its elements are `props`
-const markParts = (raw, i) => {
+const markParts = (raw, at) => {
     if (!isObject(raw))
-        throw new Error(`marks[${i}]: expected a mark, e.g. { "type": "line", "by": "land" }`);
+        throw new Error(`${at}: expected a mark, e.g. { "type": "line", "by": "land" }`);
     const mark = { ...raw };
     const p = {};
     const props = {};
@@ -332,18 +335,19 @@ const templated = (text, globals) => {
  * `stacks` collects the stacked value dims (`{ dim, by, condition }`),
  * `bases` the value dims of bars and areas from their base and the dims of
  * the radius of circles (0 of the scale, see translate), `coord` is the
- * coordinate system.
+ * coordinate system, a mark of a panel has its `path` and the value dim of the
+ * panel (`vAxis`, the dim of its channels of y, see panelFacets).
  */
-const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map()) => {
-    const { p, props } = markParts(raw, i);
+const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y') => {
+    const { p, props } = markParts(raw, path);
     if (typeof props.text == 'string')
         props.text = templated(props.text, globals);
     const implicit = (channel, column) => {
-        if (!implicitDims.some(d => d.path == `marks[${i}].${channel}`))
-            implicitDims.push({ path: `marks[${i}].${channel}`, column });
+        if (!implicitDims.some(d => d.path == `${path}.${channel}`))
+            implicitDims.push({ path: `${path}.${channel}`, column });
     };
     if (typeof p.type != 'string')
-        throw new Error(`marks[${i}].type: expected a mark type, e.g. "line" or "bar"${p.type === undefined ? '' : `, not ${JSON.stringify(p.type)}`}`
+        throw new Error(`${path}.type: expected a mark type, e.g. "line" or "bar"${p.type === undefined ? '' : `, not ${JSON.stringify(p.type)}`}`
             + (p.type === null ? ` (null of a child removes the mark of its id of a parent, there is none)` : ''));
     const type = typeOf(p.type, coord);
     // the type as written of an alias, e.g. the defaults of points of a
@@ -354,7 +358,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
 
     const kind = type.split(':')[1];
     const cartesian = coord == 'cartesian';
-    const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, false, implicit, cartesian);
+    const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, false, implicit, cartesian, vAxis);
     // the dims of the positions the mark uses, e.g. of the hover by default
     ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'].forEach(n => {
         const c = raw[n] !== undefined || n == 'x' || n == 'y' ? ch(n, n == 'x2' ? 'x' : n == 'y2' ? 'y' : undefined) : undefined;
@@ -367,7 +371,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // a channel only if the mark has it, e.g. the start of a bar
     const given = (name, axis) => raw[name] !== undefined ? ch(name, axis) : undefined;
     // a channel of a value: a number is one on the scale, e.g. the base of a bar
-    const valued = (name, axis = positionChannels[name]) => raw[name] !== undefined ? channelOf({ ...p, ...props }, name, dims, axis, true, implicit, cartesian) : undefined;
+    const valued = (name, axis = positionChannels[name]) => raw[name] !== undefined ? channelOf({ ...p, ...props }, name, dims, axis, true, implicit, cartesian, vAxis) : undefined;
     const take = (...names) => names.forEach(n => delete props[n]);
     const stack = p.stack;
     delete p.stack;
@@ -378,7 +382,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     if (dodge !== undefined)
         delete p.dodge;
     if (dodge === true && p.by.length == 0)
-        throw new Error(`marks[${i}].dodge: true puts the groups of the first dim of "by" side by side, the mark has no "by", e.g. "by": "year" or "dodge": "year"`);
+        throw new Error(`${path}.dodge: true puts the groups of the first dim of "by" side by side, the mark has no "by", e.g. "by": "year" or "dodge": "year"`);
     const orient = p.orient;
     delete p.orient;
     const anchor = p.anchor;
@@ -538,7 +542,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                     // the edge is an expression of pixels, of the dim y if
                     // `y` is one too, else of the dim of a scaled value of
                     // the expression), without one the bottom of the plot
-                    const top = y1 ?? y, value = top.dim !== undefined ? top : y?.dim !== undefined ? y : axisDim('y') ?? scaledDim(top) ?? top;
+                    const top = y1 ?? y, value = top.dim !== undefined ? top : y?.dim !== undefined ? y : axisDim(vAxis) ?? scaledDim(top) ?? top;
                     d.y1 ??= top.value;
                     if (d.y0 === undefined)
                         d.y0 = y0 ? y0.value : based(value) ?? (value.dim !== undefined ? `@${value.dim}:scaled:0` : '@plot:bottom');
@@ -909,6 +913,51 @@ const colorDims = (dims, rawMarks, coord = 'cartesian') => {
 };
 
 /**
+ * The panels of a definition (`panels`) as the engine reads them: the rows
+ * of a grid of facets (`facets.panels`, see facetBy of utils/normalize.js),
+ * the dim of the facets (a text) its columns (`by.rows` are none, the panels
+ * are the rows), the titles of the axes only at the outer facets by
+ * default. A panel has its `id`, `title`, `height` (a weight), `filter`,
+ * its value dim `v` (see valueDim) and the dims of `zero` of its own; its
+ * marks are the ones of the top level with the index of their panel (`panel`)
+ * and their `path`, as its annotations.
+ */
+const panelFacets = f => {
+    const by = isObject(f?.by) ? f.by.cols : f?.by;
+    return { ...(isObject(f) ? f : {}), by: typeof by == 'string' ? { cols: by } : {}, axisTitles: f?.axisTitles ?? 'outer' };
+};
+
+// the value dim of the marks of a panel: the dim of `y` of the first one with
+// one (a dim, the dim y of its column or the implicit dim of a column), y otherwise
+const valueDim = (marks, dims) => {
+    const y = marks.map(m => isObject(m) ? m.y : undefined).find(v => typeof v == 'string' && !v.startsWith('@'));
+    return y === undefined || Object.hasOwn(dims, y) ? y ?? 'y' : isObject(dims.y) && dims.y.column === y ? 'y' : y;
+};
+
+// the value dims of the panels have a vertical scale and an axis of their
+// own (at the left); the bases of the bars and areas of a panel (`panelBases`,
+// see translate) are the ones of the chart (`bases`), unless another panel
+// uses the dim without one, e.g. y of bars below a line of y: the panel has
+// its `zero`, so the line does not start at 0
+const panelDims = (dims, panels, marks, bases, panelBases) => {
+    panels.forEach(({ v }) => {
+        const m = dims[v];
+        if (v == 'y' || !isObject(m))
+            return;
+        if (m.scale === undefined || (isObject(m.scale) && m.scale.of === undefined && m.scale.orientation === undefined))
+            m.scale = { ...m.scale, orientation: 'vertical' };
+        m.axis ??= {};
+    });
+    const uses = panels.map((p, k) => new Set([p.v, ...marks.filter(q => q.panel === k).flatMap(q => refNames(q.props).map(n => n.split(':')[0]))]));
+    panelBases.forEach((own, k) => own.forEach(n => {
+        if (bases.has(n) || !panels.some((p, j) => j != k && uses[j].has(n) && !panelBases[j].has(n)))
+            bases.add(n);
+        else
+            panels[k].zero.push(n);
+    }));
+};
+
+/**
  * The definition of 5.0 (merged with its parents, the expressions of
  * globals resolved, see utils/resolve.js) as the engine reads it. Keys of
  * the top level which the schema does not know are left out.
@@ -961,13 +1010,18 @@ const translated = raw => {
 
     // the dims of the facets have the categories of the data (the `by` of a
     // mark groups rows of any type, e.g. of a year, it makes no categories)
-    const facets = facetsOf(def.facets);
+    // the panels are the rows of a grid of facets, of the dim of the facets its
+    // columns, see panelFacets
+    const panelList = Array.isArray(def.panels) ? def.panels.map((p, i) => [p, i]).filter(([p]) => isObject(p)) : [];
+    const facets = panelList.length > 0 ? panelFacets(facetsOf(def.facets)) : facetsOf(def.facets);
     const rawMarks = def.marks === undefined ? [] : [def.marks].flat();
+    const listOf = v => v === undefined || v === null ? [] : [v].flat();
+    const allMarks = [...rawMarks, ...panelList.flatMap(([p]) => listOf(p.marks))];
     // the dims of the hover by default: the ones the marks use, their `by`
     // and the dims of their positions (the facets are the titles of their panels)
     const used = new Set();
     const facetDims = (isObject(facets?.by) ? [facets.by.rows, facets.by.cols] : [facets?.by]).filter(n => typeof n == 'string');
-    const grouped = rawMarks.flatMap(m => isObject(m) ? [m.by ?? []].flat() : [])
+    const grouped = allMarks.flatMap(m => isObject(m) ? [m.by ?? []].flat() : [])
         .filter(n => typeof n == 'string' && Object.hasOwn(dims, n) && isObject(dims[n]) && !facetDims.includes(n));
     facetDims.filter(n => isObject(dims[n])).forEach(n => {
         if (dims[n].fromData === undefined && !isObject(dims[n].categories))
@@ -979,7 +1033,7 @@ const translated = raw => {
     // the categories of the data, in the order of the rows, so the groups
     // have their colors, e.g. a line per country; `"fromData": false` keeps
     // a dim without, e.g. a line per id in one color
-    colorDims(dims, rawMarks, coord).forEach(n => dims[n].fromData = 'rows');
+    colorDims(dims, allMarks, coord).forEach(n => dims[n].fromData = 'rows');
     Object.values(dims).forEach(d => {
         if (isObject(d) && d.fromData === false)
             delete d.fromData;
@@ -989,7 +1043,31 @@ const translated = raw => {
     const globals = new Map([...Object.keys(isObject(def.globals) ? def.globals : {}).map(g => [g, false]),
         ...(Array.isArray(def.controls) ? def.controls.map(c => c?.global).filter(g => typeof g == 'string').map(g => [g, true]) : [])]);
     const marks = rawMarks.map((m, i) => mark(m, i, dims, coord, stacks, used, implicit, bases, globals));
-    if (isObject(facets) && def.facets.scales == 'shared')
+    // the marks of the panels after the ones of the top level, with their
+    // panel and their path, the dims of their bases per panel
+    const panelBases = panelList.map(() => new Set());
+    const panels = panelList.map(([p, i], k) => {
+        const own = listOf(p.marks);
+        const v = valueDim(own, dims);
+        own.forEach((m, j) => {
+            const path = `panels[${i}].marks[${j}]`;
+            marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v), panel: k, path });
+        });
+        return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, filter: p.filter, v, zero: [] };
+    });
+    if (panels.length > 0) {
+        facets.panels = panels;
+        panelDims(dims, panels, marks, bases, panelBases);
+        // the annotations of a panel only in it, their y on its value dim
+        const own = panelList.flatMap(([p, i], k) => listOf(p.annotations).map((a, j) => {
+            const { y, ...rest } = isObject(a) ? a : {};
+            const v = panels[k].v;
+            return !isObject(a) ? a : { ...(y === undefined || v == 'y' || a[v] !== undefined ? a : { ...rest, [v]: y }), panel: k, path: `panels[${i}].annotations[${j}]` };
+        }));
+        if (own.length > 0)
+            out.annotations = [...listOf(out.annotations), ...own];
+    }
+    if (isObject(facets) && def.facets?.scales == 'shared')
         facets.scales = sharedScales(dims);
     used.forEach(n => {
         if (!grouped.includes(n) && Object.hasOwn(dims, n) && isObject(dims[n]) && !facetDims.includes(n))
@@ -1020,14 +1098,19 @@ const translated = raw => {
     // of a sqrt scale of the range [0, 20]), not of a log scale
     // (the bars start at the start of its domain), not with `"zero": false`
     // of the dim; the ends of a fixed domain stay
-    bases.forEach(n => {
+    const zeroOf = n => {
         const own = dims[n];
         const name = isObject(own?.scale) && typeof own.scale.of == 'string' && Object.hasOwn(dims, own.scale.of) ? own.scale.of : n;
         const m = dims[name];
-        if (!isObject(m) || m.scale === false || m.scale === null || isLogDim(dims, name) || isCategorical(m))
-            return;
-        if (!isObject(m.scale) || m.scale.zero === undefined)
-            m.scale = { ...(isObject(m.scale) ? m.scale : {}), zero: true };
+        return !isObject(m) || m.scale === false || m.scale === null || isLogDim(dims, name) || isCategorical(m)
+            || (isObject(m.scale) && m.scale.zero !== undefined) ? undefined : name;
+    };
+    // (of a panel only in it, see panelDims)
+    panels.forEach(p => p.zero = [...new Set(p.zero.map(zeroOf).filter(Boolean))]);
+    bases.forEach(n => {
+        const name = zeroOf(n);
+        if (name !== undefined)
+            dims[name].scale = { ...(isObject(dims[name].scale) ? dims[name].scale : {}), zero: true };
     });
     // the dims of the hover: the columns given, else the dims of the marks' `by`
     const inHover = columns !== undefined ? [columns].flat() : grouped;
@@ -1076,12 +1159,13 @@ const readersOf = stacks => {
  */
 const checkDims = def => {
     [def.marks ?? []].flat().forEach((p, i) => {
+        const at = p?.path ?? `marks[${i}]`;
         const other = (p?.by ?? []).find(b => typeof b != 'string');
         if (other !== undefined)
-            throw new Error(`marks[${i}].by: expected a dim or a list of dims, e.g. "land", not ${JSON.stringify(other)}`);
+            throw new Error(`${at}.by: expected a dim or a list of dims, e.g. "land", not ${JSON.stringify(other)}`);
         const unknown = (p?.by ?? []).find(b => typeof b == 'string' && !Object.hasOwn(def.dims ?? {}, b));
         if (unknown !== undefined)
-            throw new Error(`marks[${i}].by: unknown dim '${unknown}', the dims are ${Object.keys(def.dims ?? {}).map(n => `'${n}'`).join(', ') || 'none'}`);
+            throw new Error(`${at}.by: unknown dim '${unknown}', the dims are ${Object.keys(def.dims ?? {}).map(n => `'${n}'`).join(', ') || 'none'}`);
     });
     return def;
 };

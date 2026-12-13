@@ -56,13 +56,14 @@ const sizeOf = (store, value, name, fallback) => {
 // "marks[1] ('caps')"
 const markPath = (def, mark, named = false) => {
     const i = [def?.marks ?? []].flat().indexOf(mark);
-    const at = i < 0 ? 'marks' : `marks[${i}]`;
+    // (of a mark of a panel its own, see translate of utils/language.js)
+    const at = mark?.path ?? (i < 0 ? 'marks' : `marks[${i}]`);
     return named && mark?.id !== undefined && mark.id !== `mark-${i}` ? `${at} ('${mark.id}')` : at;
 };
 
 // a message which begins with the path of a part of the definition, e.g.
 // "marks[0].by: ..." or "dims.y.format: ..."
-const pathed = /^(\$schema|marks|dims|controls|facets|transform|annotations|geo|filter|hover|legend|globals|coord|locale|margins|height|width|title|subtitle|source)\b[^\s:]*( \('[^']*'\))?: /;
+const pathed = /^(\$schema|marks|panels|dims|controls|facets|transform|annotations|geo|filter|hover|legend|globals|coord|locale|margins|height|width|title|subtitle|source)\b[^\s:]*( \('[^']*'\))?: /;
 
 // an error of the draw (or of the load) of a part as one which names its
 // path, e.g. "marks[0]: ...", an error which names one already as it is

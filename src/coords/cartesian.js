@@ -135,11 +135,12 @@ const grid = (ctx, n, s, values, vertical) => {
 };
 
 // the parts of the axes of the dims with an axis (see `axes` of
-// coords/index.js): the grid lines, the axis, its ticks are its values and
-// their labels (see drawAxis of utils/axis.js), and its title
+// coords/index.js), of the ones of the facet (see axesOf of layout.js): the
+// grid lines, the axis, its ticks are its values and their labels (see
+// drawAxis of utils/axis.js), and its title
 const axes = ctx => {
     const { store, innerWidth, innerHeight } = ctx;
-    return store.dimNamesWithKey('axis').flatMap(n => {
+    return (ctx.axes ?? store.dimNamesWithKey('axis')).flatMap(n => {
         const m = store.dim(n);
         const i = m.axis;
         const s = ctx.scales[n];

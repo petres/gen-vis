@@ -1,7 +1,7 @@
 export { createFacetHover, orderOf, sortedByOrder, nearestWithRows, nearestRow, pointFinder, pointPosition, placed, positionsInOrder, clamp };
 
 import * as d3 from "@/utils/d3";
-import { evaluate } from "@/utils/expr";
+import { evaluate, refNames } from "@/utils/expr";
 import { drawsColors } from "@/utils/language";
 import { dataAttribute } from "@/utils/draw";
 import { create, pointer } from "@/utils/dom";
@@ -145,11 +145,16 @@ const clamp = (index, length) => Math.max(0, Math.min(length - 1, index));
  * shows the one of the draw before, `render()` places the marker and the
  * box, `key(e)` moves the hover by the keyboard, `hide()` hides it,
  * `end()` ends it with the facet, `keyboard` tells whether the facet has
- * a hover, `visible` whether it is shown.
+ * a hover, `visible` whether it is shown. `ruler(at)` is told the place of
+ * the marker of a horizontal position (`{ x }` of a line, also `width` of a
+ * band, null without one), `rule(at)` draws the one of another facet, e.g.
+ * of the panels of a column (see facets.js).
  */
-const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin, facetOf }) => {
+const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin, facetOf, ruler = null }) => {
     // the hover shown and its position
     const hover = { visible: false, x: 0, y: 0 };
+    // the marker of another facet is drawn, see rule
+    let ruled = false;
     // the facet has a hover, it can be moved by the keyboard
     let keyboard = false;
     // the hover was moved by the keyboard, so screen readers read it
@@ -207,7 +212,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     // the marker of the position and the box of the hover beside it, also
     // of the hover slot
     const render = (o = origin()) => {
-        patch(marker, { visibility: hover.visible && (hoverOptions().marker !== false || hoverOptions().cross) ? 'visible' : 'hidden', class: 'vis-hover-marker' });
+        patch(marker, { visibility: (hover.visible || ruled) && (hoverOptions().marker !== false || hoverOptions().cross) ? 'visible' : 'hidden', class: 'vis-hover-marker' });
         // above the other facets (positioned after this one, e.g. the next
         // row of a grid): the transform makes the element a layer of its own,
         // so its z-index decides, not the one of the box in it
@@ -284,13 +289,15 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the place of a row in the hover, see orderOf
         const stacks = { v, stackOf, isStacked: ctx.isStacked, stackOrder: ctx.stackOrder };
 
+        // of a panel only the dims its marks use, e.g. not the value dim of another panel
+        const own = ctx.cell?.panel === undefined ? null
+            : new Set(ctx.marks.flatMap(p => [...p.by, ...refNames(p.props ?? {}).map(r => r.split(':')[0])]));
+        const hovered = store.dimNamesWithKey('hover').filter(n => n != names.h && n != v && (!own || own.has(n)));
         // categorical dims, and other values with a hover, e.g. of a second vertical axis
-        const categories = store.dimNamesWithKey('hover')
-            .filter(n => n != names.h && n != v && store.dim(n).categoryProps);
+        const categories = hovered.filter(n => store.dim(n).categoryProps);
         // the other dims with a hover: numbers and dates in their format, the
         // values of a dim of texts without categories as they are
-        const others = store.dimNamesWithKey('hover')
-            .filter(n => n != names.h && n != v && !store.dim(n).categoryProps);
+        const others = hovered.filter(n => !store.dim(n).categoryProps);
         const formats = Object.fromEntries(others.map(n => [n, ['numeric', 'date'].includes(store.dim(n).type)
             ? store.valueFormat(n, ctx.scales[n]) : (x => String(x))]));
         // the value of the position is a cell unless `"value": false`, e.g. a
@@ -394,8 +401,10 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
 
         // a hidden hover has no position, as the one of a new facet
         hide = () => {
-            if (hover.visible)
+            if (hover.visible) {
                 emit('hover', null);
+                ruler?.(null);
+            }
             last = null;
             current = null;
             lastEvent = null;
@@ -510,6 +519,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                 return;
             }
             hover.visible = true;
+            ruled = false;
             current = found;
 
             // the same key and row as before, e.g. a move within a step
@@ -538,6 +548,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                     noCross();
             }
             last = { key, nearest, position };
+            // the marker of a horizontal position in the other panels, see utils/panels.js
+            ruler?.(found.point || crossing || !['left', 'right'].includes(position.side) ? null : store.panels.rulerOf(line));
             // the sum of the stacked values of the position (`total`), of the
             // format of the values
             const total = options.total && stackOf && ctx.isStacked
@@ -691,10 +703,21 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             hover.visible = false;
     };
 
+    // the marker of the hover of another facet (`at`, see ruler) across this
+    // one, not over a hover of its own, null removes it
+    const rule = at => {
+        if (hover.visible)
+            return;
+        ruled = Boolean(at);
+        store.panels.rule(marker.querySelector('line'), at, facetOf().innerHeight);
+        render();
+    };
+
     return {
         init,
         render,
         key,
+        rule,
         hide: () => hide?.(),
         // the end of the facet, e.g. of a new draw of the chart: a hover
         // shown ends for the page (`hover` null), nothing is drawn anymore
@@ -702,8 +725,10 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             unobserve();
             const shown = hover.visible;
             hover.visible = false;
-            if (shown)
+            if (shown) {
                 emit('hover', null);
+                ruler?.(null);
+            }
         },
         get keyboard() { return keyboard },
         get visible() { return hover.visible },

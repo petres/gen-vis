@@ -36,9 +36,10 @@ let count = 0;
  * (`update(facet)`). `vis` is the store, the slots and `emit` of the hover
  * and select events, see app.js. `highlight(entry)` highlights the elements
  * of the categories of a row, `destroy()` ends its animations and its
- * listeners.
+ * listeners. `ruler` is told the marker of its hover, `rule(at)` draws the
+ * one of another facet, see facet-hover.js.
  */
-const createFacet = (vis, initial) => {
+const createFacet = (vis, initial, ruler = null) => {
     const { store, slots, emit } = vis;
     // the elements which are kept from one draw to the next by their key,
     // e.g. the groups of the marks, see keep
@@ -97,7 +98,7 @@ const createFacet = (vis, initial) => {
     const live = root.appendChild(el('div'));
     let subtitleSpan = null, keysSpan = null;
     // the hover of the pointer and of the keyboard, see comp/facet-hover.js
-    const hover = createFacetHover({ store, slots, emit, marker, live, highlight: entry => highlightEntry(entry), origin, facetOf: () => facet });
+    const hover = createFacetHover({ store, slots, emit, marker, live, highlight: entry => highlightEntry(entry), origin, facetOf: () => facet, ruler });
     svg.addEventListener('keydown', e => vis.guard(() => hover.key(e)));
     svg.addEventListener('blur', () => vis.guard(() => hover.hide()));
 
@@ -268,7 +269,7 @@ const createFacet = (vis, initial) => {
 
         // the context of the mark types and the coordinate system, see
         // marks/index.js, the scales are only replaced with the facet
-        const { key, rows, scales, axis, stackOf, isStacked, stackOrder, scope, dims, innerWidth, innerHeight, margins, outer, cell, sharing, slotKeys } = facet;
+        const { key, rows, scales, axis, axes, stackOf, isStacked, stackOrder, scope, dims, innerWidth, innerHeight, margins, outer, cell, sharing, slotKeys } = facet;
         // the marks of the facet, the ones below the axes and grid lines, e.g.
         // the bands of annotations, the ones above the other marks, e.g. labels
         const marks = store.def.marks.filter(p => inFacet(store.def, p, facet));
@@ -283,6 +284,8 @@ const createFacet = (vis, initial) => {
             rows,
             scales,
             axis,
+            // the dims of the axes of the facet, see axesOf of layout.js
+            axes,
             stackOf,
             isStacked,
             stackOrder,
@@ -378,6 +381,7 @@ const createFacet = (vis, initial) => {
             render();
         },
         highlight: highlightEntry,
+        rule: hover.rule,
         // the hover again, e.g. of a new hover slot, see drawHovers of facets.js
         drawHover: () => hover.render(),
         // the animations of the elements end with the facet, so their frames do
