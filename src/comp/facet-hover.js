@@ -1,4 +1,4 @@
-export { createFacetHover, orderOf, sortedByOrder, nearestWithRows, nearestRow, pointFinder, pointPosition, placed, positionsInOrder, clamp };
+export { createFacetHover, orderOf, sortedByOrder, nearestWithRows, nearestRow, inSlot, dodgeGroupOf, pointFinder, pointPosition, placed, positionsInOrder, clamp };
 
 import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
@@ -7,9 +7,9 @@ import { dataAttribute } from "@/utils/draw";
 import { create, pointer } from "@/utils/dom";
 import { placeLine, placeBand } from "@/coords/hover";
 import { filterRows } from "@/utils/data";
-import { unknownOf, withColor } from "@/utils/rows";
+import { unknownOf, withColor, rowValue } from "@/utils/rows";
 import { entrySymbol } from "@/comp/legend";
-import { bandCenter } from "@/utils/scales";
+import { bandCenter, barBand, centerOf } from "@/utils/scales";
 import { patch } from "@/comp/html";
 import { createHover, byOrder, fitted } from "@/comp/hover";
 
@@ -90,6 +90,45 @@ const nearestRow = (rows, value, v, stackOf, isStacked = null) => {
             [best, bestDistance, bestStacked] = [row, d, stacked];
     }
     return best;
+};
+
+/**
+ * The rows of the slot nearest to the pixel `along` the positions, e.g. of
+ * bars of the categories side by side in the band of a position (`dodge`):
+ * the bar under the pointer, not the one whose value is nearest to it, and
+ * the rows of no slot, e.g. a line of a total beside them; `slotAt(row)` is
+ * the middle of the slot of a row, undefined of no slot. All rows if none
+ * has a slot.
+ */
+const inSlot = (rows, along, slotAt) => {
+    let best = Infinity;
+    const slotted = [], free = [];
+    for (const row of rows) {
+        const c = slotAt(row);
+        if (!Number.isFinite(c)) {
+            free.push(row);
+            continue;
+        }
+        const d = Math.abs(c - along);
+        if (d < best - 1e-6) {
+            best = d;
+            slotted.length = 0;
+        }
+        if (d <= best + 1e-6)
+            slotted.push(row);
+    }
+    return slotted.length > 0 ? [...slotted, ...free] : rows;
+};
+
+/**
+ * The dim of the slots of the marks dodged along the dim of the positions
+ * `m` (its `dodgeGroups`, see translated of utils/language.js) in the facet of
+ * the panel `panel` (undefined without panels), undefined if none is dodged
+ * or of marks dodged by different dims.
+ */
+const dodgeGroupOf = (m, panel) => {
+    const groups = new Set((m?.dodgeGroups ?? []).filter(g => g.panel === undefined || g.panel === panel).map(g => g.group));
+    return groups.size == 1 ? [...groups][0] : undefined;
 };
 
 /**
@@ -393,7 +432,23 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             })() : null;
             const located = options.empty ? ctx
                 : { ...ctx, nearest: classes?.nearest ?? nearestWithRows(ctx.scales[names.h], [...rowsByKey.values()].map(rows => rows[0][names.h])) };
-            return { hoverRows, rowsByKey, classes, located };
+            // the middle of the slot of a row of dodged marks, e.g. of the
+            // bars of the categories side by side in the band of a year, see
+            // dodged of utils/language.js: the nearest row is the one of the
+            // slot under the pointer (of vertical bars horizontally)
+            const group = classes ? undefined : dodgeGroupOf(store.dim(names.h), ctx.cell?.panel);
+            const slotAt = group === undefined || !hs ? null : (() => {
+                const index = rowValue(ctx, `${group}:index`, ctx.rows);
+                const count = rowValue(ctx, `${group}:count`, ctx.rows);
+                return index && count ? row => {
+                    const i = index(row), n = count(row), k = row[names.h];
+                    if (i === undefined || !(n > 0) || k === null || k === undefined)
+                        return undefined;
+                    const band = barBand(hs, k);
+                    return centerOf(hs, k) - band/2 + band*(i + 0.5)/n;
+                } : null;
+            })();
+            return { hoverRows, rowsByKey, classes, located, slotAt };
         })();
         let last = null;
         // the rows of the hover shown, e.g. for a select by the keyboard
@@ -437,13 +492,15 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                 const point = nearestPoint(p);
                 return point && { key: point[2][names.h], rows: [point[2]], nearest: point[2], point };
             }
-            const { located, rowsByKey } = prepared();
+            const { located, rowsByKey, slotAt } = prepared();
             const position = coord.hover.locate(located, p, names, e);
             if (!position)
                 return null;
-            const { key, value } = position;
+            const { key, value, along } = position;
             const rows = rowsByKey.get(String(key)) ?? [];
-            return { key, value, rows, nearest: nearestRow(rows, value, v, stackOf, ctx.isStacked) };
+            // of dodged marks the rows of the slot under the pointer, of them the nearest value
+            const near = slotAt && along !== undefined ? inSlot(rows, along, slotAt) : rows;
+            return { key, value, rows, nearest: nearestRow(near, value, v, stackOf, ctx.isStacked) };
         };
 
         const titleOf = key => coord.hover.title ? coord.hover.title(ctx, key, names) : format.h(key);

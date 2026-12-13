@@ -4,6 +4,15 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
+## 5.3.1 (unreleased)
+
+- The hover of dodged marks (`dodge`, e.g. grouped bars per year): the nearest row is the one of the
+  slot under the pointer, of vertical bars by the horizontal position in the band (moving left and
+  right selects the categories), of horizontal bars by the vertical one; before it was the row of the
+  value nearest to the height of the pointer. Labels, points, rules and ticks dodged with the bars
+  share their slots, of the rows of a slot (dodged stacks) the value under the pointer decides; other
+  hovers are unchanged.
+
 ## 5.3.0
 
 Panels: plots of their own marks in a grid of one chart (subplots: below and beside each other with

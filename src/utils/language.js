@@ -446,6 +446,13 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         return isLogDim(dims, c.dim) ? ref(c.dim, 'scaled:min') : undefined;
     };
     const dodgeGroup = dodge === undefined || dodge === false ? undefined : (dodge === true ? p.by[0] : dodge);
+    // the expressions of the slot of a dodged mark along the dim `d` of the
+    // positions, the mark keeps the dims (`dodgeAlong`, see dodgeGroups of
+    // translated), e.g. the slot under the pointer is the nearest row of the hover
+    const slotOf = d => {
+        p.dodgeAlong = { dim: d, group: dodgeGroup };
+        return dodged(d, dodgeGroup);
+    };
     // the dim of an axis as the one of a channel, e.g. the base of the value of an expression
     const axisDim = n => Object.hasOwn(dims, n) ? { dim: n, value: ref(n) } : undefined;
     // the dim of an expression of a scaled value without the dim of its
@@ -600,7 +607,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                         based(v1?.dim !== undefined ? v1 : value);
                 }
                 if (dodge && band) {
-                    const d = dodged(band.dim, dodgeGroup);
+                    const d = slotOf(band.dim);
                     props[at] = d.position;
                     props[size] ??= d.size;
                 }
@@ -616,12 +623,12 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 if (x)
                     props.x = x.value;
                 if (y)
-                    [props.y1, props.y2] = tickOf(y.dim, size, dodgeGroup);
+                    [props.y1, props.y2] = dodgeGroup !== undefined ? (slotOf(y.dim), tickOf(y.dim, size, dodgeGroup)) : tickOf(y.dim, size);
             } else {
                 if (y)
                     props.y = y.value;
                 if (x)
-                    [props.x1, props.x2] = tickOf(x.dim, size, dodgeGroup);
+                    [props.x1, props.x2] = dodgeGroup !== undefined ? (slotOf(x.dim), tickOf(x.dim, size, dodgeGroup)) : tickOf(x.dim, size);
             }
         } else if (kind == 'rule') {
             const x2 = end('x2', 'x'), y2 = end('y2', 'y');
@@ -635,14 +642,14 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             const onlyY = raw.y === undefined && own !== null && x?.dim !== undefined && y?.dim !== undefined
                 && own.every(r => Object.hasOwn(r, y.dim) && !Object.hasOwn(r, x.dim));
             if (raw.x === undefined && (raw.y !== undefined || raw.x1 !== undefined || raw.x2 !== undefined || onlyY)) {
-                props.y = dodgeGroup !== undefined && y ? dodged(y.dim, dodgeGroup).center : at(y);
+                props.y = dodgeGroup !== undefined && y ? slotOf(y.dim).center : at(y);
                 if (x1)
                     props.x1 = x1.value;
                 if (x2)
                     props.x2 = x2.value;
             } else {
                 if (x)
-                    props.x = dodgeGroup !== undefined ? dodged(x.dim, dodgeGroup).center : at(x);
+                    props.x = dodgeGroup !== undefined ? slotOf(x.dim).center : at(x);
                 if (y1)
                     props.y1 = y1.value;
                 if (y2)
@@ -657,9 +664,9 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             const horizontal = horizontalOf(x, y);
             if (dodge) {
                 if (horizontal && y)
-                    props.cy = dodged(y.dim, dodgeGroup).center;
+                    props.cy = slotOf(y.dim).center;
                 else if (x)
-                    props.cx = dodged(x.dim, dodgeGroup).center;
+                    props.cx = slotOf(x.dim).center;
             }
             // of a stack: at the end of its segment
             const top = onStack(horizontal ? x : y);
@@ -691,9 +698,9 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             const horizontal = horizontalOf(x, y);
             if (dodge) {
                 if (horizontal && y)
-                    props.y = dodged(y.dim, dodgeGroup).center;
+                    props.y = slotOf(y.dim).center;
                 else if (x)
-                    props.x = dodged(x.dim, dodgeGroup).center;
+                    props.x = slotOf(x.dim).center;
             }
             // the value along a bar and the band across it
             const [value, band] = horizontal ? [x, y] : [y, x];
@@ -711,7 +718,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                         [start, end] = [ref(value.dim, 'start:scaled'), ref(value.dim, 'end:scaled')];
                     } else
                         [start, end] = [v0 ? v0.value : based(top) ?? ref(top.dim, 'scaled:0'), (v1 ?? value).value];
-                    const across = band?.dim === undefined ? undefined : dodgeGroup !== undefined ? dodged(band.dim, dodgeGroup).size : ref(band.dim, 'band');
+                    const across = band?.dim === undefined ? undefined : dodgeGroup !== undefined ? slotOf(band.dim).size : ref(band.dim, 'band');
                     props.inside = { start, end, horizontal, ...(across !== undefined ? { across } : {}) };
                 }
                 anchorAt('center');
@@ -1137,6 +1144,18 @@ const translated = raw => {
         // the stacks of dodged bars are the ones of each slot, see stackGroups of layout.js
         if (typeof group == 'string')
             m.stackGroups = [...new Set([...(m.stackGroups ?? []), group])];
+    });
+    // the dims of the slots of dodged marks along a dim of the positions
+    // (`dodgeGroups`, of a panel its index, of the top level none), e.g. the
+    // slot under the pointer of the hover, see dodgeSlot of comp/facet-hover.js
+    marks.forEach(m => {
+        const { dim: n, group } = m.dodgeAlong ?? {};
+        delete m.dodgeAlong;
+        if (n === undefined || !isObject(dims[n]) || typeof group != 'string')
+            return;
+        const groups = dims[n].dodgeGroups ??= [];
+        if (!groups.some(g => g.group == group && g.panel === m.panel))
+            groups.push(m.panel === undefined ? { group } : { group, panel: m.panel });
     });
     // the value dims of bars and areas from 0 (their default base, also of
     // stacks) include 0, so the bars start at the axis, not below the plot

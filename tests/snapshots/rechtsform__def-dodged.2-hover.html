@@ -12,7 +12,7 @@
 <div class="vis-legend-title">
 </div>
 <div class="vis-legend-entries" role="group">
-<div aria-checked="true" class="vis-legend-entry vis-legend-highlight" data-key="Hauseigentum" data-visible="true" role="checkbox" tabindex="0">
+<div aria-checked="true" class="vis-legend-entry" data-key="Hauseigentum" data-visible="true" role="checkbox" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
 <rect data-symbol-of="mark-0" fill="#BBD7EE" height="15" width="16" x="0" y="0.5">
 </rect>
@@ -26,7 +26,7 @@
 </svg>
 <span style="min-width: 141px;">Wohnungseigentum</span>
 </div>
-<div aria-checked="true" class="vis-legend-entry" data-key="GBV Miete" data-visible="true" role="checkbox" tabindex="0">
+<div aria-checked="true" class="vis-legend-entry vis-legend-highlight" data-key="GBV Miete" data-visible="true" role="checkbox" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
 <rect data-symbol-of="mark-0" fill="#559BD5" height="15" width="16" x="0" y="0.5">
 </rect>
@@ -152,6 +152,20 @@
 </g>
 </g>
 <g class="vis-mark vis-mark-bar mark-0" data-mark="mark-0">
+<g class="vis-group" data-group-type="Hauseigentum">
+<rect fill="#BBD7EE" height="208.972" width="11.297" x="45.188" y="161.028">
+</rect>
+<rect fill="#BBD7EE" height="245.949" width="11.297" x="158.156" y="124.051">
+</rect>
+<rect fill="#BBD7EE" height="269.498" width="11.297" x="271.125" y="100.502">
+</rect>
+<rect fill="#BBD7EE" height="302.365" width="11.297" x="384.094" y="67.635">
+</rect>
+<rect fill="#BBD7EE" height="343.308" width="11.297" x="497.063" y="26.692">
+</rect>
+<rect fill="#BBD7EE" height="362.745" width="11.297" x="610.031" y="7.255">
+</rect>
+</g>
 <g class="vis-group" data-group-type="Wohnungseigentum">
 <rect fill="#5BC5F2" height="26.76" width="11.297" x="56.484" y="343.24">
 </rect>
@@ -178,20 +192,6 @@
 <rect fill="#C7DF71" height="75.926" width="11.297" x="530.953" y="294.074">
 </rect>
 <rect fill="#C7DF71" height="67.338" width="11.297" x="643.922" y="302.662">
-</rect>
-</g>
-<g class="vis-group" data-group-type="GBV Miete">
-<rect fill="#559BD5" height="48.898" width="11.297" x="67.781" y="321.102">
-</rect>
-<rect fill="#559BD5" height="58.191" width="11.297" x="180.75" y="311.809">
-</rect>
-<rect fill="#559BD5" height="74.271" width="11.297" x="293.719" y="295.729">
-</rect>
-<rect fill="#559BD5" height="90.96" width="11.297" x="406.688" y="279.04">
-</rect>
-<rect fill="#559BD5" height="116.528" width="11.297" x="519.656" y="253.472">
-</rect>
-<rect fill="#559BD5" height="162.336" width="11.297" x="632.625" y="207.664">
 </rect>
 </g>
 <g class="vis-group" data-group-type="Private Miete">
@@ -222,18 +222,18 @@
 <rect fill="#9CE1F8" height="88.819" width="11.297" x="666.516" y="281.181">
 </rect>
 </g>
-<g class="vis-group vis-highlight" data-group-type="Hauseigentum">
-<rect fill="#BBD7EE" height="208.972" width="11.297" x="45.188" y="161.028">
+<g class="vis-group vis-highlight" data-group-type="GBV Miete">
+<rect fill="#559BD5" height="48.898" width="11.297" x="67.781" y="321.102">
 </rect>
-<rect fill="#BBD7EE" height="245.949" width="11.297" x="158.156" y="124.051">
+<rect fill="#559BD5" height="58.191" width="11.297" x="180.75" y="311.809">
 </rect>
-<rect fill="#BBD7EE" height="269.498" width="11.297" x="271.125" y="100.502">
+<rect fill="#559BD5" height="74.271" width="11.297" x="293.719" y="295.729">
 </rect>
-<rect fill="#BBD7EE" height="302.365" width="11.297" x="384.094" y="67.635">
+<rect fill="#559BD5" height="90.96" width="11.297" x="406.688" y="279.04">
 </rect>
-<rect fill="#BBD7EE" height="343.308" width="11.297" x="497.063" y="26.692">
+<rect fill="#559BD5" height="116.528" width="11.297" x="519.656" y="253.472">
 </rect>
-<rect fill="#BBD7EE" height="362.745" width="11.297" x="610.031" y="7.255">
+<rect fill="#559BD5" height="162.336" width="11.297" x="632.625" y="207.664">
 </rect>
 </g>
 </g>
@@ -265,7 +265,7 @@
 <div class="vis-hover" style="left: 20px; transform: translate(0, -50%);">
 <div class="vis-hover-title">1991</div>
 <table class="vis-hover-entries">
-<tr class="vis-hover-entry vis-nearest" data-geo="Österreich" data-type="Hauseigentum">
+<tr class="vis-hover-entry" data-geo="Österreich" data-type="Hauseigentum">
 <td class="vis-swatch">
 <svg class="vis-swatch-symbol" height="0.85em" viewBox="0 0 16 16" width="0.850em">
 <rect data-symbol-of="mark-0" fill="#BBD7EE" height="15" width="16" x="0" y="0.5">
@@ -285,7 +285,7 @@
 <td data-dim="type">Private Miete</td>
 <td class="vis-value" data-dim="y">454.500</td>
 </tr>
-<tr class="vis-hover-entry" data-geo="Österreich" data-type="GBV Miete">
+<tr class="vis-hover-entry vis-nearest" data-geo="Österreich" data-type="GBV Miete">
 <td class="vis-swatch">
 <svg class="vis-swatch-symbol" height="0.85em" viewBox="0 0 16 16" width="0.850em">
 <rect data-symbol-of="mark-0" fill="#559BD5" height="15" width="16" x="0" y="0.5">

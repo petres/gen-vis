@@ -345,14 +345,15 @@ export default {
         area: (ctx, parent) => parent.appendChild(rect(ctx.innerWidth, ctx.innerHeight)),
 
         // the nearest position with data, e.g. horizontal, of the hover the
-        // one with rows (`ctx.nearest`, see comp/facet.js), and the value at the
-        // pointer, e.g. vertical
+        // one with rows (`ctx.nearest`, see comp/facet.js), the value at the
+        // pointer, e.g. vertical, and the pixel of the pointer along the
+        // positions (`along`, e.g. the slot of dodged bars in the band)
         locate(ctx, [px, py], names) {
             const vertical = isVertical(ctx, names);
             const key = (ctx.nearest ?? ctx.scales[names.h].nearest)(vertical ? py : px);
             if (key === undefined)
                 return null;
-            return { key, value: ctx.scales[names.v].invert?.(vertical ? px : py) };
+            return { key, value: ctx.scales[names.v].invert?.(vertical ? px : py), along: vertical ? py : px };
         },
 
         // the position of the point of a row, of the hover of the nearest

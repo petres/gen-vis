@@ -523,3 +523,79 @@ describe('the hover of bars over a range (x0 to x1), e.g. of the classes of a bi
         expect(errors).toEqual([]);
     });
 });
+
+describe('the hover of dodged marks (the categories side by side in the band of a position)', () => {
+    // two years, the bars of three types beside each other in each band,
+    // the plot area of 400 by 200 pixels (jsdom: the pointer at the position of the plot area)
+    const dodgedDef = (options = {}, marks = [{ type: 'bar', by: 'type', dodge: true }]) => ({
+        width: 440, height: 240, margins: { top: 10, right: 0, bottom: 30, left: 40 },
+        dims: {
+            x: { column: 'year', type: 'categorical', scale: { padding: 0 } },
+            y: { column: 'value', zero: true, domain: [0, 10] },
+            type: { column: 'type', hover: {}, categories: { a: 'red', b: 'green', c: 'blue' } },
+        },
+        marks,
+        ...options,
+    });
+    const data = 'year,type,value\n2020,a,9\n2020,b,1\n2020,c,5\n2021,a,2\n2021,b,8\n2021,c,4';
+    const nearest = el => el.querySelector('.vis-hover .vis-nearest')?.textContent;
+    const rects = el => [...el.querySelectorAll('g.vis-mark rect')];
+
+    test('vertical bars: the bar of the slot under the pointer, not the one of the nearest value', async () => {
+        const el = await mount({ def: dodgedDef(), data });
+        // the band of 2020 from 0 to 200, a slot of a third of the bar band
+        const bars = rects(el);
+        const slot = rect => Number(rect.getAttribute('x')) + Number(rect.getAttribute('width'))/2;
+        // the pointer at the top (near the value 9 of a) over the bar of b (value 1)
+        const b2020 = bars.find(r => r.getAttribute('fill') == 'green');
+        await move(el, slot(b2020), 5);
+        expect(title(el)).toBe('2020');
+        expect(nearest(el)).toContain('b');
+        // left and right within the band select the categories, at any height
+        const a2020 = bars.find(r => r.getAttribute('fill') == 'red');
+        const c2020 = bars.find(r => r.getAttribute('fill') == 'blue');
+        await move(el, slot(a2020), 190);
+        expect(nearest(el)).toContain('a');
+        await move(el, slot(c2020), 5);
+        expect(nearest(el)).toContain('c');
+        // the highlight of the bar of the slot
+        const lit = [...el.querySelectorAll('g.vis-mark rect.vis-highlight')];
+        expect(lit.length == 0 || lit.every(r => r.getAttribute('fill') == 'blue')).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    test('horizontal bars: the bar of the slot under the pointer vertically', async () => {
+        const def = dodgedDef({ dims: {
+            y: { column: 'year', type: 'categorical', scale: { padding: 0 } },
+            x: { column: 'value', zero: true, domain: [0, 10] },
+            type: { column: 'type', hover: {}, categories: { a: 'red', b: 'green', c: 'blue' } },
+        } });
+        const el = await mount({ def, data });
+        const bars = rects(el);
+        const middle = rect => Number(rect.getAttribute('y')) + Number(rect.getAttribute('height'))/2;
+        // the pointer at the right (near the value 9 of a) at the bar of b
+        const b2020 = bars.find(r => r.getAttribute('fill') == 'green');
+        await move(el, 430, middle(b2020));
+        expect(title(el)).toBe('2020');
+        expect(nearest(el)).toContain('b');
+        const c2020 = bars.find(r => r.getAttribute('fill') == 'blue');
+        await move(el, 45, middle(c2020));
+        expect(nearest(el)).toContain('c');
+        expect(errors).toEqual([]);
+    });
+
+    test('labels and points dodged with the bars share the slots; bars which are not dodged keep the nearest value', async () => {
+        const marks = [{ type: 'bar', by: 'type', dodge: true }, { type: 'label', by: 'type', dodge: true, anchor: 'top' }, { type: 'point', by: 'type', dodge: true }];
+        const el = await mount({ def: dodgedDef({}, marks), data });
+        const b2020 = rects(el).find(r => r.getAttribute('fill') == 'green');
+        await move(el, Number(b2020.getAttribute('x')) + Number(b2020.getAttribute('width'))/2, 15);
+        expect(nearest(el)).toContain('b');
+        // stacked bars (no dodge): the segment of the value under the pointer, as before
+        const stacked = await mount({ def: dodgedDef({}, [{ type: 'bar', by: 'type', stack: true }]), data: 'year,type,value\n2020,a,4\n2020,b,3\n2020,c,3' });
+        await move(stacked, 1, 190);
+        expect(nearest(stacked)).toContain('a');
+        await move(stacked, 1, 5);
+        expect(nearest(stacked)).toContain('c');
+        expect(errors).toEqual([]);
+    });
+});

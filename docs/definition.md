@@ -1702,7 +1702,10 @@ attributes are merged into the defaults, e.g. `d` of a path.
   e.g. `"by": ["type", "source"], "dodge": "type", "stack": true` stacks the
   sources of each type beside the ones of the other types; of a `text` or a `label` (`true`
   or a dim) the text at the middle of the slot of its category, as its bar,
-  likewise of a `point` and a `rule`, e.g. error bars on dodged bars:
+  likewise of a `point` and a `rule`, e.g. error bars on dodged bars.
+  The nearest row of the hover is the one of the slot under the pointer
+  (of vertical bars left and right in the band, of horizontal bars up and
+  down), of the rows of a slot, e.g. a stack, the one of the value nearest to it:
   ```json
   {
       "marks": [

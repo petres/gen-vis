@@ -1,6 +1,6 @@
 // the rows of the marks of a facet and the values of their props, see
 // layout.js of the facets and their rows
-export { markRows, markGroups, withColor, unknownOf, gridOf, inFacet, distinctKeys };
+export { markRows, markGroups, withColor, unknownOf, gridOf, inFacet, distinctKeys, rowValue };
 
 import { continuous, convert, filterRows, groupBy, sourceRows } from "@/utils/data";
 import * as d3 from "@/utils/d3";
