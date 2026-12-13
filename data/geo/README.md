@@ -18,6 +18,20 @@ Eurostat, © EuroGeographics for the administrative boundaries, see the
   January 2026), objects `districts` (ids of the districts, property `NAME`)
   and `states`, simplified along their shared arcs, the one of the energy
   dashboard of WIFO.
+- `austria-districts-wien.json`: the political districts of Austria with
+  Vienna as its 23 Gemeindebezirke (ids `901` to `923`, e.g. `Innere
+  Stadt`, instead of `900`), objects `districts` (116, ids of the districts,
+  properties `id` and `NAME`, the names of the other districts as in
+  `austria-districts.json`) and `states` (ids `1` to `9`, property `NAME`),
+  dissolved of the Gemeinden of Statistik Austria ("Gliederung Österreichs
+  in Gemeinden", `OGDEXT_GEM_1`, 1 January 2026, [CC BY
+  4.0](https://creativecommons.org/licenses/by/4.0/), "Datenquelle:
+  Statistik Austria - data.statistik.gv.at", downloaded 13 December 2026),
+  the names of the districts of "Gliederung Österreichs in Politische
+  Bezirke" (`OGDEXT_POLBEZ_1`); one topology, so the borders of the states
+  are the ones of the districts, simplified with mapshaper (about 300 m,
+  in Vienna 20 m, so its inner districts keep their shapes in a zoom of
+  Vienna), for `data/panels/districts-map.json`.
 - `world.json`: the countries (1:110 million), object `countries`, the ids
   are ISO codes of two letters (Kosovo, Northern Cyprus and Somaliland
   without one), French Guiana (`GF`) and Svalbard (`SJ`) are features of
