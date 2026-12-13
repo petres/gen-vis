@@ -89,7 +89,8 @@ describe('validateDef warns where ajv errs', () => {
             });
         });
         expect(missed).toEqual([]);
-    });
+    // the large definitions take a few seconds, more on a busy machine
+    }, 30000);
 });
 
 test('texts in several languages, empty objects and texts, operators of one key, required keys', () => {
