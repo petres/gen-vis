@@ -6,12 +6,14 @@ commits.
 
 ## 5.3.0
 
-Panels: plots of their own marks below each other in one chart (subplots); the wishes of the WIFO
+Panels: plots of their own marks in a grid of one chart (subplots: below and beside each other with
+their own heights and widths, marginal plots, maps with a zoom, e.g. Vienna beside Austria); the wishes of the WIFO
 editor (`nice` of dates, `gaps` of lines, a check of facets which match none); fixes of the labels of
 5.2.1 and 5.2.2; the follow-ups of a general review (the check as ajv, the card, messages, tests in
 every time zone). Definitions of 5.2 are read as before; drawn differently are the labels of half
 years and weeks and of a first year in part (fixes), facets of two value dims (one axis per side) and
-`data/stats/histogram.json` (in panels).
+`data/stats/histogram.json` (in panels) and a list of `geo.fit` whose keys are the values of the join
+but not the ids of the features as text (e.g. `1` of `"01"`), which fitted all features.
 
 Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
 
