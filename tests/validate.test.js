@@ -949,6 +949,11 @@ describe('the names and the keys of 4.1', () => {
         // the facets of one dim
         const one = { ...base(), facets: { by: 'c' }, annotations: [{ type: 'line', y: 1.5, facet: ['Wien', 'Wein'] }] };
         expect(validateDef(one, rows)).toEqual([`annotations[0].facet: 'Wein' is no value of the dim of the facets 'c' in the data, it is in no facet, did you mean 'Wien'?`]);
+        // without facets a mark of a facet is drawn in none
+        expect(validateDef({ ...base(), marks: { ...base().marks, facet: 'Wien' } }, rows)).toEqual(
+            [`marks[0].facet: the chart has no facets ("facets": { "by": ... }), the mark is drawn in none`]);
+        // the key of a cell of a grid as the engine writes it matches
+        expect(validateDef({ ...grid(), annotations: [{ type: 'line', y: 1.5, facet: '["Wien","Bau"]' }] }, rows)).toEqual([]);
         // not of a column of a transform, its values are not known
         expect(validateDef({ ...one, transform: { type: 'calc', as: 'land', expr: '=@group' } }, rows)).toEqual([]);
     });

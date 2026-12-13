@@ -232,35 +232,40 @@ const periodAxis = (store, n) => {
  * The unit of the calendar a time format of the labels of an axis names, its
  * finest field: a month of "%b %y", a year of "%Y", a day of "%e. %b"; null of
  * a time of the day ("%H:%M", a point, not a span); undefined of other
- * formats (an expression, a number format, no field of these units, e.g. of
- * quarters "%q" or half years). The labels of `labels.between` are in the
+ * formats (an expression, a number format, no field of these units, or one
+ * of a week, e.g. "KW %V"); quarters of "%q", half years of "%K". The labels of `labels.between` are in the
  * middle of it, see tickSpans and axisLabels.
  */
 const formatUnit = (format, utc) => {
     if (typeof format != 'string' || format.startsWith('='))
         return undefined;
     const fields = (format.match(/%[-_0]?[a-zA-Z]/g) ?? []).map(f => f.at(-1));
-    if (fields.some(f => 'MSLfpQs'.includes(f)))
+    if (fields.some(f => 'MSLfpQscX'.includes(f)))
         return null;
+    // a field of a unit which is not modelled, e.g. the week of "KW %V %Y",
+    // is finer than the year: no unit of these labels
+    if (fields.some(f => 'VUWgGuw'.includes(f)))
+        return undefined;
     const [hour, day, month, year] = utc ? [d3.utcHour, d3.utcDay, d3.utcMonth, d3.utcYear] : [d3.timeHour, d3.timeDay, d3.timeMonth, d3.timeYear];
-    const units = { H: hour, I: hour, d: day, e: day, a: day, A: day, j: day, b: month, B: month, m: month, q: quarters(month, utc), Y: year, y: year };
-    const finest = [...'HIdeaAjbBmqYy'].find(f => fields.includes(f));
+    const units = { H: hour, I: hour, d: day, e: day, a: day, A: day, j: day, b: month, B: month, m: month, q: monthsOf(month, utc, 3), K: monthsOf(month, utc, 6), Y: year, y: year };
+    const finest = [...'HIdeaAjbBmqKYy'].find(f => fields.includes(f));
     return finest ? units[finest] : undefined;
 };
 
-// the quarters of a year as an interval of d3 of the months `month` (its
-// floor, offset, count and range; d3 has none of them)
-const quarters = (month, utc) => {
+// the parts of a year of `n` months as an interval of d3 of the months
+// `month` (its floor, offset, count and range; d3 has none of them), e.g.
+// quarters (3) and half years (6)
+const monthsOf = (month, utc, n) => {
     const of = d => utc ? d.getUTCMonth() : d.getMonth();
     const floor = d => {
         const m = month.floor(d);
-        return month.offset(m, -(of(m) % 3));
+        return month.offset(m, -(of(m) % n));
     };
     return {
         floor,
-        offset: (d, k) => month.offset(d, 3*k),
-        count: (a, b) => Math.floor(month.count(floor(a), b)/3),
-        range: (a, b) => month.range(a, b).filter(d => of(d) % 3 == 0),
+        offset: (d, k) => month.offset(d, n*k),
+        count: (a, b) => Math.floor(month.count(floor(a), b)/n),
+        range: (a, b) => month.range(a, b).filter(d => of(d) % n == 0),
     };
 };
 
@@ -383,10 +388,12 @@ const axisLabels = (ctx, n) => {
     const first = ticked.length ? named?.floor(ticked[0]) : null;
     const unitOf = first && +named.offset(first, 1) > +s.period.offset(first) ? named : null;
     const start = Math.min(...s.domain().map(Number));
+    // (a unit the domain starts in has its tick at the start, its label in the middle of its part, if it fits)
+    const partial = unitOf && +unitOf.floor(new Date(start)) < start ? new Date(start) : null;
     let values = spans ? spans.values
-        : unitOf && !ticked.every(v => +unitOf.floor(v) == +v) ? unitOf.range(new Date(start), new Date(end))
+        : unitOf && !ticked.every(v => +unitOf.floor(v) == +v) ? [...partial ? [partial] : [], ...unitOf.range(new Date(start), new Date(end))]
         : ticked;
-    const unitEnd = v => Math.min(+unitOf.offset(v, 1), end);
+    const unitEnd = v => Math.min(+unitOf.offset(unitOf.floor(v), 1), end);
     // a tick mark at the end of the last unit (of a domain up to its end), without a label, see tickSpans
     const closing = spans?.closing ?? (unitOf && values.length && +unitOf.offset(values.at(-1), 1) == end ? new Date(end) : null);
     if (closing && !spans)
@@ -413,21 +420,32 @@ const axisLabels = (ctx, n) => {
     // the axis (measured as the labels of the axis); one of a positive angle
     // ends at its anchor, it is shown (e.g. "Okt 26" of data up to October),
     // see tickSpans
+    // the label `t` of a tick `d` in the middle of the part of its span up to `to`, if it fits there
+    const angle = rotate*Math.PI/180;
+    const fits = (d, t, to) => {
+        const props = labelsOf?.(d);
+        const height = (size => size > 0 ? size : 12)(parseFloat(props?.['font-size']));
+        const width = textWidth(String(t), textFont(props, 12, store.fontFamily));
+        const after = !rotate ? width/2 : rotate > 0 ? 0 : height/2*Math.abs(Math.sin(angle)) + width*Math.cos(angle);
+        return Math.abs(s(to) - s(d))/2 >= after + 1;
+    };
     if (spans) {
         const shown = format;
         const major = spans.major && new Set(spans.major.map(Number));
-        const angle = rotate*Math.PI/180;
         format = d => {
             if (major && !major.has(+d))
                 return '';
             const t = shown(d);
             if (t === null || t === undefined || t === '' || covered(d) >= 0.9)
                 return t;
-            const props = labelsOf?.(d);
-            const height = (size => size > 0 ? size : 12)(parseFloat(props?.['font-size']));
-            const width = textWidth(String(t), textFont(props, 12, store.fontFamily));
-            const after = !rotate ? width/2 : rotate > 0 ? 0 : height/2*Math.abs(Math.sin(angle)) + width*Math.cos(angle);
-            return Math.abs(s(spanEnd(d)) - s(d))/2 >= after + 1 ? t : '';
+            return fits(d, t, spanEnd(d)) ? t : '';
+        };
+    }
+    if (partial && !spans) {
+        const shown = format;
+        format = d => {
+            const t = shown(d);
+            return +d != +partial || t === null || t === undefined || t === '' || fits(d, t, unitEnd(d)) ? t : '';
         };
     }
     if (closing) {

@@ -944,8 +944,10 @@ const checkFilters = ctx => {
     const facets = facetBy(def.facets);
     const parts = [...ctx.marks.map(([i, p]) => [`marks[${i}]`, p]), ...ctx.annotations.map(([i, a]) => [`annotations[${i}]`, a])]
         .filter(([, p]) => p.facet !== undefined && p.facet !== null);
-    if (parts.length == 0 || !def.facets)
+    if (parts.length == 0)
         return;
+    if (!def.facets)
+        return parts.forEach(([path]) => warn(`${path}.facet`, `the chart has no facets ("facets": { "by": ... }), the ${path.startsWith('marks') ? 'mark' : 'annotation'} is drawn in none`));
     // the values of the dims of the facets in the data (of the rows given), so a
     // key which matches no facet is named, e.g. a value of the column dim of a grid
     const values = new Map(facets.all.map(d => [d, facetValues(ctx, d)]));
@@ -968,7 +970,11 @@ const checkFilters = ctx => {
         // of a grid a key of a facet is the pair of its row and column, its
         // values are an object of the dims, e.g. { "group": "Bau" } of a column
         if (facets.grid) {
-            const k = [p.facet].flat()[0];
+            // (the key of a cell as the engine writes it, e.g. '["Wien","Bau"]', matches)
+            const pair = k => { try { const v = JSON.parse(k); return Array.isArray(v) && v.length == 2; } catch { return false; } };
+            const k = [p.facet].flat().find(v => typeof v != 'string' || !pair(v));
+            if (k === undefined)
+                return;
             const d = facets.all.find(n => values.get(n)?.has(String(k))) ?? facets.cols ?? facets.rows;
             warn(`${path}.facet`, `the facets of a grid are an object of the values of the dims of its rows and columns, `
                 + `e.g. { "${d}": ${JSON.stringify(k)} }${values.get(d)?.has(String(k)) ? ` (a ${d == facets.cols ? 'column' : 'row'})` : ''}, a key matches no facet`);
@@ -985,11 +991,27 @@ const checkFilters = ctx => {
 // without rows or of a column the rows have not, e.g. one of a transform
 const facetValues = ({ def, dims, rows }, d) => {
     const column = dims[d]?.column;
-    if (!Array.isArray(rows) || typeof column != 'string' || madeColumns(def.transform).has(column)
-        || !rows.some(r => isObject(r) && Object.hasOwn(r, column)))
+    if (!Array.isArray(rows) || typeof column != 'string' || madeColumns(def.transform).has(column))
         return undefined;
-    return new Set(rows.map(r => r?.[column]).filter(v => v !== null && v !== undefined).map(String));
+    // once per rows and column, the check runs once per value of the controls
+    if (!valuesOf.has(rows))
+        valuesOf.set(rows, new Map());
+    const of = valuesOf.get(rows);
+    if (!of.has(column)) {
+        const values = new Set();
+        let present = false;
+        for (const r of rows) {
+            if (!isObject(r) || !Object.hasOwn(r, column))
+                continue;
+            present = true;
+            if (r[column] !== null && r[column] !== undefined)
+                values.add(String(r[column]));
+        }
+        of.set(column, present ? values : undefined);
+    }
+    return of.get(column);
 };
+const valuesOf = new WeakMap();
 
 // the values of an annotation are of dims with a scale, of maps `lon` and `lat`
 const checkAnnotations = ctx => {

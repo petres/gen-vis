@@ -280,6 +280,52 @@ describe('bars of half years with yearly labels ("%Y")', () => {
     });
 });
 
+describe('the units of the formats of the labels: half years, weeks and a first unit in part', () => {
+    const def = (x, data, mark = 'bar') => ({ def: { width: 600, height: 200, margins: { top: 10, right: 10, bottom: 30, left: 40 },
+        dims: { x: { column: 'd', type: 'date', ...x }, y: { column: 'v', type: 'numeric' } }, marks: [{ type: mark }] }, data });
+    const rows = dates => 'd,v\n' + dates.map((d, i) => `${d},${i + 1}`).join('\n');
+    const halves = rows(['2022-01-01', '2022-07-01', '2023-01-01', '2023-07-01']);
+
+    test('bars of half years of "H%K %Y": a label per bar (%K is no year)', async () => {
+        const el = await mount(def({ interval: 'half', format: 'H%K %Y' }, halves));
+        expect(textsOf(el, 'bottom')).toEqual(['H1 2022', 'H2 2022', 'H1 2023', 'H2 2023']);
+        expect(errors).toEqual([]);
+    });
+
+    test('bars of weeks of "KW %V %Y": the labels of the weeks (a week is no year)', async () => {
+        const weeks = rows(['2024-01-01', '2024-01-08', '2024-01-15', '2024-01-22']);
+        const el = await mount(def({ interval: 'week', format: 'KW %V %Y' }, weeks));
+        expect(textsOf(el, 'bottom').filter(Boolean)[0]).toBe('KW 01 2024');
+        expect(textsOf(el, 'bottom').filter(Boolean).length).toBeGreaterThan(1);
+    });
+
+    test('a line of labels between half-year ticks of "H%K %Y": each in the middle of its half year', async () => {
+        const days = rows(Array.from({ length: 730 }, (_, i) => new Date(Date.UTC(2023, 0, 1 + i)).toISOString().slice(0, 10)));
+        const el = await mount(def({ format: 'H%K %Y', axis: { values: ['2023-01-01', '2023-07-01', '2024-01-01', '2024-07-01'], labels: { between: true } } }, days, 'line'));
+        const ticks = ticksOf(el, 'bottom').filter(t => t.querySelector('text').textContent);
+        expect(ticks.map(t => t.querySelector('text').textContent)).toEqual(['H1 2023', 'H2 2023', 'H1 2024', 'H2 2024']);
+        // the label in the middle between its tick and the next one, half a year apart
+        const at = t => +/translate\(([-\d.e]+)/.exec(t.getAttribute('transform'))[1];
+        expect(Math.abs(along(ticks[1]) - (at(ticks[1]) + at(ticks[2]))/2)).toBeLessThan(1);
+        expect(at(ticks[2]) - at(ticks[1])).toBeGreaterThan(100);
+    });
+
+    test('bars from the middle of a year with yearly labels: the label of the first year too', async () => {
+        expect(textsOf(await mount(def({ interval: 'half', format: '%Y' }, rows(['2022-07-01', '2023-01-01', '2023-07-01', '2024-01-01']))), 'bottom'))
+            .toEqual(['2022', '2023', '2024']);
+        const months = rows(['2023-11-01', '2023-12-01', '2024-01-01', '2024-02-01', '2024-03-01', '2024-04-01']);
+        const el = await mount(def({ interval: 'month', format: '%Y' }, months));
+        expect(textsOf(el, 'bottom')).toEqual(['2023', '2024']);
+        // in the middle of its two bars
+        const bars = [...el.querySelectorAll('g.vis-mark.mark-0 rect')].map(r => +r.getAttribute('x') + +r.getAttribute('width')/2).sort((a, b) => a - b);
+        expect(Math.abs(along(ticksOf(el, 'bottom')[0]) - (bars[0] + bars[1])/2)).toBeLessThan(1.5);
+        // too narrow for its label: left out
+        const narrow = rows(['2023-12-01', ...Array.from({ length: 24 }, (_, i) => `${2024 + Math.floor(i/12)}-${String(i%12 + 1).padStart(2, '0')}-01`)]);
+        expect(textsOf(await mount(def({ interval: 'month', format: '%Y' }, narrow)), 'bottom')).toEqual(['', '2024', '2025', '']);
+        expect(errors).toEqual([]);
+    });
+});
+
 describe('"@x:band": the width of a bar across its position', () => {
     const data = 'd,k,v\n2024-01-01,a,1\n2024-01-01,b,2\n2024-02-01,a,3\n2024-02-01,b,4\n2024-03-01,a,2\n2024-03-01,b,1';
     const margins = { top: 10, right: 10, bottom: 30, left: 40 };

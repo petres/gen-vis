@@ -181,14 +181,13 @@ const withGaps = (pts, mark, ctx) => {
     if (!scale?.invert || !step)
         return pts;
     const out = [pts[0]];
+    let before = finite(pts[0][key]) ? +scale.invert(pts[0][key]) : NaN;
     for (let i = 1; i < pts.length; i++) {
-        const [a, b] = [pts[i - 1][key], pts[i][key]];
-        if (finite(a, b)) {
-            const [lo, hi] = [+scale.invert(a), +scale.invert(b)].sort((p, q) => p - q);
-            if (hi - lo > 1.5*step(lo))
-                out.push({});
-        }
+        const v = finite(pts[i][key]) ? +scale.invert(pts[i][key]) : NaN;
+        if (finite(before, v) && Math.abs(v - before) > 1.5*step(Math.min(before, v)))
+            out.push({});
         out.push(pts[i]);
+        before = v;
     }
     return out;
 };

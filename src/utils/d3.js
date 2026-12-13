@@ -17,8 +17,8 @@ export {
     curveLinear, curveLinearClosed, curveMonotoneX, curveStep, curveStepAfter, curveStepBefore,
 } from 'd3-shape';
 export {
-    timeSecond, timeMinute, timeHour, timeDay, timeWeek, timeMonth, timeYear,
-    utcSecond, utcMinute, utcHour, utcDay, utcWeek, utcMonth, utcYear,
+    timeSecond, timeMinute, timeHour, timeDay, timeWeek, timeMonday, timeMonth, timeYear,
+    utcSecond, utcMinute, utcHour, utcDay, utcWeek, utcMonday, utcMonth, utcYear,
     timeTickInterval, utcTickInterval,
 } from 'd3-time';
 export { timeFormatLocale } from 'd3-time-format';

@@ -51,9 +51,11 @@ const intervalOf = (spec, utc = false) => {
         return out;
     };
     // `calendar` are the multiples of `count` units from the start of the
-    // year (of the day, ...), d3's `every`, e.g. quarters, see niceDates
+    // year (of the day, ...), d3's `every`, e.g. quarters, weeks from a
+    // Monday (as the weeks of %V), see niceDates
+    const calendar = m[2] == 'week' ? (utc ? d3.utcMonday : d3.timeMonday) : base;
     return count > 0 ? { unit: m[2], offset: d => base.offset(d instanceof Date ? d : new Date(d), count), range, starts,
-        calendar: () => count > 1 ? base.every(count) : base } : null;
+        calendar: () => count > 1 ? calendar.every(count) : calendar } : null;
 };
 
 // the offset of the center of a band, the position of band scales is its start

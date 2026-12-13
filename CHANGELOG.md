@@ -23,10 +23,22 @@ Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
 - The check (`validateDef`, `gen-vis check`) warns of a `facet` of a mark or an annotation which matches no
   facet: a plain key of a grid (its keys are pairs, `{ "group": "..." }` names a column), with the
   object of the dim whose values have it, and a key or a value of a dim which is not in the data (of
-  the rows given, not of a column of a transform), with the nearest one. The marks drew in no facet,
-  silently.
+  the rows given, not of a column of a transform), with the nearest one, and of a `facet` of a chart
+  without facets. The marks drew in no facet, silently.
 
-The first load is 0.35 kB gzip bigger.
+Fixes of 5.2.1 and 5.2.2 (a review of the changes since 5.2.0):
+
+- The labels of a format of half years or of weeks (`"H%K %Y"`, `"KW %V %Y"`) were taken for yearly
+  ones: bars of half years showed only "H1 2022", "H1 2023", ... in the middle of their years, bars
+  of weeks only the first week. `%K` is the unit of a half year now (as `%q` of a quarter: the labels
+  between half-year ticks of a line are in the middle of their half years), a week number (`%V`,
+  `%U`, `%W`) leaves the labels at their ticks.
+- Bars of a unit finer than the labels, e.g. monthly bars from November with `"%Y"`: the first year,
+  which the domain covers in part, has its label again, in the middle of its part if it fits there
+  (5.2.2 left it out).
+- `nice` of weeks rounds to Mondays (the weeks of `%V`), not to d3's Sundays.
+
+The first load is 0.4 kB gzip bigger.
 
 ## 5.2.2
 

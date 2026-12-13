@@ -353,6 +353,8 @@ describe('nice of dates: the units of the calendar', () => {
         expect(days(scale({ nice: 'quarter' }, rows))).toEqual(['2023-1-1', '2026-10-1']);
         expect(days(scale({ nice: '2 years' }, rows))).toEqual(['2022-1-1', '2028-1-1']);
         expect(days(scale({ nice: 'month' }, rows))).toEqual(['2023-2-1', '2026-9-1']);
+        // weeks from a Monday, as the ones of %V (2023-02-15 is a Wednesday)
+        expect(days(scale({ nice: 'week' }, rows))[0]).toBe('2023-2-13');
         const utc = scale({ nice: 'year' }, [{ x: Date.UTC(2023, 1, 15) }, { x: Date.UTC(2026, 7, 15) }], 'utc');
         expect(utc.domain().map(d => d.toISOString().slice(0, 10))).toEqual(['2023-01-01', '2027-01-01']);
         // a fixed end stays, a pad is rounded too

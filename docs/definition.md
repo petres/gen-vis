@@ -2054,7 +2054,9 @@ them (from 0), e.g. the counts of the categories at the top right:
   missing, where the next point is more than one and a half steps away
   (months of 28 to 31 days and the middles of the periods of an `interval`
   stay connected), e.g. the months an event study leaves out, without rows
-  of missing values (which break it too, see [the type of a dim](#the-type-of-a-dim)).
+  of missing values (which break it too, see [the type of a dim](#the-type-of-a-dim)). Of
+  stacked areas a series without a row where another one has a row is 0 there (its place in the
+  stack), so it breaks only where all of them leave a step out.
 - `object`, `borders` (`mesh`): see [maps](#maps).
 
 ### Highlight and others
