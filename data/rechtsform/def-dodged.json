@@ -1,8 +1,8 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "data.csv",
-    "title": "Wohnungsbestände nach Rechtsform",
-    "subtitle": "Anzahl Wohnungen, die Rechtsformen nebeneinander (dodge)",
+    "title": "Gemeinnützige Mietwohnungen: seit 1971 verdreifacht",
+    "subtitle": "Wohnungen in Österreich nach Rechtsform, GBV: gemeinnützige Bauvereinigungen, die Zahlen in 1.000",
     "source": "<strong>Q:</strong> GWZ/HWZ 1971-2001, RZ 2011, MZ 2020",
     "height": 400,
     "dims": {
@@ -30,7 +30,7 @@
             "type": "label",
             "by": "type",
             "dodge": true,
-            "filter": {"type": ["Hauseigentum", "Private Miete"]},
+            "filter": {"type": ["Hauseigentum", "GBV Miete"]},
             "text": "=format(@y / 1000, '.0f')",
             "anchor": "top",
             "font-size": 9,

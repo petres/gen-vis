@@ -16,6 +16,22 @@ commits.
   `data/stats/` and `data/axis/` draw data of Eurostat, Statistik Austria, GeoSphere Austria and
   SMARD (via Energy-Charts) instead of made-up values, each with its finding in the title or
   subtitle and its source; the datasets, licences and transformations are in `data/SOURCES.md`.
+- The gallery reviewed (`docs/features/gallery.md`: every entry, the features it shows, the ones
+  without an example): 42 charts in seven sections, the basic charts first (lines, columns,
+  horizontal, grouped and stacked bars, a stacked area, a scatter plot, a donut, a choropleth and a
+  heatmap), then bars, time series, statistics, maps, panels and facets and polar charts. New: the
+  recipes `lines`, `bars` and `donut`, hot days in Vienna per year (`rolling`), the electricity of the
+  EU by source (stacked areas), inflation by country and month (heatmap), unemployment by age in a
+  grid of facets (`data/basics/`, `data/facets/`), and from `data/` the growth bars with a slider
+  (`bev/def-bar.json`), rows in groups (`fti/c7-bars.json`), a map of Europe
+  (`energy/mobility/cars-map.json`), the radar of WIFO and a year around a circle (`ecad/`); out:
+  the population lines, labels and index, the heatmap, sorted bars and radar of `bev/`, the stacked
+  bars in facets and the rose of `rechtsform/` (the files stay). The titles of the kept charts of
+  `bev/`, `rechtsform/`, `wc/` and `energy/` name their finding; the radar measures its side margins
+  (its labels were cut at 800 pixels), the emissions have room for their top label.
+- Site: the gallery has sections with their names and a contents per section;
+  `site/gallery/files.js` resolved the data and geometry of a parent against the parent instead of
+  the loaded definition (as gen-vis does), e.g. the map of Europe of a mixin one directory up.
 
 ## 5.3.0
 

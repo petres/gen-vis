@@ -2,7 +2,7 @@
     <section :id="entry.id" class="example">
         <header class="example-head">
             <div class="example-kicker"><span>{{ number }}</span> data/{{ entry.file }}</div>
-            <h2>{{ entry.name }}</h2>
+            <h3>{{ entry.name }}</h3>
             <p>{{ entry.description }}</p>
             <ul class="example-features">
                 <li v-for="f in entry.features" :key="f"><code>{{ f }}</code></li>

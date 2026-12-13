@@ -53,7 +53,7 @@
     ],
     "source": "Q: WIFO, <a href=\"https://www.wifo.ac.at/forschung/themenplattformen/wettbewerbsfaehigkeit/radar-der-wettbewerbsfaehigkeit/\">Radar der Wettbewerbsfähigkeit</a>; Prozentränge, der Anteil der Länder mit gleichen oder ungünstigeren Werten, ein höherer Prozentrang ist eine höhere Wettbewerbsfähigkeit",
     "height": "=steps(@totalWidth, {0: 460, 760: 600})",
-    "margins": {"top": 50, "right": 105, "bottom": 50, "left": 105},
+    "margins": {"top": 50, "bottom": 50},
     "coord": "polar",
     "hover": {"position": "pointer", "title": "<b>{title}</b><br><small>{definition}<br>Q: {source}</small>"},
     "globals": {"set": "H"},
@@ -81,8 +81,8 @@
                 "labels": {
                     "props": {
                         "font-weight": "bold",
-                        "font-size": 12,
-                        "max-width": 130,
+                        "font-size": "=steps(@totalWidth, {0: 10, 700: 12})",
+                        "max-width": 140,
                         "text-overflow": "wrap"
                     }
                 }

@@ -14,22 +14,32 @@
             </div>
             <h1>Gallery</h1>
             <p class="lead">
-                One chart of every kind the library draws, the definitions of the repository as they are
-                (<code>data/</code>, the charts the tests draw) with the look of the package. The definition of
-                every chart is beside it, edit it and the chart follows; a chart with parents shows the merged
-                definition as well, and its data.
+                The charts the library draws, of real data, each with what it shows in its title: the basic
+                charts first, then the advanced ones by kind. They are the definitions of the repository as
+                they are (<code>data/</code>, the charts the tests draw) with the look of the package. The
+                definition of every chart is beside it, edit it and the chart follows; a chart with parents
+                shows the merged definition as well, and its data.
             </p>
             <nav class="toc" aria-label="Contents">
-                <a v-for="(e, i) in gallery" :key="e.id" :href="`#${e.id}`">
-                    <span>{{ String(i + 1).padStart(2, '0') }}</span> {{ e.name }}
-                </a>
+                <div v-for="s in sections" :key="s.id" class="toc-group">
+                    <a class="toc-group-name" :href="`#${s.id}`">{{ s.name }}</a>
+                    <a v-for="e in s.entries" :key="e.id" :href="`#${e.id}`">
+                        <span>{{ String(e.index + 1).padStart(2, '0') }}</span> {{ e.name }}
+                    </a>
+                </div>
             </nav>
         </header>
 
         <main>
             <p v-if="error" class="intro">{{ error }}</p>
             <template v-if="texts">
-                <GalleryItem v-for="(e, i) in gallery" :key="e.id" :entry="e" :index="i" :text="texts[e.file]"/>
+                <section v-for="s in sections" :key="s.id" class="gallery-group" :aria-labelledby="`${s.id}-name`">
+                    <header :id="s.id" class="gallery-group-head">
+                        <h2 :id="`${s.id}-name`">{{ s.name }}</h2>
+                        <p>{{ s.description }}</p>
+                    </header>
+                    <GalleryItem v-for="e in s.entries" :key="e.id" :entry="e" :index="e.index" :text="texts[e.file]"/>
+                </section>
             </template>
             <p v-else-if="!error" class="intro">Loading the definitions ...</p>
         </main>
@@ -46,7 +56,7 @@
 
 <script>
 import GalleryItem from './components/GalleryItem.vue';
-import gallery from './gallery/index.js';
+import gallery, { groups } from './gallery/index.js';
 
 const repo = 'https://github.com/petres/gen-vis';
 
@@ -54,6 +64,8 @@ export default {
     components: { GalleryItem },
     data: () => ({
         gallery,
+        // the groups of the page with their entries, numbered through
+        sections: groups.map(g => ({ ...g, entries: gallery.map((e, index) => ({ ...e, index })).filter(e => e.group == g.id) })),
         repo,
         version: __VERSION__,
         branch: __BRANCH__,

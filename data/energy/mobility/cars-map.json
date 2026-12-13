@@ -2,8 +2,8 @@
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "parent": "../_europe-map.json",
     "data": "cars-map.csv",
-    "title": "Pkw in Europa",
-    "subtitle": "Anteile nach Kraftstoffart bzw. Energiequelle, jährlich",
+    "title": "In Norwegen fahren fast alle neuen Pkw elektrisch",
+    "subtitle": "Anteile nach Kraftstoffart bzw. Energiequelle; Elektro 2025: 95 % der Neuzulassungen in Norwegen, 68 % in Dänemark, 21 % in Österreich",
     "source": "Quelle: eurostat - road_eqr_carpda (Neuzulassungen), road_eqs_carpda (Bestand)",
     "globals": {"series": "registrations", "type": "bev"},
     "controls": [

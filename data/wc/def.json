@@ -1,7 +1,7 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "data.csv",
-    "title": "Ausstattungsqualität",
+    "title": "1971 hatte jede zweite private Mietwohnung kein eigenes WC",
     "subtitle": "Anteil der Wohnungen und Häuser mit WC im Wohnungsverband, 1971 bis 2001",
     "source": "<strong>Q:</strong> Statistik Austria (2021c)",
     "height": "=steps(@totalWidth, {0: 300, 700: 380})",

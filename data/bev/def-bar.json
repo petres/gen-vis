@@ -2,7 +2,7 @@
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "data.csv",
     "transform": { "type": "index", "column": "Einwohner", "as": "index", "by": "Bundesland", "base": { "Jahr": "2002" } },
-    "title": "Wachstum seit 2002",
+    "title": "Wien wächst doppelt so stark wie Österreich, Kärnten kaum",
     "subtitle": "Veränderung der Bevölkerung bis {year} in %, nach Bundesland",
     "source": "Q: Statistik Austria",
     "height": 330,

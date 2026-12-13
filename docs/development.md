@@ -36,11 +36,14 @@ the use are `site/components/VueDemo.vue` and `site/public/standalone.html`
 `lib/esm/` of the page) of the chart `site/public/charts/seasons.json`, the
 comparison with other libraries is `site/components/Comparison.vue`. The
 page "How it works" is `site/guide.html` (`site/Guide.vue`, its chart built
-step by step in `site/guide/steps.js`), the gallery of one chart of every
-kind of `data/` is `site/gallery.html` (`site/Gallery.vue`, the charts in
-`site/gallery/index.js`, the files they need are served from `data/` in dev
-and copied at the build). The tests check and draw the examples, as the
-ones of `data/`.
+step by step in `site/guide/steps.js`), the gallery is `site/gallery.html`
+(`site/Gallery.vue`: charts of `data/` of real data in sections, the basic
+charts first; the entries and their sections in `site/gallery/index.js`, the
+files they need are served from `data/` in dev and copied at the build, see
+`site/gallery/files.js`). Its audit, the features every entry shows and the
+ones without an example, is `docs/features/gallery.md`; the data of a new
+entry is real, with its source in `data/SOURCES.md`. The tests check and draw
+the examples, as the ones of `data/`.
 
 `tests/cli.test.js` draws a chart with the CLI of the static export in a
 Chromium, Chrome or Edge of the system (it builds the export page if it is

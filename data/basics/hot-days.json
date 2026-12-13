@@ -1,0 +1,19 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "hot-days.csv",
+    "title": "Vienna has three times as many hot days as in 1961–1990",
+    "subtitle": "days of 30 °C or more per year at Hohe Warte, the line: the mean of ten years",
+    "source": "GeoSphere Austria (klima-v2-1d), CC BY 4.0",
+    "locale": "en",
+    "height": 300,
+    "transform": {"type": "rolling", "column": "hot", "as": "mean", "order": "year", "size": 10},
+    "dims": {
+        "x": {"column": "year", "parse": "%Y", "interval": "year", "format": "%Y"},
+        "y": {"column": "hot", "name": "Hot days", "grid": true},
+        "mean": {"column": "mean", "name": "Mean of ten years", "format": ".1f"}
+    },
+    "marks": [
+        {"type": "bar", "fill": "#E15759"},
+        {"type": "line", "y": "mean", "stroke": "#333", "stroke-width": 2}
+    ]
+}

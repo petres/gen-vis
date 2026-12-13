@@ -10,7 +10,7 @@ import schema from '../schema.json';
 import { validateDef } from '@/utils/validate';
 import { errors, useDom, mount, root } from './dom.js';
 import steps from '../site/guide/steps.js';
-import gallery from '../site/gallery/index.js';
+import gallery, { groups } from '../site/gallery/index.js';
 import { galleryFiles } from '../site/gallery/files.js';
 
 useDom();
@@ -94,6 +94,18 @@ describe('the gallery of the page', () => {
         expect(new Set(gallery.map(e => e.id)).size).toBe(gallery.length);
     });
 
+    // the sections of the page: every entry in a group, the entries in the
+    // order of their groups (the numbers of the page run through), no empty group
+    test('the entries are in the order of their groups', () => {
+        const ids = groups.map(g => g.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        gallery.forEach(e => expect(ids, e.id).toContain(e.group));
+        const order = gallery.map(e => ids.indexOf(e.group));
+        expect(order).toEqual([...order].sort((a, b) => a - b));
+        ids.forEach(id => expect(gallery.some(e => e.group == id), id).toBe(true));
+        expect(gallery[0].group).toBe('basics');
+    });
+
     test('the files of a definition: also the data of the marks of its panels', () => {
         const dir = mkdtempSync(path.join(tmpdir(), 'gen-vis-gallery-'));
         try {
@@ -101,6 +113,22 @@ describe('the gallery of the page', () => {
             writeFileSync(path.join(dir, 'a/def.json'), JSON.stringify({ data: 'rows.csv', marks: { type: 'line', data: 'line.csv' },
                 panels: [{ marks: [{ type: 'bar', data: '../bars.csv' }, { type: 'rule', data: [{ x: 1 }] }] }, { marks: { type: 'point', data: 'points.csv' } }, null] }));
             expect(galleryFiles(dir, ['a/def.json'])).toEqual(['a/def.json', 'a/line.csv', 'a/points.csv', 'a/rows.csv', 'bars.csv']);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    // the url of a parent is relative to the definition naming it, its data
+    // and its geometry to the loaded definition, e.g. a mixin of a map one
+    // directory above the charts
+    test('the files of a definition: the data of a parent relative to the loaded definition', () => {
+        const dir = mkdtempSync(path.join(tmpdir(), 'gen-vis-gallery-'));
+        try {
+            mkdirSync(path.join(dir, 'maps/cars'), { recursive: true });
+            writeFileSync(path.join(dir, 'maps/_map.json'), JSON.stringify({ parent: '_base.json', geo: { data: '../../geo.json' } }));
+            writeFileSync(path.join(dir, 'maps/_base.json'), JSON.stringify({ data: 'rows.csv' }));
+            writeFileSync(path.join(dir, 'maps/cars/def.json'), JSON.stringify({ parent: '../_map.json' }));
+            expect(galleryFiles(dir, ['maps/cars/def.json'])).toEqual(['geo.json', 'maps/_base.json', 'maps/_map.json', 'maps/cars/def.json', 'maps/cars/rows.csv']);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

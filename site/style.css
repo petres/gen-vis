@@ -75,6 +75,14 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
 }
 .toc a span { color: var(--faint); font-variant-numeric: tabular-nums; margin-right: 2px; }
 .toc a:hover { border-color: var(--ink); }
+.toc .toc-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-basis: 100%; }
+.toc a.toc-group-name { background: none; border: 0; padding: 6px 4px 6px 0; font-weight: 600; min-width: 13em; }
+
+/* a group of the gallery: its name and what it holds */
+.gallery-group-head { padding: 56px 0 4px; border-top: 2px solid var(--ink); scroll-margin-top: 12px; }
+.gallery-group-head h2 { font-size: 40px; letter-spacing: -0.03em; margin: 0 0 8px; }
+.gallery-group-head p { max-width: 52em; color: var(--muted); margin: 0; }
+.gallery-group-head + .example { border-top: 0; padding-top: 28px; }
 
 /* an example: the text, the chart and the editor */
 .example {
@@ -85,7 +93,7 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
 .example-head { max-width: 52em; margin-bottom: 22px; }
 .example-kicker { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .example-kicker span { color: var(--faint); font-variant-numeric: tabular-nums; margin-right: 6px; }
-.example h2 { font-size: 30px; letter-spacing: -0.02em; margin: 4px 0 8px; }
+.example h2, .example h3 { font-size: 30px; letter-spacing: -0.02em; margin: 4px 0 8px; }
 .example-head p { margin: 0 0 12px; color: var(--muted); }
 .example-features { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; }
 .example-features code {

@@ -1,7 +1,8 @@
 # Sources of the data of the gallery and the recipes
 
-The data of the examples in `data/recipes/`, `data/panels/`, `data/stats/` and
-`data/axis/` are real data, retrieved in December 2026. Each entry names the
+The data of the examples in `data/recipes/`, `data/panels/`, `data/stats/`,
+`data/axis/`, `data/basics/` and `data/facets/` are real data, retrieved in
+December 2026. Each entry names the
 dataset, the filter of the query and what was computed of it; the source line
 of the definition names the dataset too.
 
@@ -54,10 +55,36 @@ Countries of the EU are the EU-27 (2020).
 | `panels/pendler.csv` | marginal | as above, 2024, the Gemeinden without Vienna | jobs at the place of work per 100 inhabitants (`BESCH_AST` / `BEV_ABSOLUT`), the share of out-commuters (`AUSPENDLER`) |
 | `stats/gemeinden.csv` | histogram, density, jitter | as above, 2015 and 2024 | the 2,064 Gemeinden without Vienna whose code is the same in 2015 and 2024 (28 of 2024 without a match are left out); the share of people aged 65 and over (`BEV_UEBER65`) of both years, the share with a tertiary education of 2024; growing (`w`) = a population of 2024 at least the one of 2015. Austria as a whole 2024: 65+ 20.2%, tertiary 17.6% (the lines of the charts) |
 
+## data/basics/, data/facets/
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `basics/hot-days.csv` | columns | GeoSphere Austria `klima-v2-1d`, station 105 (Wien Hohe Warte), `tlmax`, 1900–2025 (no day missing) | the days of a maximum of 30 °C or more per year; the chart computes the mean of ten years (`rolling`). 1961–1990: 9.6 hot days a year, 2016–2025: 31.3 |
+| `basics/electricity.csv` | area | Eurostat `nrg_bal_peh`, `nrg_bal=GEP` (gross electricity production), `unit=GWH`, `geo=EU27_2020`, 1990–2025 | in TWh: coal (`C0000X0350-0370`), gas (`G3000`), nuclear (`N900H`), hydro without pumped storage (`RA100` less `RA130`), wind (`RA300`), solar (`RA410` and `RA420`); *other* is the rest of the total (bioenergy, oil, waste, geothermal, pumped storage, manufactured gases). 2025: wind and solar 855 TWh, coal and gas 752 |
+| `basics/inflation.csv` | heatmap | Eurostat `prc_hicp_minr` (HICP, ECOICOP 2), `unit=RCH_A`, `coicop18=TOTAL`, the EU countries | the annual rate, 2021-01 to 2026-10 (as `panels/inflation.csv`) |
+| `facets/unemployment.csv` | grid | Eurostat `une_rt_a`, `unit=PC_ACT`, `age=Y15-24`, `Y25-74`, `sex=F`, `M`, ES, IT, SE, AT | 2009–2025 (the first year of all four) |
+
 ## Other examples of the gallery
 
 `bev/` (population by Bundesland, Statistik Austria), `rechtsform/`
 (dwellings by legal status: Gebäude- und Wohnungszählungen 1971–2001,
 Registerzählung 2011, Mikrozensus 2020), `wc/` (Statistik Austria 2021) and
 `energy/emissions/` (Umweltbundesamt, Eurostat) are real data too; their
-source lines are in their definitions.
+source lines are in their definitions. So are the copies of other sites, each
+with a README of its source:
+
+- `energy/mobility/cars-map.csv` (map of Europe): Eurostat `road_eqr_carpda`
+  (new registrations) and `road_eqs_carpda` (stock), the shares of the fuels,
+  of the energy dashboard of WIFO (`energy/README.md`).
+- `ecad/` (a year around a circle): the daily data of Wien Hohe Warte of
+  [ECA&D](https://www.ecad.eu/) (European Climate Assessment & Dataset, Klein
+  Tank et al., 2002) via the api of ecad.abteil.org, 1951 to May 2024, under
+  the data policy of ECA&D (free for non-commercial research and education,
+  with the reference), see `ecad/README.md`. 2023 is the warmest year of the
+  series (13.1 °C); its two-week mean is above the mean of the day of all years
+  on 288 of 365 days.
+- `wifo-radar/` (radar): the percentile ranks of the
+  [Radar der Wettbewerbsfähigkeit](https://www.wifo.ac.at/forschung/themenplattformen/wettbewerbsfaehigkeit/radar-der-wettbewerbsfaehigkeit/)
+  of WIFO, see `wifo-radar/README.md`.
+- `fti/` (rows in groups): the indicators of the
+  [FTI Monitor](https://fti-monitor.forwit.at) of FORWIT, see `fti/README.md`.

@@ -1,7 +1,7 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "parent": "_radar.json",
-    "title": "Radar der Wettbewerbsfähigkeit: Ländervergleich",
+    "title": "Kohäsion und Umwelt: Österreich vor Deutschland, am Arbeitsmarkt dahinter",
     "subtitle": "Die Prozentränge der Länder in der EU, Norwegen, Island, der Schweiz und dem Vereinigten Königreich {year}",
     "hover": {"row": "{country}: <b>{y}</b>", "columns": ["y"]},
     "globals": {"year": "2019"},

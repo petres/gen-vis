@@ -2,6 +2,6 @@
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "parent": "_bars.json",
     "data": "c7-bars.csv",
-    "title": "Artificial Intelligence",
+    "title": "Austria uses AI more than the EU, less than the innovation leaders",
     "source": "Source: <a href=\"https://fti-monitor.forwit.at/en/B/C.7\">FTI Monitor C.7</a>, FORWIT"
 }

@@ -1,8 +1,8 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "data.csv",
-    "title": "Bevölkerung",
-    "subtitle": "nach Bundesland, die Fläche der Kreise entspricht der Einwohnerzahl",
+    "title": "Zwei Fünftel der Bevölkerung leben in Wien und Niederösterreich",
+    "subtitle": "Bevölkerung nach Bundesland, die Fläche der Kreise entspricht der Einwohnerzahl",
     "source": "Q: Statistik Austria; Grenzen: © EuroGeographics",
     "height": 380,
     "coord": "geo",
