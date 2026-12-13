@@ -555,10 +555,12 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             // the tasks of a Gantt chart) are their ends
             const ranged = x0 && x1 && y;
             const horizontal = ranged ? horizontalOf(undefined, y) : horizontalOf(x, y);
-            // of `y0` and `y1` and an `x` (no `y`) of no categories or
-            // periods horizontal ones over the range, e.g. the classes of
-            // a bin of y beside a scatter plot
-            if (!ranged && y0 && y1 && x?.dim !== undefined && raw.x !== undefined && raw.y === undefined && orient != 'vertical' && !centered(x.dim) && !ofDim(x.dim)?.interval) {
+            // of `y0` and `y1` and an `x` (no `y`) horizontal ones over the
+            // range with `"orient": "horizontal"` or of an `x` of the
+            // horizontal value dim of a panel (of no categories or periods),
+            // e.g. the classes of a bin of y beside a scatter plot
+            if (!ranged && y0 && y1 && x?.dim !== undefined && raw.x !== undefined && raw.y === undefined
+                && (orient == 'horizontal' || (orient === undefined && x.dim == hAxis && hAxis != 'x' && !centered(x.dim) && !ofDim(x.dim)?.interval))) {
                 props.y0 = y0.value;
                 props.y1 = y1.value;
                 props.x1 = x.value;
@@ -1065,9 +1067,13 @@ const translated = raw => {
     const rows = panelList.map(([p, i]) => Number.isInteger(p.row) ? p.row : i);
     const cols = panelList.map(([p]) => Number.isInteger(p.col) ? p.col : 0);
     const owned = panelList.map(([p]) => ['y', 'x'].map(c => valueDim(listOf(p.marks), dims, c)));
-    const shared = (k, at, c) => owned[k][c] ?? owned.find((o, j) => at[j] == at[k] && o[c])?.[c];
+    // (a horizontal dim of their own only of panels in more than one column,
+    // the one of the chart else, as of 5.2; a panel without a dim of its own
+    // takes the one of its row or column only without the dim y or x)
+    const grid = cols.some(c => c != cols[0]);
+    const shared = (k, at, c) => owned[k][c] ?? (dims[c ? 'x' : 'y'] ? undefined : owned.find((o, j) => at[j] == at[k] && o[c])?.[c]);
     const panels = panelList.map(([p, i], k) => {
-        const v = shared(k, rows, 0) ?? 'y', h = shared(k, cols, 1);
+        const v = shared(k, rows, 0) ?? 'y', h = grid ? shared(k, cols, 1) : undefined;
         listOf(p.marks).forEach((m, j) => {
             // (a single mark, not a list, is the one of `marks`, as of the top level)
             const path = Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`;

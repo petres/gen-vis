@@ -2,10 +2,10 @@
 // of utils/language.js), loaded for the definitions with panels (see
 // requirements of utils/load.js), the rest is the one of a grid of facets,
 // see layout.js
-export { cells, headers, stacks, sharing, sizes, margins, dimOf, rulerOf, ruled, rule };
+export { cells, headers, stacks, sharing, alone, owner, foreign, sizes, margins, dimOf, rulerOf, ruled, rule };
 
 import { filterRows } from "@/utils/data";
-import { evaluate } from "@/utils/expr";
+import { evaluate, refNames } from "@/utils/expr";
 import { unknownOf } from "@/utils/rows";
 import { sizeOf } from "@/utils/warn";
 import { autoMargins } from "@/utils/margins";
@@ -104,6 +104,36 @@ const sharing = (dims, shared, panels) => {
         else if (o == 'vertical' && shared[n] == 'col')
             delete shared[n];
     });
+};
+
+// the edges of a facet of a panel (`outer`, see the labels and the titles
+// of the axes, coords/ticks.js, and margins): an axis only the panel of the
+// facet has in its row (of an axis at the left or the right) or its column
+// is its own, with its labels and its title as at the edge of the grid,
+// e.g. of the volume beside a price
+const alone = (store, facets) => facets.forEach(f => f.empty || f.axes.forEach(n => {
+    const pos = store.dim(n).axis?.position;
+    const key = ['left', 'right'].includes(pos) ? 'rowIndex' : 'colIndex';
+    if (!facets.some(e => e !== f && !e.empty && e.cell[key] == f.cell[key] && e.axes.includes(n)))
+        f.outer = { ...f.outer, [pos]: true };
+}));
+
+// the facet whose panel a scale of a row or a column (`part`) of the dim `n`
+// is of (see partScale of layout.js): its sizes (`z`) and its value dim and
+// stacks (`own`, of `stacks` of each panel), of the panel of the dim (the
+// stacking one first), never an empty cell
+const owner = (part, n, sizes, stacks) => {
+    const owns = part.filter(e => !e.empty).map(e => ({ z: sizes(e.cell), own: { panel: e.panel, ...stacks[e.cell.panel] } }));
+    return owns.find(o => o.own.axis.v == n && o.own.stackOf) ?? owns.find(o => [o.own.axis.v, o.own.axis.h].includes(n)) ?? owns[0];
+};
+
+// the dims not in the hover of a panel (see comp/facet-hover.js): the ones
+// only the marks of other panels use, e.g. the value dim of another panel,
+// a dim of no mark stays, e.g. of a calc of a template
+const foreign = (store, ctx) => {
+    const usesOf = ms => new Set(ms.flatMap(p => [...p.by, ...refNames(p.props ?? {}).map(r => r.split(':')[0])]));
+    const own = usesOf(ctx.marks);
+    return new Set([...usesOf(store.def.marks.filter(p => p.panel !== undefined && p.panel !== ctx.cell.panel))].filter(n => !own.has(n)));
 };
 
 /**

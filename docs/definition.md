@@ -2703,8 +2703,10 @@ ones of the numbers used, in their order. A cell without a panel is empty
 ones of a row share y: a panel whose marks use another dim of a position
 has its own scale and axis of it, its value dim of y (as above) or of x
 (the dim of `x` of its marks, with a horizontal scale and an axis at the
-bottom), and the panels of its row (of y) or its column (of x) without one
-of their own take it. `height` is the weight of a row, `width` the one of a
+bottom; only of panels in more than one column, panels below each other
+keep the x of the chart). A panel without a dim of its own takes the one of its row (of
+y) or its column (of x) if the chart has no dim `y` (or `x`), else that one.
+`height` is the weight of a row, `width` the one of a
 column (the first panel of a row or a column with one gives it, the check
 warns of another one of the same row or column). A scatter plot with the
 histograms of x above it and of y right of it (marginal distributions), the
@@ -2727,10 +2729,19 @@ classes of two bins (`data/panels/marginal.json`):
 
 The histogram above the scatter plot shares x (`xlo` and `xhi` are on the
 scale of x) and has its own value dim `xcount`, the one at the right shares y
-and has its own `ycount`; a bar of `y0`, `y1` and an `x` (no `y`) is a
-horizontal bar over the range, from 0 of x. The labels of a shared axis are
-at the outer panels only (x below the bottom row, y left of the first
-column, as of a grid of facets), the count axes of the histograms are at
+and has its own `ycount`. A bar of `y0`, `y1` and an `x` (no `y`) is a
+horizontal bar over the range, from 0 of x, if its `x` is the horizontal
+value dim of its panel (a dim of its own, as `ycount`, not one of
+categories or of periods, not a dim named `x`) or with `"orient":
+"horizontal"`; otherwise it is a vertical bar from `y0` to `y1` at its x
+(which needs a `width` of a continuous x, as other bars), e.g. the range of
+a year. Such horizontal bars are neither stacked nor dodged (the check
+warns). The scale of a row (of a column) is the one of the panel of its
+dim, of its stacks and its `zero`, e.g. of stacked bars beside a line. The
+labels of a shared axis are at the outer panels only (x below the bottom
+row, y left of the first column, as of a grid of facets); an axis only one
+panel of its row (of its column) has is its own, with labels and title,
+e.g. of the volume beside the price, the count axes of the histograms at
 their left and their bottom. The margins of panels in columns are the ones
 of their column (left and right) and their row (top and bottom), measured
 of their axes (an axis without labels at an inner panel takes no room), so
@@ -2740,8 +2751,9 @@ column, the one of y (e.g. of the horizontal bars) through the row.
 Panels side by side sharing y, e.g. a line of monthly rates and bars of the
 last month: `{"width": 2, ...}` and `{"row": 0, "col": 1, "filter": {"x":
 "2025-10-01"}, "marks": {"type": "bar", "x": "country", "y": "rate"}}`
-(`data/panels/latest.json`). Panels in columns and `facets.by` do not
-combine (the check warns, the columns are the ones of the panels). The marks
+(`data/panels/latest.json`). Panels in more than one column and
+`facets.by` do not combine (the check warns, the columns are the ones of the
+panels). The marks
 and annotations of the top level are drawn in every panel, also in the ones
 of another x or y: a line at a date belongs into the panels of the dates.
 

@@ -437,7 +437,8 @@ const layout = (store, width, before = null) => {
         own.add(f.panel?.v).add(f.panel?.h);
         const at = n => def.dims[n].axis?.position;
         const taken = new Set(all.filter(n => own.has(n)).map(at));
-        return all.filter(n => own.has(n) || !taken.has(at(n)));
+        // (not of a dim of no scale, e.g. of an axis of a panel no mark uses)
+        return all.filter(n => (own.has(n) || !taken.has(at(n))) && def.dims[n].scale);
     };
     // the facets of the margins: their sizes, scopes and scales
     const build = margins => {
@@ -488,12 +489,14 @@ const layout = (store, width, before = null) => {
         const common = Object.fromEntries([...new Set([...shared, ...colors])].map(n => [n, scaleOf(n, rows)]));
         // the scales of a row or a column of a grid, of the rows of its facets
         const partScales = new Map();
-        // of the rows of the domains of its facets, e.g. of `domainIgnores`
+        // of the rows of the domains of its facets, e.g. of `domainIgnores`, of
+        // panels the one of the panel of the dim (see owner of utils/panels.js)
         const partScale = (n, f, z, own) => {
             const id = `${n} ${sharing[n]} ${sharing[n] == 'row' ? f.cell.rowIndex : f.cell.colIndex}`;
             if (!partScales.has(id)) {
                 const part = partOf(n, f);
-                partScales.set(id, scaleOf(n, part.flatMap(e => e.rows), undefined, domainOfAll(n, part), z, own));
+                const of = sizes ? store.panels.owner(part, n, sizes, parts.panels) : { z, own };
+                partScales.set(id, scaleOf(n, part.flatMap(e => e.rows), undefined, domainOfAll(n, part), of.z, of.own));
             }
             return partScales.get(id);
         };
@@ -540,6 +543,8 @@ const layout = (store, width, before = null) => {
                 scales,
             };
         });
+        if (panels)
+            store.panels.alone(store, facets);
         return { size: first.size, facets, colors: Object.fromEntries(colors.map(n => [n, common[n]])) };
     };
     // the margins of "auto" are measured of the axes of the facets of

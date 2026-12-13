@@ -36,13 +36,18 @@ gallery `data/panels/prices.json`, `marginal.json` (a scatter plot with its hist
   before are below each other as they were), `height` the weight of its row, `width` the one of its
   column. A cell without a panel is empty (no box of axes).
 - The panels of a column share the horizontal dim, the ones of a row the vertical one: the value
-  dims are of the channels of the marks of a panel (`y` as before, `x` too), a panel without one of
-  an axis takes the one of a panel of its row (y) or its column (x), the default the dims x and y.
+  dims are of the channels of the marks of a panel (`y` as before, `x` of panels in more than one column only),
+  a panel without one of an axis takes the one of a panel of its row (y) or its column (x) only if
+  the chart has no dim y (x), else that one; panels below each other keep the x of the chart.
   `translate` gives a panel `v`, `h` (none of the horizontal dim of the chart), `row` and `col`; the
   vertical scales of panels in columns are the ones of their row (`"row"` of `facets.scales`), the
-  `zero` of the bars of a panel is the one of the scale of its row or column.
-- Bars of `y0`, `y1` and an `x` (no `y`, an `x` of no categories or periods) are horizontal ones over
-  the range, e.g. the classes of a bin of y; the hover of such a panel is of their classes (positions
+  `zero` of the bars of a panel is the one of the scale of its row or column; the scale of a row or
+  a column is built of the panel of its dim (its stacks, its `zero`), never of an empty cell. A dim
+  only one panel of its row (column) has is its own in the facet (`sharing` `"own"`, see `alone` of
+  `src/utils/panels.js`): its axis has labels and its title, e.g. a volume beside a price.
+- Bars of `y0`, `y1` and an `x` (no `y`) are horizontal ones over the range with `"orient":
+  "horizontal"` or of an `x` of the horizontal value dim of the panel (not a dim named x, of no
+  categories or periods; other ones stay vertical bars at x, as before), e.g. the classes of a bin of y; the hover of such a panel is of their classes (positions
   of y), see `axisOf` of `src/utils/panels.js`.
 - The margins of panels in columns are per column (left, right) and per row (top, bottom), measured
   of the axes of the panels of each; an axis of an inner panel without labels takes no room, so a
@@ -51,10 +56,13 @@ gallery `data/panels/prices.json`, `marginal.json` (a scatter plot with its hist
   of y (a hover of vertical positions, e.g. horizontal bars) through the ones of its row with the same
   vertical dim.
 - The titles of panels in columns are above them (no headers of rows).
-- The check warns of `col` with `facets.by`, two panels in a cell and another `height` of a row or
-  `width` of a column than the one of a panel before.
-- The first load grew by about 0.3 kB gzip (the translation of x, horizontal bars over a range, the
-  sizes per cell); the lazy part is about 2 kB gzip (1 kB before).
+- An axis of a dim with `axis` which no panel uses is not drawn (it failed before: the dim has no
+  scale).
+- The check warns of `col` with `facets.by` (more than one column), two panels in a cell, another
+  `height` of a row or `width` of a column than the one of a panel before, a `width` not above 0 and
+  the `stack` or `dodge` of horizontal bars over a range (ignored).
+- The first load grew by about 0.35 kB gzip (the translation of x, horizontal bars over a range, the
+  sizes per cell); the lazy part is about 2.3 kB gzip (1 kB before).
 
 ## What is left
 

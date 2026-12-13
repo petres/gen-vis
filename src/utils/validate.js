@@ -1816,7 +1816,7 @@ const checkResolved = (authored, names, rows) => {
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers),
-        ...panelWarnings(resolved, normalized)];
+        ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine)];
     return { resolved, warnings };
 };
 
@@ -2027,7 +2027,8 @@ const panelWarnings = (resolved, normalized) => {
         out.push(['facets.by.rows', `the panels are the rows of the grid, its columns are the categories of a dim, e.g. "by": "${resolved.facets.by.cols ?? resolved.facets.by.rows}"`]);
     const ids = panels.map((p, i) => isObject(p) && p.id !== undefined ? p.id : `panel-${i}`);
     const cellOf = (p, i) => [Number.isInteger(p.row) ? p.row : i, Number.isInteger(p.col) ? p.col : 0];
-    const c = panels.findIndex(p => isObject(p) && p.col !== undefined);
+    // (of more than one column, the panels of column 0 are the ones of a dim's facets)
+    const c = panels.findIndex((p, i) => isObject(p) && cellOf(p, i)[1] != cellOf(isObject(panels[0]) ? panels[0] : {}, 0)[1]);
     if (c >= 0 && facets.by !== undefined)
         out.push([`panels[${c}].col`, `panels in columns and facets of a dim (facets.by) do not combine: the columns of the grid are the ones of the panels (with more than one, facets.by is ignored) or the categories of the dim`]);
     panels.forEach((p, i) => {
@@ -2037,6 +2038,8 @@ const panelWarnings = (resolved, normalized) => {
             out.push([`panels[${i}].id`, `the id '${ids[i]}' is the one of panels[${ids.indexOf(ids[i])}]`]);
         if (typeof p.height == 'number' && !(p.height > 0))
             out.push([`panels[${i}].height`, `expected a weight above 0, the share of the panel of the height, e.g. 2 of a panel twice as high as one of 1`]);
+        if (typeof p.width == 'number' && !(p.width > 0))
+            out.push([`panels[${i}].width`, `expected a weight above 0, the share of the column of the width, e.g. 3 of a column three times as wide as one of 1`]);
         // the cell of the panel (see translate of utils/language.js) and the
         // weights of its row and its column, the first panel of a cell is drawn
         const [row, col] = cellOf(p, i);
@@ -2063,6 +2066,18 @@ const panelWarnings = (resolved, normalized) => {
     });
     return out;
 };
+
+// the stack and the dodge of horizontal bars over a range of y (`y0` to
+// `y1` to an `x`, see the bars of utils/language.js), they have none
+const rangeBarWarnings = (resolved, engine) => [engine.marks ?? []].flat().flatMap((m, i) => {
+    const path = m?.path ?? `marks[${i}]`;
+    const raw = (path.match(/[^.[\]]+/g) ?? []).reduce((o, k) => o?.[k], { ...resolved, marks: listOf(resolved.marks) });
+    const at = isObject(raw) ? raw : undefined;
+    if (m?.type != 'cartesian:bar' || !at || at.y !== undefined || at.x === undefined || m.props?.x1 === undefined || m.props?.y0 === undefined || m.props?.y1 === undefined)
+        return [];
+    return ['stack', 'dodge'].filter(k => at[k] !== undefined && at[k] !== false).map(k =>
+        [`${path}.${k}`, `the bars over a range of y (y0 to y1) to an x are horizontal ones of their own, the ${k} is ignored`]);
+});
 
 // the CSS color of a name, e.g. "rgb(255, 215, 0)" of gold, undefined of
 // no color: d3 knows the named colors of CSS (d3-color, in the first load

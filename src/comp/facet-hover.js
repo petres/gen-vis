@@ -1,7 +1,7 @@
 export { createFacetHover, orderOf, sortedByOrder, nearestWithRows, nearestRow, pointFinder, pointPosition, placed, positionsInOrder, clamp };
 
 import * as d3 from "@/utils/d3";
-import { evaluate, refNames } from "@/utils/expr";
+import { evaluate } from "@/utils/expr";
 import { drawsColors } from "@/utils/language";
 import { dataAttribute } from "@/utils/draw";
 import { create, pointer } from "@/utils/dom";
@@ -290,10 +290,9 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the place of a row in the hover, see orderOf
         const stacks = { v, stackOf, isStacked: ctx.isStacked, stackOrder: ctx.stackOrder };
 
-        // of a panel only the dims its marks use, e.g. not the value dim of another panel
-        const own = ctx.cell?.panel === undefined ? null
-            : new Set(ctx.marks.flatMap(p => [...p.by, ...refNames(p.props ?? {}).map(r => r.split(':')[0])]));
-        const hovered = store.dimNamesWithKey('hover').filter(n => n != names.h && n != v && (!own || own.has(n)));
+        // of a panel not the dims of other panels, see hovered of utils/panels.js
+        const foreign = ctx.cell?.panel === undefined ? null : store.panels.foreign(store, ctx);
+        const hovered = store.dimNamesWithKey('hover').filter(n => n != names.h && n != v && !foreign?.has(n));
         // categorical dims, and other values with a hover, e.g. of a second vertical axis
         const categories = hovered.filter(n => store.dim(n).categoryProps);
         // the other dims with a hover: numbers and dates in their format, the

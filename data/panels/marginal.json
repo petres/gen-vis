@@ -3,18 +3,23 @@
     "data": "firms.csv",
     "transform": [
         { "type": "bin", "column": "productivity", "edges": [{ "from": 20, "to": 180, "step": 10 }], "start": "xlo", "end": "xhi", "as": "xcount" },
-        { "type": "bin", "column": "wage", "edges": [{ "from": 20, "to": 80, "step": 4 }], "start": "ylo", "end": "yhi", "as": "ycount" }
+        { "type": "bin", "column": "wage", "edges": [{ "from": 20, "to": 80, "step": 4 }], "start": "ylo", "end": "yhi", "as": "ycount" },
+        { "type": "calc", "as": "klasse", "expr": "=if(@xlo != null, cat('Wertschöpfung ', @xlo, '–', @xhi, ' Tsd. €'), @ylo != null, cat('Lohn ', @ylo, '–', @yhi, ' Tsd. €'), cat('Wertschöpfung ', round(@productivity), ' Tsd. €'))" },
+        { "type": "calc", "as": "detail", "expr": "=if(@xlo != null, cat(@xcount, ' Betriebe'), @ylo != null, cat(@ycount, ' Betriebe'), cat('Betrieb ', @firm, ': Lohn ', round(@wage), ' Tsd. €'))" }
     ],
     "title": "Produktivität und Löhne",
     "subtitle": "400 Betriebe, darüber und rechts die Zahl der Betriebe je Klasse",
     "source": "Erfundene Daten, Beispiel eines Streudiagramms mit Randverteilungen",
     "height": 460,
     "locale": { "base": "de" },
+    "hover": { "title": "{klasse}", "row": "{detail}" },
     "dims": {
         "x": { "column": "productivity", "name": "Wertschöpfung", "domain": [20, 180], "ticks": 4, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Wertschöpfung je Beschäftigten, 1.000 €" } } },
         "y": { "column": "wage", "name": "Lohn", "domain": [20, 80], "grid": true, "ticks": 6, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Lohn je Beschäftigten, 1.000 €" } } },
         "xcount": { "column": "xcount", "name": "Betriebe", "ticks": 2, "format": ",.0f", "grid": true },
-        "ycount": { "column": "ycount", "name": "Betriebe", "ticks": 2, "format": ",.0f", "grid": true }
+        "ycount": { "column": "ycount", "name": "Betriebe", "ticks": 2, "format": ",.0f", "grid": true },
+        "klasse": { "column": "klasse", "hover": { "cell": false } },
+        "detail": { "column": "detail", "hover": { "cell": false } }
     },
     "panels": [
         { "id": "top", "row": 0, "col": 0, "height": 1, "marks": { "type": "bar", "x0": "xlo", "x1": "xhi", "y": "xcount", "fill": "#9BB5D6", "stroke": "#fff" } },

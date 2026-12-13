@@ -457,8 +457,11 @@ describe('panels in rows and columns', () => {
         expect(engine.dims.ylo.scale).toEqual({ of: 'y' });
         expect(engine.marks[2].props).toEqual({ y0: '@ylo:scaled', y1: '@yhi:scaled', x1: '@yn:scaled', x0: '@yn:scaled:0' });
         // the panels of a row share the value dim of one of them, the ones of a column the one of x
-        const shared = translate({ ...marginal(), panels: [{ col: 0, marks: { type: 'line', y: 'q' } }, { row: 0, col: 1, marks: { type: 'bar', x: 'n' } }] });
+        // (without a dim y or x of the chart, else that one)
+        const shared = translate({ ...marginal(), dims: {}, panels: [{ col: 0, marks: { type: 'line', y: 'q' } }, { row: 0, col: 1, marks: { type: 'bar', x: 'n' } }] });
         expect(shared.facets.panels.map(p => [p.row, p.col, p.v, p.h])).toEqual([[0, 0, 'q', undefined], [0, 1, 'q', 'n']]);
+        const own = translate({ ...marginal(), panels: [{ col: 0, marks: { type: 'line', y: 'q' } }, { row: 0, col: 1, marks: { type: 'bar', x: 'n' } }] });
+        expect(own.facets.panels.map(p => [p.row, p.col, p.v, p.h])).toEqual([[0, 0, 'q', undefined], [0, 1, 'y', 'n']]);
         // (the column of the dim of the axis is that dim)
         expect(translate({ ...marginal(), panels: [{ marks: { type: 'line', y: 'py', x: 'px' } }] }).facets.panels.map(p => [p.v, p.h])).toEqual([['y', undefined]]);
         // a vertical bar of y0 and y1 at a category of x (or with orient) stays one
@@ -488,8 +491,11 @@ describe('panels in rows and columns', () => {
         expect(right.scales.yn.range()).toEqual([0, 125]);
         expect(top.scales.xn.domain()[0]).toBe(0);
         expect(right.scales.yn.domain()[0]).toBe(0);
+        // (of the panels of the dim in the row or the column, of others their own)
         expect([top, main, right].map(f => f.sharing.y)).toEqual(['row', 'row', 'row']);
         expect([top, main, right].map(f => f.sharing.x)).toEqual(['col', 'col', 'col']);
+        // (the count axes are their own, at the edge)
+        expect([top.outer.left, right.outer.bottom]).toEqual([true, true]);
         // the hover of the histogram of y: the classes of y, their counts
         expect(right.axis).toEqual({ h: 'ylo', v: 'yn', end: 'yhi' });
         expect(top.axis).toEqual({ h: 'xlo', v: 'xn', end: 'xhi' });
@@ -592,9 +598,104 @@ describe('panels in rows and columns', () => {
         expect(swapped.view.facets.map(f => f.panel.id)).toEqual(['volume', 'price']);
     });
 
+    describe('after a review', () => {
+        const [a, b] = pricesAndVolumes().panels;
+        // the price and the stacked volume side by side, of a width each
+        const sideBySide = (more = {}) => ({ ...pricesAndVolumes({ width: 600, margins: undefined }), panels: [a, { ...b, row: 0, col: 1 }], ...more });
+
+        test('the hover of a panel has the dims no mark uses, e.g. of a calc, not the value dim of another panel', async () => {
+            const def = marginal({ hover: { title: '<b>{klasse}</b>' } });
+            def.transform.push({ type: 'calc', as: 'klasse', expr: "=if(@xlo != null, cat('X ', @xlo, '–', @xhi), cat('Y ', @ylo, '–', @yhi))" });
+            def.dims.klasse = { column: 'klasse', hover: {} };
+            const el = await mount({ def, data: points });
+            const [top, , , right] = facetsOf(el);
+            top.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 60 }));
+            await nextTick();
+            const shown = () => el.querySelector('td.vis-value[data-dim="klasse"]')?.textContent;
+            expect(shown()).toMatch(/^X \d+–\d+$/);
+            expect(el.querySelector('b')?.textContent).toMatch(/^X \d+–\d+$/);
+            // (not the counts of the histogram of y)
+            expect(el.querySelector('td.vis-value[data-dim="yn"]')).toBeNull();
+            top.querySelector('rect.vis-events').dispatchEvent(pointer('pointerleave'));
+            await nextTick();
+            right.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 50, clientY: 100 }));
+            await nextTick();
+            expect(shown()).toMatch(/^Y \d+–\d+$/);
+            expect(el.querySelector('td.vis-value[data-dim="xn"]')).toBeNull();
+            expect(errors).toEqual([]);
+        });
+
+        test('bars of y0 and y1 at a number or a date of x stay vertical ones, which need a width', async () => {
+            const years = ['year,lo,hi', '2020,1,3', '2021,2,5', '2022,1,4'].join('\n');
+            const floating = (more = {}) => ({ dims: { year: { column: 'year' } }, marks: { type: 'bar', x: 'year', y0: 'lo', y1: 'hi', ...more } });
+            expect(translate(floating({ width: 8 })).marks[0].props).toMatchObject({ x: '@year:scaled', y0: '@lo:scaled', y1: '@hi:scaled' });
+            expect(translate(floating({ width: 8 })).marks[0].props.x1).toBeUndefined();
+            // (also in a panel, of x and of a panel in a column without a dim of its own)
+            const panel = translate({ dims: { x: { column: 'year' } }, panels: [{ marks: { type: 'line', y: 'hi' } }, { marks: { type: 'bar', x: 'x', y0: 'lo', y1: 'hi', width: 8 } }] });
+            expect(panel.marks[1].props.x1).toBeUndefined();
+            await mount({ def: { dims: { x: { column: 'year' } }, marks: { type: 'bar', x: 'x', y0: 'lo', y1: 'hi' } }, data: years });
+            expect(errors).toEqual([expect.stringMatching(/need a 'width'/)]);
+            errors.length = 0;
+            // horizontal ones with orient, of the horizontal value dim of a panel in a column
+            expect(translate(floating({ orient: 'horizontal' })).marks[0].props).toMatchObject({ y0: '@lo:scaled', y1: '@hi:scaled', x1: '@year:scaled' });
+            expect(translate(marginal()).marks[2].props.x1).toBe('@yn:scaled');
+        });
+
+        test('a dim of the row is scaled of the panel of it: of its stacks, not of an empty cell or another panel', async () => {
+            // the stacks of the volume: 78 at most, a bar 47
+            const { view: v } = await view(sideBySide(), wide, 600);
+            expect(v.facets[1].scales.volume.domain()[1]).toBeGreaterThanOrEqual(78);
+            expect(v.facets[0].scales.volume).toBe(v.facets[1].scales.volume);
+            // an empty cell first in the row and the column
+            const { view: w } = await view({ ...sideBySide(), panels: [{ ...b, row: 0, col: 1 }, { ...a, row: 1, col: 0 }, { ...a, id: 'again', row: 1, col: 1 }] }, wide, 600);
+            expect(w.facets.map(f => f.empty)).toEqual([true, false, false, false]);
+            expect(w.facets[1].scales.volume.domain()[1]).toBeGreaterThanOrEqual(78);
+            expect(w.facets[1].scales.volume.domain()[0]).toBe(0);
+        });
+
+        test('a dim of one panel of a row has its own axis, its labels and its title', async () => {
+            const def = sideBySide();
+            def.dims.volume.axis = { title: { name: 'Mio.' } };
+            const { view: v } = await view(def, wide, 600);
+            expect(v.facets.map(f => [f.sharing.price, f.sharing.volume])).toEqual([['row', 'row'], ['row', 'row']]);
+            expect(v.facets.map(f => f.outer.left)).toEqual([true, true]);
+            expect(v.facets[1].margins.left).toBeGreaterThan(20);
+            const el = await mount({ def, data: wide });
+            const [price, volume] = svgs(el);
+            expect(labels(price, 'left').length).toBeGreaterThan(0);
+            expect(labels(volume, 'left')).toContain('20');
+            expect(facetsOf(el)[1].textContent).toContain('Mio.');
+            // the price in both: the labels left only (the axis of the volume of no panel none)
+            const both = await mount({ def: { ...def, panels: [a, { ...a, id: 'again', row: 0, col: 1 }] }, data: wide });
+            const [left, right] = svgs(both);
+            expect(labels(left, 'left').length).toBeGreaterThan(0);
+            expect(labels(right, 'left')).toEqual([]);
+            expect(errors).toEqual([]);
+        });
+
+        test('panels below each other have the x of the chart, not the one of a mark of another panel', async () => {
+            const def = { ...pricesAndVolumes(), dims: { ...dims(), label: { column: 'country' } },
+                panels: [a, { id: 'labels', marks: { type: 'text', x: 'label', y: 'volume', text: '@country' } }] };
+            expect(translate(def).facets.panels.map(p => p.h)).toEqual([undefined, undefined]);
+            const { view: v } = await view(def);
+            expect(v.facets.map(f => f.axes)).toEqual([['x', 'price'], ['x', 'volume']]);
+            expect(v.facets[0].scales.x).toBe(v.facets[1].scales.x);
+        });
+    });
+
     describe('the check', () => {
         const warnings = def => validateDef({ dims: dims(), ...def });
         const [a, b] = pricesAndVolumes().panels;
+
+        test('col 0 of all panels with facets.by, a width not above 0, the stack of horizontal bars over a range', () => {
+            expect(warnings({ panels: [{ ...a, col: 0 }, { ...b, col: 0 }], facets: { by: 'country' } })).toEqual([]);
+            expect(warnings({ panels: [a, { ...b, width: 0 }] })).toEqual([expect.stringMatching(/^panels\[1\]\.width: expected a weight above 0/)]);
+            expect(validateDef(marginal({ panels: marginal().panels.map((p, i) => i == 2 ? { ...p, marks: { ...p.marks, stack: true } } : p) })))
+                .toEqual([expect.stringMatching(/^panels\[2\]\.marks\.stack: the bars over a range of y/)]);
+            expect(validateDef({ dims: { y: { column: 'lo' }, c: { column: 'c' } },
+                marks: [{ type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orient: 'horizontal', by: 'c', dodge: true }] }))
+                .toEqual([expect.stringMatching(/^marks\[0\]\.dodge: the bars over a range of y/)]);
+        });
 
         test('none of a grid of panels', () => {
             expect(validateDef(marginal())).toEqual([]);

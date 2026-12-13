@@ -31,8 +31,11 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
   with its marginal distributions. The labels of shared axes are at the outer panels, the margins are
   per column and per row (an axis without labels takes no room), the titles of panels in columns are
   above them, the ruler of a hover runs through the column (x) or the row (y, e.g. of horizontal
-  bars). Bars of `y0`, `y1` and an `x` (no `y`) are horizontal bars over the range, e.g. the classes
-  of a bin of y. See [panels in rows and columns](docs/definition.md#panels-in-rows-and-columns).
+  bars). An axis only one panel of its row or column has is its own (labels and title), the scale of a
+  row or column is the one of the panel of its dim (its stacks and `zero`). Bars of `y0`, `y1` and an
+  `x` (no `y`) are horizontal bars over the range, e.g. the classes of a bin of y, of an `x` of the
+  horizontal value dim of the panel or with `"orient": "horizontal"` (others stay vertical bars at
+  x). See [panels in rows and columns](docs/definition.md#panels-in-rows-and-columns).
 - Gallery: `data/panels/prices.json` (polished: lines of a normal width, units as titles of the axes
   above them, the label of the target outside), `data/panels/marginal.json` (a scatter plot with the
   histograms of x and y) and `data/panels/latest.json` (monthly rates beside the bars of the last
@@ -41,7 +44,9 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
   with `rows` and panels, panels of a polar or geo chart, a `facet` of a mark of a panel, a `y` of an
   expression (the value dim is a dim), a vertical scale of `"col"` or `"all"` (one per panel) and
   `facets.cols`, `minWidth` and the `step` of a vertical band scale (ignored with panels), of `col`
-  with `facets.by`, two panels in a cell and another `height` of a row or `width` of a column; it checks
+  with `facets.by` (of more than one column), two panels in a cell, another `height` of a row or
+  `width` of a column, a `width` of no weight and the `stack` or `dodge` of horizontal bars over a
+  range (ignored); it checks
   the `filter` and the `title` of a panel; the warnings of the marks of a panel name their path, e.g.
   `panels[1].marks[0].strok-width`.
 - `data/stats/histogram.json` draws its strip plot of the single values in a panel below the
@@ -49,7 +54,7 @@ Panels (subplots, [docs/features/subplots.md](docs/features/subplots.md)):
 - Fix: the facets of a chart of two value dims drew the axes of both in every facet (and reserved
   their margins); a facet draws the axes of the dims its marks use, at a side of none of them the
   axes there as before (a facet without marks keeps x and its axes).
-- The layout of the panels is a lazy part (2 kB gzip), loaded by definitions with panels.
+- The layout of the panels is a lazy part (2.3 kB gzip), loaded by definitions with panels.
 
 Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
 
