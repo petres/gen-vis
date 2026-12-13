@@ -39,3 +39,7 @@ The bar: a change must not make the first load bigger or the mount slower, unles
   written another way, the build of the browser module fails on purpose ("the helper of the bundler
   was not found"). Vite is kept at `~8.3.4` until the pattern is adapted to the new output (and the
   first load is measured again). (Small.)
+- **The patch releases of d3 of 2026-12 make the first load 5.4 kB gzip bigger** (d3-shape 3.2.1,
+  d3-scale 4.0.3, d3-array 3.2.5, ...: d3-shape alone 11.9 → 34.4 kB of rendered code in the base, they
+  bundle worse); the lock keeps d3-shape 3.2.0, d3-scale 4.0.2 and the others of before. Before an
+  update: why (exports, side effects), and the size of the base measured.
