@@ -750,22 +750,31 @@ describe('validateDef and the schema', () => {
         ]);
     });
 
-    test('nice rounds the domains of numeric dims, the messages of dims without a type', () => {
+    test('nice rounds the domains of numeric and date dims, the messages of dims without a type', () => {
         const def = base();
         def.dims.d = { column: 'date', type: 'date', scale: { type: 'time' }, nice: true };
         def.dims.c.scale = { type: 'linear' };
         def.dims.c.nice = 5;
         expect(validateDef(def)).toEqual([
             "dims.c.scale.type: a linear scale does not fit the type 'categorical'",
-            "dims.c.nice: only the domains of numeric dims are rounded, not the ones of the type 'categorical'",
-            "dims.d.nice: only the domains of numeric dims are rounded, not the ones of the type 'date'",
+            "dims.c.nice: only the domains of numeric and date dims are rounded, not the ones of the type 'categorical'",
+        ]);
+        // an interval of dates, not of numbers
+        def.dims.d.nice = 'year';
+        def.dims.e = { column: 'value', type: 'numeric', nice: 'year' };
+        def.dims.f = { column: 'date', type: 'date', nice: 'decade' };
+        expect(validateDef(def).slice(2)).toEqual([
+            'dims.e.nice: an interval rounds dates, a numeric domain is rounded by true or a number of steps',
+            'dims.f.nice: expected true, a number of steps or of dates an interval, e.g. "year", "quarter" or "3 months"',
         ]);
         delete def.dims.d;
+        delete def.dims.e;
+        delete def.dims.f;
         // a dim without a type of its categories is categorical
         delete def.dims.c.type;
         expect(validateDef(def)).toEqual([
             "dims.c.scale.type: a linear scale does not fit the type 'categorical'",
-            "dims.c.nice: only the domains of numeric dims are rounded, not the ones of the type 'categorical'",
+            "dims.c.nice: only the domains of numeric and date dims are rounded, not the ones of the type 'categorical'",
         ]);
         // without a type of its parts and without the rows the type is not known
         delete def.dims.c.categories;
@@ -851,7 +860,7 @@ describe('validateDef of the types of the rows', () => {
     test('the scale of a dim of the type of its values', () => {
         const def = { dims: { n: { column: 'land', nice: 5 } }, marks: { type: 'cartesian:line' } };
         expect(validateDef(def, [{ land: 'Wien' }]).filter(w => w.startsWith('dims.n'))).toEqual([
-            "dims.n.nice: only the domains of numeric dims are rounded, not the ones of the type 'categorical'",
+            "dims.n.nice: only the domains of numeric and date dims are rounded, not the ones of the type 'categorical'",
         ]);
     });
 
@@ -864,8 +873,7 @@ describe('validateDef of the types of the rows', () => {
             marks: { type: 'cartesian:line' },
         };
         expect(validateDef(def, [{ date: '2024-06-01', land: 'Wien' }]).filter(w => w.startsWith('dims.'))).toEqual([
-            "dims.t.nice: only the domains of numeric dims are rounded, not the ones of the type 'date'",
-            "dims.n.nice: only the domains of numeric dims are rounded, not the ones of the type 'categorical'",
+            "dims.n.nice: only the domains of numeric and date dims are rounded, not the ones of the type 'categorical'",
             "dims.u.column: 'unknown' is not a column of the data, expected one of 'date', 'land', 'day'",
         ]);
     });
@@ -916,6 +924,33 @@ describe('the names and the keys of 4.1', () => {
         expect(validateDef(d)).toEqual([`annotations[0].facet.land: expected the dim of the rows or the columns of the grid, 'c', 'g'`]);
         expect(validateDef({ ...d, annotations: [], facets: { by: 'c' } })).toEqual(
             [`marks[0].facet: an object of the rows and columns of a grid of facets ("rows", "cols"), of other facets their keys, e.g. "Wien"`]);
+    });
+
+    test('a facet of a mark or an annotation which matches no facet of the data', () => {
+        const rows = [{ year: 1, value: 1, land: 'Wien', group: 'Bau' }, { year: 1, value: 2, land: 'Graz', group: 'Supplies and services' }];
+        const d = grid();
+        // a value of the column dim as a plain key: the key of a facet of a grid is the pair of its row and column
+        d.annotations = [{ type: 'line', y: 1.5, facet: 'Supplies and services' }];
+        expect(validateDef(d, rows)).toEqual([`annotations[0].facet: the facets of a grid are an object of the values of the dims of its rows and columns, `
+            + `e.g. { "g": "Supplies and services" } (a column), a key matches no facet`]);
+        // also without the rows
+        expect(validateDef(d)).toEqual([`annotations[0].facet: the facets of a grid are an object of the values of the dims of its rows and columns, `
+            + `e.g. { "g": "Supplies and services" }, a key matches no facet`]);
+        // a value of a dim which is not in the data
+        d.annotations = [{ type: 'line', y: 1.5, facet: { g: 'Supplies and service' } }];
+        d.marks = { ...d.marks, facet: { c: ['Wien', 'Linz'] } };
+        expect(validateDef(d, rows)).toEqual([
+            `marks[0].facet.c: 'Linz' is no value of the dim 'c' in the data, the row is in no facet, expected one of 'Wien', 'Graz'`,
+            `annotations[0].facet.g: 'Supplies and service' is no value of the dim 'g' in the data, the column is in no facet, did you mean 'Supplies and services'?`,
+        ]);
+        d.annotations[0].facet.g = 'Supplies and services';
+        d.marks.facet.c = 'Graz';
+        expect(validateDef(d, rows)).toEqual([]);
+        // the facets of one dim
+        const one = { ...base(), facets: { by: 'c' }, annotations: [{ type: 'line', y: 1.5, facet: ['Wien', 'Wein'] }] };
+        expect(validateDef(one, rows)).toEqual([`annotations[0].facet: 'Wein' is no value of the dim of the facets 'c' in the data, it is in no facet, did you mean 'Wien'?`]);
+        // not of a column of a transform, its values are not known
+        expect(validateDef({ ...one, transform: { type: 'calc', as: 'land', expr: '=@group' } }, rows)).toEqual([]);
     });
 
     test('the keys of a bin: ranges of edges, positive steps, per, not on other transforms', () => {

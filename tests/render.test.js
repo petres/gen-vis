@@ -4870,3 +4870,57 @@ describe('the names of the categories on the axes', () => {
         expect(texts(await mount({ def: own, data }))).toEqual(['1!', '2!', '3!']);
     });
 });
+
+describe('gaps: lines and areas break where a step is missing', () => {
+    // inner size 750 x 250
+    const def = (mark, x) => ({
+        height: 300, margins: { top: 25, right: 25, bottom: 25, left: 25 },
+        dims: { x, y: { column: 'y', type: 'numeric', domain: [0, 4], pad: 0 } },
+        marks: mark,
+    });
+    const paths = el => [...el.querySelectorAll('g.vis-mark path')].map(p => p.getAttribute('d'));
+    const moves = d => d.match(/M/g).length;
+
+    test('of a numeric dim: a number', async () => {
+        const x = { column: 'x', type: 'numeric', domain: [0, 6], pad: 0 };
+        const data = 'x,y\n0,1\n1,2\n2,1\n5,3\n6,2';
+        expect(moves(paths(await mount({ def: def({ type: 'line' }, x), data }))[0])).toBe(1);
+        const [line] = paths(await mount({ def: def({ type: 'line', gaps: 1 }, x), data }));
+        expect(line).toBe('M0,187.5L125,125L250,187.5M625,62.5L750,125');
+        const [area] = paths(await mount({ def: def({ type: 'area', gaps: 1 }, x), data }));
+        expect(moves(area)).toBe(2);
+        expect(errors).toEqual([]);
+    });
+
+    test('of a date dim: an interval, months of 28 to 31 days, the middles of periods', async () => {
+        // January to March and June to July 2024, not April and May
+        const data = 'date,y\n2024-01-31,1\n2024-02-29,2\n2024-03-31,1\n2024-06-30,3\n2024-07-31,2';
+        const x = { column: 'date', type: 'date' };
+        expect(moves(paths(await mount({ def: def({ type: 'line', gaps: 'month' }, x), data }))[0])).toBe(2);
+        // periods: the points in the middle of their months
+        const months = 'date,y\n2024-01-01,1\n2024-02-01,2\n2024-03-01,1\n2024-06-01,3\n2024-07-01,2';
+        expect(moves(paths(await mount({ def: def({ type: 'line', gaps: 'month' }, { ...x, interval: 'month' }), data: months }))[0])).toBe(2);
+        // a step of 3 months does not break it
+        expect(moves(paths(await mount({ def: def({ type: 'line', gaps: '3 months' }, x), data }))[0])).toBe(1);
+        expect(errors).toEqual([]);
+    });
+
+    test('a warning of the check of a step of the other kind, the line is not broken', async () => {
+        const x = { column: 'x', type: 'numeric' };
+        const el = await mount({ def: def({ type: 'line', gaps: 'month' }, x), data: 'x,y\n0,1\n1,2\n5,3' });
+        expect(moves(paths(el)[0])).toBe(1);
+        const { validateDef } = await import('@/utils/validate');
+        const gaps = (mark, dim, rows) => validateDef(def(mark, dim), rows).filter(w => w.includes('gaps'));
+        expect(gaps({ type: 'line', gaps: 'month' }, x)).toEqual([`marks[0].gaps: the step of a numeric dim is a number, e.g. 1, not "month"`]);
+        expect(gaps({ type: 'line', gaps: 1 }, { column: 'd', type: 'date' })).toEqual(
+            [`marks[0].gaps: the step of a date dim is an interval, e.g. "month" or "3 months", not 1`]);
+        // of a dim without a type, of the rows
+        expect(gaps({ type: 'area', gaps: 1 }, { column: 'd' }, [{ d: '2024-01-01', y: 1 }])).toHaveLength(1);
+        expect(gaps({ type: 'area', gaps: 'month' }, { column: 'd' }, [{ d: '2024-01-01', y: 1 }])).toEqual([]);
+        expect(gaps({ type: 'line', gaps: 1 }, { column: 'c', type: 'categorical' })).toEqual(
+            [`marks[0].gaps: the points run along a categorical dim, a step is one of numbers or dates, the line is not broken`]);
+        expect(gaps({ type: 'bar', gaps: 1 }, x)).toEqual([
+            `marks[0].gaps: the step of the points of a line or an area (of cartesian charts): a number of a numeric dim, e.g. 1, an interval of a date one, e.g. "month" or "3 months"`,
+        ]);
+    });
+});

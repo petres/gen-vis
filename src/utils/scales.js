@@ -50,7 +50,10 @@ const intervalOf = (spec, utc = false) => {
                 out.push(t);
         return out;
     };
-    return count > 0 ? { unit: m[2], offset: d => base.offset(d instanceof Date ? d : new Date(d), count), range, starts } : null;
+    // `calendar` are the multiples of `count` units from the start of the
+    // year (of the day, ...), d3's `every`, e.g. quarters, see niceDates
+    return count > 0 ? { unit: m[2], offset: d => base.offset(d instanceof Date ? d : new Date(d), count), range, starts,
+        calendar: () => count > 1 ? base.every(count) : base } : null;
 };
 
 // the offset of the center of a band, the position of band scales is its start
@@ -111,6 +114,17 @@ const transformOf = (type, sign) => {
 const niceEnds = (type, lo, hi, count) => isLog(type)
     ? d3.scales.log().domain([lo, hi]).nice().domain()
     : d3.nice(lo, hi, count);
+
+// rounded ends of a domain of dates (timestamps), of the time zone of the
+// scale (`utc`): to an interval of the calendar (`nice`, e.g. "year" or
+// "3 months", multiples of it from the start of the year, e.g. quarters),
+// else to the units of the ticks of `count` steps (d3's, e.g. quarters of
+// a few years)
+const niceDates = (lo, hi, nice, utc) => {
+    const interval = intervalOf(nice, utc)?.calendar();
+    return interval ? [+interval.floor(lo), +interval.ceil(hi)]
+        : (utc ? d3.scales.utc : d3.scales.time)().domain([lo, hi]).nice(typeof nice == 'number' ? nice : 10).domain().map(Number);
+};
 
 // a threshold scale whose classes include their upper end, e.g. `value > 74.5`
 // of the second class, d3 includes the lower end (`closed: "left"`)
@@ -461,8 +475,11 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
         // replaces, a fixed end stays, e.g. 0 of bars; `rel` are the parts
         // of the size added to the ends
         const pad = scaleDef.pad === undefined ? null : [scaleDef.pad].flat().map(Number);
+        // the ends of dates of `nice` are the rounded ones of the data (of a
+        // pad), without the 2% of a position, e.g. the start of the first year
+        const niceDate = dim.type == 'date' && ['time', 'utc'].includes(scaleDef.type);
         const rel = pad ? [domain[0] === null ? -pad[0] : 0, domain[last] === null ? pad[1] ?? pad[0] : 0]
-            : scaleDef.domainAbs || cyclic || period || !scaleDef.orientation ? [0, 0] : [domain[0] === null ? -0.02 : 0, domain[last] === null ? 0.02 : 0];
+            : scaleDef.domainAbs || cyclic || period || !scaleDef.orientation || (niceDate && scaleDef.nice) ? [0, 0] : [domain[0] === null ? -0.02 : 0, domain[last] === null ? 0.02 : 0];
         const domainAbs = scaleDef.domainAbs ?? [0, 0];
 
         // the ends taken from the data, `nice` rounds them
@@ -488,8 +505,9 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
 
         // round values for the ends taken from the data, e.g. 0.951 to 1, `true`
         // for steps of about a tenth of the domain or the number of steps
-        if (scaleDef.nice && dim.type == 'numeric') {
-            const [lo, hi] = niceEnds(scaleDef.type, domain[0], domain[last], scaleDef.nice === true ? 10 : scaleDef.nice);
+        if (scaleDef.nice && (dim.type == 'numeric' && typeof scaleDef.nice != 'string' || niceDate)) {
+            const [lo, hi] = niceDate ? niceDates(domain[0], domain[last], scaleDef.nice, scaleDef.type == 'utc')
+                : niceEnds(scaleDef.type, domain[0], domain[last], scaleDef.nice === true ? 10 : scaleDef.nice);
             if (fromData[0])
                 domain[0] = lo;
             if (fromData[1])

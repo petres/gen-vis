@@ -895,7 +895,8 @@ no numbers or dates, and objects or lists as values of a dim (e.g. of nested
 JSON).
 
 Numeric and date values which are missing, invalid or infinite are `null`:
-they are gaps in lines and areas (a value of a line between two gaps is a
+they are gaps in lines and areas (also where a step is missing: `gaps` of
+the mark; a value of a line between two gaps is a
 dot of the width of the line, of round caps unless the mark has a
 `stroke-linecap`), points and bars are not drawn, and they
 are not shown in the hover, only of the marks which use the value of the row
@@ -1017,8 +1018,15 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
 - `nice` (also of the dim) rounds the ends taken from the data of a
   numeric dim, e.g. 0.951 to 1, of a `log` scale to powers of 10, `true`
   for steps of about a tenth of the domain or the number of steps, e.g. so
-  the legend of colors ends at 100%, only of numeric dims, `validateDef`
-  warns of others.
+  the legend of colors ends at 100%. Of a date dim it rounds to the units
+  of the calendar, `true` (or a number of steps) to the ones of such steps,
+  e.g. quarters of a few years, or to an interval, e.g. `"year"`, `"2
+  years"`, `"quarter"` or `"month"` (multiples of it from the start of the
+  year, of the time zone of the scale), and the domain is not extended by
+  the 2% of the data: quarterly values from February 2023 to August 2026
+  with `"nice": "year"` are on a domain from 2023 to 2027, so the first
+  label of `"format": "%Y"` is 2023. Not of categorical dims, `validateDef`
+  warns of them.
 - `reverse` (also of the dim) turns the range around, e.g. the largest
   value at the bottom or the first category of a vertical axis at the
   bottom.
@@ -2019,8 +2027,10 @@ them (from 0), e.g. the counts of the categories at the top right:
   marks are drawn between them in their order. `before`: right before the
   mark of this id, in its layer.
 - `facet`: a key or a list of keys of the facets of the mark, by default it
-  is in all facets; of a grid also the values of the dims of its rows and
-  columns, e.g. `{"group": "Bau"}`.
+  is in all facets; of a grid the values of the dims of its rows and
+  columns, e.g. `{"group": "Bau"}` (a column). `validateDef` (and `gen-vis
+  check`) warns of a key or a value which is not in the data (of the rows
+  given) and of a plain key of a grid, which matches no facet.
 - `clip`: `true` clips the elements of the mark to the plot area of its
   facet. By default a mark is not clipped: the values outside of a fixed
   `domain` (e.g. `"domain": [2, 4]` of a zoom or of a control) are drawn
@@ -2038,6 +2048,13 @@ them (from 0), e.g. the counts of the categories at the top right:
   area mark (above), of maps the labels of the regions, see [maps](#maps).
 - `ends` (lines of `x0` and `x1`): `base` or `open`, see the histogram
   above.
+- `gaps` (lines and areas): the step of their points along x (of a
+  vertical line along y), a number of a numeric dim or an interval of a
+  date one, e.g. `"month"` or `"3 months"`: the line breaks where a step is
+  missing, where the next point is more than one and a half steps away
+  (months of 28 to 31 days and the middles of the periods of an `interval`
+  stay connected), e.g. the months an event study leaves out, without rows
+  of missing values (which break it too, see [the type of a dim](#the-type-of-a-dim)).
 - `object`, `borders` (`mesh`): see [maps](#maps).
 
 ### Highlight and others

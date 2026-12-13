@@ -61,7 +61,7 @@ See [definition.md](definition.md#dims).
 | `hover` | [dimHover](#dimHover) \| switch |  |  |
 | `domain` | list of domainValue \| expression |  | The domain of the scale, see scale.domain, e.g. [0, null]. |
 | `zero` | boolean | true of bars, areas, r | The domain includes 0 and an end at 0 is not extended, e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default, false keeps the domain of the data; also `scale.zero`. |
-| `nice` | boolean \| number |  | Rounds the ends of the domain of the scale, see scale.nice. |
+| `nice` | boolean \| number \| string |  | Rounds the ends of the domain of the scale, of dates also to an interval, e.g. "year", see scale.nice. |
 | `pad` | number \| list of number \| expression |  | Extends the ends of the domain taken from the data relative to its size, see scale.pad, e.g. 0.1. |
 | `include` | domainValue \| list of domainValue \| expression |  | Values the domain includes, see scale.include, e.g. 0. |
 | `reverse` | boolean |  | The range in the other direction, see scale.reverse. |
@@ -95,7 +95,7 @@ See [definition.md](definition.md#scales).
 | `domainAbs` | pair |  | Extends the domain by absolute values, [start, end], the values are added. |
 | `pad` | number \| list of number \| expression |  | Extends the ends of the domain taken from the data (not fixed ones, e.g. 0 of bars) relative to its size, both (a number) or at the start and the end ([start, end]), positive values extend, e.g. 0.1 of 10% below and above; also `pad` of the dim. |
 | `domainIgnores` | boolean \| list of string |  | The conditions of the filter of the definition (their dims, true all) the domain taken from the data ignores, e.g. ["month"] of a slider over months: the scale is the same for all months, the marks draw the rows of the month. |
-| `nice` | boolean \| number |  | Numeric dims only: rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; also `nice` of the dim. |
+| `nice` | boolean \| number \| string |  | Rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. "year" (also "2 years", "quarter", "month"), without the 2% the domain is extended by otherwise; also `nice` of the dim. |
 | `reverse` | boolean |  | The range in the other direction, e.g. the largest value at the bottom; also `reverse` of the dim. |
 | `range` | list of number \| string \| expression \| expression | the plot | By default the width or height of the plot, e.g. colors, references to the sizes of the coordinate system, e.g. "@radius"; also `range` of the dim. |
 | `padding` | number | 0.4; 0.5 of polar points | Band and point scales: the space between the categories and at the ends in steps, 0.4 by default; of a point scale of angles the place of the first category in steps, half a step after the top (0.5) by default, 0 at the top, e.g. of a radar chart. |
@@ -194,6 +194,7 @@ See [definition.md](definition.md#marks).
 | `place` | expression \| `"pole"`, `"centroid"` \| object |  |  |
 | `fit` | boolean | true (texts of place in) | geo:text: only the labels which fit into the area around the pole of their feature (estimated of their characters and font size), also of place centroid; texts of place in: true (default) leaves out a label without room in its band, false places it where it violates the least. |
 | `overlap` | boolean | `true` | geo:text: false leaves out the labels which overlap the one of a larger area, so a map needs no list of the labels shown; texts of place in: false (default) places the labels apart, true lets them overlap. |
+| `gaps` | number \| string |  | Lines and areas: the step of their points along x (of a vertical line along y), a number of a numeric dim, an interval of a date one, e.g. "month" or "3 months": the line breaks where a step is missing, where the next point is more than one and a half steps away, e.g. the months left out of an event study, without rows of missing values. |
 | `ends` | expression \| `"base"`, `"open"` | `"base"` | Of the stairs of a line of x0 and x1: down to the base at both ends (base) or from the first step to the last one (open), e.g. of shares. |
 | `clip` | boolean | `false` | Clips the elements of the mark to the plot area, e.g. the lines and bars of values outside of a fixed `domain`, which are drawn over the axes and the margins otherwise; also the half of a stroke or a point at its edge. |
 | `halo` | boolean \| number |  | Texts (also of maps): a halo behind the texts in the color of --gen-vis-halo-color, true (3 pixels) or its width, the stroke attributes of the mark replace its stroke. |

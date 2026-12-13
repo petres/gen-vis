@@ -499,9 +499,14 @@ const checkScale = (ctx, n, m, path) => {
         warn(at('domain'), `a threshold scale needs the values between its classes`);
     if (m.type == 'date' && m.scale.orientation !== undefined && !['time', 'utc', 'band', 'point'].includes(type))
         warn(`${path}.scale.type`, `the positions of dates need a 'time' or a 'utc' scale`);
-    // the ends of the domain of dates and categories are not rounded, see utils/scales.js
-    if (typed && m.scale.nice !== undefined && m.scale.nice !== false && m.type != 'numeric')
-        warn(at('nice'), `only the domains of numeric dims are rounded, not the ones of ${typeName}`);
+    // the ends of the domain of categories are not rounded, the ones of dates also to an interval, see utils/scales.js
+    const nice = m.scale.nice;
+    if (typed && nice !== undefined && nice !== false && !['numeric', 'date'].includes(m.type))
+        warn(at('nice'), `only the domains of numeric and date dims are rounded, not the ones of ${typeName}`);
+    else if (typeof nice == 'string' && !intervalOf(nice))
+        warn(at('nice'), `expected true, a number of steps or of dates an interval, e.g. "year", "quarter" or "3 months"`);
+    else if (typeof nice == 'string' && typed && m.type != 'date')
+        warn(at('nice'), `an interval rounds dates, a numeric domain is rounded by true or a number of steps`);
     const domain = Array.isArray(m.scale.domain) ? m.scale.domain : [];
     if (scale && typeof scale().step == 'function' && domain.some(v => v === null) && domain.some(v => v !== null))
         warn(at('domain'), `the categories of a ${type} scale are all the ones of the data (null) or a list of them`);
@@ -711,6 +716,21 @@ const checkFilter = (ctx, conditions, path, known) => {
     });
 };
 
+// the step of the points of a line or an area (`gaps`): a number of a
+// numeric dim along x (of a vertical line y), an interval of a date one
+const checkGaps = ({ dims, warn }, p, path) => {
+    const step = `a number of a numeric dim, e.g. 1, an interval of a date one, e.g. "month" or "3 months"`;
+    if (!['line', 'area', 'cartesian:line', 'cartesian:area'].includes(p.type) || !((typeof p.gaps == 'number' && p.gaps > 0) || intervalOf(p.gaps) !== null))
+        return warn(`${path}.gaps`, `the step of the points of a line or an area (of cartesian charts): ${step}`);
+    // the dim the points run along, x, of a categorical y and an x which is not y (see alongRows of marks/elements.js)
+    const [x, y] = ['x', 'y'].map(k => refNames(p.props?.d?.[k])[0]?.split(':')[0]).map(n => Object.hasOwn(dims, n ?? '') ? dims[n] : undefined);
+    const m = p.order == 'y' || (p.order != 'x' && y?.type == 'categorical' && x?.type != 'categorical') ? y : x;
+    if (m?.type == 'categorical')
+        warn(`${path}.gaps`, `the points run along a categorical dim, a step is one of numbers or dates, the line is not broken`);
+    else if (m?.type !== undefined && (m.type == 'date') != (typeof p.gaps == 'string'))
+        warn(`${path}.gaps`, `the step of a ${m.type} dim is ${m.type == 'date' ? 'an interval, e.g. "month" or "3 months"' : 'a number, e.g. 1'}, not ${JSON.stringify(p.gaps)}`);
+};
+
 // the marks: their types, categories, data and props
 const checkMarks = ctx => {
     const { def, dims, names, warn, coord, coordName } = ctx;
@@ -762,6 +782,8 @@ const checkMarks = ctx => {
             warn(`${path}.order`, `the order of the points of a line or an area, 'x' or 'y' (along the dim, the default is x) or 'rows' (the order of the rows)`);
         if (p.ends !== undefined && (!['base', 'open'].includes(p.ends) || !['line', 'cartesian:line'].includes(p.type)))
             warn(`${path}.ends`, `the ends of the stairs of a line of x0 and x1, 'base' (down to the base, the default) or 'open'`);
+        if (p.gaps !== undefined)
+            checkGaps(ctx, p, path);
         if (p.once !== undefined && typeof p.once != 'boolean')
             warn(`${path}.once`, `true: an element per facet, of no row, e.g. a header`);
         else if (p.once && (p.data !== undefined || [p.by ?? []].flat().length > 0 || p.filter !== undefined))
@@ -920,14 +942,53 @@ const checkFilters = ctx => {
     // the facets of marks and annotations: keys of facets or, of a grid, an
     // object of the values of the dims of its rows and columns
     const facets = facetBy(def.facets);
-    [...ctx.marks.map(([i, p]) => [`marks[${i}]`, p]), ...ctx.annotations.map(([i, a]) => [`annotations[${i}]`, a])]
-        .filter(([, p]) => isObject(p.facet)).forEach(([path, p]) => {
+    const parts = [...ctx.marks.map(([i, p]) => [`marks[${i}]`, p]), ...ctx.annotations.map(([i, a]) => [`annotations[${i}]`, a])]
+        .filter(([, p]) => p.facet !== undefined && p.facet !== null);
+    if (parts.length == 0 || !def.facets)
+        return;
+    // the values of the dims of the facets in the data (of the rows given), so a
+    // key which matches no facet is named, e.g. a value of the column dim of a grid
+    const values = new Map(facets.all.map(d => [d, facetValues(ctx, d)]));
+    const unknown = (d, v) => values.get(d) !== undefined && !values.get(d).has(String(v));
+    const known = d => [...values.get(d)].slice(0, 25);
+    parts.forEach(([path, p]) => {
+        if (isObject(p.facet)) {
             if (!facets.grid)
                 warn(`${path}.facet`, `an object of the rows and columns of a grid of facets ("rows", "cols"), of other facets their keys, e.g. "Wien"`);
             else
-                Object.keys(p.facet).filter(k => !facets.all.includes(k)).forEach(k =>
-                    warn(`${path}.facet.${k}`, `expected the dim of the rows or the columns of the grid, ${list(facets.all)}`));
-        });
+                Object.entries(p.facet).forEach(([d, v]) => {
+                    if (!facets.all.includes(d))
+                        warn(`${path}.facet.${d}`, `expected the dim of the rows or the columns of the grid, ${list(facets.all)}`);
+                    else
+                        [v].flat().filter(k => unknown(d, k)).forEach(k =>
+                            warn(`${path}.facet.${d}`, `${show(k)} is no value of the dim '${d}' in the data, the ${d == facets.cols ? 'column' : 'row'} is in no facet${choices(String(k), known(d))}`));
+                });
+            return;
+        }
+        // of a grid a key of a facet is the pair of its row and column, its
+        // values are an object of the dims, e.g. { "group": "Bau" } of a column
+        if (facets.grid) {
+            const k = [p.facet].flat()[0];
+            const d = facets.all.find(n => values.get(n)?.has(String(k))) ?? facets.cols ?? facets.rows;
+            warn(`${path}.facet`, `the facets of a grid are an object of the values of the dims of its rows and columns, `
+                + `e.g. { "${d}": ${JSON.stringify(k)} }${values.get(d)?.has(String(k)) ? ` (a ${d == facets.cols ? 'column' : 'row'})` : ''}, a key matches no facet`);
+            return;
+        }
+        const d = facets.dim;
+        if (typeof d == 'string')
+            [p.facet].flat().filter(k => unknown(d, k)).forEach(k =>
+                warn(`${path}.facet`, `${show(k)} is no value of the dim of the facets '${d}' in the data, it is in no facet${choices(String(k), known(d))}`));
+    });
+};
+
+// the values (texts) of a dim of the facets in the rows given, undefined
+// without rows or of a column the rows have not, e.g. one of a transform
+const facetValues = ({ def, dims, rows }, d) => {
+    const column = dims[d]?.column;
+    if (!Array.isArray(rows) || typeof column != 'string' || madeColumns(def.transform).has(column)
+        || !rows.some(r => isObject(r) && Object.hasOwn(r, column)))
+        return undefined;
+    return new Set(rows.map(r => r?.[column]).filter(v => v !== null && v !== undefined).map(String));
 };
 
 // the values of an annotation are of dims with a scale, of maps `lon` and `lat`

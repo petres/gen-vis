@@ -2,7 +2,7 @@ export { barScale, barWidth };
 
 import * as d3 from "@/utils/d3";
 import { bandCenter, barBand, baseOf, periodExtent } from "@/utils/scales";
-import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, bandOffset, once } from "@/marks/elements";
+import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, withGaps, propScale, bandOffset, once } from "@/marks/elements";
 import { pixelOffset } from "@/utils/axis";
 import { refOf, refNames } from "@/utils/expr";
 import { markPath, warnOnce } from "@/utils/warn";
@@ -81,7 +81,7 @@ export default {
                 .defined(e => finite(e.x, e.y))
                 .x(e => e.x + dx)
                 .y(e => e.y + dy)
-                (points(g, mark, ctx, 'd.x'))
+                (withGaps(points(g, mark, ctx, 'd.x'), mark, ctx))
             );
         },
     },
@@ -108,7 +108,7 @@ export default {
                 .x(e => e.x + dx)
                 .y1(e => e.y1)
                 .y0(e => e.y0)
-                (pts.get(g))
+                (withGaps(pts.get(g), mark, ctx))
             );
         },
     },

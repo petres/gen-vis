@@ -333,3 +333,30 @@ describe('pad', () => {
         expect(validateDef(def)).toEqual([expect.stringMatching(/^dims\.y\.scale\.domainRel: unknown key/)]);
     });
 });
+
+describe('nice of dates: the units of the calendar', () => {
+    const scale = (s, rows, type = 'time') => makeScale('x', { type: 'date', scale: { type, orientation: 'horizontal', domain: [null, null], ...s } }, rows, options);
+    // quarterly values from the middle of February 2023 to the middle of August 2026
+    const rows = [{ x: +new Date(2023, 1, 15) }, { x: +new Date(2026, 7, 15) }];
+    const days = s => s.domain().map(d => d3time(d));
+    const d3time = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+    test('true: the units of about ten steps, without the 2% of the data', () => {
+        expect(days(scale({}, rows))[0]).toBe('2023-1-20');
+        expect(days(scale({ nice: true }, rows))).toEqual(['2023-1-1', '2026-10-1']);
+        // a number of steps
+        expect(days(scale({ nice: 3 }, rows))).toEqual(['2023-1-1', '2027-1-1']);
+    });
+
+    test('an interval: multiples of it from the start of the year, of the time zone of the scale', () => {
+        expect(days(scale({ nice: 'year' }, rows))).toEqual(['2023-1-1', '2027-1-1']);
+        expect(days(scale({ nice: 'quarter' }, rows))).toEqual(['2023-1-1', '2026-10-1']);
+        expect(days(scale({ nice: '2 years' }, rows))).toEqual(['2022-1-1', '2028-1-1']);
+        expect(days(scale({ nice: 'month' }, rows))).toEqual(['2023-2-1', '2026-9-1']);
+        const utc = scale({ nice: 'year' }, [{ x: Date.UTC(2023, 1, 15) }, { x: Date.UTC(2026, 7, 15) }], 'utc');
+        expect(utc.domain().map(d => d.toISOString().slice(0, 10))).toEqual(['2023-01-01', '2027-01-01']);
+        // a fixed end stays, a pad is rounded too
+        expect(days(scale({ nice: 'year', domain: [null, '2026-12-31'] }, rows))).toEqual(['2023-1-1', '2026-12-31']);
+        expect(days(scale({ nice: 'year', pad: 0.1 }, rows))).toEqual(['2022-1-1', '2027-1-1']);
+    });
+});

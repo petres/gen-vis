@@ -1,9 +1,9 @@
-export { perRow, perGroup, linePerGroup, finite, curve, points, areaPoints, alongRows, propDim, propScale, bandOffset, once, dodge, halo, inside, centered, labelSize };
+export { perRow, perGroup, linePerGroup, finite, curve, points, areaPoints, withGaps, alongRows, propDim, propScale, bandOffset, once, dodge, halo, inside, centered, labelSize };
 
 import * as d3 from "@/utils/d3";
 import { refOf, refNames } from '@/utils/expr';
 import { curves, groupAttrs, groupKey, keyOf, rowOf } from "@/utils/draw";
-import { bandCenter } from "@/utils/scales";
+import { bandCenter, intervalOf } from "@/utils/scales";
 import { textFont, textWidth } from "@/utils/measure";
 
 const finite = (...values) => values.every(v => Number.isFinite(v));
@@ -61,15 +61,9 @@ const rankOf = ({ name, scale }) => {
  * the order of the rows, e.g. of a connected scatter plot.
  */
 const alongRows = (rows, mark, ctx, prefix = '') => {
-    const order = mark?.order;
-    if (order == 'rows' || rows.length < 2)
+    if (mark?.order == 'rows' || rows.length < 2)
         return rows;
-    const polar = /^polar:/.test(mark?.type ?? '');
-    // (of a circle, e.g. a point, its center `cx` and `cy`)
-    const first = propDim(mark, ctx, `${prefix}${polar ? 'angle' : 'x'}`) ?? (polar ? undefined : propDim(mark, ctx, `${prefix}cx`));
-    const other = propDim(mark, ctx, `${prefix}${polar ? 'radius' : 'y'}`) ?? (polar ? undefined : propDim(mark, ctx, `${prefix}cy`));
-    const dim = order == 'x' ? first : order == 'y' ? other
-        : (!polar && other?.scale.step && !first?.scale.step ? other : first);
+    const dim = alongDim(mark, ctx, prefix);
     const rank = dim && rankOf(dim);
     if (!rank)
         return rows;
@@ -81,6 +75,21 @@ const alongRows = (rows, mark, ctx, prefix = '') => {
         return rows;
     // stable: rows of the same place keep their order
     return rows.map((row, i) => i).sort((a, b) => ranks[a] - ranks[b] || a - b).map(i => rows[i]);
+};
+
+// the dim the rows of a mark run along (see alongRows) with the name of
+// its prop (`key`, e.g. `x`), `prefix` is the one of the props, e.g. `d.`
+const alongDim = (mark, ctx, prefix = '') => {
+    const polar = /^polar:/.test(mark?.type ?? '');
+    const of = (key, circle) => {
+        const dim = propDim(mark, ctx, `${prefix}${key}`);
+        // (of a circle, e.g. a point, its center `cx` and `cy`)
+        return dim ? { ...dim, key } : circle && of(circle);
+    };
+    const first = polar ? of('angle') : of('x', 'cx');
+    const other = polar ? of('radius') : of('y', 'cy');
+    return mark?.order == 'x' ? first : mark?.order == 'y' ? other
+        : (!polar && other?.scale.step && !first?.scale.step ? other : first);
 };
 
 // the points of the path of a group, the values of `d` of its rows in the
@@ -147,6 +156,41 @@ const areaPoints = (groups, mark, ctx, keys) => {
     added.forEach(i => result.set(groups[i], lists[i].filter(p => finite(p[pos])).map((p, j) => [p, j])
         .sort(([p, a], [q, b]) => direction*(p[pos] - q[pos]) || a - b).map(([p]) => p)));
     return result;
+};
+
+/**
+ * The points of a line or an area (`pts`, of `d`) with a break (a point of
+ * no position) where a step is missing (`gaps` of the mark): between two
+ * points which are farther apart than one and a half steps along the dim
+ * they run along (see alongRows), so a line through months of 28 to 31 days
+ * or the middles of periods (`interval`) breaks only where a month is left
+ * out. The step is a number of a numeric dim or an interval of a date one,
+ * e.g. "month" or "3 months" (of the time zone of its scale), the values
+ * are the positions converted back by the scale; of other dims and steps
+ * the points as they are (the check warns of them).
+ */
+const withGaps = (pts, mark, ctx) => {
+    if (mark.gaps === undefined || mark.gaps === null || pts.length < 2)
+        return pts;
+    const { name, scale, key } = alongDim(mark, ctx, 'd.') ?? {};
+    const m = name === undefined ? undefined : ctx.store?.dim(name);
+    const own = m?.scale?.of !== undefined ? ctx.store.dim(m.scale.of)?.scale : m?.scale;
+    const interval = m?.type == 'date' ? intervalOf(mark.gaps, own?.type == 'utc') : null;
+    // the length of the step after a value
+    const step = interval ? v => interval.offset(v) - v : m?.type == 'numeric' && mark.gaps > 0 ? () => mark.gaps : null;
+    if (!scale?.invert || !step)
+        return pts;
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+        const [a, b] = [pts[i - 1][key], pts[i][key]];
+        if (finite(a, b)) {
+            const [lo, hi] = [+scale.invert(a), +scale.invert(b)].sort((p, q) => p - q);
+            if (hi - lo > 1.5*step(lo))
+                out.push({});
+        }
+        out.push(pts[i]);
+    }
+    return out;
 };
 
 // the scale of the dim a prop of a mark refers to, e.g. the one of `x`

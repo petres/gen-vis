@@ -1249,7 +1249,7 @@ const numberFormat = /^(?:(.)?([<>=^]))?([+\-( ])?([$#])?(0)?(\d+)?(,)?(\.\d+)?(
  * number format (of the dim, its axis, hover or legend), of a domain or
  * an `include` of numbers, 'continuous' of the
  * other parts of a continuous scale (an open domain, `nice`, `pad`,
- * `center`, `zero`, e.g. of the value of bars), 'date' of an `interval`, undefined otherwise. A scale type and the
+ * `center`, `zero`, e.g. of the value of bars), 'date' of an `interval` or of a `nice` of one, undefined otherwise. A scale type and the
  * categories make the type already, see normalize.
  */
 const typeHint = m => {
@@ -1259,7 +1259,7 @@ const typeHint = m => {
         || [m.domain, scale.domain, m.include, scale.include].some(v => [v].flat().some(e => typeof e == 'number')))
         return 'numeric';
     // the periods of dates, also of years, see inferType
-    if (m.interval !== undefined)
+    if (m.interval !== undefined || typeof m.nice == 'string' || typeof scale.nice == 'string')
         return 'date';
     if ([m.domain, scale.domain].some(v => Array.isArray(v) && v.includes(null))
         || ['nice', 'pad', 'center'].some(k => m[k] !== undefined || scale[k] !== undefined)

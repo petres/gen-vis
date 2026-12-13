@@ -4,6 +4,30 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
+## Unreleased (main)
+
+Wishes of the WIFO editor (a working paper of three charts, 2026-12-13):
+
+- `nice` of a date dim rounds the ends of the domain taken from the data to the units of the calendar:
+  `true` (or a number of steps) to the ones of such steps (d3's, e.g. quarters of a few years), an
+  interval to multiples of it from the start of the year, e.g. `"year"`, `"2 years"`, `"quarter"`,
+  `"month"` (of the time zone of the scale), without the 2% the domain is extended by otherwise. Quarterly
+  values from February 2023 with `"format": "%Y"` get their first label, 2023, without a fixed `domain`.
+  5.2 ignored `nice` of dates (`validateDef` warned only of dims with a `type`); an interval of
+  `nice` makes a dim without a type a date dim.
+- `gaps` of lines and areas: the step of their points, a number of a numeric dim or an interval of a
+  date one, e.g. `"month"`: the line breaks where a step is missing (the next point more than one and a
+  half steps away, so months of 28 to 31 days stay connected), e.g. the months an event study leaves
+  out, without rows of missing values. The check warns of a step of the other kind and of a line along
+  a categorical dim.
+- The check (`validateDef`, `gen-vis check`) warns of a `facet` of a mark or an annotation which matches no
+  facet: a plain key of a grid (its keys are pairs, `{ "group": "..." }` names a column), with the
+  object of the dim whose values have it, and a key or a value of a dim which is not in the data (of
+  the rows given, not of a column of a transform), with the nearest one. The marks drew in no facet,
+  silently.
+
+The first load is 0.35 kB gzip bigger.
+
 ## 5.2.2
 
 `labels.between`, the energy charts again:

@@ -774,8 +774,15 @@
                     "description": "The conditions of the filter of the definition (their dims, true all) the domain taken from the data ignores, e.g. [\"month\"] of a slider over months: the scale is the same for all months, the marks draw the rows of the month."
                 },
                 "nice": {
-                    "anyOf": [{ "type": "boolean" }, { "type": "number" }],
-                    "description": "Numeric dims only: rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; also `nice` of the dim."
+                    "anyOf": [
+                        { "type": "boolean" },
+                        { "type": "number" },
+                        {
+                            "type": "string",
+                            "pattern": "^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$"
+                        }
+                    ],
+                    "description": "Rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. \"year\" (also \"2 years\", \"quarter\", \"month\"), without the 2% the domain is extended by otherwise; also `nice` of the dim."
                 },
                 "reverse": {
                     "type": "boolean",
@@ -1349,8 +1356,15 @@
                     "description": "The domain includes 0 and an end at 0 is not extended, e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default, false keeps the domain of the data; also `scale.zero`."
                 },
                 "nice": {
-                    "anyOf": [{ "type": "boolean" }, { "type": "number" }],
-                    "description": "Rounds the ends of the domain of the scale, see scale.nice."
+                    "anyOf": [
+                        { "type": "boolean" },
+                        { "type": "number" },
+                        {
+                            "type": "string",
+                            "pattern": "^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$"
+                        }
+                    ],
+                    "description": "Rounds the ends of the domain of the scale, of dates also to an interval, e.g. \"year\", see scale.nice."
                 },
                 "pad": {
                     "anyOf": [
@@ -1821,6 +1835,16 @@
                     "type": "boolean",
                     "description": "geo:text: false leaves out the labels which overlap the one of a larger area, so a map needs no list of the labels shown; texts of place in: false (default) places the labels apart, true lets them overlap.",
                     "default": true
+                },
+                "gaps": {
+                    "anyOf": [
+                        { "type": "number", "exclusiveMinimum": 0 },
+                        {
+                            "type": "string",
+                            "pattern": "^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$"
+                        }
+                    ],
+                    "description": "Lines and areas: the step of their points along x (of a vertical line along y), a number of a numeric dim, an interval of a date one, e.g. \"month\" or \"3 months\": the line breaks where a step is missing, where the next point is more than one and a half steps away, e.g. the months left out of an event study, without rows of missing values."
                 },
                 "ends": {
                     "if": { "type": "string", "pattern": "^=" },

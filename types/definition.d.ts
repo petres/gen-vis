@@ -827,9 +827,9 @@ export interface Dim {
      */
     zero?: boolean;
     /**
-     * Rounds the ends of the domain of the scale, see scale.nice.
+     * Rounds the ends of the domain of the scale, of dates also to an interval, e.g. "year", see scale.nice.
      */
-    nice?: boolean | number;
+    nice?: boolean | number | string;
     /**
      * Extends the ends of the domain taken from the data relative to its size, see scale.pad, e.g. 0.1.
      */
@@ -965,9 +965,9 @@ export interface Scale {
      */
     domainIgnores?: boolean | string[];
     /**
-     * Numeric dims only: rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; also `nice` of the dim.
+     * Rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. "year" (also "2 years", "quarter", "month"), without the 2% the domain is extended by otherwise; also `nice` of the dim.
      */
-    nice?: boolean | number;
+    nice?: boolean | number | string;
     /**
      * The range in the other direction, e.g. the largest value at the bottom; also `reverse` of the dim.
      */
@@ -1599,6 +1599,10 @@ export interface Mark {
      * geo:text: false leaves out the labels which overlap the one of a larger area, so a map needs no list of the labels shown; texts of place in: false (default) places the labels apart, true lets them overlap.
      */
     overlap?: boolean;
+    /**
+     * Lines and areas: the step of their points along x (of a vertical line along y), a number of a numeric dim, an interval of a date one, e.g. "month" or "3 months": the line breaks where a step is missing, where the next point is more than one and a half steps away, e.g. the months left out of an event study, without rows of missing values.
+     */
+    gaps?: number | string;
     /**
      * Of the stairs of a line of x0 and x1: down to the base at both ends (base) or from the first step to the last one (open), e.g. of shares.
      */
