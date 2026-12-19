@@ -4,6 +4,13 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
+## Unreleased (main)
+
+- The geometry of Europe of the examples (`data/geo/europe.json`) holds whole countries around
+  Europe: it is clipped to a circle of 60° around its centre (10° E, 52° N), no more to 30° N and
+  75° E, whose edge cut off North Africa, Turkey and the Middle East in a map taller than its data
+  (e.g. "Where Europe's electricity comes from" on a phone). Built by `data/geo/europe.sh`.
+
 ## 5.3.1
 
 Fixes and the wish of the WIFO editor: every text of a filter is an expression (also one starting with

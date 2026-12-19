@@ -10,9 +10,13 @@ Eurostat, © EuroGeographics for the administrative boundaries, see the
 - `austria.json`: the nine Bundesländer (NUTS 2 2021, 1:3 million), object
   `states`, the ids are the NUTS codes, the properties `name` and `code`, the
   abbreviation of the data of `sprit-nuts`, e.g. `W`.
-- `europe.json`: the countries (2020, 1:20 million), clipped to Europe
-  (25° W to 75° E, 30° N to 75° N, e.g. without overseas departments), object
-  `countries`, the ids are ISO codes, but `UK`, the property `name`.
+- `europe.json`: the countries (2020, 1:20 million), clipped to a circle of
+  60° around 10° E, 52° N, the centre of the azimuthal maps of Europe, so any
+  frame of such a map (also a tall one of a phone) shows whole countries, not
+  the edge of the file (e.g. without overseas departments, without the
+  Canary Islands, so a map fitted to Europe is not smaller), object
+  `countries`, the ids are ISO codes, but `UK` (Kosovo is a part of `RS`), the
+  properties `id` and `name`; built by `europe.sh` (mapshaper).
 - `austria-districts.json`: the political districts of Austria of Statistik
   Austria ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), 1
   January 2026), objects `districts` (ids of the districts, property `NAME`)
