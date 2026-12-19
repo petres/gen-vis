@@ -59,6 +59,30 @@ describe('an unstacked arc of an untyped x (a rose of names)', () => {
         expect(validateDef(stacked)).toEqual([]);
         expect(errors).toEqual([]);
     });
+
+    test('a stacked arc of names: also of a channel of a column without a dim, and of every value of a control (review of 5.3.1)', async () => {
+        const rows = [{ dir: 'N', num: 1, value: 80, t: 'a' }, { dir: 'N', num: 1, value: 20, t: 'b' }, { dir: 'E', num: 2, value: 60, t: 'b' }];
+        const paths = el => [...el.querySelectorAll('g.vis-mark path')].map(p => p.getAttribute('d'));
+        const base = { coord: 'polar', width: 300, height: 300 };
+        const rose = paths(await mount({ def: { ...base, dims: { x: { column: 'dir', type: 'categorical' }, y: 'value', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] }, data: rows }));
+        // the channel x of a column, no dim x
+        const implicit = { ...base, dims: { y: 'value', t: 't' }, marks: [{ type: 'arc', x: 'dir', by: 't', stack: true }] };
+        expect(paths(await mount({ def: implicit, data: rows }))).toEqual(rose);
+        expect(validateDef(implicit, rows)).toEqual([]);
+        // a column of a control: names a rose, numbers a pie, whatever the value first
+        const switched = col => ({ ...base, globals: { col }, controls: [{ type: 'radio', global: 'col', values: ['dir', 'num'] }],
+            dims: { x: '{col}', y: 'value', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] });
+        const pie = paths(await mount({ def: switched('num'), data: rows }));
+        expect(pie).not.toEqual(rose);
+        expect(paths(await mount({ def: switched('dir'), data: rows }))).toEqual(rose);
+        for (const [from, to, drawn] of [['dir', 'num', pie], ['num', 'dir', rose]]) {
+            const { el, vis } = await mountVis({ def: switched(from), data: rows });
+            vis.update({ globals: { col: to } });
+            await new Promise(r => setTimeout(r, 50));
+            expect(paths(el)).toEqual(drawn);
+        }
+        expect(errors).toEqual([]);
+    });
 });
 
 describe('single marks and annotations of a parent and a child', () => {

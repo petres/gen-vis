@@ -67,7 +67,7 @@ const compileStrings = (value, path = '') => {
     for (const [k, v] of Object.entries(value)) {
         const at = path ? `${path}.${k}` : k;
         out[k] = nameKeys.has(k) && typeof v == 'string' && v.startsWith('@') ? v
-            : typeof v == 'string' && isFilterText(at, value) ? parsed(v, at) : compileStrings(v, at);
+            : isFilterText(at, value) ? filterResults(typeof v == 'string' ? v : compileStrings(v, at), at) : compileStrings(v, at);
     }
     return out;
 };
@@ -79,6 +79,25 @@ const compileStrings = (value, path = '') => {
 // and the `expr` of a transform `filter`, by the path of the text and the
 // object it is a key of (`parent`); not the svg attribute `filter` of props
 const filterPath = /^(?:(?:panels(?:\[\d+\])?\.)?marks(?:\[\d+\])?\.|panels(?:\[\d+\])?\.|hover\.)?filter$/;
+// the texts of a filter (see isFilterText) as expressions, also the
+// results of a switch of it, the cases and the default of a `match` and the
+// branches of an `if`, e.g. the filter of a parent as the default of a
+// match of a global of a mixin (see leafMerge of utils/def.js); not the
+// operands of other operators, e.g. 'b' of `@kind == 'b'`
+const filterResults = (v, path) => {
+    if (typeof v == 'string')
+        return isExpressionText(v) && v.startsWith('@') && !/\s/.test(v) ? v : parsed(v, path);
+    if (!isObject(v) || Object.keys(v).length != 1)
+        return v;
+    if (Array.isArray(v.match)) {
+        const [ref, cases, ...rest] = v.match;
+        return { match: [ref, isObject(cases) ? Object.fromEntries(Object.entries(cases).map(([k, c]) => [k, filterResults(c, path)])) : cases,
+            ...rest.map(d => filterResults(d, path))] };
+    }
+    if (Array.isArray(v.if))
+        return { if: v.if.map((b, i) => i % 2 == 0 && i < v.if.length - 1 ? b : filterResults(b, path)) };
+    return v;
+};
 const isFilterText = (path, parent) => filterPath.test(path) || (/^transform(?:\[\d+\])?\.expr$/.test(path) && parent?.type == 'filter');
 
 const parsed = (text, path) => {
@@ -1022,12 +1041,19 @@ const pieDims = def => [...new Set([def.marks ?? []].flat()
     .map(p => p?.type == 'polar:arc' && typeof p.props?.startAngle == 'string' ? /^@([^:\s]+):start:scaled$/.exec(p.props.startAngle)?.[1] : undefined)
     .filter(n => n !== undefined && isObject(def.dims?.[n]) && def.dims[n].type === undefined))];
 // the definition `def` (resolved, as written) with the types `typed` of
-// dims without one, by their names, e.g. { "x": "categorical" } of a column
-// of names (see pieDims), the definition itself without them
-const typedDims = (def, typed) => !typed || !isObject(def?.dims) ? def : {
-    ...def,
-    dims: Object.fromEntries(Object.entries(def.dims).map(([n, d]) => [n, !Object.hasOwn(typed, n) ? d
-        : typeof d == 'string' ? { column: d, type: typed[n] } : isObject(d) && d.type === undefined ? { ...d, type: typed[n] } : d])),
+// dims without one, by their names, their columns and types, e.g. { "x": {
+// "column": "dir", "type": "categorical" } } of a column of names (see
+// pieDims), also of an implicit dim (of a channel which names a column, see
+// implicitDims), the definition itself without them
+const typedDims = (def, typed) => {
+    if (!typed || !isObject(def))
+        return def;
+    const dims = isObject(def.dims) ? { ...def.dims } : {};
+    Object.entries(typed).forEach(([n, { column, type }]) => {
+        const d = dims[n];
+        dims[n] = typeof d == 'string' ? { column: d, type } : isObject(d) ? (d.type === undefined ? { ...d, type } : d) : d === undefined ? { column, type } : d;
+    });
+    return { ...def, dims };
 };
 
 const translated = raw => {

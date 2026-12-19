@@ -14,10 +14,10 @@ import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
-import { pieTypes } from "@/utils/compile";
+import { pieTypes, typedTranslation } from "@/utils/compile";
 import { absent, continuous, convert, inferTypes, parsedDate, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
-import { authoredPath, isContinuous, isFilterText, typedDims, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
+import { authoredPath, isContinuous, isFilterText, markAliases, markKeys, positionChannels, typeOf } from "@/utils/language";
 import { resolve, namesOfGlobals } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -800,7 +800,13 @@ const unknownDimHint = (ctx, n, c) => {
     const dropped = droppedBy(ctx.columns, n);
     if (dropped)
         return `: ${dropped}`;
-    const value = typeof c == 'number' ? c : typeof c == 'string' && !c.startsWith('@') ? `'${c}'` : "'a'";
+    // a dim of the column of another name
+    const named = Object.keys(ctx.dims).find(d => ctx.dims[d]?.column === n);
+    if (named !== undefined)
+        return `, a column of the data, its dim is '${named}', e.g. { "${named}": ... }`;
+    // the value of the condition in the expression: a value, a reference to a global, the first of a list
+    const first = Array.isArray(c) ? c[0] : c;
+    const value = typeof first == 'number' ? first : typeof first == 'string' ? (/^@\S+$/.test(first) ? first : `'${first}'`) : "'a'";
     return ctx.columns?.has(n) ? `, a column of the data: a dim of it is needed, e.g. "dims": { "${n}": "${n}" }, or an expression of the column, e.g. "@${n} == ${value}"`
         : dimChoices(n, ctx.dims);
 };
@@ -1433,10 +1439,13 @@ const transformedColumns = (transforms, present, values = {}) => {
         if (t.type == 'filter')
             return;
         if (t.type == 'fold') {
-            const folded = foldedColumns(t, columns);
+            // (with "replace": false the rows of the data follow, of their columns)
             const kept = [t.key ?? 'key', t.value ?? 'value'];
-            folded.filter(c => columns.has(c)).forEach(c => dropped.set(c, { index: i, type: t.type, kept }));
-            folded.forEach(c => columns.delete(c));
+            if (t.replace !== false) {
+                const folded = foldedColumns(t, columns);
+                folded.filter(c => columns.has(c)).forEach(c => dropped.set(c, { index: i, type: t.type, kept }));
+                folded.forEach(c => columns.delete(c));
+            }
             kept.forEach(c => columns.add(c));
         } else if (t.type == 'bin' && t.replace === true)
             keep([t.start ?? 'start', t.end ?? 'end', t.as ?? 'count', ...by].filter(c => typeof c == 'string'), i, t);
@@ -1911,11 +1920,8 @@ const inExpression = (resolved, [path, message]) => {
 // the globals `names`, in the words of the definition
 const checkResolved = (authored, names, rows) => {
     const resolved = resolve(authored, names);
-    let { def: engine, readers } = translated(resolved);
-    // a stacked arc of a column of names is a rose, as of the load (see pieTypes of utils/compile.js)
-    const typed = Array.isArray(rows) && rows.length > 0 ? pieTypes(normalize(engine, { markTypes: withoutDefaults() }), rows, null) : null;
-    if (typed)
-        ({ def: engine, readers } = translated(typedDims(resolved, typed)));
+    // a stacked arc of a column of names is a rose, as of the load (see typedOf of utils/compile.js)
+    const { def: engine, readers } = typedTranslation(resolved, Array.isArray(rows) ? (d, n) => pieTypes(d, rows, null, n) : null, names);
     const normalized = withTypes(normalize(engine, { markTypes: withoutDefaults() }), rows);
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0

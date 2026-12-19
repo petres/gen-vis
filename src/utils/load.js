@@ -4,8 +4,8 @@ export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef
 import { addDataValues, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, prepareData, sourceRows, timeFormat, toDate, usedColumns } from "@/utils/data";
 import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
 import { applyResolved, fillTemplate, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
-import { translate, checkDims, authoredPath, typedDims } from "@/utils/language";
-import { compile, implicitOf, pieTypes, typedOf } from "@/utils/compile";
+import { checkDims, authoredPath, pieDims } from "@/utils/language";
+import { compile, implicitOf, pieTypes, typedOf, typedTranslation } from "@/utils/compile";
 import { namesOfGlobals, variants as resolvedVariants } from "@/utils/resolve";
 import { applyGlobals, applyState, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
@@ -372,7 +372,7 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
     // types of the rows (`typedOf` of `authored`, see pieTypes)
     const build = () => {
         const own = engine(() => compile(authored, namesOfGlobals(authored.globals, authored.controls), markTypes));
-        own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => normalize(checkDims(translate(typedDims(v, authored[typedOf]))), { markTypes })));
+        own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => normalize(checkDims(typedTranslation(v, authored[typedOf]).def), { markTypes })));
         return own;
     };
     // the check of the definition (as written) with the rows, e.g.
@@ -636,10 +636,10 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     await validate(rows);
     let ready;
     try {
-        // a stacked arc of a column of names is a rose, see pieTypes
-        const typed = pieTypes(defOrg, rows, files);
-        if (typed) {
-            authored[typedOf] = typed;
+        // a stacked arc of a column of names is a rose, of the types of the
+        // rows of every resolution (see typedOf), of the load translated again
+        if ([defOrg, ...(defOrg[variantsOf] ?? [])].some(d => pieDims(d).length > 0)) {
+            authored[typedOf] = (d, names) => pieTypes(d, rows, files, names);
             defOrg = build();
         }
         ready = prepare(defOrg, authored, rows, files, state, globals, { symbols: symbolDefaults(chartDefaults), ranks: rankDefaults(chartDefaults), markTypes });

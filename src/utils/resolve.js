@@ -1,4 +1,4 @@
-export { resolve, variants, namesOfGlobals };
+export { resolve, variants, namesOfGlobals, namesOf };
 
 import { escapeHtml, isObject } from '@/utils/values';
 import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
@@ -151,6 +151,8 @@ const namesOfGlobals = (globals = {}, controls = []) => {
  * loaded: these have none), e.g. for the parts of the package the
  * definition can need, see requirements of utils/load.js.
  */
+// the names of the globals a variant is resolved with, see variants
+const namesOf = Symbol('names');
 const variants = def => {
     const globals = isObject(def.globals) ? def.globals : {};
     const controls = [def.controls ?? []].flat().filter(c => isObject(c) && Array.isArray(c.values));
@@ -162,5 +164,11 @@ const variants = def => {
             return false;
         seen.add(key);
         return true;
-    }).map(s => resolve(def, namesOfGlobals(s, controls)));
+    }).map(s => {
+        const names = namesOfGlobals(s, controls);
+        const v = resolve(def, names);
+        if (isObject(v))
+            v[namesOf] = names;
+        return v;
+    });
 };

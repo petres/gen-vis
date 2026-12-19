@@ -3,6 +3,7 @@
 // only its rows
 import { describe, test, expect } from 'vitest';
 import { useDom, mount, errors } from './dom.js';
+import { mergeAll } from '@/utils/def.js';
 
 useDom();
 
@@ -175,6 +176,18 @@ describe('a filter of a text which starts with "(" or "not" is an expression (a 
         expect(await drawn({ transform: { type: 'filter', expr: filter } })).toEqual(['1', '4']);
         expect(await drawn({ filter: 'not @keep' })).toEqual(['2', '3']);
         expect(await drawn({ filter: "(@kind == 'b')" })).toEqual(['2']);
+        expect(errors).toEqual([]);
+    });
+
+    test('a filter of a parent as the default of a switch of a global of a mixin, the results of a match and an if of a filter (review of 5.3.1)', async () => {
+        const parent = { globals: { m: 'all' }, filter: "(@kind == 'a' or @kind == 'c') and @keep" };
+        const merged = mergeAll([parent, { filter: "=match(@m, {only: @kind == 'b'})" }]);
+        expect(await drawn(merged)).toEqual(['1', '4']);
+        expect(await drawn({ ...merged, globals: { m: 'only' } })).toEqual(['2']);
+        expect(await drawn({ globals: { m: 'b' }, filter: { match: ['@m', { b: "(@kind == 'b')" }, 'not @keep'] } })).toEqual(['2']);
+        expect(await drawn({ globals: { m: 'x' }, filter: { if: [{ '==': ['@m', 'b'] }, "@kind == 'b'", 'not @keep'] } })).toEqual(['2', '3']);
+        // an operand stays a text
+        expect(await drawn({ globals: { m: 'b' }, filter: { '==': ['@kind', '@m'] } })).toEqual(['2']);
         expect(errors).toEqual([]);
     });
 });

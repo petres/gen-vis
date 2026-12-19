@@ -9,9 +9,10 @@ commits.
 - A stacked arc of an `x` without a type of a column of names (the rows decide, as the types of
   dims) is a rose of its categories, the values of `y` stacked outwards, as of `"type":
   "categorical"`; before it was a pie of the values of `x`, of names nothing was drawn (the check
-  warned, the browser did not). Of numbers it is a pie as before. The load translates the
-  definition again with the type of the rows (`typedOf` of `utils/compile.js`), also at a change of
-  the globals; the check does the same with the rows.
+  warned, the browser did not). Of numbers it is a pie as before. Also of a channel of a column
+  without a dim (`"x": "dir"`) and of every value of a control, e.g. a column of a radio of names
+  and numbers: every resolution of the globals is translated with the types of its rows (`typedOf`
+  of `utils/compile.js`); the check does the same with the rows.
 - `"labels": {"at": "axis"}`: the label of a category of bars on both sides of the line (a
   diverging stack) is at the edge of the plot area, as of `"edge"`; before it stayed at the line
   under its bars. The automatic margin of the side is the room the labels need beyond the plot
@@ -24,7 +25,8 @@ commits.
   at a value, a radial axis): such an axis is not moved at every draw any more.
 - A text of a filter of the rows (of the definition, the hover, a mark, a panel, and the `expr` of
   the transform `filter`) is always an expression, also one which starts with neither `=` nor `@`,
-  e.g. `"(@a == 'x' or @b == 'y') and @c > 0"` or `"not @hidden"`; before it was a constant text,
+  e.g. `"(@a == 'x' or @b == 'y') and @c > 0"` or `"not @hidden"`, also the results of a `match` or
+  an `if` of a filter, e.g. the filter of a parent as the default of a switch of a mixin; before it was a constant text,
   which kept all rows (the check warned "expected the conditions of dims ... or an expression"),
   so only a filter which starts with `@` worked without `=`. A text of a word, e.g. `"year ==
   2020"`, is an error which names the reference it means (`"@year"`). A wish of the WIFO editor.
@@ -34,9 +36,11 @@ commits.
   `"replace": true` or a fold of the column, e.g. `unknown reference 'region': the aggregate of
   transform[0] ("rows": true) removed the column 'region', its rows have the columns 'month',
   'revenue'`; before it said "unknown reference" only. The columns of the rows of a bin with
-  `"replace": true` are its own (before the check took the ones of the data as present too). A
-  condition of the object form of a column without a dim says that a dim of it (or an expression)
-  is needed, of no column the dims it may mean. A wish of the WIFO editor.
+  `"replace": true` are its own (before the check took the ones of the data as present too), the
+  folded columns of a fold with `"replace": false` stay (the rows of the data follow). A
+  condition of the object form of a column without a dim names its dim of another name, or says
+  that a dim of it (or an expression) is needed, of no column the dims it may mean. A wish of the
+  WIFO editor.
 
 - An attribute of a line or an area (one path per group, also of polar charts) of an expression of
   a dim of `by`, e.g. `"stroke": "=match(@country, {AT: '#c00', DE: '#06c'}, '#999')"` of a line
