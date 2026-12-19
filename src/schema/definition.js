@@ -42,6 +42,10 @@ const controlTypes = ['radio', 'select', 'slider', 'hidden'];
 // the string syntax of an expression, e.g. "=@innerWidth * 0.5" or a reference "@height", see spec/expressions.md
 const expressionText = pattern('^[=@]', 'An expression in its string syntax, e.g. "=@innerWidth * 0.5", or a reference "@name", e.g. to a global.');
 const expression = ref('expression');
+// a text of a filter of the rows, always an expression, also without "=" or
+// "@" at its start, e.g. "(@a == 'x' or @b == 'y') and @c > 0", see
+// compileStrings of utils/language.js
+const filterText = pattern('\\S', 'An expression of the rows in its string syntax, also without "=" or "@" at its start, e.g. "(@a == \'x\' or @b == \'y\') and @c > 0" or "not @hidden".');
 // an object of an operator, e.g. { "match": [...] }, not a part, e.g. a
 // mark, the operators are the ones of the expression below
 const isOperator = { type: 'object', maxProperties: 1, propertyNames: { enum: [] } };
@@ -74,7 +78,7 @@ const dataFormat = formatOf('The format of the data (csv, tsv, json, parquet), b
 const conditions = description => anyOf([
     // (true all rows, false none, e.g. a global)
     { type: 'boolean' },
-    expressionText,
+    filterText,
     expression,
     ref('conditions'),
 ], description);
@@ -137,7 +141,7 @@ const definitions = {
     propEntry: anyOf([ref('value'), map(ref('propEntry'), 'Nested props, e.g. d of a path, an object which is no operator.')]),
 
     conditions: map({}, 'The rows of the values of dims, e.g. { "year": "@globals.year", "land": ["Wien", "Tirol"] }: a value, a reference to a global or a list of values (also null, { "not": ... } or { "range": [from, to] }), every condition holds.'),
-    filter: anyOf([{ type: 'boolean' }, expressionText, expression, ref('conditions'), ref('none')],
+    filter: anyOf([{ type: 'boolean' }, filterText, expression, ref('conditions'), ref('none')],
         'The rows of the chart: an expression of the values of the rows (`@dim`) and the globals, e.g. "@year == @globals.year and @value > 0", or the values of dims, e.g. { "year": "@globals.year" }, null removes the one of a parent.'),
 
     locale: anyOf([
@@ -523,7 +527,7 @@ const definitions = {
     transform: object({
         type: choice(transformTypes, 'year: the year of a date, align: the date in the year `year`, index: relative to the mean of the base, mean: the mean of the base (all rows by default) of the group, share: of the sum of the group, rolling: the mean of `size` rows, cumulative: the sum up to the row, calc: the value of the expression `expr` of the row, filter: only the rows whose expression `expr` is true, rank: the rank in the group, random: a random number of the row in `range`, the same of every draw (`seed`), lookup: the `value` of the row of a file of `data` of the `key`, bin: a row per class of `edges` and group of `by` with its `start`, `end` and the number of the values of `column` in it (`as`), after the rows or instead of them (`replace`), fold: wide to long, a row per row and column of `columns` with its name (`key`) and its value (`value`), aggregate: the `op` (sum, mean, median, q1, ...) of the values of the group, a column or a row per group (`rows`), window: the value `offset` rows before or after the row (`op` lag, lead, diff, pct) or the `op` (sum, mean, min, max, median, ...) of a window of `size` rows, regression: the value of the least squares fit of `column` on `x` in the group (`method`), e.g. a trend line, format: the text of a date in a time `format`, e.g. %W the week of the year.'),
         column: string('The column of the values, a template of the globals, of a lookup the one of the keys.'),
-        expr: ref('value', 'calc: the expression of the value of the row, filter: the expression of the rows which are kept, its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".'),
+        expr: ref('value', 'calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".'),
         min: integer('mean: the least number of values, without as many values the mean is missing, 1 by default.', { minimum: 1, default: 1 }),
         descending: boolean('rank: the largest value is the first one.', { default: false }),
         data: string('lookup: the url of a file of rows, relative to the definition, not a template.'),

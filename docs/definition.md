@@ -2846,7 +2846,11 @@ timestamps, a date of a transform), as of the object form; in other
 expressions its value is the time in milliseconds. In an expression of
 the row a dim (or a column) of the same name as a global shadows it,
 `@globals.<name>` is the global (in the values of the object form below
-there is no row, `@<name>` is the global).
+there is no row, `@<name>` is the global). A text of a filter is always an
+expression, also one which starts with neither `=` nor `@`, e.g. `"(@land
+== 'Wien' or @land == 'Tirol') and @year > 2000"` or `"not @hidden"` (a
+text without a reference is an error, e.g. `"year == 2020"`, which means
+`"@year == 2020"`).
 
 An object is the shorthand of conditions of the values of dims, every
 condition holds: a value or a list of values, e.g. of a global, `null` (the
@@ -3075,7 +3079,9 @@ languages):
 - the same as a text, the string syntax: a text starting with `=` is an
   expression, e.g. `"=@innerWidth * 0.5"`, `"=max(@a, 0)"` or `"=@value >
   0 ? 'up' : 'down'"`, a text starting with `@` too, e.g. `"@x:scaled +
-  4"`, a text which is only a reference is the reference, e.g. `"@name"`.
+  4"`, a text which is only a reference is the reference, e.g. `"@name"`;
+  a text of a [filter](#filter) (also the `expr` of the transform `filter`)
+  is an expression whatever it starts with, e.g. `"(@a or @b) and @c"`.
 
 The operators and their string syntax:
 

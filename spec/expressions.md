@@ -66,7 +66,11 @@ of a reference to a dim of dates is a time format.
 An expression is also written as a text, e.g. `"@innerWidth * 0.5"` of
 `{"*": ["@innerWidth", 0.5]}` (`src/utils/expr-parse.js`,
 `parseExpression`). A text of a definition which starts with `=` or `@` is
-an expression (`isExpressionText`), other texts are texts; a leading `=` is
+an expression (`isExpressionText`), other texts are texts, except the ones
+of a filter of the rows (the `filter` of the definition, of the hover, of a
+mark and of a panel, and the `expr` of the transform `filter`, see
+`isFilterText` of `src/utils/language.js`), which are always expressions,
+e.g. `"(@a == 'x' or @b == 'y') and @c > 0"`; a leading `=` is
 left out, so `"=@a + 1"` and `"@a + 1"` are the same expression and `"=3"`
 is the number 3. A text which is a reference is itself, e.g. `"@a"`. The
 text of an expression (`formatExpression`) uses the operators between their

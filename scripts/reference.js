@@ -71,7 +71,7 @@ const typeOf = (node, depth = 0) => {
     const branches = node.anyOf ?? node.oneOf ?? (node.if ? [node.then, node.else].filter(Boolean) : undefined);
     if (branches)
         return [...new Set(branches.map(b => typeOf(b, depth + 1)).filter(Boolean))].join(' | ');
-    if (node.pattern == '^[=@]' || node.pattern == '^=')
+    if (node.pattern == '^[=@]' || node.pattern == '^=' || node.pattern == '\\S')
         return 'expression';
     if (node.type == 'array')
         return `list of ${typeOf(node.items ?? {}, depth + 1) || 'values'}`;

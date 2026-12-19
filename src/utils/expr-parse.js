@@ -6,7 +6,9 @@ import { isOperator } from '@/utils/expr';
  * The string syntax of the expressions of expr.js, e.g. "@a + 1" of
  * { "+": ["@a", 1] }, see spec/expressions.md (String syntax). A text of a
  * definition which starts with "=" or "@" is an expression
- * (isExpressionText), other texts are texts. A leading "=" is left out, so
+ * (isExpressionText), other texts are texts, except the ones of a filter
+ * of the rows (isFilterText of utils/language.js), e.g. "(@a or @b) and
+ * @c". A leading "=" is left out, so
  * "=@a + 1" and "@a + 1" are the same expression.
  *
  * The grammar, from the loosest to the tightest:

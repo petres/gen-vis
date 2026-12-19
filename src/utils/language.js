@@ -1,4 +1,4 @@
-export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
+export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, parseExpression } from '@/utils/expr-parse';
@@ -64,10 +64,22 @@ const compileStrings = (value, path = '') => {
         return value;
     const out = {};
     // a name may start with @, e.g. a column, an expression of one with =
-    for (const [k, v] of Object.entries(value))
-        out[k] = nameKeys.has(k) && typeof v == 'string' && v.startsWith('@') ? v : compileStrings(v, path ? `${path}.${k}` : k);
+    for (const [k, v] of Object.entries(value)) {
+        const at = path ? `${path}.${k}` : k;
+        out[k] = nameKeys.has(k) && typeof v == 'string' && v.startsWith('@') ? v
+            : typeof v == 'string' && isFilterText(at, value) ? parsed(v, at) : compileStrings(v, at);
+    }
     return out;
 };
+
+// a text of a filter of the rows is always an expression, also one which
+// starts with neither "=" nor "@", e.g. "(@a == 'x' or @b == 'y') and @c >
+// 0" or "not @hidden" (a constant text keeps all rows or none): the filter
+// of the definition, of the hover, of a mark, of a panel and of its marks,
+// and the `expr` of a transform `filter`, by the path of the text and the
+// object it is a key of (`parent`); not the svg attribute `filter` of props
+const filterPath = /^(?:(?:panels(?:\[\d+\])?\.)?marks(?:\[\d+\])?\.|panels(?:\[\d+\])?\.|hover\.)?filter$/;
+const isFilterText = (path, parent) => filterPath.test(path) || (/^transform(?:\[\d+\])?\.expr$/.test(path) && parent?.type == 'filter');
 
 const parsed = (text, path) => {
     try {

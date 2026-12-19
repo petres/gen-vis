@@ -155,3 +155,26 @@ describe('the flags of a column of csv (review of 5.0)', () => {
         expect(await shown({ transform: [{ type: 'calc', expr: "@keep ? @value : 0", as: 'value' }] })).toEqual(['1', '0', '0', '4', '0', '0']);
     });
 });
+
+describe('a filter of a text which starts with "(" or "not" is an expression (a wish of the WIFO editor, 2026-12-06)', () => {
+    const data = 'year,value,kind,keep\n2020,1,a,1\n2021,2,b,0\n2022,3,a,0\n2023,4,c,1\n';
+    const drawn = async (more, mark = {}) => {
+        const el = await mount({ def: {
+            height: 200,
+            dims: { x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
+            marks: { type: 'bar', 'data-c': '@x', ...mark },
+            ...more,
+        }, data });
+        return [...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('data-c'));
+    };
+
+    test('of the definition, of a mark and of the filter transform: the rows of the expression, not all of them', async () => {
+        const filter = "(@kind == 'a' or @kind == 'c') and @keep";
+        expect(await drawn({ filter })).toEqual(['1', '4']);
+        expect(await drawn({}, { filter })).toEqual(['1', '4']);
+        expect(await drawn({ transform: { type: 'filter', expr: filter } })).toEqual(['1', '4']);
+        expect(await drawn({ filter: 'not @keep' })).toEqual(['2', '3']);
+        expect(await drawn({ filter: "(@kind == 'b')" })).toEqual(['2']);
+        expect(errors).toEqual([]);
+    });
+});

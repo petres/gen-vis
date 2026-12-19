@@ -124,7 +124,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `column`: The column of the values, a template of the globals, of a lookup the one of the keys
 - `as`: The name of the new column, by default the one of `column`, which it replaces
 - `by`: The groups of the rows of the same values of these columns, e.g. a line per category
-- `expr`: calc: the expression of the value of the row, filter: the expression of the rows which are kept, its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0"
+- `expr`: calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0"
 - `op`: `sum`, `mean`, `min`, `max`, `count`, `median`, `q1`, `q3`, `quantile`, `first`, `last`, `lag`, `lead`, `diff`, `pct`
 - `"type": "year"`: the year of a date
 - `"type": "align"`: the date in the year `year`

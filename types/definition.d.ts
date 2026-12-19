@@ -12,7 +12,7 @@ export type Value = string | number | boolean | null | Expression;
 /**
  * The rows of the chart: an expression of the values of the rows (`@dim`) and the globals, e.g. "@year == @globals.year and @value > 0", or the values of dims, e.g. { "year": "@globals.year" }, null removes the one of a parent.
  */
-export type Filter = boolean | `=${string}` | `@${string}` | Expression | Conditions | None;
+export type Filter = boolean | string | Expression | Conditions | None;
 /**
  * Removes the part of a parent.
  */
@@ -344,7 +344,7 @@ export interface Transform {
      */
     column?: string;
     /**
-     * calc: the expression of the value of the row, filter: the expression of the rows which are kept, its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".
+     * calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".
      */
     expr?: string | number | boolean | null | Expression;
     /**
@@ -742,7 +742,7 @@ export interface Hover {
     /**
      * The rows with a hover, e.g. not the ones of headers, an expression of the row or the values of dims.
      */
-    filter?: boolean | `=${string}` | `@${string}` | Expression | Conditions;
+    filter?: boolean | string | Expression | Conditions;
     /**
      * false: no box of the hover, its highlight and the events stay, e.g. a hover of the highlight only.
      */
@@ -1504,7 +1504,7 @@ export interface Mark {
     /**
      * The rows of the mark, an expression of the row or the values of dims, see filter of the definition.
      */
-    filter?: boolean | `=${string}` | `@${string}` | Expression | Conditions;
+    filter?: boolean | string | Expression | Conditions;
     /**
      * The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.
      */
@@ -1899,7 +1899,7 @@ export interface Panel {
     /**
      * The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default.
      */
-    filter?: boolean | `=${string}` | `@${string}` | Expression | Conditions;
+    filter?: boolean | string | Expression | Conditions;
     /**
      * Maps: the projection and the fit of the panel instead of the ones of geo of the chart, e.g. a zoom of a part of the map: "fit": "data" and a filter of the panel.
      */

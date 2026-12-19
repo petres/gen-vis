@@ -436,7 +436,7 @@ describe('validateDef', () => {
             "geo.data: a map needs its geometry, GeoJSON or TopoJSON or their url",
             "geo.join: unknown dim 'region'",
             expect.stringMatching(/^geo.projection.type: unknown projection 'flat', expected one of 'albers', .*'mercator'/),
-            "filter.year: unknown dim 'year'",
+            "filter.year: unknown dim 'year', expected one of 'x', 'y', 'c'",
             "filter.year: unknown reference 'year', expected one of 'g', 'totalWidth'",
             "controls[0].global: no global",
             "controls[0].values: no value of 'a'",
@@ -1225,6 +1225,42 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         expect(marks({ type: 'text', text: 'n', y: '=@plot:top - 4' })).toEqual([]);
         expect(marks({ type: 'rule', y: 2 })).toEqual([]);
         expect(validateDef(def({ globals: { target: 2 }, marks: [{ type: 'line' }, { type: 'rule', y: '@target' }] }), rows)).toEqual([]);
+    });
+
+    test('a filter of a text which starts with "(" or "not" is an expression (a wish of the WIFO editor, 2026-12-06): no warning, its names checked; an empty one or one of a word is an error', () => {
+        const filters = ["(@region == 'North' or @units > 4) and @revenue > 0", "(@region == 'North')", 'not (@units > 4)'];
+        filters.forEach(filter => {
+            expect(validateDef(def({ filter }), rows)).toEqual([]);
+            expect(validateDef(def({ marks: { type: 'line', by: 'region', filter } }), rows)).toEqual([]);
+            expect(validateDef(def({ transform: { type: 'filter', expr: filter } }), rows)).toEqual([]);
+        });
+        expect(validateDef(def({ marks: { type: 'line', by: 'region', filter: "(@regoin == 'North')" } }), rows)).toEqual([
+            `marks[0].filter: expression "(@regoin == 'North')": unknown reference 'regoin', did you mean 'region'?`]);
+        expect(validateDef(def({ filter: "region == 'North'" }), rows)).toEqual([
+            `filter: expression "region == 'North'": unknown word "region", a reference is "@region" at 0`]);
+        expect(validateDef(def({ filter: '' }), rows)).toEqual([`filter: expression "": unexpected end at 0`]);
+    });
+
+    test('a name of a column which a transform of rows removed: the warning names the transform (a wish of the WIFO editor, 2026-12-06)', () => {
+        const aggregate = { type: 'aggregate', column: 'revenue', by: 'month', op: 'sum', rows: true };
+        const removed = `the aggregate of transform[0] ("rows": true) removed the column 'region', its rows have the columns 'month', 'revenue'`;
+        const of = parts => validateDef(def({ transform: [aggregate], dims: { x: 'month', y: 'revenue' }, marks: { type: 'line' }, ...parts }), rows);
+        expect(of({ filter: "@region == 'North'" })).toEqual([`filter: expression "@region == 'North'": unknown reference 'region': ${removed}`]);
+        expect(of({ marks: { type: 'line', filter: { region: 'North' } } })).toEqual([`marks[0].filter.region: unknown dim 'region': ${removed}`]);
+        expect(of({ dims: { x: 'month', y: 'revenue', region: 'region' } })).toEqual([`dims.region.column: 'region' is not a column of the data: ${removed}`]);
+        expect(of({ transform: [aggregate, { type: 'calc', as: 'r', expr: '@region' }] })).toEqual([
+            `transform[1].expr: 'region' is neither a column of the data or of a transform before it nor a global, its values are null: ${removed}`]);
+        // a column made again is one, a bin which replaces the rows, a fold
+        expect(of({ transform: [aggregate, { type: 'calc', as: 'region', expr: "='all'" }], filter: "@region == 'all'" })).toEqual([]);
+        expect(validateDef(def({ transform: { type: 'bin', column: 'revenue', step: 1, replace: true }, dims: { x: 'start', y: 'count' }, marks: { type: 'point' },
+            filter: '@units > 1' }), rows)).toEqual([
+            `filter: expression "@units > 1": unknown reference 'units': the bin of transform[0] ("replace": true) removed the column 'units', its rows have the columns 'start', 'end', 'count'`]);
+        expect(validateDef(def({ transform: { type: 'fold', columns: ['revenue', 'units'] }, dims: { x: 'month', y: 'value', region: 'region' },
+            filter: '@units > 1' }), rows)).toEqual([
+            `filter: expression "@units > 1": unknown reference 'units': the fold of transform[0] folded the column 'units' into 'key' and 'value'`]);
+        // a condition of a column of no dim: its dim or an expression
+        expect(validateDef(def({ marks: { type: 'line', by: 'region', filter: { units: 3 } } }), rows)).toEqual([
+            `marks[0].filter.units: unknown dim 'units', a column of the data: a dim of it is needed, e.g. "dims": { "units": "units" }, or an expression of the column, e.g. "@units == 3"`]);
     });
 });
 

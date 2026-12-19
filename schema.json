@@ -420,8 +420,8 @@
                 { "type": "boolean" },
                 {
                     "type": "string",
-                    "pattern": "^[=@]",
-                    "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
+                    "pattern": "\\S",
+                    "description": "An expression of the rows in its string syntax, also without \"=\" or \"@\" at its start, e.g. \"(@a == 'x' or @b == 'y') and @c > 0\" or \"not @hidden\"."
                 },
                 { "$ref": "#/definitions/expression" },
                 { "$ref": "#/definitions/conditions" },
@@ -550,8 +550,8 @@
                         { "type": "boolean" },
                         {
                             "type": "string",
-                            "pattern": "^[=@]",
-                            "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
+                            "pattern": "\\S",
+                            "description": "An expression of the rows in its string syntax, also without \"=\" or \"@\" at its start, e.g. \"(@a == 'x' or @b == 'y') and @c > 0\" or \"not @hidden\"."
                         },
                         { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
@@ -1707,8 +1707,8 @@
                         { "type": "boolean" },
                         {
                             "type": "string",
-                            "pattern": "^[=@]",
-                            "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
+                            "pattern": "\\S",
+                            "description": "An expression of the rows in its string syntax, also without \"=\" or \"@\" at its start, e.g. \"(@a == 'x' or @b == 'y') and @c > 0\" or \"not @hidden\"."
                         },
                         { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
@@ -2031,8 +2031,8 @@
                         { "type": "boolean" },
                         {
                             "type": "string",
-                            "pattern": "^[=@]",
-                            "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
+                            "pattern": "\\S",
+                            "description": "An expression of the rows in its string syntax, also without \"=\" or \"@\" at its start, e.g. \"(@a == 'x' or @b == 'y') and @c > 0\" or \"not @hidden\"."
                         },
                         { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
@@ -2423,7 +2423,7 @@
                 },
                 "expr": {
                     "$ref": "#/definitions/value",
-                    "description": "calc: the expression of the value of the row, filter: the expression of the rows which are kept, its names are the columns of the row and the globals, e.g. \"@value / @inno * 100\" or \"@value > 0\"."
+                    "description": "calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also \"(@a or @b) and @c\"), its names are the columns of the row and the globals, e.g. \"@value / @inno * 100\" or \"@value > 0\"."
                 },
                 "min": {
                     "type": "integer",

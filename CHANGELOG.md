@@ -6,6 +6,22 @@ commits.
 
 ## 5.3.1 (unreleased)
 
+- A text of a filter of the rows (of the definition, the hover, a mark, a panel, and the `expr` of
+  the transform `filter`) is always an expression, also one which starts with neither `=` nor `@`,
+  e.g. `"(@a == 'x' or @b == 'y') and @c > 0"` or `"not @hidden"`; before it was a constant text,
+  which kept all rows (the check warned "expected the conditions of dims ... or an expression"),
+  so only a filter which starts with `@` worked without `=`. A text of a word, e.g. `"year ==
+  2020"`, is an error which names the reference it means (`"@year"`). A wish of the WIFO editor.
+- The check names the transform which removed a column of the data: a reference of an expression,
+  a condition of the object form of a filter, the column of a dim or of a later transform after an
+  aggregate with `"rows": true` (its rows have the columns of `by` and of its ops), a bin with
+  `"replace": true` or a fold of the column, e.g. `unknown reference 'region': the aggregate of
+  transform[0] ("rows": true) removed the column 'region', its rows have the columns 'month',
+  'revenue'`; before it said "unknown reference" only. The columns of the rows of a bin with
+  `"replace": true` are its own (before the check took the ones of the data as present too). A
+  condition of the object form of a column without a dim says that a dim of it (or an expression)
+  is needed, of no column the dims it may mean. A wish of the WIFO editor.
+
 - An attribute of a line or an area (one path per group, also of polar charts) of an expression of
   a dim of `by`, e.g. `"stroke": "=match(@country, {AT: '#c00', DE: '#06c'}, '#999')"` of a line
   per country, is the one of the group; before it was left out without a warning (only constants

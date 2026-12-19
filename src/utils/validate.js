@@ -16,7 +16,7 @@ import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
 import { absent, continuous, convert, inferTypes, parsedDate, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
-import { authoredPath, isContinuous, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
+import { authoredPath, isContinuous, isFilterText, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
 import { resolve, namesOfGlobals } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -60,7 +60,8 @@ const checkRef = (ref, path, warn, names) => {
     const close = similar(ref, [...names, ...(names.columns ?? [])].filter(n => typeof n == 'string'));
     // the globals are listed once, not also as `globals.<name>`
     const listed = [...names].filter(n => !n.startsWith('globals.'));
-    const known = close !== undefined ? `, did you mean ${show(close)}?` : listed.length && listed.length <= 12 ? `, expected one of ${list(listed)}` : '';
+    const dropped = droppedBy(names.columns, ref);
+    const known = dropped ? `: ${dropped}` : close !== undefined ? `, did you mean ${show(close)}?` : listed.length && listed.length <= 12 ? `, expected one of ${list(listed)}` : '';
     warn(path, `unknown reference '${ref}'${known}`);
 };
 
@@ -265,7 +266,7 @@ const describe = node => {
     if (node.pattern == '^@')
         return 'a reference "@name"';
     // an expression of the string syntax, e.g. "=@totalWidth * 0.5"
-    if (node.pattern == '^[=@]')
+    if (node.pattern == '^[=@]' || node.pattern == '\\S')
         return 'an expression';
     return typeNames[node.type] ?? 'a value';
 };
@@ -791,6 +792,17 @@ const checkCondition = (ctx, c, path, known) => {
         return ctx.warn(path, `expected a value, a list of values, null, { "not": ... }, { "range": [from, to] } or an expression`);
     checkProp(c, path, ctx.warn, known);
 };
+// the end of a warning of a condition of no dim: of a column, its dim is
+// needed (or an expression of the column), of a column a transform removed,
+// which one (see droppedBy)
+const unknownDimHint = (ctx, n, c) => {
+    const dropped = droppedBy(ctx.columns, n);
+    if (dropped)
+        return `: ${dropped}`;
+    const value = typeof c == 'number' ? c : typeof c == 'string' && !c.startsWith('@') ? `'${c}'` : "'a'";
+    return ctx.columns?.has(n) ? `, a column of the data: a dim of it is needed, e.g. "dims": { "${n}": "${n}" }, or an expression of the column, e.g. "@${n} == ${value}"`
+        : dimChoices(n, ctx.dims);
+};
 // null removes the conditions, e.g. of a parent, an expression of the
 // values of the rows (`@dim`) and the globals is the condition of every row,
 // also a reference (`"@keep"`) or a boolean (true all rows, false none)
@@ -803,7 +815,7 @@ const checkFilter = (ctx, conditions, path, known) => {
         return ctx.warn(path, `expected the conditions of dims, e.g. { "year": "@year" }, or an expression`);
     Object.entries(conditions).forEach(([n, c]) => {
         if (!Object.hasOwn(ctx.dims, n))
-            ctx.warn(`${path}.${n}`, `unknown dim '${n}'`);
+            ctx.warn(`${path}.${n}`, `unknown dim '${n}'${unknownDimHint(ctx, n, c)}`);
         checkCondition(ctx, c, `${path}.${n}`, known);
     });
 };
@@ -1391,28 +1403,63 @@ const windowOps = ['sum', 'mean', 'min', 'max', 'median', 'q1', 'q3', 'quantile'
 
 // the columns of the rows after the transforms: the ones of the data
 // (`present`) and the ones the transforms add, by their names (the
-// templates filled with the globals `values`), a fold removes the folded ones
+// templates filled with the globals `values`), a fold removes the folded
+// ones; the rows of an aggregate with `rows` or of a bin with `replace` have
+// only its own columns. `dropped` of the set are the columns which a
+// transform removed, by the index of the transform and its own columns,
+// see droppedBy
 const transformedColumns = (transforms, present, values = {}) => {
     const columns = new Set(present);
-    [transforms ?? []].flat().filter(isObject).forEach(raw => {
+    const dropped = new Map();
+    const keep = (kept, i, t) => {
+        [...columns].filter(c => typeof c == 'string' && !kept.includes(c)).forEach(c => dropped.set(c, { index: i, type: t.type, kept }));
+        columns.clear();
+        kept.forEach(c => columns.add(c));
+    };
+    [transforms ?? []].flat().forEach((raw, i) => {
+        if (!isObject(raw))
+            return;
         const t = JSON.parse(fillTemplate(JSON.stringify(raw), values));
         const by = [t.by ?? []].flat();
         if (t.type == 'filter')
             return;
         if (t.type == 'fold') {
-            foldedColumns(t, columns).forEach(c => columns.delete(c));
-            [t.key ?? 'key', t.value ?? 'value'].forEach(c => columns.add(c));
-        } else if (t.type == 'bin')
+            const folded = foldedColumns(t, columns);
+            const kept = [t.key ?? 'key', t.value ?? 'value'];
+            folded.filter(c => columns.has(c)).forEach(c => dropped.set(c, { index: i, type: t.type, kept }));
+            folded.forEach(c => columns.delete(c));
+            kept.forEach(c => columns.add(c));
+        } else if (t.type == 'bin' && t.replace === true)
+            keep([t.start ?? 'start', t.end ?? 'end', t.as ?? 'count', ...by].filter(c => typeof c == 'string'), i, t);
+        else if (t.type == 'bin')
             [t.start ?? 'start', t.end ?? 'end', t.as ?? 'count', ...by].forEach(c => columns.add(c));
-        else if (t.type == 'aggregate' && t.rows) {
-            columns.clear();
-            [...madeBy(t), ...by].forEach(c => columns.add(c));
-        } else
+        else if (t.type == 'aggregate' && t.rows)
+            keep([...by, ...madeBy(t)].filter(c => typeof c == 'string'), i, t);
+        else
             madeBy(t).forEach(c => columns.add(c));
+        // a column made again is no dropped one, e.g. of a calc after an aggregate
+        columns.forEach(c => dropped.delete(c));
     });
     columns.delete(undefined);
+    columns.dropped = dropped;
     return columns;
 };
+// of a name which is no column of the rows since a transform removed it
+// (see transformedColumns) the words which say so, e.g. "the aggregate of
+// transform[1] ("rows": true) removed the column 'type', its rows have the
+// columns 'region', 'value'", else an empty text
+const droppedBy = (columns, name) => {
+    const d = columns?.dropped?.get(name);
+    if (!d)
+        return '';
+    if (d.type == 'fold')
+        return `the fold of transform[${d.index}] folded the column ${show(name)} into ${list(d.kept).replace(', ', ' and ')}`;
+    const what = d.type == 'aggregate' ? `the aggregate of transform[${d.index}] ("rows": true)` : `the bin of transform[${d.index}] ("replace": true)`;
+    return `${what} removed the column ${show(name)}, its rows have the columns ${list(d.kept)}`;
+};
+// ": <droppedBy>" or the choices of the names (see choices)
+const droppedOr = (columns, name, names) => (d => d ? `: ${d}` : choices(name, names))(droppedBy(columns, name));
+
 // the columns a fold folds of the columns `columns`: a list or a pattern
 const foldedColumns = (t, columns) => {
     if (Array.isArray(t.columns))
@@ -1569,10 +1616,10 @@ const checkTransformColumns = (def, t, i, path, present, globals, warn) => {
         ...(t.type == 'regression' ? [['x', t.x]] : []), ...Object.keys(isObject(t.base) ? t.base : {}).map(c => ['base', c])];
     if (!['calc', 'filter', 'random', 'fold'].includes(t.type))
         fields.filter(([, c]) => unknown(c)).forEach(([k, c]) =>
-            warn(`${path}.${k}`, `'${c}' is not a column of the data or of a transform before it${choices(c, names)}`));
+            warn(`${path}.${k}`, `'${c}' is not a column of the data or of a transform before it${droppedOr(known, c, names)}`));
     if (t.expr !== undefined)
         [...new Set(refNames(t.expr))].filter(r => unknown(r) && !globals.has(r) && !r.startsWith('globals.')).forEach(r =>
-            warn(`${path}.expr`, `'${r}' is neither a column of the data or of a transform before it nor a global, its values are null${choices(r, names)}`));
+            warn(`${path}.expr`, `'${r}' is neither a column of the data or of a transform before it nor a global, its values are null${droppedOr(known, r, names)}`));
 };
 
 // the data, of the rows given: the columns of the dims (of a channel naming
@@ -1583,7 +1630,7 @@ const checkData = ctx => {
         return;
     const named = isObject(authored?.dims) ? authored.dims : {};
     const names = [...columns].filter(c => typeof c == 'string');
-    const unknownColumn = c => `'${c}' is not a column of the data${choices(c, names)}`;
+    const unknownColumn = c => `'${c}' is not a column of the data${droppedOr(columns, c, names)}`;
     // the channels of the marks of the definition which name no dim of it
     const implicit = new Map();
     [authored?.marks ?? []].flat().forEach((m, i) => isObject(m) && Object.keys(positionChannels).forEach(k => {
@@ -1832,11 +1879,14 @@ const pathed = (engine, [p, m]) => [authoredPath(p).replace(/^(marks|annotations
 const inExpression = (resolved, [path, message]) => {
     const keys = String(path).match(/[^.[\]]+|\[\d+\]/g) ?? [];
     let value = resolved;
+    let parent;
     let at = '';
     for (const [i, k] of keys.entries()) {
+        // (a text of a filter is an expression, see isFilterText)
         if (typeof value == 'string')
-            return isExpressionText(value) ? [at, `expression ${JSON.stringify(value)}: ${message}`] : [path, message];
+            return isExpressionText(value) || isFilterText(at, parent) ? [at, `expression ${JSON.stringify(value)}: ${message}`] : [path, message];
         const index = /^\[(\d+)\]$/.exec(k)?.[1];
+        parent = value;
         if (index !== undefined)
             value = Array.isArray(value) ? value[+index] : (index == '0' && i == 1 && isObject(value) ? value : undefined);
         else
