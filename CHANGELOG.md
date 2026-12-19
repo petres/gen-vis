@@ -4,7 +4,16 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
-## 5.3.1 (unreleased)
+## 5.3.1
+
+Fixes and the wish of the WIFO editor: every text of a filter is an expression (also one starting with
+a parenthesis or `not`), the check names the transform which removed a column, a stacked arc of names
+is a rose, the labels of a diverging stack at an axis at a value are at the edge (the margin only as
+needed), templates in the texts of expressions, the attributes of lines of a dim of `by`, the dates of
+a column of a transform in the format of their dim, the reversed colors of an interpolator, the hover
+of dodged marks by slot, and a gallery of 47 charts of real data. Definitions of 5.3.0 are read as
+before; drawn differently are only the fixed cases (filters which kept all rows, arcs which drew
+nothing, labels under bars, lines without a stroke).
 
 - A stacked arc of an `x` without a type of a column of names (the rows decide, as the types of
   dims) is a rose of its categories, the values of `y` stacked outwards, as of `"type":

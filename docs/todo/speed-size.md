@@ -3,7 +3,7 @@
 The numbers and how they were measured are in
 [../design-5.0.md](../design-5.0.md#6-speed-and-size-what-was-measured-and-decided) and in
 the CHANGELOG ("Fixes and features of the outside review"). The first load is about 116 kB gzip in
-two requests (5.2.0 added 5.7 kB, the reviews of 2026-12-06; 5.3.0 2.2 kB, 1.7 of them panels); a small chart mounts in 26–45 ms cold and 5–9 ms warm in headless Chromium. A chart is
+two requests (5.2.0 added 5.7 kB, the reviews of 2026-12-06; 5.3.0 2.2 kB, 1.7 of them panels; 5.3.1 1.3 kB, its fixes); a small chart mounts in 26–45 ms cold and 5–9 ms warm in headless Chromium. A chart is
 slow because of its data, not because of its drawing.
 
 The bar: a change must not make the first load bigger or the mount slower, unless it pays for it.
