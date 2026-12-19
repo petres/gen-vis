@@ -1,4 +1,4 @@
-export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
+export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, parseExpression } from '@/utils/expr-parse';
@@ -340,6 +340,13 @@ const templated = (text, globals) => {
     add(text.slice(last));
     return { cat: parts };
 };
+// the templates of the texts of an expression of a text of a mark, e.g.
+// '{unit}' of "=cat(@y:formatted, ' {unit}')", as the ones of a text (see
+// templated); references and the values of `literal` stay
+const templatedTexts = (value, globals) => typeof value == 'string' ? (value.startsWith('@') ? value : templated(value, globals))
+    : Array.isArray(value) ? value.map(v => templatedTexts(v, globals))
+    : isObject(value) && !('literal' in value) ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, templatedTexts(v, globals)]))
+    : value;
 
 /**
  * A mark as the engine reads it: its channels as the `props` of the scaled
@@ -352,8 +359,8 @@ const templated = (text, globals) => {
  */
 const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y', hAxis = 'x') => {
     const { p, props } = markParts(raw, path);
-    if (typeof props.text == 'string')
-        props.text = templated(props.text, globals);
+    if (props.text !== undefined)
+        props.text = templatedTexts(props.text, globals);
     const implicit = (channel, column) => {
         if (!implicitDims.some(d => d.path == `${path}.${channel}`))
             implicitDims.push({ path: `${path}.${channel}`, column });
@@ -1004,6 +1011,24 @@ const translate = raw => translated(raw).def;
  * "column": "yaer" }`, see missingColumns of utils/load.js.
  */
 const implicitDims = raw => translated(raw).implicit;
+
+// the dims of the stacked angles of arcs (the slices of a pie, see mark)
+// of the engine's form `def` without a type, e.g. `x` of a column whose
+// type follows from the rows: a stacked arc of an x without a type is a
+// pie of its values, of a column of names it is a rose of its categories,
+// which the load (and the check) translate again with the type of the
+// rows, see typedDims
+const pieDims = def => [...new Set([def.marks ?? []].flat()
+    .map(p => p?.type == 'polar:arc' && typeof p.props?.startAngle == 'string' ? /^@([^:\s]+):start:scaled$/.exec(p.props.startAngle)?.[1] : undefined)
+    .filter(n => n !== undefined && isObject(def.dims?.[n]) && def.dims[n].type === undefined))];
+// the definition `def` (resolved, as written) with the types `typed` of
+// dims without one, by their names, e.g. { "x": "categorical" } of a column
+// of names (see pieDims), the definition itself without them
+const typedDims = (def, typed) => !typed || !isObject(def?.dims) ? def : {
+    ...def,
+    dims: Object.fromEntries(Object.entries(def.dims).map(([n, d]) => [n, !Object.hasOwn(typed, n) ? d
+        : typeof d == 'string' ? { column: d, type: typed[n] } : isObject(d) && d.type === undefined ? { ...d, type: typed[n] } : d])),
+};
 
 const translated = raw => {
     // (compileStrings makes new objects and lists of all parts, `raw` is not changed)

@@ -7,7 +7,7 @@ import { mergeAll } from '@/utils/def.js';
 import { validateDef } from '@/utils/validate.js';
 import { withoutConditions } from '@/utils/data.js';
 import { loadColors } from '@/utils/d3';
-import { errors, useDom, mount } from './dom.js';
+import { errors, useDom, mount, mountVis } from './dom.js';
 
 useDom();
 
@@ -38,13 +38,26 @@ describe('an unstacked arc of an untyped x (a rose of names)', () => {
         expect(validateDef(numeric).filter(w => w.includes('anchor'))).toEqual([expect.stringMatching(/^marks\[1\]\.anchor: inside of a polar text needs "stack"/)]);
     });
 
-    test('stacked, an untyped x is the value of a pie: the check warns of a column of names with the fix', () => {
-        const stacked = { coord: 'polar', dims: { x: 'dir', y: 'value', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] };
-        const rows = [{ dir: 'N', value: 80, t: 'a' }, { dir: 'E', value: 60, t: 'b' }];
-        expect(validateDef(stacked, rows)).toEqual([expect.stringMatching(/^marks\[0\]\.stack: a stacked arc stacks the values of 'x' \(the angles of a pie\), its column has names.*"type": "categorical" of the dim 'x'$/)]);
-        // of numbers (a pie) and without rows: none
-        expect(validateDef(stacked, rows.map(r => ({ ...r, dir: 3 })))).toEqual([]);
+    test('stacked, an untyped x is the value of a pie, of a column of names (the rows decide) a rose as of a categorical x; the check knows it', async () => {
+        const stacked = { coord: 'polar', width: 300, height: 300, dims: { x: 'dir', y: 'value', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] };
+        const rows = [{ dir: 'N', value: 80, t: 'a' }, { dir: 'N', value: 20, t: 'b' }, { dir: 'E', value: 60, t: 'b' }];
+        const typed = { ...stacked, dims: { ...stacked.dims, x: { column: 'dir', type: 'categorical' } } };
+        const paths = el => [...el.querySelectorAll('g.vis-mark path')].map(p => p.getAttribute('d'));
+        const rose = paths(await mount({ def: typed, data: rows }));
+        expect(rose).toHaveLength(3);
+        expect(paths(await mount({ def: stacked, data: rows }))).toEqual(rose);
+        // also after a change of the globals (the definition resolved again)
+        const { el, vis } = await mountVis({ def: { ...stacked, globals: { g: 1 } }, data: rows });
+        vis.update({ globals: { g: 2 } });
+        await new Promise(r => setTimeout(r, 50));
+        expect(paths(el)).toEqual(rose);
+        expect(validateDef(stacked, rows)).toEqual([]);
+        // of numbers a pie: the slices of the stacked values
+        const pie = await mount({ def: stacked, data: rows.map((r, i) => ({ ...r, dir: i + 1 })) });
+        expect(paths(pie)).toHaveLength(3);
+        expect(paths(pie)).not.toEqual(rose);
         expect(validateDef(stacked)).toEqual([]);
+        expect(errors).toEqual([]);
     });
 });
 

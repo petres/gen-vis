@@ -22,8 +22,6 @@ version, or need an alias for a while.
   error of the draw ("need a width"), `x` of numbers with `y` of names is one unless `y` has a
   categorical part. Decide after the types are known and give bars of a continuous position a
   default width. (Medium.)
-- **Templates in the texts of mark expressions** (`=cat('{unit}', @y)`) are not filled, only a `text`
-  which is no expression. (Small; review of 2026-12-06)
 
 ## One way to say it
 

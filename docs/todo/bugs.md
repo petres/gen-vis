@@ -14,17 +14,6 @@ in the CHANGELOG.
   stacks drawn and the fix (an axis of its own). Drawing the stacks of more than one dim is the large
   item "channels as strings" of [architecture.md](architecture.md) (`axisNames`, `stacksOf`, the rows
   of `start:scaled`).
-- **A stacked arc of an untyped `x` of names** is a pie of names: nothing is drawn; the check warns of
-  the rows, the browser does not. Pie or rose after the types are known needs the prepare to rewrite
-  the arc. (Small to medium; review of 2026-12-06)
-- **`labels.at: "axis"` of a category of bars on both sides** (diverging stacks) keeps its label under
-  the bars; the bottom margin stays reserved for labels moved into the plot. (Small; review of 2026-12-06)
-
-
-## Live behaviour
-
-- **The group of the labels of the annotations is made anew at every draw**, so a raised axis still
-  moves once per draw in a chart of labels of annotations. (Small, little gain; review of 2026-12-06)
 
 ## Not reproduced, or by design
 

@@ -441,16 +441,43 @@ describe('"labels": {"at": "axis"}: the label of a category of negative bars on 
         expect(t.B.getAttribute('text-anchor')).toBe('start');
     });
 
-    test('a category of bars on both sides keeps its side, the labels of the edge too', async () => {
-        const both = 'k,s,v\nA,a,3\nA,b,-1\nB,a,-2\nB,b,-1';
+    test('a category of bars on both sides (a diverging stack): its label at the edge of the plot area, not under its bars; the labels of the edge too', async () => {
+        const both = 'k,s,v\nA,a,3\nA,b,-1\nB,a,-2\nB,b,-1\nC,a,2';
         const def = vertical([{ type: 'bar', by: 's', stack: 'diverging' }]);
         def.dims.s = 's';
         const el = await mount({ def, data: both });
         const t = texts(el, 'bottom');
+        const shift = n => +(/translate\(0 ([\d.-]+)\)/.exec(n.getAttribute('transform') ?? '')?.[1] ?? 0);
+        // A of bars on both sides: below the line, moved to the bottom edge (by the distance of the line from it)
+        const line = el.querySelector('.vis-axis-bottom');
+        const lineY = +/translate\(0,?\s*([\d.]+)\)/.exec(line.getAttribute('transform'))[1];
         expect(+t.A.getAttribute('y')).toBeGreaterThan(0);
+        expect(shift(t.A)).toBeCloseTo(240 - 10 - 30 - lineY, 0);
+        // B only below the line: above it; C only above it: below the line, at it
         expect(+t.B.getAttribute('y')).toBeLessThan(0);
+        expect(shift(t.B)).toBe(0);
+        expect(shift(t.C)).toBe(0);
         const edge = await mount({ def: vertical(undefined, { labels: { at: 'edge' } }), data });
         Object.values(texts(edge, 'bottom')).forEach(n => expect(+n.getAttribute('y')).toBeGreaterThan(0));
+        expect(errors).toEqual([]);
+    });
+
+    test('the automatic margin of labels at the line is the room they need beyond the plot area: none of labels in it, the full one of labels at the edge', async () => {
+        // the lowest end of the bars, of the plot area of an automatic bottom margin
+        const lowest = async (axis, rows) => {
+            const def = vertical([{ type: 'bar', by: 's', stack: 'diverging' }], axis);
+            delete def.margins;
+            def.dims.s = 's';
+            const el = await mount({ def, data: rows });
+            return Math.max(...[...el.querySelectorAll('g.vis-mark rect')].map(r => +r.getAttribute('y') + +r.getAttribute('height')));
+        };
+        // the bars reach lower with the labels at the line: no margin of labels below the plot area
+        const one = 'k,s,v\nA,a,3\nB,a,-2\nC,a,4';
+        expect(await lowest({}, one)).toBeGreaterThan(await lowest({ labels: { at: 'edge' } }, one) + 10);
+        // with a label at the edge (A of bars on both sides) as low as of the labels at the edge
+        const both = 'k,s,v\nA,a,3\nA,b,-1\nB,a,-2\nC,a,4';
+        expect(await lowest({}, both)).toBeCloseTo(await lowest({ labels: { at: 'edge' } }, both), 0);
+        expect(errors).toEqual([]);
     });
 
     test('rotated labels of negative bars above the line start at their tick', async () => {
@@ -499,6 +526,21 @@ describe('an axis above the marks (`raise`) stays there at the next draw', () =>
         const back = el.querySelector('.vis-axis-bottom');
         expect(back.classList.contains('vis-axis-at')).toBe(false);
         expect(back.parentNode.querySelector(':scope > .vis-axis-bottom ~ .vis-mark')).not.toBeNull();
+        expect(errors).toEqual([]);
+    });
+
+    test('of a chart of labels of annotations: their group after the marks, before the axis, one per draw', async () => {
+        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } },
+            marks: [{ type: 'bar', 'data-g': '@g' }], annotations: [{ type: 'line', y: 2, label: 'Ziel' }] };
+        const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
+        const axis = el.querySelector('.vis-axis-at');
+        for (let i = 0; i < 3; i++)
+            expect(await moves(el, axis, redraw(vis, el))).toBe(0);
+        const order = [...axis.parentNode.children].map(c => c.getAttribute('class'));
+        expect(order.filter(c => c == 'vis-annotation-labels')).toHaveLength(1);
+        expect(order.indexOf('vis-annotation-labels')).toBeGreaterThan(order.findLastIndex(c => c?.includes('vis-mark')));
+        expect(order.indexOf('vis-annotation-labels')).toBeLessThan(order.findIndex(c => c?.includes('vis-axis-at')));
+        expect(el.querySelectorAll('.vis-annotation-label')).toHaveLength(1);
         expect(errors).toEqual([]);
     });
 

@@ -4,8 +4,8 @@ export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef
 import { addDataValues, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, prepareData, sourceRows, timeFormat, toDate, usedColumns } from "@/utils/data";
 import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
 import { applyResolved, fillTemplate, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
-import { translate, checkDims, authoredPath } from "@/utils/language";
-import { compile, implicitOf } from "@/utils/compile";
+import { translate, checkDims, authoredPath, typedDims } from "@/utils/language";
+import { compile, implicitOf, pieTypes, typedOf } from "@/utils/compile";
 import { namesOfGlobals, variants as resolvedVariants } from "@/utils/resolve";
 import { applyGlobals, applyState, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
@@ -368,14 +368,18 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
             throw authoredError(error);
         }
     };
-    // (an own copy, see compile, it is changed by prepare)
-    const defOrg = engine(() => compile(authored, namesOfGlobals(authored.globals, authored.controls), markTypes));
-    defOrg[variantsOf] = engineVariants(resolvedVariants(authored), defOrg, v => engine(() => normalize(checkDims(translate(v)), { markTypes })));
+    // (an own copy, see compile, it is changed by prepare), again with the
+    // types of the rows (`typedOf` of `authored`, see pieTypes)
+    const build = () => {
+        const own = engine(() => compile(authored, namesOfGlobals(authored.globals, authored.controls), markTypes));
+        own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => normalize(checkDims(translate(typedDims(v, authored[typedOf]))), { markTypes })));
+        return own;
+    };
     // the check of the definition (as written) with the rows, e.g.
     // of years as dates, see load, it is loaded meanwhile
     const validate = async rows => (await checks)?.validateDef(authored, rows)
         .forEach(w => console.warn(`gen-vis ${name}: ${w}`));
-    return { url, defOrg, authored, validate };
+    return { url, defOrg: build(), authored, validate, build };
 };
 
 // the parts of a resolved definition the variants are needed for (see
@@ -611,7 +615,9 @@ const loadGeo = (geometries, module, prepared) => {
 const load = async ({ def = null, defUrl = null, data = null, state = null, globals = null, check = false, defaults: chartDefaults = null }) => {
     // the mark types with the defaults of their marks of the page and of the chart
     const markTypes = withMarkDefaults(builtInTypes, chartDefaults);
-    const { url, defOrg, authored, validate } = await resolveDef({ def, defUrl, data, check, markTypes });
+    const resolved = await resolveDef({ def, defUrl, data, check, markTypes });
+    const { url, authored, validate, build } = resolved;
+    let defOrg = resolved.defOrg;
     let loaded;
     try {
         loaded = await Promise.all([
@@ -630,6 +636,12 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     await validate(rows);
     let ready;
     try {
+        // a stacked arc of a column of names is a rose, see pieTypes
+        const typed = pieTypes(defOrg, rows, files);
+        if (typed) {
+            authored[typedOf] = typed;
+            defOrg = build();
+        }
         ready = prepare(defOrg, authored, rows, files, state, globals, { symbols: symbolDefaults(chartDefaults), ranks: rankDefaults(chartDefaults), markTypes });
     } catch (error) {
         throw authoredError(error);

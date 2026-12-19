@@ -214,7 +214,9 @@ const ticks = (ga, moving, orient, scale, { values, format, tickSizeInner, tickP
  * e.g. half of the period of a tick of the periods of bars, the tick marks
  * at its start), the labels on the other side of the line
  * (`labelAway(value)`, e.g. of negative bars of an axis at 0, mirrored
- * across it), and the size of the plot area (`width`, `height`).
+ * across it), the shift of the labels of an axis at a value (`at`) to the
+ * edge (`labelShift`, pixels, or a function of the value of a tick), and
+ * the size of the plot area (`width`, `height`).
  */
 const drawAxis = (ga, axis) => {
     const { name, position, scale, values, format, labels, padding, rotate, domain, marks, width, height, at = null, labelShift = 0, labelAlong = null, labelAway = null } = axis;
@@ -278,7 +280,8 @@ const drawAxis = (ga, axis) => {
     // clockwise, the labels start at their tick in both cases
     // (only of an axis with them now or in its draw before, the labels of
     // other axes have no transform, e.g. not on every draw of a hover)
-    const shift = labelShift ? (vertical ? `translate(${labelShift} 0)` : `translate(0 ${labelShift})`) : '';
+    // (a function of the value of a tick of some of them, e.g. at the edge of an axis with its labels at the line)
+    const shiftOf = d => (k => k ? (vertical ? `translate(${k} 0)` : `translate(0 ${k})`) : '')(typeof labelShift == 'function' ? labelShift(d) : labelShift);
     const moved = Boolean(rotate || labelShift);
     if (!moved && !ga[labelsMoved])
         return;
@@ -304,7 +307,7 @@ const drawAxis = (ga, axis) => {
         } else
             node.removeAttribute("dx");
         const pivot = rotate ? ` ${node.getAttribute("x") ?? 0} ${node.getAttribute("y") ?? 0}` : '';
-        const t = [shift, rotate ? `rotate(${-rotate}${pivot})` : ''].filter(Boolean).join(' ');
+        const t = [shiftOf(node.parentNode[itemOf]), rotate ? `rotate(${-rotate}${pivot})` : ''].filter(Boolean).join(' ');
         if (t)
             setAttr(node, "transform", t);
         else

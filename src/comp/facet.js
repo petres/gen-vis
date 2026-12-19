@@ -321,10 +321,13 @@ const createFacet = (vis, initial, ruler = null) => {
             drawMarks(marks.filter(p => p.layer != 'below' && p.layer != 'above'));
             drawMarks(marks.filter(p => p.layer == 'above'));
         });
-        // the labels of the annotations are above the marks, also the ones below them
+        // the labels of the annotations are above the marks, also the ones
+        // below them: a group after the marks (the one of the draw before is
+        // removed with its labels, see draw), before a raised part, e.g. an
+        // axis at a value, which so is not moved at every draw (see raise)
         const labels = inner.querySelectorAll(".vis-annotation-label");
         if (labels.length > 0) {
-            const g = inner.appendChild(create("g"));
+            const g = inner.insertBefore(create("g"), cursor.nextSibling);
             g.setAttribute("class", "vis-annotation-labels");
             g.append(...labels);
         }

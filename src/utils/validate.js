@@ -14,9 +14,10 @@ import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
+import { pieTypes } from "@/utils/compile";
 import { absent, continuous, convert, inferTypes, parsedDate, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
-import { authoredPath, isContinuous, isFilterText, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
+import { authoredPath, isContinuous, isFilterText, typedDims, markAliases, markKeys, positionChannels, translated, typeOf } from "@/utils/language";
 import { resolve, namesOfGlobals } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -902,8 +903,6 @@ const checkMarks = ctx => {
             warn(`${path}.props.text`, `missing: the texts of a ${ctx.written?.get(i) ?? 'text'} mark are empty without it, e.g. "text": "@y" or "=format(@y, ',.0f')"`);
         if (p.type == 'cartesian:bar' && coordName == 'cartesian')
             checkBarBands(ctx, path, isObject(p.props) ? p.props : {});
-        if (p.type == 'polar:arc' && coordName == 'polar')
-            checkPieOfNames(ctx, path, isObject(p.props) ? p.props : {});
         if (['cartesian:line', 'cartesian:area'].includes(p.type) && coordName == 'cartesian')
             checkLinePositions(ctx, i, path, isObject(p.props) ? p.props : {});
         if (p.halo !== undefined && (!['boolean', 'number'].includes(typeof p.halo) || !['svg:text', 'polar:text', 'geo:text'].includes(p.type)))
@@ -977,16 +976,6 @@ const checkBarBands = ({ dims, warn }, path, props) => {
             : `, a categorical dim of their position or an "interval" of dates`));
 };
 
-// the stacked arcs of a pie stack the values of x (see mark of
-// utils/language.js, an x without a type is the value of a pie): of a
-// column of names (its type follows from the rows) nothing is drawn, a
-// stacked rose needs the type of the categories of x
-const checkPieOfNames = ({ dims, warn }, path, props) => {
-    const name = typeof props.startAngle == 'string' ? /^@([^:\s]+):start:scaled$/.exec(props.startAngle)?.[1] : undefined;
-    if (name && Object.hasOwn(dims, name) && dims[name].type == 'categorical')
-        warn(`${path}.stack`, `a stacked arc stacks the values of '${name}' (the angles of a pie), its column has names, nothing is drawn: `
-            + `a rose, the values of y stacked outwards per category of '${name}', needs "type": "categorical" of the dim '${name}'`);
-};
 
 // a line or an area needs both positions, the dims of its channels (or the
 // ones of the axes, x and y), without one of them its path is empty
@@ -1315,6 +1304,25 @@ const checkFacets = ({ def, dims, names, warn }) => {
         checkProp(def.facets.scales, 'facets.scales', warn, names.global);
 };
 
+// the texts of a text of a mark: itself, of an expression the quoted ones
+// (not references, not the values of `literal`), e.g. ' {unit}' of
+// "=cat(@y, ' {unit}')"; none of an expression which does not parse
+const exprTexts = value => {
+    if (typeof value == 'string' && !/^[=@]/.test(value))
+        return [value];
+    let ast = value;
+    if (typeof value == 'string') {
+        try {
+            ast = parseExpression(value);
+        } catch {
+            return [];
+        }
+    }
+    const texts = v => typeof v == 'string' ? (v.startsWith('@') ? [] : [v]) : Array.isArray(v) ? v.flatMap(texts)
+        : isObject(v) && !('literal' in v) ? Object.values(v).flatMap(texts) : [];
+    return typeof ast == 'string' ? [] : texts(ast);
+};
+
 // the templates of the columns, the texts and the hover
 const checkTexts = ({ def, dims, globals, warn, annotations, authored }) => {
     // column templates, e.g. "{values}{share}", need the globals, also the
@@ -1344,8 +1352,9 @@ const checkTexts = ({ def, dims, globals, warn, annotations, authored }) => {
     });
     annotations.forEach(([i, a]) => ['label', 'text'].forEach(k => checkText(a[k], `annotations[${i}].${k}`)));
     (def.facets?.panels ?? []).forEach(p => checkText(p.title, `${p.path}.title`));
-    // the texts of the marks as written, e.g. "in {unit}" (not an expression, see templated of utils/language.js)
-    markList(authored ?? {}).forEach(([m, path]) => typeof m?.text == 'string' && !/^[=@]/.test(m.text) && checkText(m.text, `${path}.text`));
+    // the texts of the marks as written, e.g. "in {unit}", also the texts
+    // of an expression, e.g. "=cat(@y, ' {unit}')" (see templatedTexts of utils/language.js)
+    markList(authored ?? {}).forEach(([m, path]) => exprTexts(m?.text).forEach(t => checkText(t, `${path}.text`)));
 };
 
 // the options: the locale and the sizes
@@ -1902,7 +1911,11 @@ const inExpression = (resolved, [path, message]) => {
 // the globals `names`, in the words of the definition
 const checkResolved = (authored, names, rows) => {
     const resolved = resolve(authored, names);
-    const { def: engine, readers } = translated(resolved);
+    let { def: engine, readers } = translated(resolved);
+    // a stacked arc of a column of names is a rose, as of the load (see pieTypes of utils/compile.js)
+    const typed = Array.isArray(rows) && rows.length > 0 ? pieTypes(normalize(engine, { markTypes: withoutDefaults() }), rows, null) : null;
+    if (typed)
+        ({ def: engine, readers } = translated(typedDims(resolved, typed)));
     const normalized = withTypes(normalize(engine, { markTypes: withoutDefaults() }), rows);
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0

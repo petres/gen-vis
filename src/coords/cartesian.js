@@ -75,13 +75,15 @@ const valueKey = d => String(+d === +d ? +d : d);
 
 /**
  * The labels of the axis of the dim `n` at its line at `cross` (pixels,
- * `"labels": {"at": "axis"}`) which are on the other side of the line,
- * a function of the value of a tick, null of none: the bars of its
- * category (bars whose band is of `n`, vertical ones of an axis at the
- * top or the bottom, horizontal ones of one at the left or the right)
- * reach only into the side of the labels (`position`), e.g. of a bottom
- * axis at 0 the labels of negative bars are above the line; a category of
- * bars on both sides (diverging stacks) keeps its side.
+ * `"labels": {"at": "axis"}`) which are not on the side of `position` at
+ * the line, functions of the value of a tick, null of none: the ones on
+ * the other side of the line (`away`), whose bars of its category (bars
+ * whose band is of `n`, vertical ones of an axis at the top or the bottom,
+ * horizontal ones of one at the left or the right) reach only into the
+ * side of the labels, e.g. of a bottom axis at 0 the labels of negative
+ * bars are above the line, and the ones at the edge of the plot area
+ * (`edge`) of a category of bars on both sides (diverging stacks), which
+ * would cover a label at the line.
  */
 const freeSide = (ctx, n, cross, position) => {
     const vertical = position == 'left' || position == 'right';
@@ -106,7 +108,20 @@ const freeSide = (ctx, n, cross, position) => {
             sides.set(k, s);
         }));
     });
-    return [...sides.values()].includes(1) ? d => sides.get(valueKey(d)) == 1 : null;
+    const of = side => [...sides.values()].includes(side) ? d => sides.get(valueKey(d)) == side : null;
+    return { away: of(1), edge: of(3) };
+};
+
+// the labels of the axis of the dim `n` at its line (`"labels": {"at":
+// "axis"}`) of an axis at a value: the line (`cross`, pixels) and the
+// labels which are not at it (see freeSide), null of labels at the edge,
+// also the margins measure them (see autoMargins of utils/margins.js)
+const labelsAtLine = (ctx, n) => {
+    const i = ctx.store.dim(n).axis;
+    if (i?.labels?.at != 'axis')
+        return null;
+    const cross = crossing(ctx, n, axisAt(ctx.store, n));
+    return cross === null ? null : { cross, ...freeSide(ctx, n, cross, i.position) };
 };
 
 // the positions of the hover are vertical, e.g. of horizontal bars
@@ -158,6 +173,7 @@ const axes = ctx => {
         const cross = crossing(ctx, n, axisAt(store, n));
         const edge = { bottom: innerHeight, right: innerWidth }[i.position] ?? 0;
         const withLine = i.labels?.at == 'axis';
+        const sides = withLine && cross !== null ? freeSide(ctx, n, cross, i.position) : null;
         const other = otherDim(ctx, n);
         const crossed = withLine && other !== undefined && store.dim(other).axis && crossing(ctx, other, axisAt(store, other)) !== null
             ? atValue(ctx, other, axisAt(store, other)) : undefined;
@@ -229,7 +245,7 @@ const axes = ctx => {
                 padding: labels.padding,
                 labelAlong: labels.shift,
                 // the labels with the line on the side free of the bars, see freeSide
-                labelAway: withLine && cross !== null ? freeSide(ctx, n, cross, i.position) : null,
+                labelAway: sides?.away ?? null,
                 rotate,
                 domain: domainProps(ctx, i),
                 marks: labels.marks,
@@ -239,7 +255,8 @@ const axes = ctx => {
                 width: innerWidth,
                 height: innerHeight,
                 at: cross,
-                labelShift: cross === null || withLine ? 0 : edge - cross,
+                // (with the line the ones of bars on both sides at the edge, see freeSide)
+                labelShift: cross === null ? 0 : !withLine ? edge - cross : sides?.edge ? d => sides.edge(d) ? edge - cross : 0 : 0,
             },
         });
 
@@ -330,6 +347,7 @@ export default {
     positions: ['top', 'bottom', 'left', 'right'],
     dims: (width, height) => ({ width, height }),
     axes,
+    labelsAtLine,
     annotations: ['band', 'line', 'text', 'circle'],
     annotate,
     // an axis at a value of the other axis (`at`) crosses the plots, it is

@@ -5,6 +5,7 @@ import { describe, test, expect, vi } from 'vitest';
 import { errors, useDom, mount, mountVis } from './dom.js';
 import { itemOf } from '@/utils/dom';
 import { rowOf } from '@/utils/draw';
+import { validateDef } from '@/utils/validate';
 
 useDom();
 
@@ -267,6 +268,22 @@ describe('templates in the text of a mark', () => {
         vis.update({ globals: { target: 7 } });
         await vi.waitFor(() => expect(text()).toEqual(['Ziel 7%, {x} @%']));
         expect(errors).toEqual([]);
+    });
+
+    test('the texts of an expression of the text have them too, e.g. =cat(@y, \' {unit}\'); references and literal stay; the check names an unknown one', async () => {
+        const def = text => ({ globals: { unit: '%', target: 5 }, controls: [{ global: 'unit', type: 'select', values: [{ value: '%', name: 'Prozent' }] }],
+            dims: { x: 'x', y: 'v' }, marks: [{ type: 'point' }, { type: 'text', text, filter: '@x == 1' }] });
+        const { el, vis } = await mountVis({ def: def("=cat(@y, ' {unit} ({unit:name}), Ziel {target}', literal(' {unit}'), ' {x}')"), data: 'x,v\n1,2\n2,3' });
+        const text = () => [...el.querySelectorAll('g.vis-mark text')].map(t => t.textContent);
+        expect(text()).toEqual(['2 % (Prozent), Ziel 5 {unit} {x}']);
+        vis.update({ globals: { target: 7 } });
+        await vi.waitFor(() => expect(text()).toEqual(['2 % (Prozent), Ziel 7 {unit} {x}']));
+        // of an if, a match
+        const { el: el2 } = await mountVis({ def: def("=@y > 2 ? 'über {target}' : match(@x, {1: 'eins {unit}'}, 'x')"), data: 'x,v\n1,2\n2,3' });
+        expect([...el2.querySelectorAll('g.vis-mark text')].map(t => t.textContent)).toEqual(['eins %']);
+        expect(errors).toEqual([]);
+        expect(validateDef(def("=cat(@y, ' {unti}')"))).toEqual([`marks[1].text: unknown global 'unti' in the text`]);
+        expect(validateDef(def("=cat(@y, ' {unit}', literal('{nope}'))"))).toEqual([]);
     });
 });
 

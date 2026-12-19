@@ -1,6 +1,8 @@
-export { compile, implicitOf };
+export { compile, implicitOf, pieTypes, typedOf };
 
-import { translated, checkDims } from '@/utils/language';
+import { translated, checkDims, pieDims, typedDims } from '@/utils/language';
+import { inferTypes } from '@/utils/data';
+import { applyTransforms, dateColumns } from '@/utils/transform';
 import { normalize } from '@/utils/normalize';
 import { resolve } from '@/utils/resolve';
 
@@ -20,6 +22,11 @@ import { resolve } from '@/utils/resolve';
  * see missingColumns of utils/load.js.
  */
 const implicitOf = Symbol('implicit');
+// the types of dims without one of a definition as written which the rows
+// decide, e.g. { "x": "categorical" } of a stacked arc of a column of names
+// (see pieDims of utils/language.js), set by the load, compile translates
+// the definition with them
+const typedOf = Symbol('typed');
 
 // the names by their values, also the ones which JSON does not keep, e.g. a
 // name without a value (still a name, see namesOfGlobals of utils/resolve.js)
@@ -31,10 +38,10 @@ const keyOf = names => JSON.stringify(names, function (k, v) {
 const kept = new WeakMap();
 
 const compile = (authored, names, markTypes) => {
-    const key = keyOf(names);
+    const key = `${keyOf(names)}\0${JSON.stringify(authored[typedOf] ?? null)}`;
     let last = kept.get(authored);
     if (last?.key !== key || last.markTypes !== markTypes) {
-        const { def, implicit } = translated(resolve(authored, names));
+        const { def, implicit } = translated(typedDims(resolve(authored, names), authored[typedOf]));
         const text = JSON.stringify(normalize(checkDims(def), { markTypes }));
         last = { key, markTypes, text, implicit: Object.freeze(implicit.map(d => Object.freeze(d))) };
         kept.set(authored, last);
@@ -42,4 +49,19 @@ const compile = (authored, names, markTypes) => {
     const def = JSON.parse(last.text);
     def[implicitOf] = last.implicit;
     return def;
+};
+
+// the types of the rows of the dims of the stacked arcs without one of the
+// engine's form `defOrg` (see pieDims of utils/language.js), null of none:
+// of a column of names categorical, the arcs are a rose of its categories,
+// not a pie of its values, e.g. { "x": "categorical" }
+const pieTypes = (defOrg, rows, files) => {
+    const names = pieDims(defOrg);
+    if (names.length == 0)
+        return null;
+    const columns = applyTransforms(rows, defOrg.transform, defOrg.globals, dateColumns(defOrg), null, files, defOrg.locale);
+    const part = { globals: defOrg.globals, dims: Object.fromEntries(names.map(n => [n, { column: defOrg.dims[n].column }])) };
+    inferTypes(part, rows, columns);
+    const typed = Object.fromEntries(names.filter(n => part.dims[n].type == 'categorical').map(n => [n, 'categorical']));
+    return Object.keys(typed).length > 0 ? typed : null;
 };

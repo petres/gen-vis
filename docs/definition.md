@@ -1137,10 +1137,12 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   where the line of the other axis crosses it, on the side of `position`,
   the label of a category whose bars reach only into that side on the
   other side of the line, e.g. of a bottom axis at 0 the labels of the
-  bars down from it above the line (a rotated one starting at its tick); a
-  category of bars on both sides (a diverging stack) keeps the side of
-  `position`, its bars cover the label (`"edge"` keeps them free); the
-  title stays at the edge.
+  bars down from it above the line (a rotated one starting at its tick); the
+  label of a category of bars on both sides (a diverging stack) is at the
+  edge, as of `"edge"`, not under its bars; the title stays at the edge. The
+  automatic margin of the side is the room the labels need beyond the plot
+  area: none of labels at a line inside it, the one of `"edge"` if a label
+  is at the edge.
 - `ticks` (also of the dim): the number of the ticks, `tickSpacing` (also
   of the dim): without `ticks` a tick per this many pixels of the axis,
   e.g. `80`, so a narrow chart has fewer ticks. Without them (and without
@@ -2203,9 +2205,8 @@ The years of daily data, the dates aligned to 2020, a line per year.
   with a `y` stack their radius outwards, e.g. a rose chart
   (`{"type": "arc", "by": "type", "stack": true}`), the arcs of a value of
   `x` stack their angle, e.g. the slices of a pie: with `stack` an `x`
-  without a type is a value (a stacked rose of a column of names needs
-  `"type": "categorical"` of `x`, `gen-vis check` warns of it with the
-  rows). The arcs of categories around the circle without `stack` (of a
+  without a type is the value of a pie, of a column of names (the rows
+  decide, as the types of dims) the categories of a rose. The arcs of categories around the circle without `stack` (of a
   categorical `x` or of one without a type, e.g. a column of names) go
   from the 0 of `y` (the domain includes it, as of bars) to their value,
   of the dim `y` without a `y` of the mark.

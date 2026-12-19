@@ -6,6 +6,22 @@ commits.
 
 ## 5.3.1 (unreleased)
 
+- A stacked arc of an `x` without a type of a column of names (the rows decide, as the types of
+  dims) is a rose of its categories, the values of `y` stacked outwards, as of `"type":
+  "categorical"`; before it was a pie of the values of `x`, of names nothing was drawn (the check
+  warned, the browser did not). Of numbers it is a pie as before. The load translates the
+  definition again with the type of the rows (`typedOf` of `utils/compile.js`), also at a change of
+  the globals; the check does the same with the rows.
+- `"labels": {"at": "axis"}`: the label of a category of bars on both sides of the line (a
+  diverging stack) is at the edge of the plot area, as of `"edge"`; before it stayed at the line
+  under its bars. The automatic margin of the side is the room the labels need beyond the plot
+  area: none of labels at a line inside it (before the room of labels at the edge was kept free
+  below the plot), the one of `"edge"` if a label is at the edge.
+- Templates of the globals in the texts of an expression of the text of a mark are filled, e.g.
+  `"=cat(@y:formatted, ' {unit}')"` or `{group:name}` in the cases of a `match`, as in a text which is
+  no expression (references and `literal` stay); the check names an unknown global in them.
+- The labels of the annotations are in a group after the marks and before a raised part (an axis
+  at a value, a radial axis): such an axis is not moved at every draw any more.
 - A text of a filter of the rows (of the definition, the hover, a mark, a panel, and the `expr` of
   the transform `filter`) is always an expression, also one which starts with neither `=` nor `@`,
   e.g. `"(@a == 'x' or @b == 'y') and @c > 0"` or `"not @hidden"`; before it was a constant text,

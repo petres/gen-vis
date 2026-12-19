@@ -82,9 +82,17 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             more('top', (i.title.gap ?? 8) + titleFontSize + 2);
         const title = titled && !above ? titleFontSize + 8 : 2;
         const angle = labels.rotate*Math.PI/180;
+        // the labels with the line of an axis at a value (`"labels": {"at":
+        // "axis"}`, see labelsAtLine of coords/cartesian.js) take the room
+        // between the line and the edge of the plot area (`free`), unless
+        // some of them are at the edge (of bars on both sides of the line)
+        const line = i.labels?.at == 'axis' && texts.length > 0 ? store.coord?.labelsAtLine?.(markContext(store, f), n) : null;
+        const free = line && !(line.edge && values.some(line.edge))
+            ? Math.max(0, Math.abs(({ bottom: f.innerHeight, right: f.innerWidth }[pos] ?? 0) - line.cross)) : 0;
+        const room = extent => Math.max(0, marks + padding + extent - free) + title;
         if (pos == 'left' || pos == 'right') {
             const extent = angle ? widest*Math.abs(Math.cos(angle)) + height*Math.abs(Math.sin(angle)) : widest;
-            more(pos, marks + padding + extent + title);
+            more(pos, room(extent));
             // the labels of the ends of the axis reach beyond the plot area
             if (texts.length > 0) {
                 more('top', height/2 + 2);
@@ -92,7 +100,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             }
         } else if (pos == 'top' || pos == 'bottom') {
             const extent = angle ? widest*Math.abs(Math.sin(angle)) + height*Math.abs(Math.cos(angle)) : height;
-            more(pos, marks + padding + extent + title);
+            more(pos, room(extent));
             // the labels, centered on their ticks or rotated (ending at
             // their tick of a positive angle, starting at it of a negative
             // one, see drawAxis of utils/axis.js), reach beyond the plot area
@@ -238,6 +246,20 @@ const lengthOf = (v, fontSize) => {
  * the center of the circle, with its `radius` and the place of the text
  * (`at`, without `dx` and `dy`).
  */
+// the context of the marks of a facet `f` of the margins, their groups of
+// its rows by the id of the mark (`groupsOf`), see markGroups of utils/rows.js
+const markContext = (store, f) => {
+    const groups = new Map();
+    const ctx = { ...f, store, marks: store.def.marks.filter(p => inFacet(store.def, p, f)), groupsOf: id => {
+        if (!groups.has(id)) {
+            const p = store.def.marks.find(q => q.id === id);
+            groups.set(id, p ? markGroups(p, markRows(store, p, f), ctx) : []);
+        }
+        return groups.get(id);
+    } };
+    return ctx;
+};
+
 const textBoxes = (store, f) => {
     const family = store.fontFamily;
     // of cartesian and polar charts (maps have no margins)
@@ -250,14 +272,7 @@ const textBoxes = (store, f) => {
         && p.place?.in === undefined && !p.clip && inFacet(store.def, p, f));
     if (marks.length == 0)
         return [];
-    const groups = new Map();
-    const ctx = { ...f, store, marks: store.def.marks.filter(p => inFacet(store.def, p, f)), groupsOf: id => {
-        if (!groups.has(id)) {
-            const p = store.def.marks.find(q => q.id === id);
-            groups.set(id, p ? markGroups(p, markRows(store, p, f), ctx) : []);
-        }
-        return groups.get(id);
-    } };
+    const ctx = markContext(store, f);
     return marks.flatMap(p => {
         let layer;
         try {
