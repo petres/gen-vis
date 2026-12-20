@@ -57,3 +57,42 @@ describe('D13: the registry of mark types', () => {
         }
     });
 });
+
+describe('D6: one descriptor per type of transform', () => {
+    test('the names, the computation and the schema of the same types', async () => {
+        const { transformNames, transformTypes } = await import('@/utils/transform-descriptors');
+        const { transformTypes: computed } = await import('@/utils/transform-types');
+        const { schema } = await import('@/schema/definition.js');
+        expect(Object.keys(computed)).toEqual(transformNames);
+        const props = schema.definitions.transform.properties;
+        expect(props.type.enum).toEqual(transformNames);
+        // every key of a type is one of the schema, and the other way round
+        expect([...new Set(transformNames.flatMap(n => transformTypes[n].keys))].sort()).toEqual(Object.keys(props).filter(k => k != 'type').sort());
+    });
+
+    test('the columns a transform reads and makes, of the defaults of their names', async () => {
+        const { madeBy, rowColumns, replacesRows } = await import('@/utils/transform-descriptors');
+        const { transformColumns, madeColumns } = await import('@/utils/transform');
+        expect(madeBy({ type: 'bin', column: 'v', as: 'n' })).toEqual(['start', 'end', 'n']);
+        expect(rowColumns({ type: 'bin', column: 'v', by: 'g' })).toEqual(['start', 'end', 'count', 'g']);
+        expect(madeBy({ type: 'aggregate', op: ['min', 'max'], as: ['lo', 'hi'] })).toEqual(['lo', 'hi']);
+        expect(madeBy({ type: 'aggregate', op: 'count' })).toEqual(['count']);
+        expect(rowColumns({ type: 'aggregate', op: 'sum', column: 'v' })).toBeUndefined();
+        expect([{ type: 'fold' }, { type: 'fold', replace: false }, { type: 'bin' }, { type: 'aggregate', rows: true }].map(replacesRows)).toEqual([true, false, false, true]);
+        const transforms = [{ type: 'random', as: 'j', key: 'id' }, { type: 'regression', column: 'y', x: 'gdp', as: 'trend' },
+            { type: 'bin', column: 'v', weight: 'w' }, { type: 'calc', expr: { '*': ['@j', '@count'] }, as: 'c' }];
+        expect(transformColumns(transforms)).toEqual(['id', 'y', 'gdp', 'v', 'w']);
+        expect([...madeColumns(transforms)]).toEqual(['j', 'trend', 'start', 'end', 'count', 'c']);
+    });
+
+    test('the check of the keys and of the columns of a type', async () => {
+        const { validateDef } = await import('@/utils/validate');
+        const def = transform => ({ data: [{ id: 1, v: 2 }], dims: { x: 'v', y: 'v' }, marks: { type: 'point' }, transform });
+        expect(validateDef(def({ type: 'calc', as: 'c', expr: '@v', by: 'id', replace: true, min: 2 }))).toEqual([
+            'transform[0].replace: only of a bin or a fold: its rows replace the rows',
+            "transform[0].by: only of a transform of the type 'index', 'mean', 'share', 'rolling', 'cumulative', 'rank', 'bin', 'aggregate', 'window' or 'regression'",
+            'transform[0].min: the least number of values of a mean, e.g. 22']);
+        // the key of a random is a column of the rows
+        expect(validateDef(def({ type: 'random', as: 'j', key: 'ids' }), [{ id: 1, v: 2 }])).toEqual([expect.stringMatching(/^transform\[0\]\.key: 'ids' is not a column of the data or of a transform before it, did you mean 'id'\?/)]);
+    });
+});

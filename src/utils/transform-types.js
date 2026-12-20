@@ -7,7 +7,7 @@ import { absent, columnNames, dateReader, parsedDate, toDate, toNumber } from "@
 import { fillTemplate } from "@/utils/templates";
 import { bind, constant, refNames } from "@/utils/expr";
 import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
-import { madeBy } from "@/utils/transform";
+import { madeBy, replacesRows, rowColumns, transformTypes as descriptors } from "@/utils/transform-descriptors";
 import { getLocale } from "@/utils/locale";
 
 /**
@@ -101,7 +101,7 @@ const sumOf = values => values.reduce((s, v) => s.add(v), new Sum()).value;
 // 0 and 1, interpolated between the two nearest values as the median, the
 // R-7 rule of d3-array, Excel and R) or the first or the last one, none of
 // no numbers
-const aggregateOps = ['sum', 'mean', 'min', 'max', 'count', 'median', 'q1', 'q3', 'quantile', 'first', 'last'];
+const aggregateOps = descriptors.aggregate.ops;
 const checkOp = t => {
     const ops = [t.op].flat();
     if (ops.length == 0 || ops.some(op => !aggregateOps.includes(op)))
@@ -447,7 +447,7 @@ const transformTypes = {
  * dates and large numbers are fitted as small ones. A group of fewer
  * points than coefficients (or of one x) has no values.
  */
-const regressionMethods = ['linear', 'log', 'exp', 'poly'];
+const regressionMethods = descriptors.regression.methods;
 const regression = (t, { n, get, numbers, groups, utc, parsedDates }) => {
     const method = t.method ?? 'linear';
     if (!regressionMethods.includes(method))
@@ -723,15 +723,15 @@ const aggregateRows = (t, { n, get, numbers, groups }) => {
 // of a missing value; or the sum, mean, least or largest value of a
 // window of `size` rows, as rolling (`sum`, `mean`, `min`, `max`, `median`,
 // `q1`, `q3`, `quantile` of `p`), e.g. a rolling median
-const windowOps = ['sum', 'mean', 'min', 'max', 'median', 'q1', 'q3', 'quantile'];
+const { windowOps } = descriptors.window;
 const windowOf = (t, context) => {
     const { n, numbers, groups } = context;
     if (windowOps.includes(t.op)) {
         probabilityOf(t.op, t);
         return slide(t, context, t.op);
     }
-    if (!['lag', 'lead', 'diff', 'pct'].includes(t.op))
-        throw new Error(`window: the op is one of ${['lag', 'lead', 'diff', 'pct', ...windowOps].map(o => `'${o}'`).join(', ')}`);
+    if (!descriptors.window.ops.includes(t.op))
+        throw new Error(`window: the op is one of ${descriptors.window.ops.map(o => `'${o}'`).join(', ')}`);
     const result = new Array(n).fill(null);
     const offset = Math.round(toNumber(t.offset) ?? 1);
     // the values of lag and lead: numbers, other values as they are, e.g.
@@ -785,11 +785,8 @@ transformTypes.fold = foldRows;
 transformTypes.aggregate = aggregateOfGroups;
 transformTypes.window = windowOf;
 transformTypes.regression = regression;
-const producesRows = t => t.type == 'bin' || t.type == 'fold' || (t.type == 'aggregate' && Boolean(t.rows));
-const replaces = t => t.type == 'aggregate' || (t.replace ?? t.type == 'fold');
-const rowColumns = t => t.type == 'bin' ? [t.start ?? 'start', t.end ?? 'end', t.as ?? 'count', ...[t.by ?? []].flat()]
-    : t.type == 'fold' ? [t.key ?? 'key', t.value ?? 'value']
-    : [...madeBy(t), ...[t.by ?? []].flat()];
+// (see the descriptors of utils/transform-descriptors.js)
+const producesRows = t => rowColumns(t) !== undefined;
 
 // the global of a name of an expression of a transform, undefined of a
 // column: `globals.<name>` is always the global, e.g. of a column of its
@@ -843,10 +840,7 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
         // e.g. a calc of "@factor" is computed again if the global changes
         const refs = t.expr === undefined ? [] : [...new Set(refNames(t.expr))]
             .filter(n => typeof n == 'string').map(n => globalOf(n, own, present)).filter(n => n !== undefined && Object.hasOwn(globals, n));
-        if (producesRows(t))
-            rowColumns(t).forEach(c => own.add(c));
-        else if (t.type != 'filter')
-            madeBy(t).forEach(c => own.add(c));
+        (rowColumns(t) ?? madeBy(t)).forEach(c => own.add(c));
         // the time formats of the columns it reads as dates
         const parses = [t.column, t.order, t.x, ...Object.keys(t.base ?? {})].map(c => typeof c == 'string' ? dates.get(c)?.parse ?? null : null);
         return { t, inUtc: [t.column, ...madeBy(t)].some(c => dates.get(c)?.utc), refs: refs.map(n => [n, globals[n] ?? null]), parses };
@@ -957,7 +951,7 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
             // none otherwise, the filters before keep them), or instead of
             // them (`replace`, all columns are new)
             result.notes.forEach(note => notes.push(`transform[${k}] (${t.type}): ${note}`));
-            if (!replaces(t)) {
+            if (!replacesRows(t)) {
                 const added = result.rows.map((_, j) => base.length + j);
                 [...columns].forEach(([c, v]) => columns.set(c, [...v, ...result.rows.map(r => r[c] ?? null)]));
                 columns.kept = index ? [...index, ...added] : null;

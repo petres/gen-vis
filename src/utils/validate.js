@@ -10,7 +10,8 @@ import { coordOf, kindOf } from "@/marks/names";
 import { coords } from "@/coords";
 import { annotationKeys } from "@/coords/annotations.js";
 import { projectionNames } from "@/coords/geo.js";
-import { applyTransforms, dateColumns, madeBy, madeColumns, transformNames } from "@/utils/transform";
+import { applyTransforms, dateColumns, madeColumns } from "@/utils/transform";
+import { columnKeys, madeBy, replacesRows, rowColumns, transformNames, transformTypes } from "@/utils/transform-descriptors";
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
@@ -1382,41 +1383,20 @@ const checkOptions = ({ def, names, warn }) => {
     Object.entries(isObject(def.margins) ? def.margins : {}).forEach(([k, v]) => checkProp(v, `margins.${k}`, warn, names.global));
 };
 
-// the keys each type of transform reads, see utils/transform-types.js
-const transformKeys = {
-    year: ['column', 'as'],
-    align: ['column', 'as', 'year'],
-    index: ['column', 'as', 'by', 'base', 'scale'],
-    mean: ['column', 'as', 'by', 'base', 'min'],
-    share: ['column', 'as', 'by'],
-    rolling: ['column', 'as', 'by', 'order', 'size', 'align'],
-    cumulative: ['column', 'as', 'by', 'order'],
-    calc: ['expr', 'as'],
-    filter: ['expr'],
-    rank: ['column', 'as', 'by', 'descending'],
-    random: ['as', 'range', 'seed', 'key'],
-    lookup: ['column', 'as', 'data', 'dataFormat', 'key', 'value'],
-    bin: ['column', 'as', 'by', 'edges', 'step', 'weight', 'normalize', 'per', 'start', 'end', 'replace'],
-    fold: ['columns', 'key', 'value', 'replace'],
-    aggregate: ['column', 'as', 'by', 'op', 'p', 'rows', 'order'],
-    window: ['column', 'as', 'by', 'order', 'op', 'p', 'size', 'offset', 'align'],
-    regression: ['column', 'as', 'by', 'x', 'method', 'degree'],
-    format: ['column', 'as', 'format'],
-};
 // 'a', 'b' or 'c'
 const or = names => names.length < 2 ? list(names) : `${list(names.slice(0, -1))} or ${show(names.at(-1))}`;
 // a template of the globals, e.g. "{op}", its value is known when it is computed
 const isTemplate = v => templateKeys(v).length > 0;
-// the ops of a window of `size` rows, see windowOf of utils/transform-types.js
-const windowOps = ['sum', 'mean', 'min', 'max', 'median', 'q1', 'q3', 'quantile'];
+// the types of the transforms which read a key, e.g. 'bin' and 'fold' of `replace`
+const typesOfKey = k => transformNames.filter(n => transformTypes[n].keys.includes(k));
 
 // the columns of the rows after the transforms: the ones of the data
 // (`present`) and the ones the transforms add, by their names (the
 // templates filled with the globals `values`), a fold removes the folded
 // ones; the rows of an aggregate with `rows` or of a bin with `replace` have
-// only its own columns. `dropped` of the set are the columns which a
-// transform removed, by the index of the transform and its own columns,
-// see droppedBy
+// only its own columns (see the descriptors of utils/transform-descriptors.js).
+// `dropped` of the set are the columns which a transform removed, by the
+// index of the transform and its own columns, see droppedBy
 const transformedColumns = (transforms, present, values = {}) => {
     const columns = new Set(present);
     const dropped = new Map();
@@ -1429,26 +1409,19 @@ const transformedColumns = (transforms, present, values = {}) => {
         if (!isObject(raw))
             return;
         const t = JSON.parse(fillTemplate(JSON.stringify(raw), values));
-        const by = [t.by ?? []].flat();
-        if (t.type == 'filter')
-            return;
+        const own = rowColumns(t);
         if (t.type == 'fold') {
             // (with "replace": false the rows of the data follow, of their columns)
-            const kept = [t.key ?? 'key', t.value ?? 'value'];
-            if (t.replace !== false) {
+            if (replacesRows(t)) {
                 const folded = foldedColumns(t, columns);
-                folded.filter(c => columns.has(c)).forEach(c => dropped.set(c, { index: i, type: t.type, kept }));
+                folded.filter(c => columns.has(c)).forEach(c => dropped.set(c, { index: i, type: t.type, kept: own }));
                 folded.forEach(c => columns.delete(c));
             }
-            kept.forEach(c => columns.add(c));
-        } else if (t.type == 'bin' && t.replace === true)
-            keep([t.start ?? 'start', t.end ?? 'end', t.as ?? 'count', ...by].filter(c => typeof c == 'string'), i, t);
-        else if (t.type == 'bin')
-            [t.start ?? 'start', t.end ?? 'end', t.as ?? 'count', ...by].forEach(c => columns.add(c));
-        else if (t.type == 'aggregate' && t.rows)
-            keep([...by, ...madeBy(t)].filter(c => typeof c == 'string'), i, t);
+            own.forEach(c => columns.add(c));
+        } else if (own && replacesRows(t))
+            keep(own.filter(c => typeof c == 'string'), i, t);
         else
-            madeBy(t).forEach(c => columns.add(c));
+            (own ?? madeBy(t)).forEach(c => columns.add(c));
         // a column made again is no dropped one, e.g. of a calc after an aggregate
         columns.forEach(c => dropped.delete(c));
     });
@@ -1483,6 +1456,130 @@ const foldedColumns = (t, columns) => {
         : [t.columns];
 };
 
+// the operation of an aggregate or a window (the ops of its descriptor), also
+// a template, the probability of a quantile, the names of several ops
+const checkOps = (t, path, warn) => {
+    const ops = transformTypes[t.type].ops;
+    // several ops of an aggregate, a column of each
+    const several = t.type == 'aggregate' && Array.isArray(t.op);
+    const given = several ? t.op : [t.op];
+    if (t.op === undefined || (several && t.op.length == 0))
+        warn(`${path}.op`, `the operation is needed, one of ${list(ops)}`);
+    else
+        given.filter(op => !ops.includes(op) && !String(op).includes('{'))
+            .forEach(op => warn(`${path}.op`, `unknown op '${op}'${choices(op, ops)}`));
+    if (given.includes('quantile') && !(Number(t.p) >= 0 && Number(t.p) <= 1 && t.p !== null && t.p !== '') && !isTemplate(t.p))
+        warn(`${path}.p`, `the probability of the quantile is needed, a number from 0 to 1, e.g. 0.9`);
+    else if (t.p !== undefined && !given.includes('quantile') && !given.some(isTemplate))
+        warn(`${path}.p`, `only of the op 'quantile', e.g. "op": "quantile", "p": 0.9`);
+    if (several ? t.as !== undefined && (!Array.isArray(t.as) || t.as.length != t.op.length) : Array.isArray(t.as))
+        warn(`${path}.as`, several ? `a name per op, ${t.op.length} names, e.g. "op": ["min", "max"], "as": ["lo", "hi"]`
+            : `a list of names is the one of a list of ops, e.g. "op": ["min", "max"], "as": ["lo", "hi"]`);
+    else if (several && new Set(madeBy(t)).size < t.op.length)
+        warn(`${path}.as`, `the columns of the ops are named alike, a name per op is needed, e.g. "op": ["min", "max"], "as": ["lo", "hi"]`);
+};
+
+// the number of the rows of the window of rolling and of the sums, means,
+// least and largest values of window
+const checkSize = (t, path, warn) => {
+    if (!(Number.isInteger(t.size) && t.size > 0) && !isTemplate(t.size))
+        warn(`${path}.size`, `the number of the rows of the window is needed, e.g. 7`);
+};
+
+const checkExpr = (t, path, warn, needed) => {
+    if (t.expr === undefined)
+        warn(`${path}.expr`, needed);
+    checkProp(t.expr, `${path}.expr`, warn, null);
+};
+
+// the checks of a type of transform `t` at `path`, besides the ones of all
+// types (see checkTransforms): `ctx` has the definition, its transforms
+// before it (`before`, the columns of the rows given, null without rows)
+const transformChecks = {
+    calc: (t, path, warn) => {
+        checkExpr(t, path, warn, `the expression of the value of the row is needed, e.g. { "*": [{ "/": ["@value", "@base"] }, 100] }`);
+        if (typeof t.as != 'string')
+            warn(`${path}.as`, `the name of the new column is needed`);
+    },
+    filter: (t, path, warn) => checkExpr(t, path, warn, `the expression of the rows which are kept is needed, e.g. { ">": ["@value", 0] }`),
+    random: (t, path, warn) => {
+        if (typeof t.as != 'string')
+            warn(`${path}.as`, `the name of the new column is needed, e.g. "jitter"`);
+    },
+    fold: (t, path, warn, { before }) => {
+        if (!(typeof t.columns == 'string' || (Array.isArray(t.columns) && t.columns.every(c => typeof c == 'string'))))
+            warn(`${path}.columns`, `the columns to fold are needed, a list or a pattern with a '*', e.g. ["2019", "2020"] or "20*"`);
+        else if (typeof t.columns == 'string' && t.columns.split('*').length > 2)
+            warn(`${path}.columns`, `a pattern of columns has a single '*', e.g. "20*"`);
+        ['key', 'value'].filter(k => t[k] !== undefined && typeof t[k] != 'string')
+            .forEach(k => warn(`${path}.${k}`, `the name of the column of the ${k}s, e.g. "${k == 'key' ? 'year' : 'value'}"`));
+        // the names of the key and the value replace the columns of the
+        // rows of the same name which are not folded (of the rows given)
+        const [key, value] = madeBy(t);
+        if (key === value)
+            warn(`${path}.value`, `the column of the values is the one of the keys, '${key}', e.g. "key": "year", "value": "value"`);
+        if (before) {
+            const folded = new Set(foldedColumns(t, before));
+            [['key', key], ['value', value]].filter(([, c]) => typeof c == 'string' && before.has(c) && !folded.has(c) && !isTemplate(c))
+                .forEach(([k, c]) => warn(`${path}.${k}`, `the column '${c}' of the rows is replaced by the ${k}s of the folded columns, e.g. "${k}": "${k == 'key' ? 'name' : 'amount'}"`));
+        }
+    },
+    bin: (t, path, warn) => {
+        if (t.edges === undefined && t.step === undefined)
+            warn(`${path}.edges`, `the edges of the classes are needed, e.g. [{ "from": 50, "to": 250, "step": 5 }, 143], or a 'step'`);
+        [t.edges ?? []].flat().filter(e => isObject(e) && !(Number(e.step) > 0 && Number.isFinite(Number(e.from)) && Number.isFinite(Number(e.to))))
+            .forEach(() => warn(`${path}.edges`, `a range of edges is { "from": 50, "to": 250, "step": 5 }, a positive step`));
+        if (t.edges === undefined && t.step !== undefined && !(Number(t.step) > 0) && !String(t.step).includes('{'))
+            warn(`${path}.step`, `the width of the classes, a positive number, e.g. 5`);
+        if (t.per !== undefined && !(Number(t.per) > 0) && !isTemplate(t.per))
+            warn(`${path}.per`, `a positive number of units, e.g. 5`);
+        else if (t.per !== undefined && t.normalize == 'share')
+            warn(`${path}.per`, `a share is one of the group, without a unit, 'per' is of counts and densities`);
+    },
+    aggregate: checkOps,
+    window: (t, path, warn) => {
+        checkOps(t, path, warn);
+        if (transformTypes.window.windowOps.includes(t.op))
+            checkSize(t, path, warn);
+        if (t.offset !== undefined && !(Number.isInteger(t.offset) && t.offset > 0) && !isTemplate(t.offset))
+            warn(`${path}.offset`, `the number of the rows before or after the row, a positive integer, e.g. 1`);
+    },
+    rolling: checkSize,
+    format: (t, path, warn) => {
+        if (typeof t.format != 'string')
+            warn(`${path}.format`, `the time format is needed, e.g. "%W" (the week of the year) or "%u" (the weekday)`);
+        else if (!isTemplate(t.format) && timeProblem(t.format))
+            warn(`${path}.format`, `'${t.format}' is no d3 time format (${timeProblem(t.format)}), e.g. "%W" (the week of the year) or "%u" (the weekday)`);
+    },
+    // the x of a regression, its method and the degree of a polynomial
+    regression: (t, path, warn) => {
+        const methods = transformTypes.regression.methods;
+        if (typeof t.x != 'string')
+            warn(`${path}.x`, `the column of the x values is needed, e.g. "x": "gdp"`);
+        if (typeof t.as != 'string')
+            warn(`${path}.as`, `the name of the column of the fitted values is needed, e.g. "trend"`);
+        if (t.method !== undefined && !methods.includes(t.method) && !isTemplate(t.method))
+            warn(`${path}.method`, `unknown method '${t.method}'${choices(t.method, methods)}`);
+        if (t.degree !== undefined && t.method != 'poly' && !isTemplate(t.method))
+            warn(`${path}.degree`, `only of the method 'poly', e.g. "method": "poly", "degree": 2`);
+        else if (t.degree !== undefined && ![2, 3].includes(t.degree) && !isTemplate(t.degree))
+            warn(`${path}.degree`, `the degree of the polynomial, 2 or 3`);
+    },
+    lookup: (t, path, warn) => {
+        if (typeof t.data != 'string' || t.data.includes('{'))
+            warn(`${path}.data`, `the url of the rows is needed, not a template`);
+        ['key', 'value'].filter(k => typeof t[k] != 'string').forEach(k => warn(`${path}.${k}`, `the column of the ${k}s of the rows is needed`));
+    },
+    index: (t, path, warn) => {
+        if (!isObject(t.base))
+            warn(`${path}.base`, `the rows of the base are needed, e.g. { "year": "{base}" }`);
+    },
+    mean: (t, path, warn) => {
+        if (t.base !== undefined && !isObject(t.base))
+            warn(`${path}.base`, `the rows of the mean, e.g. { "year": [1961, 1990] }`);
+    },
+};
+
 // the transforms, a column of the values, the globals of their templates
 const checkTransforms = ({ def, globals, warn, rows }) => {
     // the columns of the rows given
@@ -1491,121 +1588,28 @@ const checkTransforms = ({ def, globals, warn, rows }) => {
         const path = `transform[${i}]`;
         if (!isObject(t))
             return warn(path, `expected a transform, e.g. { "type": "index", "column": "value", "base": { "year": "{base}" } }`);
-        // the registered transforms, see utils/transform.js
+        // the registered transforms, see utils/transform-descriptors.js
+        const type = Object.hasOwn(transformTypes, t.type) ? transformTypes[t.type] : undefined;
         if (t.type === undefined)
             warn(`${path}.type`, `no type, expected one of ${list(transformNames)}`);
-        else if (!transformNames.includes(t.type))
+        else if (!type)
             warn(`${path}.type`, `unknown transform '${t.type}'${choices(t.type, transformNames)}`);
-        if (t.type == 'calc' || t.type == 'filter') {
-            if (t.expr === undefined)
-                warn(`${path}.expr`, t.type == 'calc' ? `the expression of the value of the row is needed, e.g. { "*": [{ "/": ["@value", "@base"] }, 100] }`
-                    : `the expression of the rows which are kept is needed, e.g. { ">": ["@value", 0] }`);
-            checkProp(t.expr, `${path}.expr`, warn, null);
-            if (t.type == 'calc' && typeof t.as != 'string')
-                warn(`${path}.as`, `the name of the new column is needed`);
-        } else if (t.type == 'random') {
-            if (typeof t.as != 'string')
-                warn(`${path}.as`, `the name of the new column is needed, e.g. "jitter"`);
-        } else if (t.type == 'fold') {
-            if (!(typeof t.columns == 'string' || (Array.isArray(t.columns) && t.columns.every(c => typeof c == 'string'))))
-                warn(`${path}.columns`, `the columns to fold are needed, a list or a pattern with a '*', e.g. ["2019", "2020"] or "20*"`);
-            else if (typeof t.columns == 'string' && t.columns.split('*').length > 2)
-                warn(`${path}.columns`, `a pattern of columns has a single '*', e.g. "20*"`);
-            ['key', 'value'].filter(k => t[k] !== undefined && typeof t[k] != 'string')
-                .forEach(k => warn(`${path}.${k}`, `the name of the column of the ${k}s, e.g. "${k == 'key' ? 'year' : 'value'}"`));
-            // the names of the key and the value replace the columns of the
-            // rows of the same name which are not folded (of the rows given)
-            const key = t.key ?? 'key', value = t.value ?? 'value';
-            if (key === value)
-                warn(`${path}.value`, `the column of the values is the one of the keys, '${key}', e.g. "key": "year", "value": "value"`);
-            const before = Array.isArray(rows) && rows.length ? transformedColumns([def.transform].flat().slice(0, i), Object.keys(rows[0] ?? {}), def.globals) : null;
-            if (before) {
-                const folded = new Set(foldedColumns(t, before));
-                [['key', key], ['value', value]].filter(([, c]) => typeof c == 'string' && before.has(c) && !folded.has(c) && !isTemplate(c))
-                    .forEach(([k, c]) => warn(`${path}.${k}`, `the column '${c}' of the rows is replaced by the ${k}s of the folded columns, e.g. "${k}": "${k == 'key' ? 'name' : 'amount'}"`));
-            }
-        } else if (t.type == 'aggregate' && t.column === undefined && [t.op].flat().every(op => op == 'count' || isTemplate(op))) {
-            // a count without a column counts the rows
-        } else if (typeof t.column != 'string')
+        // the column of the values (a count without one counts the rows)
+        const count = t.type == 'aggregate' && t.column === undefined && [t.op].flat().every(op => op == 'count' || isTemplate(op));
+        if ((type?.keys.includes('column') ?? true) && !count && typeof t.column != 'string')
             warn(`${path}.column`, t.type == 'aggregate' ? `the column of the values is needed, e.g. "column": "value" (a count without one counts the rows)` : `the column of the values is needed`);
-        if (t.type == 'bin' && t.edges === undefined && t.step === undefined)
-            warn(`${path}.edges`, `the edges of the classes are needed, e.g. [{ "from": 50, "to": 250, "step": 5 }, 143], or a 'step'`);
-        if (t.replace !== undefined && !['bin', 'fold'].includes(t.type))
-            warn(`${path}.replace`, `only of a bin or a fold: its rows replace the rows`);
+        const before = t.type == 'fold' && Array.isArray(rows) && rows.length ? transformedColumns([def.transform].flat().slice(0, i), Object.keys(rows[0] ?? {}), def.globals) : null;
+        if (type)
+            transformChecks[t.type]?.(t, path, warn, { before });
         // the keys of the other types of transforms, which this one does not
-        // read, e.g. a `by` of a calc (`replace` above)
-        if (Object.hasOwn(transformKeys, t.type))
-            Object.keys(t).filter(k => !['type', 'replace', 'min'].includes(k) && !transformKeys[t.type].includes(k) && Object.values(transformKeys).some(keys => keys.includes(k)))
-                .forEach(k => warn(`${path}.${k}`, `only of a transform of the type ${or(Object.keys(transformKeys).filter(n => transformKeys[n].includes(k)))}`));
-        if (t.type == 'bin') {
-            [t.edges ?? []].flat().filter(e => isObject(e) && !(Number(e.step) > 0 && Number.isFinite(Number(e.from)) && Number.isFinite(Number(e.to))))
-                .forEach(() => warn(`${path}.edges`, `a range of edges is { "from": 50, "to": 250, "step": 5 }, a positive step`));
-            if (t.edges === undefined && t.step !== undefined && !(Number(t.step) > 0) && !String(t.step).includes('{'))
-                warn(`${path}.step`, `the width of the classes, a positive number, e.g. 5`);
-            if (t.per !== undefined && !(Number(t.per) > 0) && !isTemplate(t.per))
-                warn(`${path}.per`, `a positive number of units, e.g. 5`);
-            else if (t.per !== undefined && t.normalize == 'share')
-                warn(`${path}.per`, `a share is one of the group, without a unit, 'per' is of counts and densities`);
-        }
-        // the operation of an aggregate or a window, also a template
-        const ops = { aggregate: ['sum', 'mean', 'min', 'max', 'count', 'median', 'q1', 'q3', 'quantile', 'first', 'last'],
-            window: ['lag', 'lead', 'diff', 'pct', ...windowOps] };
-        if (Object.hasOwn(ops, t.type)) {
-            // several ops of an aggregate, a column of each
-            const several = t.type == 'aggregate' && Array.isArray(t.op);
-            const given = several ? t.op : [t.op];
-            if (t.op === undefined || (several && t.op.length == 0))
-                warn(`${path}.op`, `the operation is needed, one of ${list(ops[t.type])}`);
-            else
-                given.filter(op => !ops[t.type].includes(op) && !String(op).includes('{'))
-                    .forEach(op => warn(`${path}.op`, `unknown op '${op}'${choices(op, ops[t.type])}`));
-            // the probability of a quantile
-            if (given.includes('quantile') && !(Number(t.p) >= 0 && Number(t.p) <= 1 && t.p !== null && t.p !== '') && !isTemplate(t.p))
-                warn(`${path}.p`, `the probability of the quantile is needed, a number from 0 to 1, e.g. 0.9`);
-            else if (t.p !== undefined && !given.includes('quantile') && !given.some(isTemplate))
-                warn(`${path}.p`, `only of the op 'quantile', e.g. "op": "quantile", "p": 0.9`);
-            // the names of the columns of several ops
-            if (several ? t.as !== undefined && (!Array.isArray(t.as) || t.as.length != t.op.length) : Array.isArray(t.as))
-                warn(`${path}.as`, several ? `a name per op, ${t.op.length} names, e.g. "op": ["min", "max"], "as": ["lo", "hi"]`
-                    : `a list of names is the one of a list of ops, e.g. "op": ["min", "max"], "as": ["lo", "hi"]`);
-            else if (several && new Set(madeBy(t)).size < t.op.length)
-                warn(`${path}.as`, `the columns of the ops are named alike, a name per op is needed, e.g. "op": ["min", "max"], "as": ["lo", "hi"]`);
-        }
-        // the time format of a format
-        if (t.type == 'format' && typeof t.format != 'string')
-            warn(`${path}.format`, `the time format is needed, e.g. "%W" (the week of the year) or "%u" (the weekday)`);
-        else if (t.type == 'format' && !isTemplate(t.format) && timeProblem(t.format))
-            warn(`${path}.format`, `'${t.format}' is no d3 time format (${timeProblem(t.format)}), e.g. "%W" (the week of the year) or "%u" (the weekday)`);
-        // the x of a regression, its method and the degree of a polynomial
-        if (t.type == 'regression') {
-            if (typeof t.x != 'string')
-                warn(`${path}.x`, `the column of the x values is needed, e.g. "x": "gdp"`);
-            if (typeof t.as != 'string')
-                warn(`${path}.as`, `the name of the column of the fitted values is needed, e.g. "trend"`);
-            if (t.method !== undefined && !['linear', 'log', 'exp', 'poly'].includes(t.method) && !isTemplate(t.method))
-                warn(`${path}.method`, `unknown method '${t.method}'${choices(t.method, ['linear', 'log', 'exp', 'poly'])}`);
-            if (t.degree !== undefined && t.method != 'poly' && !isTemplate(t.method))
-                warn(`${path}.degree`, `only of the method 'poly', e.g. "method": "poly", "degree": 2`);
-            else if (t.degree !== undefined && ![2, 3].includes(t.degree) && !isTemplate(t.degree))
-                warn(`${path}.degree`, `the degree of the polynomial, 2 or 3`);
-        }
-        if (t.type == 'lookup') {
-            if (typeof t.data != 'string' || t.data.includes('{'))
-                warn(`${path}.data`, `the url of the rows is needed, not a template`);
-            ['key', 'value'].filter(k => typeof t[k] != 'string').forEach(k => warn(`${path}.${k}`, `the column of the ${k}s of the rows is needed`));
-        }
-        // the rows of the window of rolling and of the sums, means, least and
-        // largest values of window, the offset of its other operations
-        if ((t.type == 'rolling' || (t.type == 'window' && windowOps.includes(t.op))) && !(Number.isInteger(t.size) && t.size > 0) && !isTemplate(t.size))
-            warn(`${path}.size`, `the number of the rows of the window is needed, e.g. 7`);
-        if (t.type == 'window' && t.offset !== undefined && !(Number.isInteger(t.offset) && t.offset > 0) && !isTemplate(t.offset))
-            warn(`${path}.offset`, `the number of the rows before or after the row, a positive integer, e.g. 1`);
-        if (t.type == 'index' && !isObject(t.base))
-            warn(`${path}.base`, `the rows of the base are needed, e.g. { "year": "{base}" }`);
-        if (t.type == 'mean' && t.base !== undefined && !isObject(t.base))
-            warn(`${path}.base`, `the rows of the mean, e.g. { "year": [1961, 1990] }`);
-        if (t.min !== undefined && !(t.type == 'mean' && ((Number.isInteger(t.min) && t.min > 0) || isTemplate(t.min))))
-            warn(`${path}.min`, `the least number of values of a mean, e.g. 22`);
+        // read, e.g. a `by` of a calc (`replace` and `min` with their own words)
+        if (t.replace !== undefined && !type?.keys.includes('replace'))
+            warn(`${path}.replace`, `only of a ${typesOfKey('replace').join(' or a ')}: its rows replace the rows`);
+        if (type)
+            Object.keys(t).filter(k => !['type', 'replace', 'min'].includes(k) && !type.keys.includes(k) && typesOfKey(k).length > 0)
+                .forEach(k => warn(`${path}.${k}`, `only of a transform of the type ${or(typesOfKey(k))}`));
+        if (t.min !== undefined && !(type?.keys.includes('min') && ((Number.isInteger(t.min) && t.min > 0) || isTemplate(t.min))))
+            warn(`${path}.min`, `the least number of values of a ${typesOfKey('min').join(' or a ')}, e.g. 22`);
         if (t.align !== undefined && !['end', 'center'].includes(t.align))
             warn(`${path}.align`, `expected 'end' or 'center'`);
         templateRefs(JSON.stringify(t)).filter(r => !globals.has(r)).forEach(r =>
@@ -1624,11 +1628,10 @@ const checkTransformColumns = (def, t, i, path, present, globals, warn) => {
     const known = transformedColumns([def.transform].flat().slice(0, i), present, def.globals);
     const names = [...known].filter(c => typeof c == 'string');
     const unknown = c => typeof c == 'string' && !isTemplate(c) && !known.has(c);
-    const fields = [['column', t.column], ...[t.by ?? []].flat().map(c => ['by', c]), ['order', t.order], ['weight', t.weight],
-        ...(t.type == 'regression' ? [['x', t.x]] : []), ...Object.keys(isObject(t.base) ? t.base : {}).map(c => ['base', c])];
-    if (!['calc', 'filter', 'random', 'fold'].includes(t.type))
-        fields.filter(([, c]) => unknown(c)).forEach(([k, c]) =>
-            warn(`${path}.${k}`, `'${c}' is not a column of the data or of a transform before it${droppedOr(known, c, names)}`));
+    // (of the keys of the columns of its descriptor, e.g. `column`, `by`, `x`)
+    const fields = [...columnKeys(t).flatMap(k => [t[k] ?? []].flat().map(c => [k, c])), ...Object.keys(isObject(t.base) ? t.base : {}).map(c => ['base', c])];
+    fields.filter(([, c]) => unknown(c)).forEach(([k, c]) =>
+        warn(`${path}.${k}`, `'${c}' is not a column of the data or of a transform before it${droppedOr(known, c, names)}`));
     if (t.expr !== undefined)
         [...new Set(refNames(t.expr))].filter(r => unknown(r) && !globals.has(r) && !r.startsWith('globals.')).forEach(r =>
             warn(`${path}.expr`, `'${r}' is neither a column of the data or of a transform before it nor a global, its values are null${droppedOr(known, r, names)}`));

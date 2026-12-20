@@ -8,6 +8,7 @@
 // against the code by tests/schema.test.js
 export { schema, markTypes, markNames, coordNames, curveNames, localeNames, dataFormats, scaleTypes, projectionNames, transformTypes, controlTypes };
 
+import { transformNames, transformTypes as transformDescriptors } from '../utils/transform-descriptors.js';
 import { describe, string, number, integer, boolean, nul, constant, choice, option, object, map, array, anyOf, oneOf, cases, ref, pattern, text, globalText, isArray, isString, isObject } from './dsl.js';
 
 const schemaUrl = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
@@ -33,7 +34,31 @@ const scaleTypes = ['band', 'diverging', 'divergingLog', 'divergingPow', 'diverg
     'threshold', 'time', 'utc'];
 const projectionNames = ['albers', 'albersUsa', 'azimuthalEqualArea', 'azimuthalEquidistant', 'conicConformal', 'conicEqualArea', 'conicEquidistant', 'equalEarth',
     'equirectangular', 'gnomonic', 'identity', 'mercator', 'naturalEarth1', 'orthographic', 'stereographic', 'transverseMercator'];
-const transformTypes = ['year', 'align', 'format', 'index', 'mean', 'share', 'rolling', 'cumulative', 'calc', 'filter', 'rank', 'random', 'lookup', 'bin', 'fold', 'aggregate', 'window', 'regression'];
+// (the descriptors of the transforms, see utils/transform-descriptors.js)
+const transformTypes = transformNames;
+const { aggregate: { ops: aggregateOps }, window: { ops: windowOps }, regression: { methods: regressionMethods } } = transformDescriptors;
+// the texts of the types of the transforms, by the names of their
+// descriptors (see utils/transform-descriptors.js)
+const transformDocs = {
+    year: 'the year of a date',
+    align: 'the date in the year `year`',
+    format: 'the text of a date in a time `format`, e.g. %W the week of the year',
+    index: 'relative to the mean of the base',
+    mean: 'the mean of the base (all rows by default) of the group',
+    share: 'of the sum of the group',
+    rolling: 'the mean of `size` rows',
+    cumulative: 'the sum up to the row',
+    calc: 'the value of the expression `expr` of the row',
+    filter: 'only the rows whose expression `expr` is true',
+    rank: 'the rank in the group',
+    random: 'a random number of the row in `range`, the same of every draw (`seed`)',
+    lookup: 'the `value` of the row of a file of `data` of the `key`',
+    bin: 'a row per class of `edges` and group of `by` with its `start`, `end` and the number of the values of `column` in it (`as`), after the rows or instead of them (`replace`)',
+    fold: 'wide to long, a row per row and column of `columns` with its name (`key`) and its value (`value`)',
+    aggregate: 'the `op` (sum, mean, median, q1, ...) of the values of the group, a column or a row per group (`rows`)',
+    window: 'the value `offset` rows before or after the row (`op` lag, lead, diff, pct) or the `op` (sum, mean, min, max, median, ...) of a window of `size` rows',
+    regression: 'the value of the least squares fit of `column` on `x` in the group (`method`), e.g. a trend line',
+};
 const annotationTypes = ['band', 'line', 'text', 'circle'];
 const controlTypes = ['radio', 'select', 'slider', 'hidden'];
 
@@ -526,7 +551,7 @@ const definitions = {
         })),
 
     transform: object({
-        type: choice(transformTypes, 'year: the year of a date, align: the date in the year `year`, index: relative to the mean of the base, mean: the mean of the base (all rows by default) of the group, share: of the sum of the group, rolling: the mean of `size` rows, cumulative: the sum up to the row, calc: the value of the expression `expr` of the row, filter: only the rows whose expression `expr` is true, rank: the rank in the group, random: a random number of the row in `range`, the same of every draw (`seed`), lookup: the `value` of the row of a file of `data` of the `key`, bin: a row per class of `edges` and group of `by` with its `start`, `end` and the number of the values of `column` in it (`as`), after the rows or instead of them (`replace`), fold: wide to long, a row per row and column of `columns` with its name (`key`) and its value (`value`), aggregate: the `op` (sum, mean, median, q1, ...) of the values of the group, a column or a row per group (`rows`), window: the value `offset` rows before or after the row (`op` lag, lead, diff, pct) or the `op` (sum, mean, min, max, median, ...) of a window of `size` rows, regression: the value of the least squares fit of `column` on `x` in the group (`method`), e.g. a trend line, format: the text of a date in a time `format`, e.g. %W the week of the year.'),
+        type: choice(transformTypes, `${transformTypes.map(n => `${n}: ${transformDocs[n]}`).join(', ')}.`),
         column: string('The column of the values, a template of the globals, of a lookup the one of the keys.'),
         expr: ref('value', 'calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".'),
         min: integer('mean: the least number of values, without as many values the mean is missing, 1 by default.', { minimum: 1, default: 1 }),
@@ -557,8 +582,8 @@ const definitions = {
         size: integer('The number of the rows of the window of rolling and of the sums, means, least and largest values of window.', { minimum: 1 }),
         align: choice(['end', 'center'], 'The window of rolling and window: the rows before the row (end, by default) or around it.', { default: 'end' }),
         columns: anyOf([{ type: 'string' }, array(string())], 'fold: the columns to fold, a list of names or a pattern with a single `*`, e.g. "20*", the columns of all rows which match, in their order, templates of the globals.'),
-        op: anyOf([choice(['sum', 'mean', 'min', 'max', 'count', 'median', 'q1', 'q3', 'quantile', 'first', 'last', 'lag', 'lead', 'diff', 'pct']),
-            array(choice(['sum', 'mean', 'min', 'max', 'count', 'median', 'q1', 'q3', 'quantile', 'first', 'last']), undefined, { minItems: 1 })],
+        op: anyOf([choice([...new Set([...aggregateOps, ...windowOps])]),
+            array(choice(aggregateOps), undefined, { minItems: 1 })],
         'aggregate: the aggregate of the values of the group, sum, mean, min, max, count (the number of values), median, q1 and q3 (the lower and the upper quartile), quantile (of `p`), first or last (in the order of `order`), missing values are left out, a list of ops a column of each (named by `as` or by the op), e.g. ["q1", "median", "q3"] of a box plot; window: lag or lead (the value `offset` rows before or after the row, a number or the value as it is, e.g. a text), diff (the value minus the one before) or pct (the change in percent), or sum, mean, min, max, median, q1, q3, quantile of the window of `size` rows.'),
         p: number('aggregate and window of the op quantile: the probability, from 0 to 1, e.g. 0.9 of the 90th percentile; interpolated between the two nearest values (R-7, as median, q1 and q3).', { minimum: 0, maximum: 1 }),
         rows: boolean('aggregate: a row per group instead of a column, with the columns `by` and `as`, the rows replace the rows.', { default: false }),
@@ -566,7 +591,7 @@ const definitions = {
         year: integer('The year of align, 2020 by default.', { default: 2020 }),
         format: string('format: the time format (d3-time-format) of the dates of `column`, e.g. %W (the week of the year from Monday, 00 to 53), %u (the weekday, 1 is Monday), %m (the month), %q (the quarter), %Y-%m (a month of a year); the names of months and days (%b, %B, %a, %A) are the ones of the locale of the chart (`locale`, `language`).'),
         x: string('regression: the column of the x values, numbers or dates.'),
-        method: choice(['linear', 'log', 'exp', 'poly'], 'regression: the curve fitted, linear (y = a + bx), log (y = a + b ln x, of x > 0), exp (y = a e^(bx), of y > 0) or poly (a polynomial of `degree`).', { default: 'linear' }),
+        method: choice(regressionMethods, 'regression: the curve fitted, linear (y = a + bx), log (y = a + b ln x, of x > 0), exp (y = a e^(bx), of y > 0) or poly (a polynomial of `degree`).', { default: 'linear' }),
         degree: integer('regression: the degree of the polynomial of the method poly, 2 by default.', { minimum: 2, maximum: 3, default: 2 }),
     }, 'A column computed of the data, e.g. an index of a base year.', { required: ['type'] }),
 };

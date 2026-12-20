@@ -1,9 +1,10 @@
-export { applyTransforms, loadTransforms, transformNames, transformColumns, dateColumns, madeColumns, madeBy };
+export { applyTransforms, loadTransforms, transformColumns, dateColumns, madeColumns };
 
 import { fillTemplate } from "@/utils/templates";
 import { scaleDef } from "@/utils/normalize";
 import { lazy } from "@/utils/lazy";
 import { refNames } from "@/utils/expr";
+import { madeBy, readColumns, rowColumns } from "@/utils/transform-descriptors";
 
 /**
  * The transforms of a definition compute columns of the data in the browser,
@@ -11,17 +12,7 @@ import { refNames } from "@/utils/expr";
  * for definitions with transforms (loadTransforms).
  */
 
-// the types of the transforms, e.g. for validateDef
-const transformNames = ['year', 'align', 'format', 'index', 'mean', 'share', 'rolling', 'cumulative', 'calc', 'filter', 'rank', 'random', 'lookup', 'bin', 'fold', 'aggregate', 'window', 'regression'];
-
 const list = transforms => [transforms ?? []].flat();
-
-// the columns of the values of a transform which adds columns: `as` (by
-// default `column`, which it replaces); of an aggregate of a list of ops
-// (e.g. ["q1", "median", "q3"]) a column per op, `as` the list of their
-// names, by default the names of the ops (of a count without a column `count`)
-const madeBy = t => t.type == 'aggregate' && Array.isArray(t.op) ? t.op.map((op, j) => Array.isArray(t.as) ? t.as[j] : op)
-    : [t.as ?? t.column ?? (t.type == 'aggregate' ? t.op : undefined)];
 
 let types = null;
 const loadTransforms = async () => types ??= await lazy.transform();
@@ -77,16 +68,10 @@ const columnsOf = transforms => {
         const folded = t.type == 'fold' ? [t.columns ?? []].flat() : [];
         if (folded.some(c => typeof c == 'string' && c.includes('*')))
             unknown = true;
-        [t.column, ...[t.by ?? []].flat(), t.order, t.weight, t.type == 'random' ? t.key : undefined, t.type == 'regression' ? t.x : undefined,
-            ...Object.keys(t.base ?? {}), ...(t.expr === undefined ? [] : refNames(t.expr)), ...folded]
+        [...readColumns(t), ...Object.keys(t.base ?? {}), ...(t.expr === undefined ? [] : refNames(t.expr)), ...folded]
             .filter(c => typeof c == 'string' && !own.has(c)).forEach(c => used.add(c));
-        // the columns of the rows of a bin or a fold are its own
-        if (t.type == 'bin')
-            [t.start ?? 'start', t.end ?? 'end', t.as ?? 'count'].forEach(c => own.add(c));
-        else if (t.type == 'fold')
-            [t.key ?? 'key', t.value ?? 'value'].forEach(c => own.add(c));
-        else if (t.type != 'filter')
-            madeBy(t).forEach(c => own.add(c));
+        // (the columns of the rows of a bin or a fold are its own)
+        (rowColumns(t) ?? madeBy(t)).forEach(c => own.add(c));
     });
     return { own, used, unknown };
 };

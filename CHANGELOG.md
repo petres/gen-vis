@@ -43,6 +43,17 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   of its own. One `shortNames(coord)` of the message of an unknown type of the draw and of the
   check (written twice before); the parts of a name of a type are read by
   `coordOf` and `kindOf` (`marks/names.js`) instead of 12 parsers of their own.
+- D6: one descriptor per type of transform (`utils/transform-descriptors.js`): its keys, the keys of
+  the columns it reads, the columns it makes with the defaults of their names, the columns of its
+  rows and whether they replace the rows, its ops and methods. The base (the columns of the data the
+  transforms read and make), the computation (`utils/transform-types.js`, still loaded with the first
+  transform), the check (a function per type, `transformChecks` of `utils/validate.js`) and the schema
+  (the list of the types, the ops, the methods; the text of a type in `transformDocs` of
+  `schema/definition.js`) read it, instead of four lists of the names, two of the keys, five places
+  of the made columns and two of the ops of a window. A new type is a descriptor, its function and
+  its text. The check reads the `key` of a `random` as a column of the rows (it was left out); the
+  card lists the type `format` in the order of the schema. The first load grows by 456 bytes (gzip):
+  the keys and the ops, which only the check had, are in the table the base reads.
 
 ### Check and messages
 

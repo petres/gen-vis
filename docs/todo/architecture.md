@@ -57,13 +57,6 @@ From the general review of 2026-12-13: `createGenVis` (`comp/app.js`, about 610 
 prefetch, init, retry), the sync of the state, the exports; each of them testable on its own. Goes with
 "the state in the prepared definition".
 
-## A transform type is written in four places (medium)
-
-The code (`utils/transform-types.js`), the keys and the check (`transformKeys`, `windowOps` a copy of
-the one of the transforms, `checkTransforms` of `utils/validate.js`), the schema (`transformTypes` and
-one description of about 1,700 characters in `schema/definition.js`). One descriptor per type (keys,
-schema, check, apply).
-
 ## Smaller ones
 
 - **`validate.js` (~1,950 lines) and `data.js` (~1,330)** have clear seams: the schema walker, dims and

@@ -128,6 +128,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `op`: `sum`, `mean`, `min`, `max`, `count`, `median`, `q1`, `q3`, `quantile`, `first`, `last`, `lag`, `lead`, `diff`, `pct`
 - `"type": "year"`: the year of a date
 - `"type": "align"`: the date in the year `year`
+- `"type": "format"`: the text of a date in a time `format`, e.g. %W the week of the year
 - `"type": "index"`: relative to the mean of the base
 - `"type": "mean"`: the mean of the base (all rows by default) of the group
 - `"type": "share"`: of the sum of the group
@@ -143,7 +144,6 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `"type": "aggregate"`: the `op` (sum, mean, median, q1, ...) of the values of the group, a column or a row per group (`rows`)
 - `"type": "window"`: the value `offset` rows before or after the row (`op` lag, lead, diff, pct) or the `op` (sum, mean, min, max, median, ...) of a window of `size` rows
 - `"type": "regression"`: the value of the least squares fit of `column` on `x` in the group (`method`), e.g. a trend line
-- `"type": "format"`: the text of a date in a time `format`, e.g. %W the week of the year
 
 ## `panels[]`
 
