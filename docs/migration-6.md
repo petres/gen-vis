@@ -88,8 +88,9 @@ gen-vis migrate - [--root <dir>] [--json]
 
 - The definitions are the JSON files of the paths (of a directory all below
   it, without `node_modules` and directories starting with a dot) whose
-  `$schema` is the one of 5 or 6, and their parents. A parent without
-  `$schema` has the version of the files which name it.
+  `$schema` is the one of 5 or 6, also by their parents (a chart without
+  `$schema` of a parent with one, as the load reads it), and their parents.
+  A parent without `$schema` has the version of the files which name it.
 - A file of 5 gets all rules; a file of 6 only the names of 5 which 6 reads
   as nothing else (not the ends of a rule, where `x1` means another thing
   in 6, and not its `$schema`). Running it twice changes nothing.

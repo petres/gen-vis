@@ -77,17 +77,6 @@ export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) =
         return read.get(file);
     };
     given.forEach(readFile);
-    // the definitions of the inputs: of a $schema of gen-vis 5 or 6; others
-    // (e.g. data) are parents only, if a definition names them
-    const defs = given.map(f => read.get(f)).filter(r => {
-        if (r.error) {
-            // (a file of a directory which is no JSON is none, unless it names the schema of gen-vis)
-            if (inputs.some(i => path.resolve(i) == r.file) || /@preschen\/gen-vis/.test(safeRead(r.file)))
-                errors.push({ file: r.file, error: r.error });
-            return false;
-        }
-        return isObject(r.def) && ([5, 6].includes(majorOf(r.def.$schema)) || (r.file == path.resolve('-') && r.def.$schema === undefined));
-    });
     // the parents of a file, its notes of the ones it cannot read
     const parentsOf = r => [r.def.parent ?? []].flat().flatMap(p => {
         if (typeof p != 'string')
@@ -108,6 +97,46 @@ export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) =
         }
         return [parent];
     });
+    // the parts of a chart, root-most first, in the order of the merge (a
+    // shared parent once, before the first one using it), see resolveParents
+    const chainOf = r => {
+        const parts = [];
+        const included = new Set();
+        const add = (part, ancestors) => {
+            parentsOf(part).forEach(p => {
+                if (ancestors.includes(p) || included.has(p))
+                    return;
+                included.add(p);
+                add(p, [...ancestors, p]);
+            });
+            parts.push(part);
+        };
+        add(r, [r]);
+        return parts;
+    };
+    // the version of a definition: its $schema, without one (a chart whose
+    // parents have it) the one of the merge, as the load reads it; of stdin
+    // 5 without any
+    const stdinFile = path.resolve('-');
+    const definitionVersion = r => {
+        const own = majorOf(r.def.$schema);
+        if (own !== undefined || (r.def.parent === undefined && r.file != stdinFile))
+            return own;
+        const merged = chainOf(r).map(p => p.def.$schema).filter(v => v !== undefined).at(-1);
+        return merged === undefined ? (r.file == stdinFile ? 5 : undefined) : majorOf(merged);
+    };
+    // the definitions of the inputs: of a $schema of gen-vis 5 or 6, also of
+    // their parents; others (e.g. data) are parents only, if a definition
+    // names them
+    const defs = given.map(f => read.get(f)).filter(r => {
+        if (r.error) {
+            // (a file of a directory which is no JSON is none, unless it names the schema of gen-vis)
+            if (inputs.some(i => path.resolve(i) == r.file) || /@preschen\/gen-vis/.test(safeRead(r.file)))
+                errors.push({ file: r.file, error: r.error });
+            return false;
+        }
+        return isObject(r.def) && [5, 6].includes(definitionVersion(r));
+    });
     // the versions of the parts: their own, else the ones of the files which name them
     const versions = new Map();
     const visit = (r, version, seen) => {
@@ -118,13 +147,10 @@ export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) =
             versions.set(r, [...new Set([...versions.get(r) ?? [], own])]);
         parentsOf(r).forEach(p => visit(p, own, [...seen, r]));
     };
-    defs.forEach(r => visit(r, majorOf(r.def.$schema), []));
+    defs.forEach(r => visit(r, definitionVersion(r), []));
     const versionOf = r => {
-        if (r.file == path.resolve('-') && r.def.$schema === undefined)
-            return 5;
-        const own = majorOf(r.def.$schema);
-        if (own !== undefined)
-            return own;
+        if (defs.includes(r))
+            return definitionVersion(r);
         const of = versions.get(r) ?? [];
         if (of.length > 1)
             r.notes.add(`a parent of definitions of gen-vis 5 and 6, migrated as one of 5`);
@@ -144,23 +170,6 @@ export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) =
     };
     const targets = [...read.values()].filter(r => !r.error && isObject(r.def) && inputSet.has(r.file)
         && (defs.includes(r) || (r.def.$schema === undefined && versions.has(r))));
-    // the parts of a chart, root-most first, in the order of the merge (a
-    // shared parent once, before the first one using it), see resolveParents
-    const chainOf = r => {
-        const parts = [];
-        const included = new Set();
-        const add = (part, ancestors) => {
-            parentsOf(part).forEach(p => {
-                if (ancestors.includes(p) || included.has(p))
-                    return;
-                included.add(p);
-                add(p, [...ancestors, p]);
-            });
-            parts.push(part);
-        };
-        add(r, [r]);
-        return parts;
-    };
     // the legends of the charts of 5
     targets.filter(r => versionOf(r) === 5 && defs.includes(r)).forEach(chart => {
         const parts = chainOf(chart);
@@ -200,7 +209,8 @@ const usage = `Usage: gen-vis migrate <files or dirs>... [--write] [--check] [--
 
 migrate rewrites definitions of gen-vis 5 as the ones of gen-vis 6 (see
 docs/migration-6.md): the JSON files of the paths, of a directory all below
-it, whose $schema is the one of gen-vis 5 or 6, and the parents of them. It
+it, whose $schema (also of their parents) is the one of gen-vis 5 or 6, and
+the parents of them. It
 prints a line per change, "<file>: <path>: <message>", and notes
 ("<file>: note: <path>: <message>") of what it does not decide; a file keeps
 its look, only the changed parts are written.

@@ -138,6 +138,13 @@ describe('gen-vis migrate', () => {
         const e = await run(['migrate', bad]);
         expect(e.code).toBe(1);
         expect(e.stderr).toMatch(/^gen-vis: .*bad\.json: /);
+        // a chart without $schema whose parent has the one of 5 (as of energy-monitor) is one of 5
+        file('e/_base.json', `{ "$schema": "${schema5}", "dims": { "land": "Bundesland" } }\n`);
+        const chart = file('e/chart.json', '{ "parent": "_base.json", "marks": [{ "type": "line", "by": "land" }, { "type": "text", "dodge": 12 }] }\n');
+        const e5 = await run(['migrate', path.join(dir, 'e'), '--write']);
+        expect(e5.stderr).toBe('gen-vis: 2 definitions, 2 written\n');
+        expect(read('e/_base.json')).toBe(`{ "$schema": "${schema6}", "dims": { "land": { "column": "Bundesland", "legend": false } } }\n`);
+        expect(readFileSync(chart, 'utf8')).toBe('{ "parent": "_base.json", "marks": [{ "type": "line", "by": "land" }, { "type": "text", "spread": 12 }] }\n');
         // a definition of stdin, also without $schema (of 5), in its look
         const piped = await run(['migrate', '-'], { input: '{\n  "marks": {"type": "bar", "orient": "horizontal"}\n}\n' });
         expect(piped.stdout).toBe('{\n  "marks": {"type": "bar", "orientation": "horizontal"}\n}\n');
