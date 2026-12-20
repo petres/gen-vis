@@ -15,6 +15,9 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Speed
 
+- S1: the default format of dates in the hover and in labels reads whether the dates have times
+  (all values of the scale) at its first value, not when it is made: the hover made it at every draw.
+
 ### Engine
 
 ### Check and messages
