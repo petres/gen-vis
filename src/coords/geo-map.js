@@ -11,7 +11,7 @@ import { featureByKey } from "@/marks/geo";
 import { labelSize } from "@/marks/elements";
 import { isObject } from "@/utils/values";
 import { warnOnce } from "@/utils/warn";
-import { defaults as definitionDefaults } from "@/schema/defaults";
+import { geoKey, geoName, geoProjection } from "@/schema/defaults";
 
 // the projections of maps (`geo.projection.type`), e.g. mercator
 export const projections = {
@@ -52,7 +52,7 @@ const geoOf = (store, panel) => {
 // 1 of the id "01"), sorted; the keys of a list without a feature are named
 // once, without any the map is fitted to all features (see projection)
 const fitKeys = (store, { fit, at }, rows) => {
-    const { join, include, exclude, key: by = definitionDefaults.geo.key } = store.def.geo ?? {};
+    const { join, include, exclude, key: by = geoKey } = store.def.geo ?? {};
     const keysOf = list => [...new Set(list.map(k => featureByKey(store.geo, k)).filter(f => f).map(store.geo.key))].sort();
     if (fit == 'data' && join)
         return keysOf(rows.map(e => e[join]));
@@ -74,7 +74,7 @@ const fitKeys = (store, { fit, at }, rows) => {
 // { "type": "conicConformal", "rotate": [-10, 0] }, fitted to the features
 // of the keys in the facet
 const projection = (ctx, keys, geo) => {
-    const { type = definitionDefaults.geo.projection.type, ...params } = geo.projection ?? {};
+    const { type = geoProjection, ...params } = geo.projection ?? {};
     const make = named(projections, type);
     if (!make)
         throw new Error(`${geo.at('projection')}.type: unknown projection '${type}', e.g. 'mercator' or 'conicConformal'`);
@@ -137,7 +137,7 @@ const visiblePoint = (projection, point) => {
 const checkFeatures = store => {
     if (store.geo.features.some(f => f.geometry))
         return;
-    const { include, exclude, key = definitionDefaults.geo.key } = store.def.geo;
+    const { include, exclude, key = geoKey } = store.def.geo;
     if (include || exclude)
         throw new Error(`geo: the map has no features, none of the geometry is left by geo.include or geo.exclude, matched to their key '${key}' (geo.key)`);
     throw new Error('geo.data: the map has no features, the geometry is empty');
@@ -482,7 +482,7 @@ export default {
         // geometry, the property "name" by default) or its key
         title(ctx, key, names) {
             const f = featureByKey(ctx.store.geo, key);
-            const property = (ctx.store.def.geo.name ?? definitionDefaults.geo.name).replace(/^properties\./, '');
+            const property = (ctx.store.def.geo.name ?? geoName).replace(/^properties\./, '');
             // the name of the category if it has one of its own, not the key
             const props = ctx.store.dim(names.h).categoryProps;
             const own = props && Object.hasOwn(props, key) && props[key].name !== key ? props[key].name : undefined;

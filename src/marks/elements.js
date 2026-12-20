@@ -5,11 +5,11 @@ import { refOf, refNames } from '@/utils/expr';
 import { curves, groupAttrs, groupKey, keyOf, rowOf } from "@/utils/draw";
 import { bandCenter, intervalOf } from "@/utils/scales";
 import { textFont, textWidth } from "@/utils/measure";
-import { defaults as definitionDefaults } from "@/schema/defaults";
+import { markCurve } from "@/schema/defaults";
 
 const finite = (...values) => values.every(v => Number.isFinite(v));
 
-const curve = mark => curves[mark.curve ?? definitionDefaults.mark.curve] ?? d3.curveLinear;
+const curve = mark => curves[mark.curve ?? markCurve] ?? d3.curveLinear;
 
 // a value which is the same for all rows of a mark, computed at the first
 // row which needs it, e.g. the error of a missing width only with rows,

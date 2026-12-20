@@ -26,7 +26,7 @@ import { schema } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
 import { parentsOf } from "@/utils/load";
 import { drawnStack, stacks } from "@/layout";
-import { defaults as definitionDefaults } from "@/schema/defaults";
+import { geoProjection } from "@/schema/defaults";
 
 // the interpolations of the mark types with a curve, e.g. cartesian:line
 const curveNames = d3.curveNames;
@@ -1020,7 +1020,7 @@ const checkGeo =({ def, dims, warn, coordName }) => {
         warn('geo.data', `a map needs its geometry, GeoJSON or TopoJSON or their url`);
     if (def.geo?.join !== undefined && !Object.hasOwn(dims, def.geo.join))
         warn('geo.join', `unknown dim '${def.geo.join}'`);
-    const projection = def.geo?.projection?.type ?? definitionDefaults.geo.projection.type;
+    const projection = def.geo?.projection?.type ?? geoProjection;
     const lower = otherCase(projection, projectionNames);
     if (lower)
         warn('geo.projection.type', `use '${lower}'`);

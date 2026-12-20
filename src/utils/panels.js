@@ -11,7 +11,7 @@ import { sizeOf } from "@/utils/warn";
 import { autoMargins } from "@/utils/margins";
 import { axisNames, stacksOf } from "@/layout";
 import { placeBand, placeLine } from "@/coords/hover";
-import { defaults as definitionDefaults } from "@/schema/defaults";
+import { height as defaultHeight } from "@/schema/defaults";
 
 // the numbers of the rows and the columns of the grid of the panels and the
 // indexes of the row and the column of a panel (`at`): of their `row` and
@@ -174,7 +174,7 @@ const sizes = (store, scope, margins, width, sizing) => {
         const free = Math.max(0, total - edges.reduce((a, b) => a + b, 0));
         return ws.map((w, i) => [free*w/sum, edges[i]]);
     };
-    const heights = split(sizeOf(store, evaluate(store.def.height, scope), 'height', definitionDefaults.height), weights('height', 0, shape.rows),
+    const heights = split(sizeOf(store, evaluate(store.def.height, scope), 'height', defaultHeight), weights('height', 0, shape.rows),
         indexes(shape.rows).map(r => of(r, 0).top + of(r, 0).bottom)).map(([h, m]) => Math.round(h) + m);
     const widths = many ? split(width, weights('width', 1, shape.cols), indexes(shape.cols).map(c => of(0, c).left + of(0, c).right)).map(([w, m]) => w + m) : [];
     return cell => sizing(heights[cell.rowIndex], widths[cell.colIndex], of(cell.rowIndex, cell.colIndex));

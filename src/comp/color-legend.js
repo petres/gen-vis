@@ -5,7 +5,7 @@ import { formatOf } from "@/utils/def";
 import { evaluate } from "@/utils/expr";
 import { create, setAttr } from "@/utils/dom";
 import { el, patch, setText } from "@/comp/html";
-import { defaults as definitionDefaults } from "@/schema/defaults";
+import { legendSize } from "@/schema/defaults";
 
 // the gradients of the legends of a page have their own ids
 let count = 0;
@@ -95,7 +95,7 @@ function createColorLegend(vis, legend) {
 
     const options = () => store.dim(legend).legend ?? {};
     // the length of the scale, by default the one of the definition (src/schema/defaults.js)
-    const size = () => Number(options().size) || definitionDefaults.legend.size;
+    const size = () => Number(options().size) || legendSize;
     // a vertical scale has the high values at the top, a prop of the width
     // of the visualisation, e.g. horizontal on a phone
     const isVertical = () => evaluate(options().orientation, store.scope) == 'vertical';

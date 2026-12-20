@@ -9,7 +9,7 @@ import { inFacet, markGroups, markRows } from '@/utils/rows';
 import { markTypes } from '@/marks';
 import { propDim } from '@/marks/elements';
 import { labelSize } from '@/coords/annotations';
-import { defaults as definitionDefaults } from '@/schema/defaults';
+import { axisTitleGap } from '@/schema/defaults';
 
 // the font sizes of the labels of the ticks (without one of their props)
 // and of the titles of the axes, the ones of the styles (see styles.css)
@@ -80,7 +80,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
         // at the top is horizontal, `gap` above the plot area
         const above = titled && (pos == 'left' || pos == 'right') && i.title.position == 'top';
         if (above)
-            more('top', (i.title.gap ?? definitionDefaults.axis.title.gap) + titleFontSize + 2);
+            more('top', (i.title.gap ?? axisTitleGap) + titleFontSize + 2);
         const title = titled && !above ? titleFontSize + 8 : 2;
         const angle = labels.rotate*Math.PI/180;
         // the labels with the line of an axis at a value (`"labels": {"at":

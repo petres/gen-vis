@@ -9,7 +9,7 @@ import { bind, constant, refNames } from "@/utils/expr";
 import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
 import { madeBy, replacesRows, rowColumns, transformTypes as descriptors } from "@/utils/transform-descriptors";
 import { getLocale } from "@/utils/locale";
-import { defaults as definitionDefaults } from "@/schema/defaults";
+import { transformMin, transformSeed, transformScale, transformOffset, transformYear, transformMethod, transformDegree } from "@/schema/defaults";
 
 /**
  * The transforms of a definition compute columns of the data in the browser,
@@ -273,7 +273,7 @@ const transformTypes = {
     // one without a time, e.g. "2020-06-01" of "01.06.2022" and of 2022-06-01T00:00
     align: (t, { n, values, utc, parsedDates }) => {
         const date = parsedDates(t.column) ?? dateReader(utc);
-        const year = Math.round(toNumber(t.year) ?? definitionDefaults.transform.year);
+        const year = Math.round(toNumber(t.year) ?? transformYear);
         const leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
         return Array.from({ length: n }, (_, i) => {
             const time = date(values(i));
@@ -313,7 +313,7 @@ const transformTypes = {
             const mean = base.length ? sumOf(base)/base.length : null;
             g.forEach(i => {
                 const v = numbers(i);
-                result[i] = v === null || !mean ? null : v/mean*(t.scale ?? definitionDefaults.transform.scale);
+                result[i] = v === null || !mean ? null : v/mean*(t.scale ?? transformScale);
             });
         });
         return result;
@@ -326,7 +326,7 @@ const transformTypes = {
     // there are less than `min` values (1 by default)
     mean: (t, { n, numbers, groups, matches }) => {
         const result = new Array(n).fill(null);
-        const least = Math.max(1, Number(t.min) || definitionDefaults.transform.min);
+        const least = Math.max(1, Number(t.min) || transformMin);
         groups.forEach(g => {
             const base = g.filter(matches).map(numbers).filter(v => v !== null);
             const mean = base.length >= least ? sumOf(base)/base.length : null;
@@ -410,7 +410,7 @@ const transformTypes = {
     // plot in its band, see randomOf
     random: (t, { n, get, index }) => {
         const [lo, hi] = Array.isArray(t.range) ? t.range.map(toNumber) : [0, 1];
-        const seed = String(t.seed ?? definitionDefaults.transform.seed);
+        const seed = String(t.seed ?? transformSeed);
         return Array.from({ length: n }, (_, i) => {
             const key = t.key === undefined ? index(i) : get(i, t.key);
             return lo + (hi - lo)*randomOf(`${seed}:${missing(key) ? '' : key}`);
@@ -450,12 +450,12 @@ const transformTypes = {
  */
 const regressionMethods = descriptors.regression.methods;
 const regression = (t, { n, get, numbers, groups, utc, parsedDates }) => {
-    const method = t.method ?? definitionDefaults.transform.method;
+    const method = t.method ?? transformMethod;
     if (!regressionMethods.includes(method))
         throw new Error(`regression: the method is one of ${regressionMethods.map(m => `'${m}'`).join(', ')}`);
     if (typeof t.x != 'string')
         throw new Error(`regression: the column of the x values ('x') is needed`);
-    const degree = method == 'poly' ? Math.round(toNumber(t.degree) ?? definitionDefaults.transform.degree) : 1;
+    const degree = method == 'poly' ? Math.round(toNumber(t.degree) ?? transformDegree) : 1;
     if (!(degree >= 1 && degree <= 3))
         throw new Error(`regression: the degree of a poly is 2 or 3`);
     const xOf = comparable(Array.from({ length: n }, (_, i) => get(i, t.x)), utc, parsedDates(t.x));
@@ -734,7 +734,7 @@ const windowOf = (t, context) => {
     if (!descriptors.window.ops.includes(t.op))
         throw new Error(`window: the op is one of ${descriptors.window.ops.map(o => `'${o}'`).join(', ')}`);
     const result = new Array(n).fill(null);
-    const offset = Math.round(toNumber(t.offset) ?? definitionDefaults.transform.offset);
+    const offset = Math.round(toNumber(t.offset) ?? transformOffset);
     // the values of lag and lead: numbers, other values as they are, e.g.
     // texts or dates; numbers of the differences
     const valueOf = t.op == 'lag' || t.op == 'lead' ? i => {

@@ -9,7 +9,7 @@
 export { schema, markTypes, markNames, coordNames, curveNames, localeNames, dataFormats, scaleTypes, projectionNames, transformTypes, controlTypes };
 
 import { transformNames, transformTypes as transformDescriptors } from '../utils/transform-descriptors.js';
-import { defaults } from './defaults.js';
+import * as defaults from './defaults.js';
 import { describe, string, number, integer, boolean, nul, constant, choice, option, object, map, array, anyOf, oneOf, cases, ref, pattern, text, globalText, isArray, isString, isObject } from './dsl.js';
 
 const schemaUrl = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
@@ -116,7 +116,7 @@ const props = description => ref('props', description);
 
 // the projection and the fit of a map, of `geo` and of the `geo` of a panel
 const projection = what => object({
-    type: option(projectionNames, undefined, { default: defaults.geo.projection.type }),
+    type: option(projectionNames, undefined, { default: defaults.geoProjection }),
 }, `A d3 projection (type, mercator by default) and its parameters, e.g. rotate, center or parallels${what}.`, { additional: true });
 const fit = what => anyOf([option(['all', 'data']), array(ref('key'))], `The features the projection is fitted to, all (default), the ones with data${what} or a list of keys.`, { default: 'all' });
 
@@ -174,7 +174,7 @@ const definitions = {
         choice(localeNames),
         pattern('^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$'),
         object({
-            base: string('de, en or a language of Intl.', { default: defaults.locale.base }),
+            base: string('de, en or a language of Intl.', { default: defaults.localeBase }),
             texts: object({
                 download: string('The button of the PNG.'),
                 copy: string('The button of the copy of the PNG.'),
@@ -205,7 +205,7 @@ const definitions = {
         value: boolean('The value of the position (e.g. y of a line, x of horizontal bars) as a cell of the rows, true by default; false shows only the categories and the dims of the columns, e.g. the unsigned values of a population pyramid.', { default: true }),
         total: anyOf([{ type: 'boolean' }, { type: 'string' }, ref('inLanguages')], 'A row of the sum of the stacked values of the position below the rows (true, or its name, e.g. Gesamt), in the format of the values; also {total} of the title.'),
         mode: option(['position', 'point'], 'The rows of the nearest position of the axis (position, by default) or the row of the nearest point, e.g. of a scatter plot.', { default: 'position' }),
-        radius: number(`The distance of the nearest point in pixels, ${defaults.hover.radius} by default.`, { default: defaults.hover.radius }),
+        radius: number(`The distance of the nearest point in pixels, ${defaults.hoverRadius} by default.`, { default: defaults.hoverRadius }),
         filter: conditions('The rows with a hover, e.g. not the ones of headers, an expression of the row or the values of dims.'),
         box: boolean('false: no box of the hover, its highlight and the events stay, e.g. a hover of the highlight only.', { default: true }),
         marker: boolean('false: no line of the position of the hover.', { default: true }),
@@ -285,9 +285,9 @@ const definitions = {
             name: text(),
             offset: number('The distance from the axis in pixels, by default of cartesian axes 8 pixels inside the edge of the margin, of radial axes 16 pixels outside of the circle (see the prop defaults).'),
             position: option(['side', 'top'], 'Of a vertical axis: beside it, rotated, in the middle of the range of its scale (side), or horizontal above its range (top), e.g. the unit at the top left, starting at the distance offset from the axis.', { default: 'side' }),
-            gap: number(`Of a title at the top: its distance above the range of the scale, ${defaults.axis.title.gap} pixels by default.`, { default: defaults.axis.title.gap }),
+            gap: number(`Of a title at the top: its distance above the range of the scale, ${defaults.axisTitleGap} pixels by default.`, { default: defaults.axisTitleGap }),
         }), 'The title of the axis, a text is its name, e.g. "Revenue" is { "name": "Revenue" }.'),
-        padding: number(`The gap between the tick marks and the labels in pixels, also of polar axes, ${defaults.axis.padding} by default (see the prop defaults).`, { default: defaults.axis.padding }),
+        padding: number(`The gap between the tick marks and the labels in pixels, also of polar axes, ${defaults.axisPadding} by default (see the prop defaults).`, { default: defaults.axisPadding }),
     }, 'The axis of a dim of a position, x and y have one by default.'),
 
     legendSymbol: anyOf([
@@ -318,7 +318,7 @@ const definitions = {
         orientation: optionOfSizes(['horizontal', 'vertical'], 'The direction of the scale of the colors, a vertical one has the high values at the top, an expression of totalWidth (the width of the visualisation).'),
         classes: boolean('Of a legend of the colors of a threshold, quantize or quantile scale: a label per class in its middle, e.g. < 50, 50–100, ≥ 300, instead of ticks at the limits.'),
         onlyData: boolean('Only the entries of the categories of the rows after the filter, e.g. of the selected year, also the hidden ones.', { default: false }),
-        size: number('The length of the scale of the colors in pixels.', { default: defaults.legend.size }),
+        size: number('The length of the scale of the colors in pixels.', { default: defaults.legendSize }),
         values: array(number(), 'The ticks of a gradient of colors, e.g. [0, 50, 100].'),
         labels: option(['before', 'after'], 'The labels of the scale of colors after it (below, right of a vertical one) or before it.', { default: 'after' }),
         format: text('The format of the values of the colors of a scale, by default the one of the hover.'),
@@ -407,7 +407,7 @@ const definitions = {
             orient: option(['horizontal', 'vertical'], 'Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.'),
             anchor: option(['start', 'end', 'top', 'bottom', 'center', 'top-start', 'top-end', 'bottom-start', 'bottom-end', 'inside'], 'Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.'),
             filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
-            curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: defaults.mark.curve }),
+            curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: defaults.markCurve }),
             data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),
             dataFormat: formatOf('The format of the url of the data, by default the one of its extension, see dataFormat of the definition.'),
             select: anyOf([
@@ -512,8 +512,8 @@ const definitions = {
     geo: object({
         data: anyOf([{ type: 'string' }, { type: 'object' }], 'Url of GeoJSON or TopoJSON, relative to the definition, or the GeoJSON or TopoJSON itself.'),
         object: string('The object of TopoJSON, the first one by default.'),
-        key: string(`The key of the features, ${defaults.geo.key} (default) or a property, e.g. NUTS_ID.`, { default: defaults.geo.key }),
-        name: string(`The property of the names of the features, ${defaults.geo.name} by default.`, { default: defaults.geo.name }),
+        key: string(`The key of the features, ${defaults.geoKey} (default) or a property, e.g. NUTS_ID.`, { default: defaults.geoKey }),
+        name: string(`The property of the names of the features, ${defaults.geoName} by default.`, { default: defaults.geoName }),
         join: string('The dim whose values are the keys of the features.'),
         include: array(ref('key'), 'Only the features of these keys, e.g. the countries of the EU.'),
         exclude: array(ref('key'), 'The features of these keys are not drawn at all, e.g. ["RU", "BY"].'),
@@ -555,7 +555,7 @@ const definitions = {
         type: choice(transformTypes, `${transformTypes.map(n => `${n}: ${transformDocs[n]}`).join(', ')}.`),
         column: string('The column of the values, a template of the globals, of a lookup the one of the keys.'),
         expr: ref('value', 'calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".'),
-        min: integer(`mean: the least number of values, without as many values the mean is missing, ${defaults.transform.min} by default.`, { minimum: 1, default: defaults.transform.min }),
+        min: integer(`mean: the least number of values, without as many values the mean is missing, ${defaults.transformMin} by default.`, { minimum: 1, default: defaults.transformMin }),
         descending: boolean('rank: the largest value is the first one.', { default: false }),
         data: string('lookup: the url of a file of rows, relative to the definition, not a template.'),
         dataFormat: formatOf('lookup: the format of the file, by default the one of the extension of its url, see dataFormat of the definition.'),
@@ -575,11 +575,11 @@ const definitions = {
         end: string('bin: the column of the end of the class, end by default.'),
         replace: boolean('bin, fold: the rows of the transform replace the rows (by default of a fold); without it they come after them (by default of a bin), e.g. a histogram and a strip plot of the same values, the marks draw the rows with the values they use.'),
         range: array(number(), 'random: the least and the largest number, [0, 1] by default.', { minItems: 2, maxItems: 2, default: [0, 1] }),
-        seed: anyOf([{ type: 'number' }, { type: 'string' }], `random: another seed gives other numbers, ${defaults.transform.seed} by default.`, { default: defaults.transform.seed }),
+        seed: anyOf([{ type: 'number' }, { type: 'string' }], `random: another seed gives other numbers, ${defaults.transformSeed} by default.`, { default: defaults.transformSeed }),
         by: anyOf([{ type: 'string' }, array(string())], 'The groups of the rows of the same values of these columns, e.g. a line per category.'),
         order: string('The column of the order of the rows of rolling, cumulative, window and of the first and last values of aggregate, e.g. the date, the order of the rows by default.'),
         base: describe({ type: 'object', additionalProperties: true }, 'The rows of the base of an index or of a mean: a column and its value, e.g. { "year": "{base}" }, or a range [from, to], e.g. of dates or years, { "year": [1961, 1990] }.'),
-        scale: number(`The value of the base of an index (${defaults.transform.scale} by default).`, { default: defaults.transform.scale }),
+        scale: number(`The value of the base of an index (${defaults.transformScale} by default).`, { default: defaults.transformScale }),
         size: integer('The number of the rows of the window of rolling and of the sums, means, least and largest values of window.', { minimum: 1 }),
         align: choice(['end', 'center'], 'The window of rolling and window: the rows before the row (end, by default) or around it.', { default: 'end' }),
         columns: anyOf([{ type: 'string' }, array(string())], 'fold: the columns to fold, a list of names or a pattern with a single `*`, e.g. "20*", the columns of all rows which match, in their order, templates of the globals.'),
@@ -588,12 +588,12 @@ const definitions = {
         'aggregate: the aggregate of the values of the group, sum, mean, min, max, count (the number of values), median, q1 and q3 (the lower and the upper quartile), quantile (of `p`), first or last (in the order of `order`), missing values are left out, a list of ops a column of each (named by `as` or by the op), e.g. ["q1", "median", "q3"] of a box plot; window: lag or lead (the value `offset` rows before or after the row, a number or the value as it is, e.g. a text), diff (the value minus the one before) or pct (the change in percent), or sum, mean, min, max, median, q1, q3, quantile of the window of `size` rows.'),
         p: number('aggregate and window of the op quantile: the probability, from 0 to 1, e.g. 0.9 of the 90th percentile; interpolated between the two nearest values (R-7, as median, q1 and q3).', { minimum: 0, maximum: 1 }),
         rows: boolean('aggregate: a row per group instead of a column, with the columns `by` and `as`, the rows replace the rows.', { default: false }),
-        offset: integer(`window: the number of rows before (lag, diff, pct) or after (lead) the row, ${defaults.transform.offset} by default.`, { minimum: 1, default: defaults.transform.offset }),
-        year: integer(`The year of align, ${defaults.transform.year} by default.`, { default: defaults.transform.year }),
+        offset: integer(`window: the number of rows before (lag, diff, pct) or after (lead) the row, ${defaults.transformOffset} by default.`, { minimum: 1, default: defaults.transformOffset }),
+        year: integer(`The year of align, ${defaults.transformYear} by default.`, { default: defaults.transformYear }),
         format: string('format: the time format (d3-time-format) of the dates of `column`, e.g. %W (the week of the year from Monday, 00 to 53), %u (the weekday, 1 is Monday), %m (the month), %q (the quarter), %Y-%m (a month of a year); the names of months and days (%b, %B, %a, %A) are the ones of the locale of the chart (`locale`, `language`).'),
         x: string('regression: the column of the x values, numbers or dates.'),
-        method: choice(regressionMethods, 'regression: the curve fitted, linear (y = a + bx), log (y = a + b ln x, of x > 0), exp (y = a e^(bx), of y > 0) or poly (a polynomial of `degree`).', { default: defaults.transform.method }),
-        degree: integer(`regression: the degree of the polynomial of the method poly, ${defaults.transform.degree} by default.`, { minimum: 2, maximum: 3, default: defaults.transform.degree }),
+        method: choice(regressionMethods, 'regression: the curve fitted, linear (y = a + bx), log (y = a + b ln x, of x > 0), exp (y = a e^(bx), of y > 0) or poly (a polynomial of `degree`).', { default: defaults.transformMethod }),
+        degree: integer(`regression: the degree of the polynomial of the method poly, ${defaults.transformDegree} by default.`, { minimum: 2, maximum: 3, default: defaults.transformDegree }),
     }, 'A column computed of the data, e.g. an index of a base year.', { required: ['type'] }),
 };
 

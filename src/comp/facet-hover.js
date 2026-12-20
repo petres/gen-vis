@@ -12,7 +12,7 @@ import { entrySymbol } from "@/comp/legend";
 import { bandCenter, barBand, centerOf } from "@/utils/scales";
 import { patch } from "@/comp/html";
 import { createHover, byOrder, fitted } from "@/comp/hover";
-import { defaults as definitionDefaults } from "@/schema/defaults";
+import { hoverRadius } from "@/schema/defaults";
 
 /**
  * The place of a row in the hover, from the top, of the rows of its
@@ -480,7 +480,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         const preparePoints = () => {
             points ??= prepared().hoverRows.filter(row => row[names.h] !== null)
                 .map(row => [...coord.hover.point(ctx, row, names), row]);
-            nearestPoint ??= pointFinder(points, options.radius ?? definitionDefaults.hover.radius);
+            nearestPoint ??= pointFinder(points, options.radius ?? hoverRadius);
         };
 
         // the rows at the pointer and the nearest one, stacked: the segment

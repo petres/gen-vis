@@ -11,7 +11,7 @@ import { entryOf, optionKeys } from '@/utils/language';
 import { namesOf } from '@/utils/resolve';
 import { fillTemplate } from '@/utils/templates';
 import { compile } from '@/utils/compile';
-import { defaults as definitionDefaults } from '@/schema/defaults';
+import { height as defaultHeight } from '@/schema/defaults';
 
 // arrays whose entries all have a key, an `id`, the `global` of controls or
 // the `value` of their entries, are merged by it, the first of these which
@@ -531,7 +531,7 @@ const prepareOptions = options => {
     // "auto" is the same as no margins: the styles or the defaults of the
     // page, else measured; a side of "auto" is measured
     const margins = isObject(given.margins) ? given.margins : {};
-    return { height: definitionDefaults.height, ...given, margins };
+    return { height: defaultHeight, ...given, margins };
 };
 
 // the props of a highlight or of the others of a mark, without the mode of
