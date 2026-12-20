@@ -289,7 +289,7 @@ const textBoxes = (store, f) => {
         // (e.g. a label of a point beyond a fixed domain, a zoom) is beyond
         // the plot area whatever the margins, it makes none; a text at a
         // place of the facet (e.g. a unit at "=@plot:top - 6") or moved
-        // beyond it (`dodge`, `dy`) does
+        // beyond it (`spread`, `dy`) does
         const dims = ['x', 'y'].map(k => propDim(p, ctx, k)).filter(d => d && !d.scale.step);
         const beyond = row => row && dims.some(({ name, scale }) => {
             const at = scale(row[name]);
