@@ -1,14 +1,14 @@
 {
     "firstLoad": {
-        "gzip": 115.1,
-        "brotli": 101.3,
+        "gzip": 114.3,
+        "brotli": 100.5,
         "files": 1
     },
     "parts": {
         "brotli": null,
-        "validate": 48.8,
+        "validate": 48.7,
         "parquet": 18.4,
-        "geo-map": 16.6,
+        "geo-map": 17.6,
         "colors": 8.1,
         "transform-types": 6.7,
         "polar-plot": 6.7,

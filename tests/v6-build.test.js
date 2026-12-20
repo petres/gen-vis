@@ -50,3 +50,19 @@ describe('Z7: the rare scales and curves are loaded with the definitions which n
         expect(typeof own.stepAfter).toBe('function');
     });
 });
+
+describe('Z8: the mark types of maps are loaded with the first map', () => {
+    test('known by their names before, with their defaults, drawn after', async () => {
+        const { markTypes } = await import('@/marks');
+        const { loadCoord } = await import('@/coords');
+        const names = ['geo:base', 'geo:region', 'geo:circle', 'geo:text', 'geo:mesh'];
+        names.forEach(n => expect(markTypes[n].coords, n).toEqual(['geo']));
+        expect(() => markTypes['geo:region'].marks()).toThrow(/of maps, of "coord": "geo"/);
+        const textDefaults = markTypes['geo:text'].defaults;
+        expect(typeof textDefaults).toBe('function');
+        await loadCoord('geo');
+        names.forEach(n => expect(markTypes[n].coords, n).toEqual(['geo']));
+        expect(markTypes['geo:text'].defaults).toBe(textDefaults);
+        expect(() => markTypes['geo:region'].marks([], {}, { store: { def: { geo: {} } } })).not.toThrow(/of maps/);
+    });
+});

@@ -65,6 +65,11 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   domain needs the log scale only for a log type). The first load is 1.43 kB gzip / 1.33 kB brotli
   smaller: 115.1 / 101.2 kB; that part 3.1 → 4.5 kB. The check knows these scales of its own (it
   has them), also for the domains of annotations.
+- Z8: the mark types of maps (`geo:base`, `geo:region`, `geo:circle`, `geo:text`, `geo:mesh`,
+  `marks/geo.js`) are in the part of maps, loaded with the first map as the projections are (as
+  the ones of polar charts are); until then only their names are known, e.g. to the check. The
+  first load is 0.86 kB gzip / 0.74 kB brotli smaller: 114.2 / 100.5 kB; the part of maps 16.5 →
+  17.5 kB. `coords/geo.js` stays (0.2 kB: the names of the projections, which the check needs).
 
 ### Speed
 
