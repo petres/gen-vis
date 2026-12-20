@@ -61,6 +61,16 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   of resolving and translating by itself with its own mark types without defaults, the variants of
   a load use `compileResolved`. The defaults of a mark the check knows are the props of the
   engine's form which the normalized one has not. The first load grows by 141 bytes (gzip).
+- D14: the default values of a definition which the engine uses are written once, in
+  `src/schema/defaults.js` (no imports, the schema reads it with node): `height` 400 (was in the
+  schema, `utils/def.js`, `layout.js` and `utils/panels.js`), `locale.base`, `hover.radius`,
+  `axis.padding` (the start of `builtInDefaults`), `axis.title.gap`, `legend.size`, `curve`,
+  `geo.key`, `geo.name`, `geo.projection.type` (also of a panel and of the check), and of the
+  transforms `min`, `seed`, `scale`, `offset`, `year`, `method`, `degree`. The schema reads its
+  `default` and the number in its text from there, so the reference and the card say what the
+  engine does by construction. The other defaults of the schema describe what the engine does
+  without the key (e.g. `hover.box`: a box unless it is false); the styles stay in `styles.css`.
+  The first load grows by 158 bytes (gzip).
 
 ### Check and messages
 

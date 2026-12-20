@@ -9,6 +9,7 @@ import { convert } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
 import { textFont } from "@/utils/measure";
 import { propDim } from "@/marks/elements";
+import { defaults as definitionDefaults } from "@/schema/defaults";
 
 // the dim of the other orientation, e.g. y of an axis of x, the one of
 // the positions or the values of the facet first
@@ -274,7 +275,7 @@ const axes = ctx => {
             // range of the scale, starting at the distance of the title from
             // the axis, e.g. the unit at the top left
             const top = vertical && i.title.position == 'top';
-            const transform = top ? `translate(${i.position == 'left' ? -offset : innerWidth + offset} ${lo - (i.title.gap ?? 8)})` : {
+            const transform = top ? `translate(${i.position == 'left' ? -offset : innerWidth + offset} ${lo - (i.title.gap ?? definitionDefaults.axis.title.gap)})` : {
                 left: `rotate(-90) translate(${-middle} ${-offset})`,
                 right: `rotate(90) translate(${middle} ${-(innerWidth + offset)})`,
                 top: `translate(${middle} ${-offset})`,

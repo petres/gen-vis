@@ -114,3 +114,28 @@ describe('D8: compile returns its forms, the check reads them', () => {
         expect(f.normalized.dims).toEqual(f.def.dims);
     });
 });
+
+describe('D14: the defaults of a definition from one source', () => {
+    test('the defaults of the schema are the ones of src/schema/defaults.js', async () => {
+        const { defaults } = await import('@/schema/defaults.js');
+        const { schema } = await import('@/schema/definition.js');
+        const d = schema.definitions;
+        const t = d.transform.properties;
+        expect([schema.properties.height, d.locale.anyOf.find(s => s.properties?.base).properties.base, d.hover.properties.radius,
+            d.axis.properties.padding, d.axis.properties.title.else.properties.gap, d.legend.properties.size, d.mark.properties.curve,
+            d.geo.properties.key, d.geo.properties.name, d.geo.properties.projection.properties.type, d.panel.properties.geo.properties.projection.properties.type,
+            t.min, t.seed, t.scale, t.offset, t.year, t.method, t.degree].map(s => s.default))
+            .toEqual([defaults.height, defaults.locale.base, defaults.hover.radius, defaults.axis.padding, defaults.axis.title.gap, defaults.legend.size,
+                defaults.mark.curve, defaults.geo.key, defaults.geo.name, defaults.geo.projection.type, defaults.geo.projection.type,
+                ...['min', 'seed', 'scale', 'offset', 'year', 'method', 'degree'].map(k => defaults.transform[k])]);
+        expect(schema.properties.height.description).toContain(`${defaults.height} by default`);
+    });
+
+    test('the engine reads them, e.g. the height of a chart, the padding of the axes', async () => {
+        const { defaults } = await import('@/schema/defaults.js');
+        const { builtInDefaults } = await import('@/utils/defaults');
+        const { prepareDef } = await import('@/utils/def');
+        expect(builtInDefaults.axis.padding).toBe(defaults.axis.padding);
+        expect(prepareDef({ dims: { x: { column: 'a' } }, marks: [] }).height).toBe(defaults.height);
+    });
+});

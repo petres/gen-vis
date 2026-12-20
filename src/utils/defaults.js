@@ -3,6 +3,7 @@ export { builtInDefaults, registerDefaults, axisDefaults, symbolDefaults, margin
 import { mergeAll } from '@/utils/merge';
 import { isObject } from '@/utils/values';
 import { typeOf, markAliases } from '@/utils/language';
+import { defaults as definitionDefaults } from '@/schema/defaults';
 
 /**
  * The built-in defaults of the parts of a chart, the values used where a
@@ -17,7 +18,7 @@ import { typeOf, markAliases } from '@/utils/language';
  */
 // (not built in: `at` of cartesian axes, see axisAt of coords/cartesian.js)
 const builtInDefaults = {
-    axis: { padding: 3, tickMarks: { size: 9, inset: null }, title: { offset: null } },
+    axis: { padding: definitionDefaults.axis.padding, tickMarks: { size: 9, inset: null }, title: { offset: null } },
     // the margins of the facets of definitions without them, e.g. of a house
     // style, a side in pixels or "auto" (measured of the axes, the default),
     // also the css variables --gen-vis-margin-top, ... of the page, see

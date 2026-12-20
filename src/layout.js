@@ -8,6 +8,7 @@ import { logProblems, makeScale } from "@/utils/scales";
 import { facetBy } from "@/utils/normalize";
 import { sizeOf, warnOnce, withPath } from "@/utils/warn";
 import { distinctKeys, gridOf, inFacet, unknownOf } from "@/utils/rows";
+import { defaults as definitionDefaults } from "@/schema/defaults";
 
 /**
  * The view of a visualisation, computed from its store without Vue: the rows
@@ -471,7 +472,7 @@ const layout = (store, width, before = null) => {
             const facetScope = { ...scope, ...size, ...(dims.radius === undefined ? {} : { radius: dims.radius }), ...plotArea(store.coord, size) };
             return { size, dims, facetScope, margins: m };
         };
-        const first = sizing(stepped === undefined ? sizeOf(store, evaluate(def.height, scope), 'height', 400) : stepped + margins.top + margins.bottom);
+        const first = sizing(stepped === undefined ? sizeOf(store, evaluate(def.height, scope), 'height', definitionDefaults.height) : stepped + margins.top + margins.bottom);
         const sizes = panels && store.panels.sizes(store, scope, margins, usable, sizing);
 
         // the dims with the scale of another one (`"scale": { "of": "y" }`),
