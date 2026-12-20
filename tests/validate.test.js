@@ -1,22 +1,16 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import { loadColors, registerScheme } from '@/utils/d3';
 import { validateDef, curveNames } from '@/utils/validate';
-import { prepareDef } from '@/utils/def';
 import { normalize } from '@/utils/normalize';
-import { rowFilter, parseData, dataFormat } from '@/utils/data';
+import { rowFilter, parseData } from '@/utils/data';
 import { loadTransforms } from '@/utils/transform';
 import { markTypes, registerMarkType } from '@/marks';
 import { coords, registerCoord } from '@/coords';
 import { resolveParents } from '@/utils/load';
 import { translate } from '@/utils/language';
-import { resolve, namesOfGlobals } from '@/utils/resolve';
-import { exampleDefs } from './helpers/fixtures.js';
-import { readFileSync, existsSync } from 'node:fs';
 
 // the colors of d3 are loaded by the store, see loadColors
 beforeAll(loadColors);
-
-const examples = Object.fromEntries(exampleDefs.map(d => [`../data/${d.path}`, d.def]));
 
 const base = () => ({
     dims: {
@@ -100,33 +94,6 @@ test('the names of 1.x and 4.x are unknown', () => {
     ]);
     // a top-level key of 4.x: the definition is not read, see 'a definition of the keys of gen-vis 4' below
     expect(validateDef({ ...base(), options: { title: 'A' } })).toEqual([expect.stringMatching(/^the definition is a definition of gen-vis 4 \(its "options"\): /)]);
-});
-
-describe('the example definitions', () => {
-    test('are found', () => {
-        expect(Object.keys(examples).length).toBeGreaterThan(10);
-    });
-
-    // merged with their parents, as by a check before a deploy, resolved
-    // with their globals, translated (the form the engine reads), normalized
-    // and prepared, as by the load
-    test.each(Object.entries(examples))('%s is valid', async (file, org) => {
-        const url = new URL(file, import.meta.url).href;
-        const source = await resolveParents(JSON.parse(JSON.stringify(org)), url, u => readFileSync(new URL(u), 'utf8'));
-        expect(validateDef(source)).toEqual([]);
-        // with the rows of its data, as gen-vis check does
-        if (typeof source.data == 'string' && !source.data.includes('{')) {
-            const data = new URL(source.data, url);
-            const format = dataFormat(data.href, source.dataFormat);
-            if (existsSync(data)) {
-                await loadTransforms();
-                const rows = await parseData(format == 'parquet' ? readFileSync(data) : readFileSync(data, 'utf8'), format);
-                expect(validateDef(source, rows)).toEqual([]);
-            }
-        }
-        const def = translate(resolve(source, namesOfGlobals(source.globals, source.controls)));
-        expect(() => prepareDef(normalize(def, { markTypes }))).not.toThrow();
-    });
 });
 
 describe('validateDef', () => {

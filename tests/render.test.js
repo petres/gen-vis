@@ -10,7 +10,7 @@ import { clearCache } from '@/utils/load';
 import { selection } from '@/utils/export';
 import { itemOf } from '@/utils/dom';
 import { rowOf } from '@/utils/draw';
-import { examples, errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, resize, highlighted, highlightCss,
+import { errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, resize, highlighted, highlightCss,
     measureWith, withSize, svgTransforms, stubIntersectionObserver, stubFetch, projectFiles } from './dom.js';
 import { lineDef, lineData, stackDef, stackData, polarDef, polarData, square } from './helpers/fixtures.js';
 
@@ -32,35 +32,6 @@ vi.mock('@/utils/raster.js', () => ({
 useDom();
 
 const plotElements = el => el.querySelectorAll('g.vis-mark path, g.vis-mark circle, g.vis-mark rect, g.vis-mark text').length;
-
-describe('the example definitions', () => {
-    test('are found', () => {
-        expect(examples.length).toBeGreaterThan(10);
-    });
-
-    test.each(examples)('%s renders, hovers and filters', async file => {
-        const el = await mount({ defFile: file });
-        expect(el.querySelector('.vis-error')).toBeNull();
-        expect(plotElements(el)).toBeGreaterThan(0);
-        expect(await hover(el)).toBeGreaterThan(0);
-
-        // hide all entries of the legends, the hover has nothing to show
-        for (const entry of el.querySelectorAll('.vis-legend .vis-legend-entries > div[data-visible="true"]'))
-            entry.click();
-        await nextTick();
-        await hover(el);
-
-        expect(errors).toEqual([]);
-    }, 60000);
-
-    // a column without values is of no type, e.g. a time format of its axis
-    test.each(examples)('%s renders without data', async file => {
-        const el = await mount({ defFile: file, data: [] });
-        expect(el.querySelector('.vis-error')?.textContent ?? null).toBeNull();
-        await hover(el);
-        expect(errors).toEqual([]);
-    }, 60000);
-});
 
 describe('rendering', () => {
     test('missing values are gaps in lines and are not drawn as points', async () => {

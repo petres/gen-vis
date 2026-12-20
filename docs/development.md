@@ -84,14 +84,15 @@ the language is a change of the source, `npm run schema`, the translator
 (`src/utils/language.js`) and its tests (`tests/language.test.js`).
 
 `tests/snapshots/` has the html of every definition in `data/`, drawn,
-hovered and with the first entry of the legend toggled, so changes of the
+hovered and with the first entry of the legend toggled (`tests/examples.test.js`,
+which also checks, hovers and draws each without data), so changes of the
 code which change the charts are seen in the diff, `npx vitest -u` takes
 intended ones. The tests run in the time zone of Vienna (`vite.config.js`),
 the positions of the days of time scales differ a little in other zones, by
 their changes of the daylight saving time, so the snapshots and the images
-are the ones of Vienna. The other tests hold in any zone: `TEST_TZ` sets
-another one, e.g. `TEST_TZ=America/New_York npx vitest run --exclude
-tests/png.test.js --exclude tests/snapshots.test.js`, `npm run test:utc` is
+are the ones of Vienna (in another zone the snapshots are not compared).
+The other tests hold in any zone: `TEST_TZ` sets another one, e.g.
+`TEST_TZ=America/New_York npx vitest run --exclude tests/png.test.js`, `npm run test:utc` is
 the one of UTC (as an export on a server). A test of a change of the
 display waits for its condition (`rendered`, `settled`, `until` of
 `tests/dom.js`, `vi.waitFor`), not for a fixed time.

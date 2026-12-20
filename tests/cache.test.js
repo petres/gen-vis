@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // the parts kept for a new width (the rows of a view, the values of the
-// scales) and the highlight which only changes the elements whose state
-// changes: the drawing is the one of a new visualisation
+// scales): the drawing is the one of a new visualisation (the highlight
+// which only changes the elements whose state changes: examples.test.js)
 import { describe, test, expect } from 'vitest';
 import { createStore } from '@/store';
 import { layout } from '@/layout';
@@ -11,7 +11,7 @@ import { curves } from '@/utils/draw';
 import { beforeAll } from 'vitest';
 
 beforeAll(() => loadMore(curves));
-import { examples, errors, useDom, mount, mountVis, pointer, nextTick, resize, settled, until, withSize } from './dom.js';
+import { errors, useDom, mount, mountVis, nextTick, resize, until, withSize } from './dom.js';
 
 useDom({ strict: true });
 
@@ -41,7 +41,7 @@ const lineData = `year,value,other,land
 2023,2,80,Tirol`;
 
 // the html of the visualisation without the counters of the ids, the
-// attributes sorted, see snapshots.test.js
+// attributes sorted, see examples.test.js
 const drawing = el => (el.querySelector('.vis')?.outerHTML ?? '')
     .replace(/gen-vis-(gradient|control|facet)-\d+/g, 'gen-vis-$1-N')
     .replace(/data-vis="\d+"/g, 'data-vis="N"')
@@ -222,42 +222,4 @@ describe('the values of the scales', () => {
         expect(makeScale('v', m, a).domain()).toEqual([1, 2]);
         expect(makeScale('v', m, [...a, { v: 5 }]).domain()).toEqual([1, 5]);
     });
-});
-
-describe('the highlight changes only the elements of another state', () => {
-    // the definitions with others- props or highlights of rows
-    const highlighted = examples.filter(d => /generation-hourly|wc\/def|bev\/def-bar|fti\/d2-series|rechtsform\/def-stacked-p|sprit-nuts\/def-facets/.test(d));
-
-    test('of examples of others- props and of highlights of rows', () => {
-        expect(highlighted.length).toBeGreaterThan(4);
-    });
-
-    // the elements of a drawing, not their order: a highlight puts the
-    // highlighted groups after the others (also after it ends)
-    const elements = el => drawing(el).split('><').sort();
-
-    test.each(highlighted)('%s: moves of the pointer are the highlight of the last position', async def => {
-        const el = await mount({ defFile: def });
-        const drawn = elements(el);
-        const events = el.querySelector('rect.vis-events');
-        const move = async x => {
-            events.dispatchEvent(pointer('pointermove', { clientX: x, clientY: 150 }));
-            await nextTick();
-        };
-        for (const x of [100, 300, 320, 500, 300])
-            await move(x);
-        // the end of the transitions, e.g. of a draw of a definition of a transition
-        await settled(el);
-        const moved = elements(el);
-        events.dispatchEvent(pointer('pointerleave'));
-        await nextTick();
-        await settled(el);
-        expect(elements(el)).toEqual(drawn);
-
-        const fresh = await mount({ defFile: def });
-        fresh.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 300, clientY: 150 }));
-        await nextTick();
-        await settled(fresh);
-        expect(moved).toEqual(elements(fresh));
-    }, 60000);
 });
