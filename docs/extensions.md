@@ -255,10 +255,20 @@ columns). `gen-vis check` runs it on files, see [export](export.md#check).
 
 A definition of gen-vis 4 is not read: `resolveParents` rejects of a part
 (the definition or a parent) with the keys of 4.x (`mapping`, `plot`,
-`formElements`, `options`) or with a `$schema` of another version than 5,
-as the load of a chart does, see [`$schema`](definition.md#schema);
+`formElements`, `options`) or with a `$schema` of another version than 6
+or 5, as the load of a chart does, see [`$schema`](definition.md#schema);
 `validateDef` of such a definition returns that one message and checks
-nothing else.
+nothing else. A part of gen-vis 5 is read as one of 6 (the rules of
+`gen-vis migrate`); `validateDef` of a definition of 5 names its `$schema`
+and each name or form which changes (`marks[0].orient: 'orient' is
+'orientation' in gen-vis 6, see \`gen-vis migrate\``), then checks it as
+one of 6. `migrateDef(def)` of `/check` is that rewrite for build
+scripts: `{ def, changes, notes }`, the definition of 6 (a new object),
+the changes and what it does not decide, each `{ path, message }`;
+`chainLegends(parts)` the dims of a chain of parts (the root first) which
+get a legend in 6 and not in 5, with the parts which declare them (the
+CLI writes `"legend": false` into the first of them). See
+[migration-6.md](migration-6.md).
 
 The steps of the load are exported as well, each JSON to JSON:
 

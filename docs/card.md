@@ -14,7 +14,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
     "transform": [{ "type": "filter", "expr": "@Bundesland != 'ÖSTERREICH'" }],
     "title": "Bevölkerung nach Bundesland",

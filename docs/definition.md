@@ -12,7 +12,7 @@ states:
 
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
     "title": "Bevölkerung",
     "subtitle": "nach Bundesland",
@@ -108,7 +108,7 @@ column of `y` for the shares, `"column": "=match(@values, {share:
 'value.share'})"`, applies to the `"column": "value"` of an earlier parent
 and of a child alike (the value becomes the default of the match; an
 object of a child onto an object of the default is merged into it, e.g.
-`"scale": {"nice": true}` onto a switch of the type of the scale, the cases
+`"scale": {"range": [0, 20]}` onto a switch of the type of the scale, the cases
 stay as they are); two matches of the same global merge their cases. A
 child replaces the switch with a `match` of its own (with a default) or
 removes the key with `null`. A global is a name of `globals` or the
@@ -168,38 +168,46 @@ requested at once. The export page loads the files of each chart fresh, see
 
 The package contains a JSON Schema of the definitions, `schema.json`. Its
 `$id` as the `"$schema"` of a definition declares the version of the
-definition language, gen-vis 5, and editors like VS Code complete and check
+definition language, gen-vis 6, and editors like VS Code complete and check
 the definition with it:
 
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv"
 }
 ```
 
 - A definition file (`defFile`, also `resolveParents` of a url) needs a
-  `$schema` of gen-vis 5, in itself or in one of its
+  `$schema` of gen-vis 6 (or 5, below), in itself or in one of its
   parents, otherwise the load fails, e.g. "'…/def.json' is no definition of
-  gen-vis 5: its $schema is missing" (or "is the one of gen-vis 4"); every
-  part with a `$schema` (a parent too) needs one of gen-vis 5.
-- A definition object or text (`def`) may have none.
-- A `$schema` of gen-vis 5 is a url or a path which ends in
-  `@preschen/gen-vis@<version>/schema.json` of the major version 5: `@5`,
-  `@5.0`, `@5.0.2`, `@5.0.0-alpha.1`, of unpkg or jsdelivr
-  (`https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/schema.json`), or the
+  gen-vis 6: its $schema is missing" (or "is the one of gen-vis 4"); every
+  part with a `$schema` (a parent too) needs one of gen-vis 6 or 5.
+- A definition object or text (`def`) may have none; it is one of 6.
+- A `$schema` of gen-vis 6 is a url or a path which ends in
+  `@preschen/gen-vis@<version>/schema.json` of the major version 6: `@6`,
+  `@6.0`, `@6.0.2`, `@6.0.0-alpha.1`, of unpkg or jsdelivr
+  (`https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/schema.json`), or the
   schema of the installed package, a path which ends in
   `node_modules/@preschen/gen-vis/schema.json`, e.g.
   `"./node_modules/@preschen/gen-vis/schema.json"`. A schema of gen-vis
-  without a version (the newest one of unpkg) is none of 5, the one of
+  without a version (the newest one of unpkg) is none of 6, the one of
   another major version neither, nor any other schema.
+- A file whose `$schema` is the one of gen-vis 5 is still drawn: gen-vis 6
+  reads it through a part of its own (a second request, only for such a
+  file) with the rules of `gen-vis migrate`, each file of a chain by its own
+  `$schema` (a part without one by the one of the file which names it),
+  and says so once in the console. A chart whose file is of 5 also keeps
+  the legends of 5 (none unless given, see [legends](#legends)). `gen-vis
+  migrate` rewrites such files as ones of 6, see
+  [migration-6.md](migration-6.md); `gen-vis check` names what it changes.
 - A definition of gen-vis 4 is not read: one with its `$schema` or with
   its keys (`mapping`, `plot`, `formElements` or `options`, also in a
   parent) is an error of the load which names the file and the keys, e.g.
   "'…/def.json' is a definition of gen-vis 4 (its "mapping", "plot"):
-  gen-vis 5 reads "dims", "marks", "controls" and the options at the top
-  level"; the changelog of 5.0.0 lists what to write instead ("Upgrading
-  from 4.x").
+  gen-vis reads "dims", "marks", "controls" and the options at the top
+  level since 5"; the changelog of 5.0.0 lists what to write instead
+  ("Upgrading from 4.x").
 
 The schema also allows parts of definitions, e.g. definitions with a
 `parent`. The definitions of `data/` and of the site have the `$schema` in
@@ -790,7 +798,7 @@ removes a dim or a part of a dim of a parent, e.g. `"hover": null`;
 
 is the dim `y` of the numbers of the column `value` with all its parts
 which follow from the rest: `"type": "numeric"` (of the values),
-`"scale": {"type": "linear", "orientation": "vertical", "domain": [null, null], "zero": true}`
+`"scale": {"type": "linear", "orientation": "vertical"}`
 and `"axis": {"position": "left", "format": ".1f", "ticks": 8, "grid": true}`.
 
 The dims of the positions of the coordinate system have a scale of the
@@ -801,7 +809,7 @@ enough. `"axis": false` leaves out the axis, `"scale": false` the scale,
 `"orientation": null` of the scale is none (e.g. a dim `y` of the sizes
 of points). An axis without a `position` is at the one of the orientation of
 its scale (`bottom`, `left`, `angular`, `radial`). A dim a mark names in
-a channel beside the dim of the axis of the channel (e.g. `"y2": "hi"` of a
+a channel beside the dim of the axis of the channel (e.g. `"y1": "hi"` of a
 rule) is on the scale of that axis, see [channels](#channels), unless it
 has an axis of its own.
 
@@ -835,16 +843,19 @@ scale of another dim is `"scale": {"of": "y"}`. `gen-vis check` warns of
 an axis whose position follows from neither and of a position of the
 other orientation, e.g. `"right"` of a horizontal scale.
 
+The domain of a dim and the order of its categories are keys of the dim:
+`domain`, `zero`, `nice`, `pad`, `include`, `reverse` and `order` (see
+[scales](#scales); gen-vis 5 also read them in `scale`, see
+[migration-6.md](migration-6.md)). `zero: true`: the domain of the data
+includes 0, an end at 0 is not extended, e.g. a line chart from 0; the
+value dims of bars and areas from 0 (also stacked) and the dims of the
+radius `r` of points (so their areas are the ones of the values) have it
+by default, `false` keeps the domain of the data.
+
 The shorthands of a dim are parts of its scale and its axis:
 
 | Shorthand | Is |
 |-----------|----|
-| `zero: true` | `scale.zero`: the domain of the data includes 0, an end at 0 is not extended, e.g. a line chart from 0; the value dims of bars and areas from 0 (also stacked) and the dims of the radius `r` of points (so their areas are the ones of the values) have it by default, `false` keeps the domain of the data |
-| `domain` | `scale.domain` |
-| `nice` | `scale.nice` |
-| `pad` | `scale.pad` |
-| `include` | `scale.include` |
-| `reverse` | `scale.reverse` |
 | `range` | `scale.range` |
 | `grid` | `axis.grid` |
 | `ticks` | `axis.ticks` |
@@ -983,7 +994,8 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
 
 ### Scales
 
-`scale` of a dim:
+`scale` of a dim, and the keys of the dim of its domain (`domain`, `pad`,
+`include`, `nice`, `reverse`, `zero` and `order`):
 
 - `type` is a d3 scale (`linear`, `time`, `log`, `symlog`, `sqrt`, `point`,
   `band`, ...), continuous scales need a `numeric` or `date` dim (positions
@@ -997,7 +1009,7 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   warns.
 - `orientation` (`horizontal` or `vertical`) places the scale on the plot,
   `angular` or `radial` in polar charts.
-- `domain` (also of the dim) fixes the domain, `null` entries are taken
+- `domain` of the dim fixes the domain, `null` entries are taken
   from the data, the values are converted as the ones of the data, e.g.
   dates or numbers of strings, categories as strings, e.g. `[2004, 2008]`
   of the years of any data, entries can be references, e.g. `[0, "@max"]`
@@ -1006,7 +1018,7 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   other sign than the values) is taken from the data, with a warning.
   Values outside of a fixed domain are drawn outside of the plot area,
   `"clip": true` of a [mark](#marks) clips them.
-- `pad` (also of the dim) extends the ends taken from the data relative to
+- `pad` of the dim extends the ends taken from the data relative to
   the size of the domain (a fixed end stays, e.g. `0` of bars), positive
   values extend: a number, e.g. `0.1` of 10% below and above, or `[start,
   end]`, e.g. `[0, 0.1]` of room above bars. By default a domain of a
@@ -1019,11 +1031,11 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   1]` (`[1, 10]` of a `log` scale) or the one of `include`, the one of a
   position of values which are all 0 is `[0, 1]` too (0 at its start,
   not in the middle).
-- `include` (also of the dim) are values the domain taken from the data
+- `include` of the dim are values the domain taken from the data
   includes, e.g. `0` or `[0, 100]`, around `center` it is symmetric, e.g.
   `0` of changes, e.g. `"include": 0, "pad": 0.4` is the domain of the
   values and 0 extended by 40% of its size on both sides.
-- `nice` (also of the dim) rounds the ends taken from the data of a
+- `nice` of the dim rounds the ends taken from the data of a
   numeric dim, e.g. 0.951 to 1, of a `log` scale to powers of 10, `true`
   for steps of about a tenth of the domain or the number of steps, e.g. so
   the legend of colors ends at 100%. Of a date dim it rounds to the units
@@ -1035,7 +1047,7 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   with `"nice": "year"` are on a domain from 2023 to 2027, so the first
   label of `"format": "%Y"` is 2023. Not of categorical dims, `validateDef`
   warns of them.
-- `reverse` (also of the dim) turns the range around, e.g. the largest
+- `reverse` of the dim turns the range around, e.g. the largest
   value at the bottom or the first category of a vertical axis at the
   bottom, of a sequential or diverging scale of colors the colors of its
   interpolator from the other end, e.g. `RdBu` blue below the middle and
@@ -1075,11 +1087,10 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   top down, `[0, "@height"]`, as the rows of a table), so horizontal bars
   are from the top down; `"reverse": true` puts the first category at the
   bottom.
-- `order` of a `band`, `point` or `ordinal` scale is the order of its
-  categories taken from the data: the one of the rows (by default, after
-  the listed `categories`), `ascending`, `descending` or by the value of a
-  dim of their first row, e.g. bars by their length, `{"by": "x",
-  "descending": true}`.
+- `order` of the dim (see [categories](#categories)) also orders the
+  categories of a `band`, `point` or `ordinal` scale taken from the data
+  by the value of a dim of their first row, e.g. bars by their length,
+  `{"by": "x", "descending": true}` (`{"by": "x"}` ascending).
 - `groups` of a `band` or `point` scale are the groups of its categories,
   of the values of a dim (`by`) of their rows, with a space of `padding`
   steps between them (1 by default), e.g. the rows of horizontal bars of
@@ -1234,7 +1245,7 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   before the first tick has none. The last unit, if the domain ends in it
   and covers nine tenths of it (December up to the 31st), has a tick mark
   at its end too (no label, no grid line).
-- `domain`: the `props` of the line of the axis, svg attributes of the
+- `line`: the `props` of the line of the axis, svg attributes of the
   names of the facet, e.g. `{"props": {"stroke-opacity": 0.4}}`, of an
   angular axis the circle.
 - `tickMarks`: the short lines of the ticks: `false` leaves them out, the
@@ -1243,7 +1254,7 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   default, the labels move with it, the part of it inside the plot area
   `inset`, by default 4 pixels of bottom and right axes, 5 of top and left
   ones (the styles), 0 of angular axes, e.g. `0` for marks only outside,
-  and their `props`, as the ones of `domain`, radial axes have none.
+  and their `props`, as the ones of `line`, radial axes have none.
 - `grid` (also of the dim): lines at the ticks.
 - `title`: `{"name", "offset"}`, its text and the distance from the
   axis (a text is its name, `"title": "Jahr"` is `{"name": "Jahr"}`), by default 8 pixels inside the edge of the margin, of a radial axis
@@ -1340,6 +1351,14 @@ A change of the categories by a global (e.g. other colors of a `match`)
 replaces them, the entries of the legend keep their state.
 
 ### Legends
+
+A dim of `dims` whose categories or scale color a mark has a legend by
+default: the `by` of a mark in the colors of its categories (without a
+color of its own or with `@color`) and a dim named by `fill` or `stroke`;
+`"legend": false` leaves it out. (gen-vis 5 drew a legend only with
+`legend`: a chart whose file is of 5 keeps that, and `gen-vis migrate`
+writes `"legend": false` where 6 would add one, see
+[migration-6.md](migration-6.md).)
 
 `legend` of a dim with categories is a toggle for every category (`{}` is
 one of the defaults): a click shows or hides the category, a double click
@@ -1559,16 +1578,15 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
 |---------|-|
 | `x`, `y` | the dims of the horizontal and the vertical position, `x` and `y` by default; of polar charts the angle and the radius |
 | `x0`, `x1` | the start and the end of a bar or an area on the horizontal axis, e.g. the start and the end of a class of a [bin](#transform) (vertical bars of `y`), of horizontal bars (a categorical `y`) their ends, e.g. the tasks of a Gantt chart |
-| `y0`, `y1` | the start (0 by default) and the end of a bar or an area, e.g. the lower and the upper edge of a band, `"y0": "lo", "y1": "hi"`; without `y1` the end is the value of `y` (`"y0": "lo", "y": "hi"` is the same band), a stack is the one of `y`; not of polar charts; `y1` of a rule its start |
-| `x2`, `y2` | the other end of a rule, e.g. `"y1": "lo", "y2": "hi"` of an error bar |
+| `y0`, `y1` | the start (0 by default) and the end of a bar or an area, e.g. the lower and the upper edge of a band, `"y0": "lo", "y1": "hi"`; without `y1` the end is the value of `y` (`"y0": "lo", "y": "hi"` is the same band), a stack is the one of `y`; not of polar charts; of a rule its ends, e.g. `"y0": "lo", "y1": "hi"` of an error bar (`x0`, `x1` of a horizontal one) |
 | `lon`, `lat` | of maps: the dims of the longitude and the latitude of a point or a text, or expressions of the row (e.g. `"=@lng + 0.1"`) |
 
 - A dim of a channel is drawn at the scaled value of the row (`@x:scaled`),
   a categorical one of a band at the center of the band
   (`@x:scaled:center`) of points and texts; a bar is in its band, lines
   and areas run through the centers of the bands, e.g. a line on bars.
-- A dim a channel names beside the dim of its axis (e.g. `"y2": "hi"` of a
-  rule, `"x1": "hi"` of a bar) is on the scale of that axis
+- A dim a channel names beside the dim of its axis (e.g. `"y1": "hi"` of a
+  rule or a bar) is on the scale of that axis
   (`"scale": {"of": "y"}`), so its values are positions of the axis and
   they are in its domain; without the dim of the axis, with a scale or
   with an axis of its own (a [second axis](#dims), e.g. `"y": "temp"` of a
@@ -1576,8 +1594,8 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
   own.
 - A number is a value on the scale of the axis of the channel
   (`@y:scaled:100`) of `x0` and `y0` of bars and areas, of `y` of bars and
-  of every channel of rules (`x`, `y` and the ends `x1`, `x2`, `y1`,
-  `y2`) and of `x` and `y` of points and texts of cartesian charts, e.g.
+  of every channel of rules (`x`, `y` and the ends `x0`, `x1`, `y0`,
+  `y1`) and of `x` and `y` of points and texts of cartesian charts, e.g.
   the base of bars, a rule at a target, `{"type": "rule", "y": 100}` (one
   line, see [`once`](#the-other-keys-of-a-mark)), one
   from 0, `"x1": 0`, or a label at 250 of x, `"x": 250`; other numbers are
@@ -1647,8 +1665,8 @@ attributes are merged into the defaults, e.g. `d` of a path.
   stroke of its line as it is (`context-stroke`), so it follows a
   `highlight` of the stroke; the exports have the color of the marker.
   Other values are as they are, e.g. the
-  url of a marker of the page: `{"type": "rule", "x": "year", "y1": "from",
-  "y2": "to", "stroke": "#C3423F", "marker-end": "arrow"}`.
+  url of a marker of the page: `{"type": "rule", "x": "year", "y0": "from",
+  "y1": "to", "stroke": "#C3423F", "marker-end": "arrow"}`.
 - The texts of `text`, `label` and of the labels of axes with a `max-width`
   attribute (pixels) are cut with an ellipsis, the full text is their title
   (the tooltip of the browser, also below the area of the hover, e.g. of
@@ -1733,23 +1751,24 @@ attributes are merged into the defaults, e.g. `d` of a path.
       ]
   }
   ```
-  A number of `dodge` of texts moves them apart vertically to at least this
-  distance in pixels, e.g. labels at the ends of lines, the ones of a polar
+- `spread` of texts: a number moves them apart vertically to at least this
+  distance in pixels (gen-vis 5 wrote it as a number of `dodge`), e.g. labels at the ends of lines, the ones of a polar
   chart of the same angle along the radius (outwards from the inner radius,
   0 and 360° are the same angle), labels of other angles are not moved.
-- `orient`: `horizontal` or `vertical` bars, by default horizontal ones if
+- `orientation`: `horizontal` or `vertical` bars, by default horizontal ones if
   `y` is categorical and `x` is not, or if `x` is continuous (its `type`,
   `zero`, an open `domain` or a continuous scale) and `y` is not, e.g. a
   column of names without a type: the bars go from 0 (or `x0`) to `x`,
-  their thickness is the band of `y`. The parts of a scale of categories
-  (`order`, `groups`, `padding`, `step`) make a dim categorical; `reverse`
+  their thickness is the band of `y`. An `order` by another dim and the
+  parts of a scale of categories (`groups`, `padding`, `step`) make a dim
+  categorical; `reverse`
   and `range` leave its type to the rows. The orientation follows from the
   dims as the definition declares them, not from the types of the rows: a
   column of names as `y` beside a column of numbers as `x`, both without a
   type or other parts, gives vertical bars on a continuous `x`, which fail
   for a missing `width` (`gen-vis check` warns of it); declare
   `"type": "categorical"` of `y`, `"zero": true` of `x` or write
-  `"orient": "horizontal"`.
+  `"orientation": "horizontal"`.
 - `anchor` of texts and labels: the text beside its position, after it
   (`end`, e.g. of horizontal bars, 4 pixels to the right), before it
   (`start`), above it (`top`), below it (`bottom`), on it (`center`) or at
@@ -1798,7 +1817,7 @@ Horizontal bars of a year of a slider, with their values beside them
 
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
     "title": "Bevölkerung {year}",
     "height": 320,
@@ -1808,7 +1827,7 @@ Horizontal bars of a year of a slider, with their values beside them
     "dims": {
         "year": "Jahr",
         "x": { "column": "Einwohner", "format": ",.0f", "zero": true, "grid": true, "tickSpacing": 110 },
-        "y": { "column": "Bundesland", "type": "categorical", "scale": { "padding": 0.25, "order": { "by": "x", "descending": true } } }
+        "y": { "column": "Bundesland", "type": "categorical", "order": { "by": "x", "descending": true }, "scale": { "padding": 0.25 } }
     },
     "marks": [
         { "type": "bar", "by": "y", "fill": "#1E4F77", "highlight": { "fill": "#5BC5F2" } },
@@ -1855,15 +1874,15 @@ Bars with error bars and a target line, rules of two dims and at a value:
     },
     "marks": [
         { "type": "bar", "fill": "#BBD7EE" },
-        { "type": "rule", "y1": "lo", "y2": "hi", "stroke": "#333", "stroke-width": 1.5 },
+        { "type": "rule", "y0": "lo", "y1": "hi", "stroke": "#333", "stroke-width": 1.5 },
         { "type": "rule", "y": 5, "stroke": "#C3423F", "stroke-dasharray": "3 3" }
     ]
 }
 ```
 
-A rule with `x` (by default the dim `x`) is vertical, from `y1` to `y2`
+A rule with `x` (by default the dim `x`) is vertical, from `y0` to `y1`
 (by default the edges of the plot area), one with only `y` horizontal,
-from `x1` to `x2` (also one of rows of its own `data` of only a `y`, e.g.
+from `x0` to `x1` (also one of rows of its own `data` of only a `y`, e.g.
 `{"type": "rule", "data": [{"y": 2}]}`); a rule at a category of a band
 is at the middle of its band, as bars and points. A row of the `data` of
 a mark without a value of a dim of its position is not drawn.
@@ -1927,7 +1946,7 @@ templates:
 Labels at the ends of lines, in the color of the line, moved apart:
 
 ```json
-{ "marks": [{ "type": "line", "by": "land" }, { "type": "text", "by": "land", "select": { "max": "x" }, "dodge": 12, "dx": 4, "text": "@name" }] }
+{ "marks": [{ "type": "line", "by": "land" }, { "type": "text", "by": "land", "select": { "max": "x" }, "spread": 12, "dx": 4, "text": "@name" }] }
 ```
 
 Labels inside the bands of an area mark, e.g. the names of the sources of
@@ -2160,7 +2179,7 @@ The years of daily data, the dates aligned to 2020, a line per year.
   of radar charts. The labels of radial axes are above the marks, with a
   halo (`--gen-vis-halo-color`, see [styles](usage.md#styles)), the `props` of the
   `labels` of an axis style them, as the ones of cartesian axes, a `stroke`
-  and a `stroke-width` replace the halo, `domain` the line of the axis,
+  and a `stroke-width` replace the halo, `line` the line of the axis,
   `tickMarks` the tick marks (of angular axes), e.g. the values of a radial
   axis in the background and the circle and the marks of the angle in the
   color of the grid lines:
@@ -2170,13 +2189,13 @@ The years of daily data, the dates aligned to 2020, a line per year.
       "dims": {
           "x": { "column": "hour", "grid": true, "axis": {
               "position": "angular", "values": [0, 6, 12, 18],
-              "domain": { "props": { "stroke": "var(--gen-vis-grid-color)", "stroke-width": 0.75 } },
+              "line": { "props": { "stroke": "var(--gen-vis-grid-color)", "stroke-width": 0.75 } },
               "tickMarks": { "props": { "stroke": "var(--gen-vis-grid-color)", "stroke-width": 0.75 } }
           } },
           "y": { "column": "value", "ticks": 3, "grid": true, "axis": {
               "position": "radial", "angle": 90,
               "labels": { "props": { "fill": "#777", "font-size": 10, "stroke-width": 2, "stroke-opacity": 0.5 } },
-              "domain": { "props": { "stroke-opacity": 0.4 } }
+              "line": { "props": { "stroke-opacity": 0.4 } }
           } }
       }
   }
@@ -2376,7 +2395,7 @@ child merges its annotation of the same id into it, as the marks):
         { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" },
         { "type": "line", "y": 0, "props": { "stroke": "#999", "stroke-dasharray": "3 3" } },
         { "type": "text", "x": "2020-03-16", "y": 30, "text": "Lockdown" },
-        { "type": "circle", "x": "2022-02-24", "y": 1.8, "above": true }
+        { "type": "circle", "x": "2022-02-24", "y": 1.8, "layer": "above" }
     ]
 }
 ```
@@ -2394,6 +2413,9 @@ child merges its annotation of the same id into it, as the marks):
 - `text` (`text`) and `circle` at the values, without one (or with `null`)
   of an axis at the start of the other one.
 - `label` and `text` are templates of the globals, e.g. `"Ziel {target}"`.
+  `label` is also a part, `{"text", "position"}`, as `title` of an axis,
+  e.g. `{"text": "Ziel", "position": "outside"}` (an object without
+  `text` is a text of languages, e.g. `{"de": "Ziel", "en": "Target"}`).
 - The labels of the annotations of a facet do not overlap: in the order of
   the annotations, a label which would overlap one before (with 4 pixels
   between them) moves by a line, down from the top of the plot area (e.g.
@@ -2401,7 +2423,7 @@ child merges its annotation of the same id into it, as the marks):
   lines, labels above the plot area). The boxes are measured in the size of
   the labels of the styles (11px): with labels of another size of a house
   style the gaps between them differ a little.
-- `"labelPosition": "outside"` (cartesian charts) puts the label outside of
+- `"position": "outside"` of the `label` (cartesian charts) puts it outside of
   the plot area: of a line or a band at a value or a range of x above the
   plot area, centered on it (e.g. boundary lines with their labels above the
   plot, see the [recipe](recipes.md#boundary-lines-with-labels-above-the-plot)),
@@ -2424,7 +2446,7 @@ child merges its annotation of the same id into it, as the marks):
 - `props` are svg attributes, e.g. `fill` or `stroke` (or `"marker-end":
   "arrow"`, an arrowhead, see [attributes](#attributes)), the defaults are grey,
   their names are the ones of the facet and of the annotation, e.g. `@y`,
-  `above` (or `"layer": "above"`) draws the annotation above the marks, by
+  `"layer": "above"` draws the annotation above the marks, by
   default it is below the marks and grid lines (`"layer": "below"`), labels
   are above them; `"before": "<mark id>"` draws it right before that mark,
   in its layer, e.g. cap lines above the bars and points but below the
@@ -2623,7 +2645,7 @@ the contract types in the columns and the value bands in the rows:
         "group": { "column": "contract_group", "categories": { "Bau": { "name": "Bauaufträge" }, "Liefer/DL": {} } },
         "band": { "column": "value_band", "categories": { "50–100k": { "name": "50.000–100.000 €" }, "100–140k": {} } }
     },
-    "facets": { "by": { "cols": "group", "rows": "band" }, "scales": { "x": "all", "y": "row" }, "rowHeaders": "left" }
+    "facets": { "by": { "cols": "group", "rows": "band" }, "scales": { "x": "shared", "y": "row" }, "rowHeaders": "left" }
 }
 ```
 
@@ -2642,7 +2664,7 @@ title of an axis) or `{"side": "right", "vertical": false}`; the classes
 `vis-facet-row-title-left` or `-right` and `-vertical` or `-horizontal`.
 All have the `title.props` of the facets, of the props of the category of
 the column or the row. `scales` of a grid is also an object of the dims and
-`"all"`, `"row"` (a scale per row, e.g. of `y`) or `"col"` (per column,
+`"shared"`, `"row"` (a scale per row, e.g. of `y`) or `"col"` (per column,
 e.g. of `x`); the labels of the ticks of a scale of all facets or of the
 row (of `y`) or of the column (of `x`) are only at the outer facets, e.g.
 of `y` in the first column. The names of a facet of a grid are also
@@ -2710,7 +2732,7 @@ are the columns, `"facets": {"by": "country"}` draws the panels of every
 country beside each other (x per column). `facets.scales` and
 `axisTitles` (`"outer"` by default with panels) work as of a grid, with
 one exception: a vertical scale is one of its panel (of its height), `"row"`
-the one of the panel in all columns, `"all"` is `"row"` and `"col"` one per
+the one of the panel in all columns, `"shared"` is `"row"` and `"col"` one per
 cell (the check warns of both). `facets.by` with `rows`, `facets.cols`,
 `minWidth` and the `step` of a vertical band scale do not apply (the check
 warns). Panels are of cartesian charts and of maps (see [panels of
@@ -2756,7 +2778,7 @@ scale of x) and has its own value dim `xcount`, the one at the right shares y
 and has its own `ycount`. A bar of `y0`, `y1` and an `x` (no `y`) is a
 horizontal bar over the range, from 0 of x, if its `x` is the horizontal
 value dim of its panel (a dim of its own, as `ycount`, not one of
-categories or of periods, not a dim named `x`) or with `"orient":
+categories or of periods, not a dim named `x`) or with `"orientation":
 "horizontal"`; otherwise it is a vertical bar from `y0` to `y1` at its x
 (which needs a `width` of a continuous x, as other bars), e.g. the range of
 a year. Such horizontal bars are neither stacked nor dodged (the check
@@ -2871,9 +2893,10 @@ condition "the dim `region` is the value of the global `region`" (as
 
 is `"@year == @globals.year and (@land == 'Wien' or @land == 'Tirol')"`.
 The objects of a parent and a child are merged, an expression replaces the
-filter of the parent, `null` removes it. (The conditions `{"not": ...}` and
-`{"range": [from, to]}` of a dim are read too, an expression says the same,
-e.g. `"@type != 'load'"` or `"=2000 <= @year <= 2020"`.)
+filter of the parent, `null` removes it. A condition of a dim is a value,
+a list of values, `null` or a reference; others are an expression, e.g.
+`"@type != 'load'"` or `"=2000 <= @year <= 2020"` (gen-vis 5 also read
+`{"not": ...}` and `{"range": [from, to]}`).
 
 The same expressions and objects are the `filter` of a mark (its rows),
 of the hover (`hover.filter`, the rows with a hover) and the `stack` of a
@@ -3091,22 +3114,20 @@ controls:
 
 ## Expressions
 
-Most values of a definition are expressions, close to
-[JSON Logic](https://jsonlogic.com/), also the `expr` of the transforms
-`calc` and `filter`, see `spec/expressions.md` (the rules for other
-languages):
+Most values of a definition are expressions, also the `expr` of the
+transforms `calc` and `filter`, see `spec/expressions.md` (the rules for
+other languages). An expression is written as a text:
 
 - values, e.g. `3`, `"none"` or `null`, and lists of expressions;
-- references `"@name"`, see [names](#names), also `{"var": "name"}`,
-  `{"var": ["name", 0]}` is `0` if the name is unknown;
-- an operator, an object of exactly one key, the operator, and its
-  arguments (a list, or one of them), e.g. `{"*": ["@innerWidth", 0.5]}`;
-- the same as a text, the string syntax: a text starting with `=` is an
-  expression, e.g. `"=@innerWidth * 0.5"`, `"=max(@a, 0)"` or `"=@value >
-  0 ? 'up' : 'down'"`, a text starting with `@` too, e.g. `"@x:scaled +
-  4"`, a text which is only a reference is the reference, e.g. `"@name"`;
-  a text of a [filter](#filter) (also the `expr` of the transform `filter`)
-  is an expression whatever it starts with, e.g. `"(@a or @b) and @c"`.
+- references `"@name"`, see [names](#names), also `"=var('name')"`
+  (e.g. of a name with spaces), `"=var('name', 0)"` is `0` if the name is
+  unknown;
+- the string syntax: a text starting with `=` is an expression, e.g.
+  `"=@innerWidth * 0.5"`, `"=max(@a, 0)"` or `"=@value > 0 ? 'up' :
+  'down'"`, a text starting with `@` too, e.g. `"@x:scaled + 4"`, a text
+  which is only a reference is the reference, e.g. `"@name"`; a text of a
+  [filter](#filter) (also the `expr` of the transform `filter`) is an
+  expression whatever it starts with, e.g. `"(@a or @b) and @c"`.
 
 The operators and their string syntax:
 
@@ -3115,7 +3136,7 @@ The operators and their string syntax:
 | `+`, `-`, `*`, `/` | `a + b`, `a - b`, `-a`, `a * b`, `a / b` | the sum, the difference (of one argument its negation), the product, the quotient; no value if a value is no number (also a text of the data which is no decimal number) or of a division by 0 |
 | `min`, `max`, `round` | `min(a, b)`, `max(a, b)`, `round(a, digits)` | the least, the largest value, the value rounded to digits (0 by default), halves up |
 | `==`, `!=` | `a == b`, `a != b` | the same values: numbers and texts of numbers by their value, as `<`, e.g. `2024`, `"2024"` and `"2024.0"` of a column, others as texts, missing values are the same, e.g. `null` and `""`; more values are a chain, e.g. `@a == @b == @c` (all the same) |
-| `<`, `<=`, `>`, `>=` | `a < b`, `0 < @x < 10`, `20 <= @x < 50` | numbers by their value, otherwise texts, false of a missing value, also of `""`; more values are a chain as in mathematics, also of different ones: `20 <= @x < 50` is `20 <= @x and @x < 50` (in the object form that `and`); `==` and `!=` chain only with themselves, `@a == @b < 3` is an error, write `(@a == @b) < 3` |
+| `<`, `<=`, `>`, `>=` | `a < b`, `0 < @x < 10`, `20 <= @x < 50` | numbers by their value, otherwise texts, false of a missing value, also of `""`; more values are a chain as in mathematics, also of different ones: `20 <= @x < 50` is `20 <= @x and @x < 50`; `==` and `!=` chain only with themselves, `@a == @b < 3` is an error, write `(@a == @b) < 3` |
 | `and`, `or`, `not` | `a and b`, `a or b`, `not a` | the first false value, the first true value (e.g. a default `@color or 'black'`), the negation |
 | `if` | `c ? a : b`, `if(c, a, c2, b, d)` | the value of the first true condition, otherwise the last one |
 | `cat` | `cat(@name, ': ', @y)` | the values as a text |
@@ -3139,14 +3160,13 @@ expression of the globals). Other texts starting with `@` or `=` which are
 no expressions are an error which names their place; a text which starts
 with `@` but is no reference is written `"=literal('@a b')"`.
 
-An object of one key which is an operator is an operator at the places of
-expressions: the attributes of marks, annotations and `props` (also
-`highlight` and `others`), `height`, `margins`, `message`, `filter`, `stack`,
-`expr`, the parts of scales and axes which are values (`domain`, `include`,
-`range`, `ticks`, `values`, ...), `cols` and `scales` of facets; elsewhere it
-is a part, e.g. `{"format": ".1f"}` of a hover. The string syntax is an
-expression everywhere. Other objects are nested props, e.g. `d` of a path,
-see `spec/expressions.md`. A reference to an unknown name has no value,
+An object in a definition is always a part or a value, never an
+expression, e.g. `{"format": ".1f"}` of a hover, `{"max": "y"}` of
+`select` or nested props, e.g. `d` of a path, see `spec/expressions.md`.
+(gen-vis 5 also read an object of one key which is an operator, e.g.
+`{"*": ["@innerWidth", 0.5]}`, as an expression at some places: `gen-vis
+migrate` writes it as a text, the check of 6 names it. The object form is
+the one the engine and `spec/expressions.md` read the text as.) A reference to an unknown name has no value,
 `validateDef` warns of it.
 
 ### Names
@@ -3159,7 +3179,7 @@ parts add names:
 | everywhere | the `globals` (also as `globals.<name>`), the fields of the selected entries of the controls (`year:name`) and `totalWidth`, the width of the visualisation |
 | `height`, `margins`, `message`, `facets.cols`, `facets.scales`, `filter` | only these, `filter` also the values of the row (see [filter](#filter)) |
 | the `props` of `legend` (also of the `symbol`) and `hover` of a dim | the props of its categories, e.g. `@color` and `@name` |
-| `axis.ticks`, `axis.values`, `scale.domain`, the values and `props` of annotations, the values of the `data` of a mark | the size of the facet: `width`, `innerWidth`, `height`, `innerHeight` (of facets also its key `facet` and its name `facet:name`, of a grid the keys and the names of its row and its column, `facet:row`, `facet:col`, `facet:row:name`, `facet:col:name`; `width` and `height` with the margins, the others of the plot area), the edges and the size of the plot area in the coordinates of the marks: `plot:left`, `plot:top`, `plot:right`, `plot:bottom` (e.g. a line from the top to the bottom of the plot area, `"y1": "@plot:top", "y2": "@plot:bottom"`, around the center of polar charts), `plot:width`, `plot:height`, of polar charts `radius` (e.g. of the hole of a donut), the sizes of the band and point scales, e.g. `y:bandwidth` and `y:step` |
+| `axis.ticks`, `axis.values`, `domain`, the values and `props` of annotations, the values of the `data` of a mark | the size of the facet: `width`, `innerWidth`, `height`, `innerHeight` (of facets also its key `facet` and its name `facet:name`, of a grid the keys and the names of its row and its column, `facet:row`, `facet:col`, `facet:row:name`, `facet:col:name`; `width` and `height` with the margins, the others of the plot area), the edges and the size of the plot area in the coordinates of the marks: `plot:left`, `plot:top`, `plot:right`, `plot:bottom` (e.g. a line from the top to the bottom of the plot area, `"y0": "@plot:top", "y1": "@plot:bottom"`, around the center of polar charts), `plot:width`, `plot:height`, of polar charts `radius` (e.g. of the hole of a donut), the sizes of the band and point scales, e.g. `y:bandwidth` and `y:step` |
 | `scale.range` | the sizes of the coordinate system, e.g. `@radius` of polar charts; `width` and `height` are the ones of the plot area here (`plot:width`, `plot:height`), not the ones of the facet with its margins |
 | `facets.title.props` | the names of the facet (`facet`, `facet:name`) and the props of its category, of a grid the one of the column (or of the row of the headers of the rows), e.g. `@color` |
 | the attributes of a mark | the names of the facet above, the props of its categories, the place of the row among the rows of the mark in the facet (`row:index`, from 0, unless a dim is named `row`) and the values of the row, see below |

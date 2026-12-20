@@ -9,7 +9,7 @@ examples. The keys are in the [reference](reference.md), the language in
 ## Sorted horizontal bars with their values
 
 The countries are the categories of `y`, from the top down (the default of a
-vertical axis of categories), in the order of their value (`scale.order` by
+vertical axis of categories), in the order of their value (`order` of the dim by
 `x`, descending). A `label` beside the end of each bar (`anchor: "end"`) writes
 its formatted value; the margins are measured, also of the labels beyond the
 plot area, so the definition gives none. The `fill` is an expression of the
@@ -263,7 +263,7 @@ values outside are the outliers. Every mark but the
 outliers draws one row per sector (`by` the dim `x`, `select: "first"`):
 the whisker a `rule` from `lo` to `hi`, its caps and the median `tick`s
 across the band (`size` a share of it), the box a `bar` from `q1` (`y0`) to
-`q3`. The sectors are in the order of their medians (`scale.order`); the
+`q3`. The sectors are in the order of their medians (`order` by them); the
 hover of the nearest point (`"mode": "point"`) shows its country as its
 title (a dim of a hover), its value and the quartiles of its sector.
 
@@ -460,7 +460,7 @@ and largest one are columns of every row of the country (`aggregate` with
 `min` and `max`), so a `rule` of one row per country (`select: "first"`)
 connects them; the points are the rows in the colors of their category, a
 label after the larger one writes the gap. The countries are in the order
-of the gap (`scale.order` by a dim of it).
+of the gap (`order` by a dim of it).
 
 <!-- data/recipes/dumbbell.json -->
 ```json
@@ -704,11 +704,11 @@ years (`"format": "%Y"`) once, at their first tick.
 ## Boundary lines with labels above the plot
 
 Limits, thresholds or breaks of a series as vertical lines, each
-with its label above the plot area: annotation `line`s with a `label` and
-`"labelPosition": "outside"`. The labels are centered on their lines, the
+with its label above the plot area: annotation `line`s with a `label` of
+`"position": "outside"`. The labels are centered on their lines, the
 margin at the top grows to fit them; labels which would overlap (lines close
 together, e.g. 30 and 35 in a narrow chart) stack in rows, so no pixel
-expressions are needed. The lines are below the marks; `"above": true`
+expressions are needed. The lines are below the marks; `"layer": "above"`
 draws one above them, `facet` limits one to some facets. The bins of the
 values are a `bin` transform, a line from `lo` to `hi` per class draws
 their steps, a `calc` divides the counts of 30 years by 30.

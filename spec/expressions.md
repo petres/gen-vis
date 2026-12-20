@@ -8,6 +8,13 @@ elements of a mark, the height, the margins, the ticks of an axis) and the
 texts of the string syntax (below) `expressions/syntax.json`, `{ "name",
 "text", "expr" }`.
 
+A definition of gen-vis 6 writes an expression as a text, the string
+syntax (below); the objects of the forms here are the form the text is
+read as (and the one of the fixtures). In a definition an object is
+always a part or a value, never an operator (gen-vis 5 also read
+operators as objects at some places; `gen-vis migrate` writes them as
+texts).
+
 ## Forms
 
 - A number, a text, a boolean or `null` is itself.
