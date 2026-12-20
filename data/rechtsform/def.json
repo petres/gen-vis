@@ -9,8 +9,8 @@
         "x": { "column": "Jahr", "type": "categorical", "scale": { "padding": 0.2 } },
         "y": { "column": "Anzahl", "format": ",.0f", "zero": true, "ticks": 8, "grid": true },
         "type": { "column": "Type", "legend": {}, "categories": {
-            "Hauseigentum": "#BBD7EE", "Wohnungseigentum": "#5BC5F2", "GBV Miete": "#559BD5",
-            "Gemeinde Miete": "#C7DF71", "Private Miete": "#4B9847", "Sonstige": "#9CE1F8" } },
+            "Hauseigentum": "#2F73B8", "Wohnungseigentum": "#E0A400", "GBV Miete": "#1F9E8E",
+            "Gemeinde Miete": "#C3423F", "Private Miete": "#8E6BBF", "Sonstige": "#B8BDC4" } },
         "geo": "Geo"
     },
     "facets": { "by": "geo", "cols": 2 },

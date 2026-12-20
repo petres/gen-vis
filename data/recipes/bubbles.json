@@ -2,21 +2,25 @@
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "scatter.csv",
     "title": "The poorer EU countries grew faster",
-    "subtitle": "GDP per capita 2015 and the average growth of real GDP per capita 2015–2025, circle area: population 2025",
+    "subtitle": "GDP per capita 2015 (log scale) and the average growth of real GDP per capita 2015–2025, circle area: population 2025",
     "source": "Eurostat (prc_ppp_ind, nama_10_pc, demo_pjan)",
     "locale": "en",
-    "height": 360,
+    "height": 380,
+    "transform": {"type": "calc", "as": "group", "expr": "=@gdp_pc < 100 ? 'below' : 'above'"},
     "dims": {
-        "x": {"column": "gdp_pc", "name": "GDP per capita 2015", "format": ",.0f", "grid": true, "pad": 0.08, "axis": {"title": {"name": "GDP per capita 2015, in PPS, EU = 100"}}},
-        "y": {"column": "growth", "name": "Growth", "format": ".1f", "grid": true, "pad": 0.06, "axis": {"title": {"name": "Real GDP per capita, growth per year, %"}}},
-        "pop": {"column": "pop", "name": "Population, m", "format": ",.1f", "zero": true, "hover": {}, "scale": {"type": "sqrt", "range": [0, 24]}},
-        "country": {"column": "country", "fromData": "rows", "hover": {}}
+        "x": {"column": "gdp_pc", "name": "GDP per capita 2015", "format": ",.0f", "grid": true, "pad": 0.06, "scale": {"type": "log"},
+            "axis": {"values": [50, 75, 100, 150, 200, 300], "title": {"name": "GDP per capita 2015, in PPS, EU = 100"}}},
+        "y": {"column": "growth", "name": "Growth", "format": ".1f", "grid": true, "pad": 0.08, "axis": {"title": {"name": "Real GDP per capita, growth per year, %"}}},
+        "pop": {"column": "pop", "name": "Population, m", "format": ",.1f", "zero": true, "hover": {}, "scale": {"type": "sqrt", "range": [0, 26]}},
+        "country": {"column": "country", "fromData": false, "hover": {}},
+        "group": {"column": "group", "legend": {}, "categories": {
+            "below": {"name": "below the EU average of 2015", "color": "#C3423F"}, "above": {"name": "above it", "color": "#1E4F77"}}}
     },
     "hover": {"mode": "point"},
-    "annotations": {"type": "line", "y": 0},
+    "annotations": [{"type": "line", "x": 100}, {"type": "line", "y": 0}],
     "marks": [
-        {"type": "point", "by": "country", "r": "pop", "fill": "#4269D0", "fill-opacity": 0.6, "stroke": "white"},
-        {"type": "label", "filter": "@country == 'Germany' or @country == 'Ireland' or @country == 'Poland' or @country == 'Luxembourg'",
-         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 2", "font-size": 11}
+        {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5},
+        {"type": "label", "filter": "@pop > 60 or @growth > 3.7 or @country == 'Romania' or @country == 'Luxembourg' or @country == 'Italy'",
+         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 3", "font-size": 11, "halo": true}
     ]
 }

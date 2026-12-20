@@ -12,7 +12,8 @@ The countries are the categories of `y`, from the top down (the default of a
 vertical axis of categories), in the order of their value (`scale.order` by
 `x`, descending). A `label` beside the end of each bar (`anchor: "end"`) writes
 its formatted value; the margins are measured, also of the labels beyond the
-plot area, so the definition gives none.
+plot area, so the definition gives none. The `fill` is an expression of the
+value: the bars the title names are dark, the others light.
 
 <!-- data/recipes/bars.json -->
 ```json
@@ -23,13 +24,13 @@ plot area, so the definition gives none.
     "subtitle": "unemployment rate 2025, in % of the labour force aged 15–74",
     "source": "Eurostat (une_rt_a)",
     "locale": "en",
-    "height": 540,
+    "height": 520,
     "dims": {
-        "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true},
+        "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true, "axis": {"format": "d"}},
         "y": {"column": "country", "scale": {"order": {"by": "x", "descending": true}}}
     },
     "marks": [
-        {"type": "bar", "fill": "#1E4F77"},
+        {"type": "bar", "fill": "=@x > 9 ? '#1E4F77' : '#9DB4C8'"},
         {"type": "label", "text": "@x:formatted", "anchor": "end", "font-size": 11}
     ]
 }
@@ -58,7 +59,7 @@ of the position (`"value": false`).
     "dims": {
         "x": {"column": "signed", "grid": true, "axis": {"labels": {"props": {"text": "=format(max(@x, -@x), ',.0f')"}}}},
         "y": {"column": "age", "type": "categorical", "reverse": true},
-        "sex": {"column": "sex", "legend": {}, "categories": {"Men": "#4E79A7", "Women": "#E15759"}},
+        "sex": {"column": "sex", "legend": {}, "categories": {"Men": "#1E4F77", "Women": "#C3423F"}},
         "pop": {"column": "pop", "format": ",.1f"}
     },
     "hover": {"value": false, "columns": ["sex", "pop"]},
@@ -106,7 +107,10 @@ the population, `zero: true` so the smallest one is not a dot), its hover is
 the one of the nearest point (`"mode": "point"`, the country as its title and
 the values below it). A few points have labels above them: a `label` with
 `anchor: "top"`, moved up by the radius of its point (`dy`), filtered by an
-expression of the row.
+expression of the row. The points have the color of their group, a column
+of a `calc` transform (below or above the EU average) with its categories
+and a legend; `x` is a log scale with fixed ticks (`axis.values`), so the
+two rich outliers do not squeeze the others.
 
 <!-- data/recipes/bubbles.json -->
 ```json
@@ -114,22 +118,26 @@ expression of the row.
     "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
     "data": "scatter.csv",
     "title": "The poorer EU countries grew faster",
-    "subtitle": "GDP per capita 2015 and the average growth of real GDP per capita 2015–2025, circle area: population 2025",
+    "subtitle": "GDP per capita 2015 (log scale) and the average growth of real GDP per capita 2015–2025, circle area: population 2025",
     "source": "Eurostat (prc_ppp_ind, nama_10_pc, demo_pjan)",
     "locale": "en",
-    "height": 360,
+    "height": 380,
+    "transform": {"type": "calc", "as": "group", "expr": "=@gdp_pc < 100 ? 'below' : 'above'"},
     "dims": {
-        "x": {"column": "gdp_pc", "name": "GDP per capita 2015", "format": ",.0f", "grid": true, "pad": 0.08, "axis": {"title": {"name": "GDP per capita 2015, in PPS, EU = 100"}}},
-        "y": {"column": "growth", "name": "Growth", "format": ".1f", "grid": true, "pad": 0.06, "axis": {"title": {"name": "Real GDP per capita, growth per year, %"}}},
-        "pop": {"column": "pop", "name": "Population, m", "format": ",.1f", "zero": true, "hover": {}, "scale": {"type": "sqrt", "range": [0, 24]}},
-        "country": {"column": "country", "fromData": "rows", "hover": {}}
+        "x": {"column": "gdp_pc", "name": "GDP per capita 2015", "format": ",.0f", "grid": true, "pad": 0.06, "scale": {"type": "log"},
+            "axis": {"values": [50, 75, 100, 150, 200, 300], "title": {"name": "GDP per capita 2015, in PPS, EU = 100"}}},
+        "y": {"column": "growth", "name": "Growth", "format": ".1f", "grid": true, "pad": 0.08, "axis": {"title": {"name": "Real GDP per capita, growth per year, %"}}},
+        "pop": {"column": "pop", "name": "Population, m", "format": ",.1f", "zero": true, "hover": {}, "scale": {"type": "sqrt", "range": [0, 26]}},
+        "country": {"column": "country", "fromData": false, "hover": {}},
+        "group": {"column": "group", "legend": {}, "categories": {
+            "below": {"name": "below the EU average of 2015", "color": "#C3423F"}, "above": {"name": "above it", "color": "#1E4F77"}}}
     },
     "hover": {"mode": "point"},
-    "annotations": {"type": "line", "y": 0},
+    "annotations": [{"type": "line", "x": 100}, {"type": "line", "y": 0}],
     "marks": [
-        {"type": "point", "by": "country", "r": "pop", "fill": "#4269D0", "fill-opacity": 0.6, "stroke": "white"},
-        {"type": "label", "filter": "@country == 'Germany' or @country == 'Ireland' or @country == 'Poland' or @country == 'Luxembourg'",
-         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 2", "font-size": 11}
+        {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5},
+        {"type": "label", "filter": "@pop > 60 or @growth > 3.7 or @country == 'Romania' or @country == 'Luxembourg' or @country == 'Italy'",
+         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 3", "font-size": 11, "halo": true}
     ]
 }
 ```
@@ -140,7 +148,9 @@ A polar chart (`coord`) of an `arc` per source, stacked into a ring, with a
 hole of an expression of the radius (`innerRadius`). The filter keeps the year
 and the country of the select: `@country` is the column of the row,
 `@globals.country` the global of the control. The legend has only the
-sources of the selected country (`onlyData`), e.g. no nuclear of Austria.
+sources of the selected country (`onlyData`), e.g. no nuclear of Austria. A
+`label` writes the share into its slice where it fits (`anchor: "inside"`),
+else beside it (`text-overflow: "outside"`).
 
 <!-- data/recipes/donut.json -->
 ```json
@@ -161,7 +171,11 @@ sources of the selected country (`onlyData`), e.g. no nuclear of Austria.
         "source": {"column": "source", "legend": {"onlyData": true}, "categories": {
             "Coal": "#5B5B5B", "Gas": "#B07AA1", "Nuclear": "#F28E2B", "Hydro": "#4E79A7", "Wind": "#76B7B2", "Solar": "#EDC948", "Other": "#BAB0AC"}}
     },
-    "marks": {"type": "arc", "by": "source", "stack": true, "stroke": "white", "innerRadius": "@radius * 0.55"}
+    "marks": [
+        {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6"},
+        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6", "text-overflow": "outside",
+         "text": "@x:formatted", "font-size": 12, "pointer-events": "none"}
+    ]
 }
 ```
 
@@ -200,10 +214,13 @@ legend of a dim of a continuous scale of colors is its color bar.
 
 A radio button switches the column of `y` between the values and an index of
 the first year (a `transform` of `index`): the column is a `match` of the
-global. A line per country has the color of its category (the categories of
-the data, `country` is only its column); a text after the last point of each
-line (`select: "last"`) writes the name, the texts are moved apart vertically
-to at least 12 pixels (`dodge`). The right margin is measured of them.
+global. A line per country has the color and the width of its category: the
+two countries of the title are listed with theirs, the other categories of
+the data (`fromData`) have the gray of `common`. A text after the last point
+of each line (`select: "last"`) writes the name, the texts are moved apart
+vertically to at least 13 pixels (`dodge`). The right margin is measured of
+them. The line at 100 is an annotation of the index only (a `match` without a
+value of the other entry leaves it out).
 
 <!-- data/recipes/lines.json -->
 ```json
@@ -222,11 +239,14 @@ to at least 12 pixels (`dodge`). The right margin is measured of them.
     "dims": {
         "x": "year",
         "y": {"column": "=match(@values, {index: 'index'}, 'gdp')", "format": ",.0f", "grid": true},
-        "country": "country"
+        "country": {"column": "country", "fromData": true, "common": {"color": "#B8BDC4", "width": 1.5},
+            "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}}}
     },
+    "annotations": {"type": "line", "y": "=match(@values, {index: 100})"},
     "marks": [
-        {"type": "line", "by": "country", "stroke-width": 2},
-        {"type": "text", "by": "country", "select": "last", "dodge": 12, "dx": 6, "dominant-baseline": "middle", "text": "@name", "font-size": 11}
+        {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
+        {"type": "text", "by": "country", "select": "last", "dodge": 13, "dx": 6, "dominant-baseline": "middle", "text": "@name", "font-size": 12,
+            "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"}
     ]
 }
 ```
@@ -305,14 +325,14 @@ country of the point.
     "dims": {
         "x": {"column": "growth", "name": "GDP growth", "format": ".1f", "grid": true, "axis": {"format": ".1~f", "title": {"name": "Real GDP growth, %"}}},
         "y": {"column": "unemp_change", "name": "Change of unemployment", "format": "+.1f", "grid": true, "axis": {"format": "+.1~f", "title": {"name": "Change of the unemployment rate, pp"}}},
-        "country": {"column": "country", "legend": {}, "categories": {"Austria": "#C3423F", "Germany": "#5B5B5B", "Spain": "#E6A000"}},
+        "country": {"column": "country", "legend": {}, "categories": {"Austria": "#C3423F", "Germany": "#1E4F77", "Spain": "#E0A400"}},
         "year": "year"
     },
     "hover": {"mode": "point", "cross": true, "columns": ["country", "year"]},
     "annotations": [{"type": "line", "x": 0}, {"type": "line", "y": 0}],
     "marks": [
-        {"type": "point", "by": "country", "r": 3.5, "fill-opacity": 0.55, "stroke": "white", "stroke-width": 0.5},
-        {"type": "line", "by": "country", "y": "trend", "stroke-width": 2}
+        {"type": "point", "by": "country", "r": 4, "fill-opacity": 0.7, "stroke": "white", "stroke-width": 1},
+        {"type": "line", "by": "country", "y": "trend", "stroke-width": 2.5}
     ]
 }
 ```
@@ -490,8 +510,8 @@ left out, the labels are the values.
     "subtitle": "unemployment rate 2015 and 2025 in %: the five largest falls, every rise (in red) and Austria",
     "source": "Eurostat (une_rt_a)",
     "locale": "en",
-    "height": 420,
-    "width": 520,
+    "height": 440,
+    "width": 560,
     "transform": [
         {"type": "window", "column": "rate", "by": "country", "order": "year", "op": "diff", "as": "diff"},
         {"type": "aggregate", "column": "diff", "by": "country", "op": "max", "as": "change"},
@@ -501,14 +521,14 @@ left out, the labels are the values.
         "x": {"column": "year", "type": "categorical", "scale": {"padding": 0}, "axis": {"position": "top", "tickMarks": false}},
         "y": {"column": "rate", "name": "Unemployment rate", "format": ".1f", "axis": false},
         "country": "country",
-        "trend": {"column": "trend", "categories": {"falling": "#7A8794", "rising": "#C3423F"}}
+        "trend": {"column": "trend", "categories": {"falling": "#1E4F77", "rising": "#C3423F"}}
     },
     "hover": {"columns": ["country"]},
     "marks": [
-        {"type": "line", "by": ["country", "trend"], "stroke-width": 2, "highlight": {"stroke-width": 3.5}},
-        {"type": "point", "by": ["country", "trend"], "r": 3.5},
-        {"type": "text", "by": ["country", "trend"], "select": "last", "dodge": 13, "dx": 8, "dominant-baseline": "middle", "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 11},
-        {"type": "text", "by": ["country", "trend"], "select": "first", "dodge": 13, "dx": -8, "dominant-baseline": "middle", "text-anchor": "end", "text": "=format(@y, '.1f')", "font-size": 11}
+        {"type": "line", "by": ["country", "trend"], "stroke-width": 2, "stroke-opacity": 0.85, "highlight": {"stroke-width": 3.5}, "others": {"opacity": 0.25}},
+        {"type": "point", "by": ["country", "trend"], "r": 4, "stroke": "white", "stroke-width": 1.5, "others": {"opacity": 0.25}},
+        {"type": "text", "by": ["country", "trend"], "select": "last", "dodge": 13, "dx": 8, "dominant-baseline": "middle", "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
+        {"type": "text", "by": ["country", "trend"], "select": "first", "dodge": 13, "dx": -8, "dominant-baseline": "middle", "text-anchor": "end", "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
     ]
 }
 ```
@@ -710,7 +730,7 @@ their steps, a `calc` divides the counts of 30 years by 30.
         "x": {"column": "lo", "name": "Class from", "domain": [20, 40], "axis": {"title": "Maximum temperature of the day in °C"}},
         "y": {"column": "days", "name": "Days per year", "zero": true, "grid": true, "format": ",.1f"},
         "period": {"column": "period", "legend": {"symbol": "line"}, "categories": {
-            "before": {"name": "1961–1990", "color": "#6DCBF3"}, "after": {"name": "1996–2025", "color": "#C3423F"}}}
+            "before": {"name": "1961–1990", "color": "#5BA3D0"}, "after": {"name": "1996–2025", "color": "#C3423F"}}}
     },
     "annotations": [
         {"type": "line", "x": 25, "label": "summer day", "labelPosition": "outside", "props": {"stroke": "#999", "stroke-dasharray": "4 2"}},
@@ -757,7 +777,7 @@ the histograms of x and y beside it, in
     "facets": {"by": "country", "scales": {"x": "all", "growth": "row"}},
     "panels": [
         {"title": "GDP", "height": 2, "marks": {"type": "line", "y": "gdp", "stroke": "#1E4F77", "stroke-width": 2}},
-        {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#6DCBF3'"}}
+        {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#5BA3D0'"}}
     ]
 }
 ```

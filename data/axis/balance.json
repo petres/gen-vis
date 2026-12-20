@@ -9,7 +9,7 @@
     "dims": {
         "x": { "column": "year", "type": "categorical", "axis": { "at": 0, "values": [2005, 2010, 2015, 2020, 2025] } },
         "y": { "column": "value", "format": ",.1f", "nice": true, "ticks": 6, "grid": true, "axis": { "format": ",.0f" } },
-        "part": { "column": "part", "legend": {}, "categories": { "Wanderungssaldo": "#4C78A8", "Geburtenbilanz": "#F58518" } }
+        "part": { "column": "part", "legend": {}, "categories": { "Wanderungssaldo": "#1E4F77", "Geburtenbilanz": "#E0A400" } }
     },
     "marks": { "type": "bar", "by": "part", "stack": true }
 }

@@ -74,7 +74,7 @@
             "id": "bars",
             "by": "y",
             "orient": "horizontal",
-            "fill": "#9CC9B9",
+            "fill": "#5BAE9F",
             "rx": 2,
             "highlight": {"fill": "#0F766E"},
             "others": {"opacity": 0.45}

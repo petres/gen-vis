@@ -17,7 +17,7 @@
     },
     "marks": [
         { "type": "base", "fill": "#E6EEF4", "stroke": "white", "stroke-width": 1.5 },
-        { "type": "point", "by": "land", "r": "pop", "fill": "#1E4F77", "fill-opacity": 0.65, "stroke": "white", "stroke-width": 1, "highlight": { "fill-opacity": 0.9 } },
-        { "type": "text", "by": "land", "place": "centroid", "text": "@land", "font-size": 11, "fill": "#222", "halo": true }
+        { "type": "point", "by": "land", "r": "pop", "fill": "#1E4F77", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5, "highlight": { "fill-opacity": 0.9 } },
+        { "type": "text", "by": "land", "place": "centroid", "text": "@land", "dy": "=@land == 'Wien' ? @pop:scaled + 12 : -@pop:scaled - 6", "font-size": 12, "fill": "#222", "halo": true }
     ]
 }

@@ -1,0 +1,27 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "municipalities-2024.csv",
+    "title": "Small municipalities vote ÖVP, large ones SPÖ, Greens and NEOS; the FPÖ is strong in all of them",
+    "subtitle": "share of the valid votes in % by the number of people entitled to vote (log scale), election of the Nationalrat 2024; a dot per municipality, Vienna by its 23 districts, with a trend",
+    "source": "Federal Ministry of the Interior, final result of 16 October 2024",
+    "locale": "en",
+    "height": 200,
+    "transform": [
+        {"type": "fold", "columns": ["FPÖ", "ÖVP", "SPÖ", "NEOS", "Grüne"], "key": "party", "value": "share"},
+        {"type": "regression", "column": "share", "x": "eligible", "by": "party", "method": "log", "as": "trend"}
+    ],
+    "dims": {
+        "x": {"column": "eligible", "name": "Entitled to vote", "format": ",.0f", "scale": {"type": "log"}, "grid": true,
+            "axis": {"values": [100, 1000, 10000, 100000], "format": "~s"}},
+        "y": {"column": "share", "name": "Share", "format": ".1f", "zero": true, "grid": true, "ticks": 4, "axis": {"format": "d"}},
+        "party": {"column": "party", "categories": {
+            "FPÖ": "#0056A2", "ÖVP": "#3FB3C4", "SPÖ": "#B4201B", "NEOS": "#E84188", "Grüne": "#7FAE2A"}},
+        "name": {"column": "name", "fromData": false}
+    },
+    "facets": {"by": "party", "cols": "=steps(@totalWidth, {0: 2, 600: 3, 900: 5})", "scales": "shared"},
+    "hover": {"mode": "point", "title": "{name}"},
+    "marks": [
+        {"type": "point", "by": "party", "r": 1.5, "fill-opacity": 0.35},
+        {"type": "line", "by": "party", "y": "trend", "stroke": "#1F2328", "stroke-width": 1.5}
+    ]
+}

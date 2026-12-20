@@ -20,7 +20,7 @@
         "hi": { "column": "hi", "hover": { "cell": false } },
         "year": {
             "column": "year",
-            "categories": { "2015": { "color": "#6CC5B0", "dash": "4 2" }, "2024": "#A463F2" },
+            "categories": { "2015": { "color": "#9DB4C8", "dash": "4 2" }, "2024": "#1E4F77" },
             "legend": { "symbol": { "type": "auto", "width": 24 } }
         },
         "trend": { "column": "trend", "categories": { "w": { "name": "wachsende Gemeinden" }, "s": { "name": "schrumpfende Gemeinden" } } }

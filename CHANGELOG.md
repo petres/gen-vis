@@ -6,6 +6,17 @@ commits.
 
 ## Unreleased (main)
 
+Nothing of the package changes.
+
+- The gallery: the examples reworked for their look (one ink, one accent and a gray for the context,
+  direct labels instead of legends where a chart has few series, a palette of the housing charts
+  which is checked for color vision deficiencies; `docs/features/gallery.md`, "The look"), 25 of the
+  pictures changed. Four new charts of the election of the Nationalrat of 2024 in a section
+  "Elections in Austria" (`data/politics/`, sources in `data/SOURCES.md`): the results since 1945
+  with the periods of grand coalitions, the first party per district as a map, the coalitions
+  against the majority of 92 seats, and the shares of the parties by the size of the municipality
+  with a trend per party. 51 charts in all.
+
 ## 5.4.0
 
 The default entry of a control of a column from the data (`values.default`), so texts and defaults

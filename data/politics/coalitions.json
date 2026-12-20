@@ -1,0 +1,29 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "title": "Without the FPÖ, only ÖVP and SPÖ had a majority of two parties, by one seat",
+    "subtitle": "seats of possible coalitions in the Nationalrat elected in 2024, 92 of 183 are a majority; the government of 2025 is ÖVP, SPÖ and NEOS",
+    "source": "Federal Ministry of the Interior, final distribution of the seats of 24 October 2024",
+    "locale": "en",
+    "height": 300,
+    "data": [
+        {"coalition": "FPÖ + ÖVP", "party": "FPÖ", "seats": 57}, {"coalition": "FPÖ + ÖVP", "party": "ÖVP", "seats": 51},
+        {"coalition": "FPÖ + SPÖ", "party": "FPÖ", "seats": 57}, {"coalition": "FPÖ + SPÖ", "party": "SPÖ", "seats": 41},
+        {"coalition": "ÖVP + SPÖ + NEOS", "party": "ÖVP", "seats": 51}, {"coalition": "ÖVP + SPÖ + NEOS", "party": "SPÖ", "seats": 41}, {"coalition": "ÖVP + SPÖ + NEOS", "party": "NEOS", "seats": 18},
+        {"coalition": "ÖVP + SPÖ + Grüne", "party": "ÖVP", "seats": 51}, {"coalition": "ÖVP + SPÖ + Grüne", "party": "SPÖ", "seats": 41}, {"coalition": "ÖVP + SPÖ + Grüne", "party": "Grüne", "seats": 16},
+        {"coalition": "ÖVP + SPÖ", "party": "ÖVP", "seats": 51}, {"coalition": "ÖVP + SPÖ", "party": "SPÖ", "seats": 41},
+        {"coalition": "ÖVP + NEOS + Grüne", "party": "ÖVP", "seats": 51}, {"coalition": "ÖVP + NEOS + Grüne", "party": "NEOS", "seats": 18}, {"coalition": "ÖVP + NEOS + Grüne", "party": "Grüne", "seats": 16}
+    ],
+    "dims": {
+        "x": {"column": "seats", "name": "Seats", "format": "d", "domain": [0, 183], "pad": 0, "axis": {"values": [0, 50, 92, 150, 183]}, "grid": true},
+        "y": {"column": "coalition", "scale": {"padding": 0.35}, "axis": {"tickMarks": false}},
+        "party": {"column": "party", "legend": {}, "hover": {}, "categories": {
+            "FPÖ": {"color": "#0056A2", "text": "#FFFFFF"}, "ÖVP": {"color": "#3FB3C4", "text": "#062A30"}, "SPÖ": {"color": "#B4201B", "text": "#FFFFFF"},
+            "NEOS": {"color": "#E84188", "text": "#FFFFFF"}, "Grüne": {"color": "#7FAE2A", "text": "#18250A"}}}
+    },
+    "hover": {"total": true},
+    "annotations": {"type": "line", "x": 92, "label": "majority: 92", "labelPosition": "outside", "above": true, "props": {"stroke": "#222", "stroke-width": 1.5}},
+    "marks": [
+        {"type": "bar", "by": "party", "stack": true, "stroke": "white", "stroke-width": 2},
+        {"type": "text", "by": "party", "stack": true, "anchor": "inside", "text": "@x", "fill": "@text", "font-size": 12, "font-weight": 600}
+    ]
+}

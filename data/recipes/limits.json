@@ -14,7 +14,7 @@
         "x": {"column": "lo", "name": "Class from", "domain": [20, 40], "axis": {"title": "Maximum temperature of the day in °C"}},
         "y": {"column": "days", "name": "Days per year", "zero": true, "grid": true, "format": ",.1f"},
         "period": {"column": "period", "legend": {"symbol": "line"}, "categories": {
-            "before": {"name": "1961–1990", "color": "#6DCBF3"}, "after": {"name": "1996–2025", "color": "#C3423F"}}}
+            "before": {"name": "1961–1990", "color": "#5BA3D0"}, "after": {"name": "1996–2025", "color": "#C3423F"}}}
     },
     "annotations": [
         {"type": "line", "x": 25, "label": "summer day", "labelPosition": "outside", "props": {"stroke": "#999", "stroke-dasharray": "4 2"}},

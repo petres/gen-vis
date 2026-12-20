@@ -5,7 +5,10 @@ charts of real data (see `data/SOURCES.md`), each with its finding in the title.
 Its sections: the basic charts a newcomer looks for first, then the advanced
 ones by kind. This is the audit of December 2026 (5.3.1): 42 entries, 38 before;
 then five entries for features without an example (gaps of lines, `nice`
-of dates, a diverging scale, a log scale, ranks), 47.
+of dates, a diverging scale, a log scale, ranks), 47. On 2026-12-20 the look
+of the entries was reworked, see [the look](#the-look) below, and a section
+of four charts of the elections in Austria was added, 51, see
+[elections in Austria](#elections-in-austria).
 
 ## The entries
 
@@ -97,15 +100,71 @@ series, `immo/`, `sprit-nuts/` (prices of 2021–2022 without a finding),
 | facets | grid (cols × rows, scales per row), facet-lines, density, stacked-p, pie, mixins, panels (× panels) |
 | panels | panels, panels-prices, panels-latest, marginal (grid), panels-map (maps), histogram |
 | hover | position (default), point (bubbles, boxplot, trend, calendar, heatmap), cross (trend), box false and area facet (growth, groups), at the pointer (radar), center (polar-year), filter (histogram, likert), value false (pyramid, likert, waterfall, calendar), total (area), empty (europe) |
-| highlight, others | growth, groups (mode row), ranks, facet-lines, stacked-p, radar, choropleth, districts, panels-map |
+| highlight, others | growth, groups (mode row), ranks, line, slope, facet-lines, stacked-p, radar, choropleth, districts, panels-map |
 | legends | categories (most), symbols (errorbars, likert, mixins), a color bar (choropleth, heatmap, calendar, panels-map), missing (europe), position and orientation (radar, groups), classes (districts), onlyData (donut), values of a color bar (stripes) |
 | annotations | line (bubbles, trend, limits with labels outside, arrows, gaps), band (band), text (stacked-p, gaps), circle (gaps), in panels (panels-prices) |
-| scales | band, sqrt (bubbles, symbol-map), log (log), sequential (heatmap, calendar, choropleth, panels-map), sequentialSqrt (europe), diverging (stripes, reversed), threshold (groups; districts, of a diverging scheme), utc (polar-year), a fixed domain with `clip` (ranks), reverse (ranks, stripes), order by a dim (bars, heatmap, growth), groups and step (groups) |
+| scales | band, sqrt (bubbles, symbol-map), log (log, bubbles), sequential (heatmap, calendar, choropleth, panels-map), sequentialSqrt (europe), diverging (stripes, reversed), threshold (groups; districts, of a diverging scheme), utc (polar-year), a fixed domain with `clip` (ranks), reverse (ranks, stripes), order by a dim (bars, heatmap, growth), groups and step (groups) |
 | dates | interval (columns, panels, panels-prices, panels-latest), parse (columns, heatmap), date dims (arrows, band, calendar, gaps), `nice` (gaps: `"10 years"`, panels-latest: `"year"`), labels between periods (columns; curved around a circle, polar-year) |
 | axes | at (balance), top (slope, growth), fixed values and labels (calendar, heatmap, balance), titles (bubbles, trend, marginal, panels-prices), angular and radial (radar, polar-year) |
 | data | CSV (all), parquet (polar-year), rows of a mark (arrows), a lookup file (radar) |
 | locale | en (recipes, basics), de (balance, growth, stacked-p, panels), a locale object (polar-year, groups); texts in two languages, `language` (districts) |
 | other | message (groups), class (groups), margins measured (most) |
+
+## The look
+
+The entries share one look (2026-12-20), so the gallery reads as one set and
+a chart shows its finding before its features:
+
+- **One ink and one accent.** A single series is navy (`#1E4F77`), the series
+  or the mark the title names is red (`#C3423F`), a third one ochre
+  (`#E0A400`), context is gray (`#B8BDC4` of lines, `#9DB4C8` of bars; a text
+  on it `#6B727B`). The entries which had the defaults of other schemes
+  (Tableau and Observable blues and oranges) have these colors now: balance,
+  pyramid, columns, histogram, densities, ranks, trend, limits, panels,
+  panels-prices, panels-latest.
+- **The finding is drawn, not only written.** Line chart: the two countries of
+  the title in color, the others gray (`common`), bold names. Horizontal bars:
+  the two bars of the title dark. Scatter plot: the two groups of the finding
+  in two colors with a legend, a log scale instead of two outliers which
+  squeezed all others, fewer labels with halos. Slope chart: falls navy, rises
+  red, the others fade under the pointer.
+- **Colors of categories which are told apart.** The six legal forms of the
+  housing charts (grouped bars, shares, pies; also the stacked bars and the
+  rose outside the gallery) have six hues (blue, ochre, teal, red, purple, a
+  gray of "Sonstige") instead of four light blues and two greens, and instead
+  of the yellow beside the orange of the shares; the texts in the slices have
+  the text color of their category.
+- **Less ink of the frame.** The stacked area has six ticks instead of
+  sixteen; white gaps of 1 to 2 px between stacked areas and slices; the donut
+  writes its shares; the names of the symbol map are above their circles, not
+  on them.
+
+The palettes of categories were checked by a script, not by eye (OKLab
+distances with simulated color vision deficiencies, a floor for normal
+vision): the six hues of the housing charts for neighbours in a stack, the
+five colors of the parties (`politics/`) for all pairs; the palette of the
+shares before failed (yellow beside orange). Navy as the ink of a single
+series is darker than a color of a category should be, which is why the
+housing charts have a lighter blue. Ochre, the turquoise of the ÖVP and the
+green of the Greens are below 3:1 against white, so they are never the only
+mark of a value: a legend, a label or a header names them.
+
+## Elections in Austria
+
+A section of one topic (2026-12-20), the election of the Nationalrat of 2024,
+of official data (`data/politics/`, see `data/SOURCES.md`): the shares of the
+parties since 1945 (lines of dates, bands of the grand coalitions), the first
+party of every district (a map filled by a categorical dim, the opacity of a
+second dim), the seats of the possible coalitions (stacked bars of rows in the
+definition, which had no example) and the municipalities by their size (small
+multiples of scatter plots with shared scales, a `fold` and a regression of
+the logarithm). The colors are the customary ones of the parties, adjusted
+until all pairs passed the check (a darker red of the SPÖ beside the pink of
+NEOS).
+
+Not reworked: the definitions of `data/` outside the gallery which the tests
+bind (`bev/def.json` and its children, `immo/`, `sprit-nuts/`, `ecad/` years
+and lists) and the copies of charts of other sites (`energy/`, `fti/`).
 
 ## Features without an example in the gallery
 
@@ -121,6 +180,6 @@ Still in `data/` but not in the gallery: the polygon grid of a radar
 
 Not in `data/` at all (only in the docs and the tests): the control
 `hidden` (a global of the page, nothing to see in a gallery of single
-charts), the rows of the data in the definition (the gallery's data are
-files with sources; the rows of a mark are in arrows), `once` of a mark
-(no facet of the gallery needs a header of its own).
+charts), `once` of a mark (no facet of the gallery needs a header of its
+own). The rows of the data in the definition are in coalitions since
+2026-12-20 (the rows of a mark are in arrows).

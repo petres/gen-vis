@@ -5,13 +5,13 @@
     "subtitle": "unemployment rate 2025, in % of the labour force aged 15–74",
     "source": "Eurostat (une_rt_a)",
     "locale": "en",
-    "height": 540,
+    "height": 520,
     "dims": {
-        "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true},
+        "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true, "axis": {"format": "d"}},
         "y": {"column": "country", "scale": {"order": {"by": "x", "descending": true}}}
     },
     "marks": [
-        {"type": "bar", "fill": "#1E4F77"},
+        {"type": "bar", "fill": "=@x > 9 ? '#1E4F77' : '#9DB4C8'"},
         {"type": "label", "text": "@x:formatted", "anchor": "end", "font-size": 11}
     ]
 }

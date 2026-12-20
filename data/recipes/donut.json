@@ -15,5 +15,9 @@
         "source": {"column": "source", "legend": {"onlyData": true}, "categories": {
             "Coal": "#5B5B5B", "Gas": "#B07AA1", "Nuclear": "#F28E2B", "Hydro": "#4E79A7", "Wind": "#76B7B2", "Solar": "#EDC948", "Other": "#BAB0AC"}}
     },
-    "marks": {"type": "arc", "by": "source", "stack": true, "stroke": "white", "innerRadius": "@radius * 0.55"}
+    "marks": [
+        {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6"},
+        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6", "text-overflow": "outside",
+         "text": "@x:formatted", "font-size": 12, "pointer-events": "none"}
+    ]
 }

@@ -13,7 +13,7 @@
         "mean": {"column": "mean", "name": "Mean of ten years", "format": ".1f"}
     },
     "marks": [
-        {"type": "bar", "fill": "#E15759"},
+        {"type": "bar", "fill": "#C3423F"},
         {"type": "line", "y": "mean", "stroke": "#333", "stroke-width": 2}
     ]
 }

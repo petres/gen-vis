@@ -24,12 +24,12 @@
             "column": "Type",
             "legend": {"symbol": {"type": "rect", "size": 14}},
             "categories": {
-                "Hauseigentum": {"color": "#264653", "text": "#FFFFFF"},
-                "Wohnungseigentum": {"color": "#2A9D8F", "text": "#FFFFFF"},
-                "GBV Miete": {"color": "#8AB17D", "text": "#1B2B22"},
-                "Gemeinde Miete": {"color": "#E9C46A", "text": "#3D2E00"},
-                "Private Miete": {"color": "#F4A261", "text": "#3D2200"},
-                "Sonstige": {"color": "#E76F51", "text": "#FFFFFF"}
+                "Hauseigentum": {"color": "#2F73B8", "text": "#FFFFFF"},
+                "Wohnungseigentum": {"color": "#E0A400", "text": "#3D2E00"},
+                "GBV Miete": {"color": "#1F9E8E", "text": "#FFFFFF"},
+                "Gemeinde Miete": {"color": "#C3423F", "text": "#FFFFFF"},
+                "Private Miete": {"color": "#8E6BBF", "text": "#FFFFFF"},
+                "Sonstige": {"color": "#B8BDC4", "text": "#1F2328"}
             },
             "hover": {}
         },

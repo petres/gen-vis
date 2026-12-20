@@ -10,7 +10,7 @@
         "x": { "column": "date", "interval": "month", "nice": "year", "format": "%B %Y", "axis": { "format": "%Y", "ticks": 5 } },
         "rate": { "column": "rate", "name": "Inflation", "format": ",.1f", "grid": true, "ticks": 6, "axis": { "format": ",.0f" } },
         "country": { "column": "country", "legend": {},
-            "categories": { "Österreich": "#C3423F", "Deutschland": "#EFB118", "Euroraum": "#4269D0" } }
+            "categories": { "Österreich": "#C3423F", "Deutschland": "#E0A400", "Euroraum": "#1E4F77" } }
     },
     "panels": [
         { "id": "series", "title": "Monatlich", "width": 1.6,

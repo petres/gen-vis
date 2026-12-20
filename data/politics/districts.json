@@ -1,0 +1,33 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "districts-2024.csv",
+    "title": "The FPÖ came first in 53 of 116 districts, the SPÖ almost only in cities",
+    "subtitle": "the party with the most votes at the election of the Nationalrat of 29 September 2024 by political district, Vienna by its 23 districts; the paler, the smaller its lead over the second party (less than 2, 5 and 10 percentage points)",
+    "source": "Federal Ministry of the Interior, final result of 16 October 2024; boundaries: Statistik Austria (CC BY 4.0)",
+    "locale": "en",
+    "height": 360,
+    "coord": "geo",
+    "geo": {
+        "data": "../geo/austria-districts-wien.json",
+        "object": "districts",
+        "join": "district",
+        "name": "NAME",
+        "projection": {"type": "conicConformal", "parallels": [46, 49]}
+    },
+    "dims": {
+        "district": {"column": "id", "type": "categorical"},
+        "winner": {"column": "winner", "name": "First party", "hover": {}, "legend": {}, "categories": {
+            "FPÖ": "#0056A2", "ÖVP": "#3FB3C4", "SPÖ": "#B4201B"}},
+        "lead": {"column": "lead", "name": "Lead, points", "format": ".1f", "hover": {}, "scale": {"type": "threshold", "domain": [2, 5, 10], "range": [0.4, 0.6, 0.8, 1]}},
+        "fpo": {"column": "FPÖ", "name": "FPÖ, %", "format": ".1f", "hover": {}},
+        "ovp": {"column": "ÖVP", "name": "ÖVP, %", "format": ".1f", "hover": {}},
+        "spo": {"column": "SPÖ", "name": "SPÖ, %", "format": ".1f", "hover": {}},
+        "neos": {"column": "NEOS", "name": "NEOS, %", "format": ".1f", "hover": {}},
+        "gruene": {"column": "Grüne", "name": "Grüne, %", "format": ".1f", "hover": {}}
+    },
+    "marks": [
+        {"type": "region", "by": "district", "fill": "winner", "fill-opacity": "@lead:scaled", "stroke": "white", "stroke-width": 0.5,
+         "highlight": {"stroke": "#222", "stroke-width": 1.2}},
+        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.8}
+    ]
+}

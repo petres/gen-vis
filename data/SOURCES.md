@@ -17,6 +17,10 @@ Licences:
 - **Bundesnetzagentur | SMARD.de** via the Energy-Charts API of Fraunhofer ISE
   (`https://api.energy-charts.info/price?bzn=<zone>&start=…&end=…`): CC BY 4.0
   (the licence information of the API).
+- **Federal Ministry of the Interior** (Bundesministerium für Inneres, `https://www.bmi.gv.at/412/`): the
+  official results of the elections, public documents of an authority.
+- **ParlGov** (Döring, Holger and Philip Manow: Parliaments and governments database, development
+  version, `https://www.parlgov.org`): free to use with the reference.
 - Boundaries of the maps: © EuroGeographics (NUTS), Statistik Austria (districts).
 
 Countries of the EU are the EU-27 (2020).
@@ -98,3 +102,20 @@ with a README of its source:
   of WIFO, see `wifo-radar/README.md`.
 - `fti/` (rows in groups): the indicators of the
   [FTI Monitor](https://fti-monitor.forwit.at) of FORWIT, see `fti/README.md`.
+
+## data/politics/
+
+The election of the Nationalrat of 29 September 2024 and the ones before it, retrieved on 20 December 2026.
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `elections.csv` | elections | ParlGov, `view_election.csv` (Austria, `election_type = parliament`, from 1945 to 2019); 2024: the file of the ministry below (shares) and its "endgültiger Mandatsspiegel" of 24 October 2024 (seats) | the share of the valid votes and the seats of ÖVP, SPÖ, FPÖ, the Greens (from 1986) and NEOS per election; ParlGov counts the VdU/WdU of 1949 and 1953 as the FPÖ, its predecessor |
+| `districts-2024.csv` | election-map | Federal Ministry of the Interior, Nationalratswahl 2024, "endgültiges Ergebnis" of 16 October 2024 (`endgueltiges_ergebnis_beschluss_bundeswahlbehoerde_16102024.xlsx`) | the rows of the 116 districts (`GKZ` ending in `00`, the 23 districts of Vienna): the shares of five parties of the valid votes, the party with the most votes (`winner`), its lead over the second one in percentage points (`lead`); the ids are the ones of `geo/austria-districts-wien.json` |
+| `municipalities-2024.csv` | municipalities | the same file | the rows of the 2,115 municipalities (Vienna as its 23 districts): the people entitled to vote and the shares of five parties of the valid votes, as the file has them per municipality |
+| (in `coalitions.json`) | coalitions | the "endgültiger Mandatsspiegel" of 24 October 2024: FPÖ 57, ÖVP 51, SPÖ 41, NEOS 18, Greens 16 of 183 seats | the sums of the seats of six combinations; the government of March 2025 is ÖVP, SPÖ and NEOS |
+
+Checked against the published result: FPÖ 28.85 %, ÖVP 26.27 %, SPÖ 21.14 %, NEOS 9.14 %, Greens 8.24 %;
+the FPÖ is first in 53 districts, the ÖVP in 37, the SPÖ in 26 (19 of Vienna, the cities of Linz, Graz,
+Innsbruck, St. Pölten and Steyr, the districts Eisenstadt-Umgebung and Mattersburg). The mean share of the
+ÖVP is 36.6 % in the 629 municipalities of fewer than 1,000 people entitled to vote and 21.6 % in the 70
+of 10,000 or more, the one of the FPÖ 31.5 % and 25.5 %, of the SPÖ 15.3 % and 24.8 %.

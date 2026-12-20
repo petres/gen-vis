@@ -26,14 +26,14 @@
         },
         "trend": {
             "column": "trend",
-            "categories": { "w": { "name": "wachsend", "color": "#4269D0" }, "s": { "name": "schrumpfend", "color": "#C3423F" } },
+            "categories": { "w": { "name": "wachsend", "color": "#1E4F77" }, "s": { "name": "schrumpfend", "color": "#C3423F" } },
             "scale": { "type": "band", "padding": 0.08 }
         },
         "jitter": { "column": "jitter", "type": "numeric" },
         "n": { "column": "n", "type": "numeric" }
     },
     "panels": [
-        { "height": 2, "marks": { "type": "bar", "x0": "lo", "x1": "hi", "fill": "#4269D0" } },
+        { "height": 2, "marks": { "type": "bar", "x0": "lo", "x1": "hi", "fill": "#1E4F77" } },
         { "marks": [
             { "type": "point", "by": "trend", "y": "trend", "cy": "@trend:scaled + @jitter * @trend:bandwidth", "r": 1.5, "opacity": 0.4 },
             { "type": "label", "by": "trend", "x": 42, "y": "trend", "anchor": "end", "dx": 6, "text": "=cat('n=', format(@n, ',.0f'))", "fill": "#333", "font-size": 11 }

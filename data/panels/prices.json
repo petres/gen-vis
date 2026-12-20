@@ -12,7 +12,7 @@
             "axis": { "title": { "name": "€ je MWh", "position": "top" } } },
         "volume": { "column": "volume", "name": "Solarstrom", "format": ",.1f", "grid": true, "ticks": 3,
             "axis": { "title": { "name": "TWh", "position": "top" } } },
-        "country": { "column": "country", "categories": { "AT": { "name": "Österreich", "color": "#4269D0" }, "DE": { "name": "Deutschland", "color": "#EFB118" } }, "legend": {} }
+        "country": { "column": "country", "categories": { "AT": { "name": "Österreich", "color": "#1E4F77" }, "DE": { "name": "Deutschland", "color": "#E0A400" } }, "legend": {} }
     },
     "panels": [
         { "id": "price", "title": "Preis", "height": 2, "marks": { "type": "line", "by": "country", "y": "price", "stroke-width": 2 } },

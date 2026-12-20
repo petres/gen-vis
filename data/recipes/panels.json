@@ -16,6 +16,6 @@
     "facets": {"by": "country", "scales": {"x": "all", "growth": "row"}},
     "panels": [
         {"title": "GDP", "height": 2, "marks": {"type": "line", "y": "gdp", "stroke": "#1E4F77", "stroke-width": 2}},
-        {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#6DCBF3'"}}
+        {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#5BA3D0'"}}
     ]
 }
