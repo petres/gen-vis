@@ -263,7 +263,7 @@ const rowValue = (ctx, name, rows) => {
             return keysOf;
         const dim = ctx.store.def.dims[m];
         keysOf = Array.isArray(dim?.keys)
-            ? dim.keys.filter(k => dim.categoryProps?.[k]?.visible !== false).map(String)
+            ? dim.keys.filter(k => (ctx.store.isShown?.(m, k) ?? dim.categoryProps?.[k]?.visible) !== false).map(String)
             : (ctx.slotKeys?.(m) ?? distinctKeys(rows, m));
         return keysOf;
     };

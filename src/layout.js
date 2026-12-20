@@ -85,10 +85,11 @@ const barRange = (marks, v) => {
 };
 
 // the visible categories of the dims with categories, e.g. of the legends,
-// in the order of the categories
-const visibleKeys = def => Object.entries(def.dims)
+// in the order of the categories, of the definition and of the user (see
+// isShown of store.js)
+const visibleKeys = (store, def) => Object.entries(def.dims)
     .filter(([, m]) => m.categoryProps)
-    .map(([dim, m]) => ({ dim, key: m.keys.filter(k => m.categoryProps[k].visible) }));
+    .map(([dim, m]) => ({ dim, key: m.keys.filter(k => store.isShown(dim, k)) }));
 
 // the conditions of the visible categories (see visibleKeys): the rows of a
 // hidden category are left out, the ones without a value are in no category
@@ -255,7 +256,7 @@ const stacksOf = (store, def, axis, scope, stacked, rows, stackOrder, more = [])
 const rowsOf = (store, def, axis, scope, stacked) => {
     // the rows of the conditions of `filter`, e.g. of a global of a form
     // element, see rowFilter, and of them the ones of the visible categories
-    const visible = visibleKeys(def);
+    const visible = visibleKeys(store, def);
     const filtered = filterRows(keptRows(store.data, store.columns), def.filter, def.dims, scope, { columns: store.columns, path: 'filter', unknown: unknownOf(store) });
     const shown = visibleRows(visible);
     const rows = shown.length > 0 ? filter(filtered, shown) : filtered;
@@ -335,36 +336,62 @@ const ofWidth = raw => raw !== undefined && raw !== null && typeof raw != 'boole
     && refNames(raw).some(n => widthNames.includes(n));
 
 /**
+ * The rows stage of a layout: the rows shown (of the filters and the
+ * categories shown, see isShown of store.js), their stacks, the facets of
+ * their categories and the rows of the domains of the scales (see rowsOf),
+ * of the prepared definition, the data and the entries shown of the store
+ * and the `scope` (the globals and the width of the visualisation), with
+ * what it is of (see sameRows): it does not depend on the environment but
+ * by expressions of the width in the conditions of its rows (`keep` false),
+ * e.g. a filter of `totalWidth`.
+ */
+const layoutRows = (store, axis, scope) => {
+    const def = store.def;
+    // (the stacks of panels are their own, see rowsOf)
+    const stacked = stackedOf(store, axis);
+    return {
+        ...rowsOf(store, def, axis, scope, stacked),
+        axis, store, def, data: store.data, columns: store.columns, coord: store.coord, shown: store.shown, loads: store.loads, stacked,
+    };
+};
+const stackedOf = (store, axis) => axis.v && !store.def.facets?.panels ? store.dim(axis.v).stacked : undefined;
+// the rows stage `kept` is the one of the store as it is, of its axes `axis`
+const sameRows = (kept, store, axis) => kept.keep && kept.store === store && kept.def === store.def && kept.data === store.data
+    && kept.columns === store.columns && kept.coord === store.coord && kept.shown === store.shown && kept.loads === store.loads
+    && kept.axis.v === axis.v && kept.axis.h === axis.h && kept.stacked === stackedOf(store, axis);
+
+/**
  * The view of the store in the environment `env` (the width of the plots and
  * of the visualisation, the font, ..., see comp/env.js; a number is a width
  * alone), the globals and the width are the references of the definition,
  * e.g. of the height. The view and its facets have the environment (`env`),
- * e.g. for the font of the measure of texts.
+ * e.g. for the font of the measure of texts. Two stages: the rows (see
+ * layoutRows) and the geometry of the facets (see layoutGeometry).
  * The rows of the view `before` of the same store are kept, e.g. of a new
- * width (only of a resize, not of a change of the store, e.g. of the state,
- * the data or the definition, as these change parts of it in place), the
- * scales of the same rows keep their values, see valuesOf of utils/scales.js.
+ * width (only of a resize: a change of the definition, the data or the
+ * entries shown is a new rows stage), the scales of the same rows keep
+ * their values, see valuesOf of utils/scales.js.
  */
 const layout = (store, environment, before = null) => {
     const env = envOf(environment);
-    const width = env.width;
-    const def = store.def;
     const axis = axisNames(store);
     // (`totalWidth` is the width of the visualisation, not the one of plots
     // beside legends; without a visualisation the width given)
-    const scope = store.scopeAt(env.visWidth ?? width);
-    // (the stacks of panels are their own, see rowsOf)
-    const stacked = axis.v && !def.facets?.panels ? store.dim(axis.v).stacked : undefined;
+    const scope = store.scopeAt(env.visWidth ?? env.width);
     const kept = before?.[rowsKept];
-    const reuse = kept?.keep && kept.store === store && kept.def === def && kept.data === store.data && kept.columns === store.columns
-        && kept.coord === store.coord && kept.stateSets === store.stateSets && kept.loads === store.loads
-        && kept.axisV === axis.v && kept.axisH === axis.h && kept.stacked === stacked;
-    const parts = reuse ? kept : {
-        ...rowsOf(store, def, axis, scope, stacked),
-        store, def, data: store.data, columns: store.columns, coord: store.coord, stateSets: store.stateSets,
-        loads: store.loads, axisV: axis.v, axisH: axis.h, stacked,
-    };
-    const { rows, stackOrder, stackOf, isStacked, entries, domains } = parts;
+    const parts = kept && sameRows(kept, store, axis) ? kept : layoutRows(store, axis, scope);
+    return layoutGeometry(store, parts, env, scope);
+};
+
+/**
+ * The geometry stage of a layout: the facets of the rows stage `parts` (see
+ * layoutRows) with their sizes, margins and scales in the environment
+ * `env`, the view, see layout.
+ */
+const layoutGeometry = (store, parts, env, scope) => {
+    const width = env.width;
+    const def = parts.def;
+    const { rows, stackOrder, stackOf, isStacked, entries, domains, axis } = parts;
 
     // the rows of the domain of a scale with `domainIgnores`, of the rows of
     // a facet (`key`, of a panel the one of its rows, `group`) or of all rows (undefined), null of other scales

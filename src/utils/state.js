@@ -1,4 +1,4 @@
-export { snapshot, diffState, applyState, applyGlobals, userControls, copyOf };
+export { snapshot, diffState, applyState, applyGlobals, userControls, copyOf, shownOf, shownIn, withShown };
 
 import { sameValue } from "@/utils/def";
 
@@ -6,6 +6,10 @@ import { sameValue } from "@/utils/def";
  * The state of a visualisation is what the user can change: the globals of
  * the controls and the visible entries of the legends, e.g.
  * { globals: { column: "share" }, visible: { year: { "2019": false } } }
+ * The globals are the ones the prepared definition is prepared with (its
+ * `globals`), the entries shown or hidden are a value of their own beside
+ * it (`shown`, see shownOf): the prepared definition is not changed by
+ * them, its categories have the visibility of the definition.
  */
 
 // a copy of JSON of an object of the page, e.g. its globals or defaults:
@@ -17,12 +21,36 @@ const copyOf = v => v ? JSON.parse(JSON.stringify(v)) : null;
 // by the page, see applyGlobals
 const userControls = def => (def.controls ?? []).filter(e => e.type != 'hidden');
 
-// the complete state of a prepared definition
-const snapshot = def => ({
+// the visibility of the category `k` of the dim `n` of a prepared
+// definition: the one of the user or of a state (`shown`, by dim and key,
+// see shownOf), else the one of the definition (`visible` of the category)
+const shownIn = (def, shown, n, k) => {
+    const own = shown?.[n];
+    return own && Object.hasOwn(own, k) ? own[k] : def.dims[n].categoryProps?.[k]?.visible;
+};
+
+// the entries of the legends shown or hidden of `visible` of a state (by
+// dim and key) which a prepared definition has, unknown dims and entries
+// are ignored, e.g. of an older definition; a value, frozen
+const shownOf = (def, visible) => Object.freeze(Object.fromEntries(Object.entries(visible ?? {}).flatMap(([n, keys]) => {
+    const m = Object.hasOwn(def.dims, n) ? def.dims[n] : null;
+    if (!m?.legend || !m.categoryProps)
+        return [];
+    const own = Object.entries(keys ?? {}).filter(([k]) => Object.hasOwn(m.categoryProps, k)).map(([k, v]) => [k, Boolean(v)]);
+    return own.length > 0 ? [[n, Object.freeze(Object.fromEntries(own))]] : [];
+})));
+
+// the entries shown or hidden (`shown`) with the ones of the dim `n` of
+// `keys` (by key, e.g. of a click on an entry of its legend), a new value
+const withShown = (shown, n, keys) => Object.freeze({ ...shown, [n]: Object.freeze({ ...shown?.[n], ...keys }) });
+
+// the complete state of a prepared definition and the entries shown or
+// hidden of the user (`shown`, see shownIn)
+const snapshot = (def, shown = null) => ({
     globals: Object.fromEntries(userControls(def).map(e => [e.global, def.globals?.[e.global]])),
     visible: Object.fromEntries(Object.entries(def.dims)
         .filter(([n, m]) => m.legend && m.categoryProps)
-        .map(([n, m]) => [n, Object.fromEntries(Object.entries(m.categoryProps).map(([k, p]) => [k, p.visible]))])),
+        .map(([n, m]) => [n, Object.fromEntries(Object.keys(m.categoryProps).map(k => [k, shownIn(def, shown, n, k)]))])),
 });
 
 // the entries of the state which differ from the defaults, empty parts are omitted
@@ -42,8 +70,9 @@ const diffState = (state, defaults) => {
     return diff;
 };
 
-// a (partial) state is applied to the prepared definition, unknown globals,
-// values, dims and entries are ignored, e.g. of an older definition
+// the globals of a (partial) state are applied to a definition while it is
+// prepared, unknown globals and values are ignored, e.g. of an older
+// definition; its entries shown or hidden are the ones of shownOf
 const applyState = (def, state) => {
     Object.entries(state?.globals ?? {}).forEach(([r, v]) => {
         const entry = userControls(def).filter(e => e.global == r)
@@ -51,21 +80,11 @@ const applyState = (def, state) => {
         if (entry)
             def.globals[r] = entry.value;
     });
-
-    Object.entries(state?.visible ?? {}).forEach(([n, keys]) => {
-        const m = Object.hasOwn(def.dims, n) ? def.dims[n] : null;
-        if (!m?.legend || !m.categoryProps)
-            return;
-        Object.entries(keys ?? {}).forEach(([k, v]) => {
-            if (Object.hasOwn(m.categoryProps, k))
-                m.categoryProps[k].visible = Boolean(v);
-        });
-    });
 };
 
 // the globals of the page, e.g. the language, of a control (also a
 // hidden one) only one of its values, other globals are set as they are,
-// e.g. ones of the texts
+// e.g. ones of the texts, to a definition while it is prepared
 const applyGlobals = (def, globals) => {
     Object.entries(globals ?? {}).forEach(([r, v]) => {
         const elements = (def.controls ?? []).filter(e => e.global == r);

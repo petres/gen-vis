@@ -9,7 +9,7 @@ import { fillTemplate } from "@/utils/templates";
 import { authoredPath, pieDims } from "@/utils/language";
 import { compile, compileResolved, implicitOf, typedOf } from "@/utils/compile";
 import { namesOf, variants as resolvedVariants } from "@/utils/resolve";
-import { applyGlobals, applyState, snapshot, userControls } from "@/utils/state";
+import { applyGlobals, applyState, shownOf, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
 import { loadCoord } from "@/coords";
 import { curveNames, later, loadColors, loadMore, ownScheme, scaleNames, scales } from "@/utils/d3";
@@ -502,7 +502,6 @@ const prepare = (defOrg, authored, rows, files, state, globals, { symbols = {}, 
     applyGlobals(prepared, globals);
     // the globals of the controls of the user are the ones of a state, see setState of store.js
     applyResolved(prepared, defOrg, { ...resolving, transform, kept: state ? userControls(prepared).map(e => e.global) : [] });
-    applyState(prepared, { visible: state?.visible });
     transform();
     // the values of the columns of the transforms of the globals of the
     // state and the page, not of the definition, e.g. the classes of a bin,
@@ -516,7 +515,9 @@ const prepare = (defOrg, authored, rows, files, state, globals, { symbols = {}, 
         applyResolved(prepared, defOrg, { ...resolving, transform });
         transform();
     }
-    return { prepared, defaults, columns };
+    // the entries of the legends shown or hidden of the state, beside the
+    // prepared definition, see utils/state.js
+    return { prepared, defaults, columns, shown: shownOf(prepared, state?.visible) };
 };
 
 /**
@@ -648,7 +649,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     } catch (error) {
         throw authoredError(error);
     }
-    const { prepared, defaults, columns } = ready;
+    const { prepared, defaults, columns, shown } = ready;
     // (with the check its warning of such a channel, see validateDef, not twice)
     if (!check)
         [...missingColumns(authored, prepared.globals, rows, columns, markTypes), ...columnReferences(prepared, rows, columns)]
@@ -675,6 +676,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         columns,
         def: prepared,
         defaults,
+        shown,
         data: prepRows,
     };
 };

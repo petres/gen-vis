@@ -18,7 +18,7 @@ import { resolveParents } from '@/utils/load';
 import { translate } from '@/utils/language';
 import { resolve, namesOf } from '@/utils/resolve';
 import { examples, exampleDefs, root } from './helpers/fixtures.js';
-import { useDom, mount, pointer, nextTick, settled } from './dom.js';
+import { useDom, mount, mountFrozen, pointer, nextTick, settled } from './dom.js';
 
 useDom({ strict: true });
 
@@ -124,7 +124,8 @@ describe('the example definitions', () => {
     test.each(exampleDefs.map(({ path, def }) => [`/data/${path}`, def]))('%s', async (url, org) => {
         await check(url, org);
 
-        const el = await mount({ defFile: url });
+        // (its prepared definitions are values, frozen: nothing changes them, D10)
+        const { el } = await mountFrozen({ defFile: url });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(plotElements(el)).toBeGreaterThan(0);
         await matches(el, url, '1-drawn');

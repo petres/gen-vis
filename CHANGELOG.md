@@ -190,6 +190,22 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   `comp/app.js` 725 → 607 lines, `comp/vis.js` 710 → 515. The first load +0.29 kB gzip / −0.05 kB
   brotli (114.09 / 100.16 kB; budget 113.8 → 114.1, 100.3 → 100.2): the interfaces of the parts,
   and gzip finds less of the moved code in its window.
+- D10: the prepared definition is a value. A control, a state or the globals of the page prepare a
+  new one (`applyControls` of `store.js` on a copy whose parts which stay the same are the ones of
+  the definition before; `store.select(global, value)` of a control); nothing changes a definition
+  after it is prepared (the tests freeze every definition of the examples while their controls,
+  legends, states and globals change, `tests/v6-state.test.js`). The entries of the legends shown
+  or hidden by the user or a state are a value beside it (`store.shown`, by dim and key, see
+  `shownOf`, `shownIn` and `withShown` of `utils/state.js`, `store.isShown(dim, key)`); the
+  `visible` of a category is the one of the definition. `store.state` is as before; `keepVisible`
+  of `applyResolved` is gone, a dim prepared again shows the entries of the user and of its
+  definition. The names of the globals are built once per prepared definition (no compare of the
+  values of the globals, which were set in place). The layout is two stages: the rows
+  (`layoutRows`: the rows shown, the stacks, the facets of the categories, the rows of the domains
+  of the store and the entries shown, kept by a layout of another width, also of the same entries
+  shown, not of the count of the changes of the state) and the geometry (`layoutGeometry`: sizes,
+  margins and scales of the facets in the environment). The first load +0.21 kB gzip / +0.28 kB
+  brotli (114.28 / 100.39 kB; budget 114.1 → 114.3, 100.2 → 100.5).
 
 ### Check and messages
 

@@ -728,9 +728,10 @@ const resolvedParts = (def, defOrg, authored = null, markTypes = {}, kept = []) 
  * is the definition of the load. Column templates are filled with the
  * globals, e.g. "{values}{share}". Only the parts which differ from the
  * ones prepared before are prepared again, e.g. a dim with the categories
- * of the data of another column (`dataKeys`, see prepareDim), the
- * entries of the legends of the same categories keep their state shown or
- * hidden (`keepVisible`). `transform()` is called once the transforms are
+ * of the data of another column (`dataKeys`, see prepareDim); the entries
+ * of the legends shown or hidden are not parts of it, see utils/state.js.
+ * `def` is the copy of a prepared definition which becomes the new one (see
+ * applyControls of store.js) or one being prepared. `transform()` is called once the transforms are
  * the new ones, before the dims, their categories can be the ones of a
  * transform, `types(part)` sets the types of the dims of a part
  * without one from the values then (see inferTypes of utils/data.js), `files`
@@ -740,7 +741,7 @@ const resolvedParts = (def, defOrg, authored = null, markTypes = {}, kept = []) 
  * the entries of the controls of the user do not change, see entryGlobals. Returns the names of the
  * dims whose values change, the ones of another column or type.
  */
-const applyResolved = (def, defOrg, { dataKeys = () => [], keepVisible = true, transform = () => {}, files = null, symbols = {}, ranks = {}, authored = null, markTypes = {}, types = null, kept = [] } = {}) => {
+const applyResolved = (def, defOrg, { dataKeys = () => [], transform = () => {}, files = null, symbols = {}, ranks = {}, authored = null, markTypes = {}, types = null, kept = [] } = {}) => {
     const merged = resolvedParts(def, defOrg, authored, markTypes, kept);
     // the texts in the language of the definition, e.g. of a global of a
     // control; the locale of the numbers and dates is the language
@@ -823,14 +824,11 @@ const applyResolved = (def, defOrg, { dataKeys = () => [], keepVisible = true, t
         const source = JSON.stringify([merged, keys, auto ? after.marks : null]);
         after.dims[n] = source;
         const old = def.dims?.[n];
-        // without `keepVisible` the entries of the legend are the ones of the definition
-        if (old && keepVisible && before.dims?.[n] === source) {
+        if (old && before.dims?.[n] === source) {
             dims[n] = old;
             return;
         }
         const m = prepareDim(merged, n, dataKeys, def.marks, symbols, ranks);
-        if (keepVisible && old?.categoryProps && m.categoryProps)
-            m.keys.filter(k => Object.hasOwn(old.categoryProps, k)).forEach(k => m.categoryProps[k].visible = old.categoryProps[k].visible);
         if (old?.column !== m.column || old?.type !== m.type)
             changed.push(n);
         dims[n] = m;

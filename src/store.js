@@ -10,7 +10,7 @@ import { namesOf } from "@/utils/resolve";
 import { inferTypes } from "@/utils/data";
 import { escapeHtml } from "@/utils/values";
 import { markTypes } from "@/marks";
-import { applyGlobals, applyState, copyOf, diffState, snapshot, userControls } from "@/utils/state";
+import { applyGlobals, applyState, copyOf, diffState, shownIn, shownOf, snapshot, userControls, withShown } from "@/utils/state";
 import { getLocale } from "@/utils/locale";
 import { evaluate, formatter, isOperator, refNames } from "@/utils/expr";
 import { formatExpression } from "@/utils/expr-parse";
@@ -28,13 +28,6 @@ const localeOf = locale => {
         locales.set(key, getLocale(locale ?? undefined));
     }
     return locales.get(key);
-};
-
-// the values of the globals are the ones before (as they are, a global is
-// set to another value, not changed in place)
-const sameGlobals = (before, globals) => {
-    const keys = Object.keys(globals ?? {});
-    return keys.length == Object.keys(before).length && keys.every(k => Object.hasOwn(before, k) && before[k] === globals[k]);
 };
 
 class Store {
@@ -58,7 +51,12 @@ class Store {
     // the layout of panels, loaded for them, see utils/panels.js
     panels = null;
     geometries = null;
+    // the prepared definition, a value: a change of the globals, e.g. of a
+    // control, prepares a new one, see applyControls
     def = null;
+    // the entries of the legends shown or hidden by the user or a state, by
+    // dim and key, a value beside the definition, see utils/state.js
+    shown = null;
     rows = null;
     // the columns of the transforms, see utils/transform.js
     columns = null;
@@ -83,9 +81,8 @@ class Store {
     // is loaded the one before is shown, see comp/app.js
     loads = 0;
     loading = false;
-    // incremented if the state or the globals are set from outside, the
-    // listeners are called then, e.g. the visualisation draws a new view
-    stateSets = 0;
+    // called if the state or the globals are set from outside, e.g. the
+    // visualisation draws a new view
     listeners = new Set();
     // the globals of the page, see setGlobals
     globals = null;
@@ -103,7 +100,7 @@ class Store {
     get locale() { return localeOf(this.def?.locale) }
 
     // the changes of the user compared to the definition, see utils/state.js
-    get state() { return this.loaded ? diffState(snapshot(this.def), this.defaults) : null }
+    get state() { return this.loaded ? diffState(snapshot(this.def, this.shown), this.defaults) : null }
 
     // the names of the dims of the positions (h) and of the values (v) of
     // the hover and the stacks, see layout.js
@@ -172,15 +169,12 @@ class Store {
 
     // the names of the templates, the globals and the fields of the selected
     // entries of the controls, e.g. `group:name`, see namesOf of utils/resolve.js
-    // (built again only of another definition or other values of its
-    // globals, which are set in place from many places, e.g. a control or
-    // the state, so they are compared; and after applyControls, which sets
-    // the names of the entries of the controls in place, e.g. of a language)
+    // (built once per prepared definition: it is a value, a change of its
+    // globals or of the names of the entries of its controls, e.g. of a
+    // language, is a new one, see applyControls)
     get names() {
-        const globals = this.def?.globals;
-        const cached = this.namesCache;
-        if (!cached || cached.def !== this.def || cached.globals !== globals || !sameGlobals(cached.values, globals))
-            this.namesCache = { def: this.def, globals, values: { ...globals }, names: Object.freeze(namesOf(this.def)) };
+        if (this.namesCache?.def !== this.def)
+            this.namesCache = { def: this.def, names: Object.freeze(namesOf(this.def)) };
         return this.namesCache.names;
     }
     namesCache = null;
@@ -264,12 +258,26 @@ class Store {
     // index of a base year, the transforms are computed from the first one of
     // a changed global before the dims, their categories can be the ones
     // of a transform, and again after them, e.g. of a global of a scale of
-    // dates to utc, `keepVisible` keeps the entries shown or hidden of the
-    // dims prepared again
-    applyControls(keepVisible = true, kept = []) {
+    // dates to utc. The prepared definition is a new one, a copy of the one
+    // before (see writable) of the globals set by `set(def)` first, e.g. of
+    // a control; the one before is not changed (its parts which stay the
+    // same are the parts of the new one). `kept` are the globals which the
+    // entries of the controls do not change, see entryGlobals of utils/def.js
+    applyControls(kept = [], set = () => {}) {
+        const def = writable(this.def);
+        set(def);
+        try {
+            this.prepareControls(def, kept);
+        } finally {
+            // (also of an error, e.g. of a value of a control: the error is
+            // the one of the value chosen, which the control shows)
+            this.def = def;
+        }
+    }
+    prepareControls(def, kept) {
         const changedColumns = new Set();
         const transform = () => {
-            const columns = applyTransforms(this.rows, this.def.transform, this.def.globals, dateColumns(this.def), this.columns, this.files, this.def.locale);
+            const columns = applyTransforms(this.rows, def.transform, def.globals, dateColumns(def), this.columns, this.files, def.locale);
             if (columns !== this.columns) {
                 this.columns = columns;
                 columns.changed.forEach(c => changedColumns.add(c));
@@ -282,11 +290,11 @@ class Store {
         for (let pass = 0; pass < 2; pass++) {
             const before = sourceRows(this.rows, this.columns);
             const columnsBefore = new Set(changedColumns);
-            applyResolved(this.def, this.defOrg, { dataKeys: (column, inOrder) => this.dataKeys(column, inOrder), keepVisible, transform, files: this.files,
+            applyResolved(def, this.defOrg, { dataKeys: (column, inOrder) => this.dataKeys(column, inOrder), transform, files: this.files,
                 symbols: symbolDefaults(this.chartDefaults), ranks: rankDefaults(this.chartDefaults), authored: this.authored, markTypes: withMarkDefaults(markTypes, this.chartDefaults),
                 types: part => inferTypes(part, this.rows, this.columns), kept }).forEach(n => changed.includes(n) || changed.push(n));
             transform();
-            Object.keys(this.def.dims).filter(n => changedColumns.has(this.def.dims[n].column) && !changed.includes(n))
+            Object.keys(def.dims).filter(n => changedColumns.has(def.dims[n].column) && !changed.includes(n))
                 .forEach(n => changed.push(n));
             // the values of controls of columns of transforms computed
             // again, e.g. the classes of other edges of a bin, and their names
@@ -294,34 +302,33 @@ class Store {
             // the last one (not one of the page), e.g. of a filter
             const passRows = sourceRows(this.rows, this.columns) !== before;
             const passColumns = [...changedColumns].filter(c => !columnsBefore.has(c));
-            const language = languageOf(this.def, this.def.globals);
+            const language = languageOf(def, def.globals);
             const languageChanged = language !== this.valuesLanguage;
             this.valuesLanguage = language;
             if (!passRows && passColumns.length == 0 && !languageChanged)
                 break;
-            const reset = updateDataValues(this.defOrg ?? {}, this.def, this.rows, this.columns, valueFormat(this.def.locale),
+            const reset = updateDataValues(this.defOrg ?? {}, def, this.rows, this.columns, valueFormat(def.locale),
                 spec => passRows || languageChanged || passColumns.includes(spec.column) || passColumns.includes(spec.names) || passColumns.includes(spec.default),
                 language, ref => this.globals?.[ref] !== undefined);
             if (reset.length == 0)
                 break;
         }
         this.warnNotes();
-        this.namesCache = null;
         const rowsChanged = sourceRows(this.rows, this.columns) !== source;
         // other rows of a transform of rows, e.g. the classes of other edges
         // of a bin, are prepared again, the same ones are updated in place
         if (rowsChanged)
-            this.data = raw(prepareData(this.rows, this.def, this.columns));
+            this.data = raw(prepareData(this.rows, def, this.columns));
         else if (changed.length > 0)
-            this.data = raw(updateData(this.rows, this.data, this.def, changed, this.columns));
+            this.data = raw(updateData(this.rows, this.data, def, changed, this.columns));
         // the coordinate system of a global, e.g. polar instead of cartesian
-        const coord = this.coords?.get(this.def.coord ?? 'cartesian');
+        const coord = this.coords?.get(def.coord ?? 'cartesian');
         if (coord && coord !== this.coord)
             this.coord = coord;
         // another geometry or the features of another part of a map, e.g. of
         // other countries
-        if ((this.geo?.source ?? null) !== (this.def.geo?.data ? geoParts(this.def.geo) : null))
-            this.geo = this.geometries && loadGeo(this.geometries, this.geoModule, this.def);
+        if ((this.geo?.source ?? null) !== (def.geo?.data ? geoParts(def.geo) : null))
+            this.geo = this.geometries && loadGeo(this.geometries, this.geoModule, def);
     }
 
     // the warnings of the transforms, e.g. of values outside the edges of a bin
@@ -338,18 +345,32 @@ class Store {
         return this.keyCache.keys;
     }
 
+    // the value `value` of the global of a control of the user (`global`),
+    // e.g. of its element, see comp/control.js
+    select(global, value) {
+        this.applyControls([], def => def.globals[global] = value);
+    }
+
+    // the category `key` of the dim `n` is shown, of the user (see show), a
+    // state or the definition, see shownIn of utils/state.js
+    isShown(n, key) { return shownIn(this.def, this.shown, n, key) }
+    // the categories of the dim `n` shown or hidden by the user, by their
+    // keys, e.g. of a click on an entry of its legend
+    show(n, keys) { this.shown = withShown(this.shown, n, keys) }
+
     // replaces the state of the loaded visualisation, null for the defaults,
     // the globals of the page are kept
     setState(state) {
-        applyState(this.def, this.defaults);
-        applyState(this.def, state);
-        applyGlobals(this.def, this.globals);
-        // the entries of the legends of the dims prepared again are the
-        // ones of the definition and of the state, not the ones before; the
-        // state has the globals of the controls of the user, the globals of
-        // their entries do not change them, see entryGlobals of utils/def.js
-        this.applyControls(false, userControls(this.def).map(e => e.global));
-        applyState(this.def, { visible: state?.visible });
+        // the state has the globals of the controls of the user, the
+        // globals of their entries do not change them, see entryGlobals of
+        // utils/def.js
+        this.applyControls(userControls(this.def).map(e => e.global), def => {
+            applyState(def, this.defaults);
+            applyState(def, state);
+            applyGlobals(def, this.globals);
+        });
+        // the entries of the legends are the ones of the definition and of the state, not the ones before
+        this.shown = shownOf(this.def, state?.visible);
         this.changed();
     }
 
@@ -357,17 +378,26 @@ class Store {
     // are kept for a new state
     setGlobals(globals) {
         this.globals = globals;
-        applyGlobals(this.def, globals);
-        this.applyControls();
+        this.applyControls([], def => applyGlobals(def, globals));
         this.changed();
     }
 
     // the state or the globals were set from outside
     changed() {
-        this.stateSets++;
         this.listeners.forEach(fn => fn());
     }
 }
+
+// a copy of a prepared definition which becomes the new one (see
+// applyControls): its globals and its controls (the names and values of
+// their entries are set again) are its own, its other parts are the ones of
+// `def` until they are prepared again, they are not changed in place
+const writable = def => ({
+    ...def,
+    globals: { ...def.globals },
+    ...(Array.isArray(def.controls) ? { controls: def.controls.map(e => e && typeof e == 'object'
+        ? { ...e, ...(Array.isArray(e.values) ? { values: e.values.map(v => v && typeof v == 'object' ? { ...v } : v) } : {}) } : e) } : {}),
+});
 
 // every visualisation has its own store, it is given to all its parts
 const createStore = () => new Store();

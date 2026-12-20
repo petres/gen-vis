@@ -1,7 +1,7 @@
 {
     "firstLoad": {
-        "gzip": 114.1,
-        "brotli": 100.2,
+        "gzip": 114.3,
+        "brotli": 100.5,
         "files": 1
     },
     "parts": {

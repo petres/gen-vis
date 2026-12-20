@@ -228,6 +228,40 @@ export const mountVis = async props => {
 // the element of a visualisation of `props` drawn, see mountVis
 export const mount = async props => (await mountVis(props)).el;
 
+// a plain object or array and everything in it frozen, e.g. a prepared
+// definition (not Maps, functions or typed arrays)
+export const deepFreeze = (v, seen = new Set()) => {
+    if (v === null || typeof v != 'object' || seen.has(v) || ![Object.prototype, Array.prototype, null].includes(Object.getPrototypeOf(v)))
+        return v;
+    seen.add(v);
+    Object.freeze(v);
+    Reflect.ownKeys(v).forEach(k => deepFreeze(v[k], seen));
+    return v;
+};
+
+// every prepared definition of the store and the entries shown beside it
+// frozen once they are set (D10: they are values, nothing changes them
+// after they are prepared), a write is a TypeError (the modules are strict)
+export const freezeDefs = store => {
+    const values = { def: store.def, shown: store.shown };
+    ['def', 'shown'].forEach(k => Object.defineProperty(store, k, {
+        configurable: true, enumerable: true,
+        get: () => values[k],
+        set: v => values[k] = deepFreeze(v),
+    }));
+};
+
+// mountVis of a visualisation whose prepared definitions are frozen, see freezeDefs
+export const mountFrozen = async props => {
+    const el = document.body.appendChild(document.createElement('div'));
+    const vis = createGenVis(el, props);
+    freezeDefs(vis.store);
+    mounted.add(vis);
+    await rendered(el);
+    await nextTick();
+    return { el, vis };
+};
+
 // the elements of `selector` in `el` which are highlighted: with the class
 // vis-highlight or in an element with it, the stylesheet of the chart
 // (see highlightCss) styles them, see utils/highlight.js

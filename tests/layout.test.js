@@ -102,7 +102,7 @@ describe('layout', () => {
             const store = createStore();
             await store.init({ def: { height: 200, ...def(scale, extra) }, data: months });
             return ['7', '10'].map(month => {
-                store.def.globals.month = month;
+                store.select('month', month);
                 return layout(store, 400);
             });
         };
@@ -150,7 +150,7 @@ describe('layout', () => {
                 d.marks.stack = true;
                 await store.init({ def: { height: 200, ...d }, data: months });
                 return ['7', '10'].map(month => {
-                    store.def.globals.month = month;
+                    store.select('month', month);
                     return layout(store, 400).facets[0].scales.y.domain();
                 });
             };

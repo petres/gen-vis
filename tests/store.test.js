@@ -440,8 +440,7 @@ describe('controls of globals, coordinate systems and maps', () => {
             dims: { y: "=match(@b, {x: 'cx', y: 'cy'})" }, marks: [],
         }, data: [{ cx: 1, cy: 2 }] });
         expect(store.def.dims.y.column).toBe('cx');
-        store.def.globals.a = '1';
-        store.applyControls();
+        store.select('a', '1');
         expect(store.def.dims.y.column).toBe('cy');
         expect(store.data[0].y).toBe(2);
     });
@@ -461,16 +460,13 @@ describe('controls of globals, coordinate systems and maps', () => {
         // the initial entry sets it at the load
         expect(store.def.globals).toEqual({ unit: 'v', yr: '2020', label: 'V' });
         // the user chooses another year: it stays
-        store.def.globals.yr = '2022';
-        store.applyControls();
+        store.select('yr', '2022');
         expect(store.def.globals.yr).toBe('2022');
         expect(store.state).toEqual({ globals: { yr: '2022' } });
         // another unit sets its year, a global without a control follows the entry
-        store.def.globals.unit = 'w';
-        store.applyControls();
+        store.select('unit', 'w');
         expect(store.def.globals).toEqual({ unit: 'w', yr: '2021', label: 'W' });
-        store.def.globals.yr = '2020';
-        store.applyControls();
+        store.select('yr', '2020');
         expect(store.def.globals).toEqual({ unit: 'w', yr: '2020', label: 'W' });
         // a state has the globals of both controls, also of a year of the defaults
         store.setState({ globals: { unit: 'w', yr: '2022' } });
@@ -494,12 +490,10 @@ describe('controls of globals, coordinate systems and maps', () => {
             coord: '=@coord',
         }, data: csv });
         expect(store.coord).toBe(coords.cartesian);
-        store.def.globals.coord = 'polar';
-        store.applyControls();
+        store.select('coord', 'polar');
         expect(store.def.coord).toBe('polar');
         expect(store.coord).toBe(coords.polar);
-        store.def.globals.coord = 'cartesian';
-        store.applyControls();
+        store.select('coord', 'cartesian');
         expect(store.coord).toBe(coords.cartesian);
 
         // the one of a value which is not the first, selected at the load
@@ -525,11 +519,9 @@ describe('controls of globals, coordinate systems and maps', () => {
         }, data: [{ region: 'W' }] });
         expect(requested.sort()).toEqual(['http://localhost:3000/districts.json', 'http://localhost:3000/states.json']);
         expect(store.geo.features.map(store.geo.key)).toEqual(['W', 'T']);
-        store.def.globals.level = 'districts';
-        store.applyControls();
+        store.select('level', 'districts');
         expect(store.geo.features.map(store.geo.key)).toEqual(['901', '701', '702']);
-        store.def.globals.level = 'states';
-        store.applyControls();
+        store.select('level', 'states');
         expect(store.geo.features.map(store.geo.key)).toEqual(['W', 'T']);
         expect(requested).toHaveLength(2);
     });
@@ -639,21 +631,19 @@ describe('controls of the values of a column (review of 4.1)', () => {
         expect(names(s)).toEqual(['September', 'October']);
     });
 
-    test('the names and the scope are built once per state of the globals, again of a global set in place or of names of another language', async () => {
+    test('the names and the scope are built once per prepared definition, again of another global or of names of another language', async () => {
         const s = createStore();
         await s.init({ def: monthDef('%B', '@lang'), data: monthData });
         expect(s.names).toBe(s.names);
         expect(s.scope).toBe(s.scope);
         expect(s.names['m:name']).toBe('Oktober');
         const scope = s.scope;
-        // a control sets its global in place, a read before applyControls
-        // has the names before, which sets the names of the entries in place
-        s.def.globals.lang = 'en';
-        expect(s.names['m:name']).toBe('Oktober');
-        s.applyControls();
+        // a control prepares a new definition (D10), of the names of the
+        // entries of the controls in its language
+        s.select('lang', 'en');
         expect(s.names['m:name']).toBe('October');
         expect(s.scope).not.toBe(scope);
-        s.def.globals.m = '2026-09';
+        s.select('m', '2026-09');
         expect(s.names).toMatchObject({ m: '2026-09', 'globals.m': '2026-09', 'm:name': 'September' });
         s.env = { width: 600, visWidth: 640 };
         expect(s.scope.totalWidth).toBe(640);

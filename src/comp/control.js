@@ -10,23 +10,25 @@ let count = 0;
 
 /**
  * A control of the definition (a select, radio buttons or a slider),
- * its entry is the value of the global `control.global` of `globals`, a change
- * of the user sets it and calls `changed()`. `update()` draws it again,
- * e.g. of a new state, `destroy()` ends a move of a slider.
+ * `controlOf()` is the one of the prepared definition drawn (its names and
+ * entries can change, e.g. of a language), its entry is the value of its
+ * global of `globalsOf()`, a change of the user calls `select(value)`.
+ * `update()` draws it again, e.g. of a new state, `destroy()` ends a move of
+ * a slider.
  */
-const createControl = (vis, control, globals, changed) => {
+const createControl = (vis, controlOf, globalsOf, select) => {
     const uid = `gen-vis-control-${count++}`;
+    let control = controlOf();
     const type = control.type;
     const root = el('div', { class: 'vis-control', 'data-id': control.id });
     let frame = null;
     let position = null;
 
-    const equal = v => sameValue(v, globals[control.global]);
+    const equal = v => sameValue(v, globalsOf()[control.global]);
     const switched = entry => {
         if (!entry || equal(entry.value))
             return;
-        globals[control.global] = entry.value;
-        changed();
+        select(entry.value);
     };
     // the entry of a slider, at most once a frame, the events of a fast
     // move are drawn together, at its end (`change`) at once
@@ -62,6 +64,7 @@ const createControl = (vis, control, globals, changed) => {
     }
 
     const update = () => {
+        control = controlOf();
         const id = `${uid}-${control.id}`;
         patch(root, { class: 'vis-control', 'data-id': control.id });
         patch(title, type == 'radio' ? { class: 'vis-control-title', id: `${id}-title` } : { class: 'vis-control-title', for: id });

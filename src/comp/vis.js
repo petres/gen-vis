@@ -156,8 +156,9 @@ const createVis = (app, failed = null) => {
         update(true);
         app.stateChanged();
     };
-    const formChanged = () => {
-        store.applyControls();
+    // the value of the global of a control of the user, see comp/control.js
+    const formChanged = (global, value) => {
+        store.select(global, value);
         changeSelected();
     };
 
@@ -440,8 +441,9 @@ const createVis = (app, failed = null) => {
         // once it is in the page: the controls, the width, the view
         mounted() {
             // hidden controls have no element, their globals are set by the page
-            controls = store.def.controls.filter(e => e.type != 'hidden')
-                .map(e => createControl(vis, e, store.def.globals, formChanged));
+            // (the controls of the prepared definition drawn, by their place)
+            controls = store.def.controls.flatMap((e, i) => e.type == 'hidden' ? []
+                : [createControl(vis, () => store.def.controls[i], () => store.def.globals, value => formChanged(e.global, value))]);
             form.append(...controls.map(f => f.el));
             if (failed) {
                 render();

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { snapshot, diffState, applyState } from '@/utils/state';
+import { snapshot, diffState, applyState, shownOf, shownIn, withShown } from '@/utils/state';
 import { prepareDef } from '@/utils/def';
 
 const def = () => prepareDef({
@@ -38,48 +38,55 @@ describe('diffState', () => {
         expect(diffState(snapshot(d), defaults)).toEqual({});
 
         d.globals.scales = [];
-        d.dims.c.categoryProps.Tirol.visible = true;
-        expect(diffState(snapshot(d), defaults)).toEqual({
+        expect(diffState(snapshot(d, withShown(null, 'c', { Tirol: true })), defaults)).toEqual({
             globals: { scales: [] },
             visible: { c: { Tirol: true } },
         });
     });
 });
 
-describe('applyState', () => {
-    test('sets the globals and the visible entries', () => {
+describe('applyState and shownOf', () => {
+    test('the globals set to the definition, the visible entries a value beside it (D10)', () => {
         const d = def();
-        applyState(d, { globals: { column: 'other', scales: [] }, visible: { c: { Wien: false, Tirol: true } } });
+        const state = { globals: { column: 'other', scales: [] }, visible: { c: { Wien: false, Tirol: true } } };
+        applyState(d, state);
         expect(d.globals).toEqual({ column: 'other', scales: [] });
-        expect(d.dims.c.categoryProps.Wien.visible).toBe(false);
-        expect(d.dims.c.categoryProps.Tirol.visible).toBe(true);
+        const shown = shownOf(d, state.visible);
+        expect(shown).toEqual({ c: { Wien: false, Tirol: true } });
+        expect([shownIn(d, shown, 'c', 'Wien'), shownIn(d, shown, 'c', 'Tirol')]).toEqual([false, true]);
+        // the definition keeps its own
+        expect([d.dims.c.categoryProps.Wien.visible, d.dims.c.categoryProps.Tirol.visible]).toEqual([true, false]);
+        expect(Object.isFrozen(shown) && Object.isFrozen(shown.c)).toBe(true);
+        // a change is a new value
+        const next = withShown(shown, 'c', { Wien: true });
+        expect([next.c, shown.c.Wien]).toEqual([{ Wien: true, Tirol: true }, false]);
     });
 
     test('ignores unknown globals, values, dims and entries', () => {
         const d = def();
-        applyState(d, {
+        const state = {
             globals: { column: 'missing', unknown: 1 },
             visible: { c: { Wien: false, Vorarlberg: true }, f: { a: false }, missing: { a: false } },
-        });
+        };
+        applyState(d, state);
         expect(d.globals).toEqual({ column: 'value', scales: ['y'] });
-        expect(Object.keys(d.dims.c.categoryProps)).toEqual(['Wien', 'Tirol']);
-        expect(d.dims.c.categoryProps.Wien.visible).toBe(false);
-        // no legend, the user can not change it
-        expect(d.dims.f.categoryProps.a.visible).toBe(true);
+        // no legend of f, the user can not change it
+        expect(shownOf(d, state.visible)).toEqual({ c: { Wien: false } });
     });
 
     test('the keys of the prototype of objects are unknown, e.g. of a state of a url', () => {
         const d = def();
-        applyState(d, JSON.parse('{ "visible": { "c": { "__proto__": false, "toString": false }, "__proto__": { "a": false } } }'));
+        const shown = shownOf(d, JSON.parse('{ "visible": { "c": { "__proto__": false, "toString": false }, "__proto__": { "a": false } } }').visible);
         expect(Object.prototype.visible).toBeUndefined();
         expect(Object.prototype.toString.visible).toBeUndefined();
-        expect(snapshot(d)).toEqual(snapshot(def()));
+        expect(snapshot(d, shown)).toEqual(snapshot(def()));
     });
 
     test('null and empty states', () => {
         const d = def();
         applyState(d, null);
         applyState(d, {});
-        expect(snapshot(d)).toEqual(snapshot(def()));
+        expect(snapshot(d, shownOf(d, null))).toEqual(snapshot(def()));
+        expect(snapshot(d, shownOf(d, {}))).toEqual(snapshot(def()));
     });
 });

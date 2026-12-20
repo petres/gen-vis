@@ -33,15 +33,6 @@ A consequence which is a bug today: stacks are written per mark but there is one
 (`layout.js`). A second stacked bar mark of another value dim draws nothing, without an error or a
 warning.
 
-## The state in the prepared definition (medium)
-
-The state of the user (the values of the controls, the visible categories) is written into the
-prepared definition and read back by comparing snapshots (`store.js`, `utils/state.js`, `keepVisible`
-of `utils/def.js`). Eight fields of the store are written by the view (`comp/vis.js`), so
-`layout(store, width)` is no function of its arguments. A state of its own beside an immutable
-prepared definition makes the layout a function which can be tested and cached, and makes the caches
-below simple.
-
 ## The coordinate systems of a page have the store of the package (medium)
 
 The mark types of a page have a small read-only store (`marks/public.js`). A coordinate system

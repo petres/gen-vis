@@ -89,8 +89,9 @@ const createLegend = (vis, legend) => {
     const categories = () => { const m = info(); return m.keys.filter(key => m.categoryProps[key].legend !== false) };
 
     const changed = () => vis.changeSelected();
+    const shown = key => store.isShown(legend, key);
     const switched = entry => {
-        entry.props.visible = !entry.props.visible;
+        store.show(legend, { [entry.key]: !shown(entry.key) });
         changed();
     };
     // the second click of a double click is the one of `only`, the
@@ -98,7 +99,7 @@ const createLegend = (vis, legend) => {
     const clicked = (entry, event) => {
         if (event.detail > 1)
             return;
-        before = { key: entry.key, visible: categories().map(key => info().categoryProps[key].visible) };
+        before = { key: entry.key, visible: categories().map(shown) };
         switched(entry);
     };
     // only the entry, if it is the only one already all entries, also
@@ -106,10 +107,9 @@ const createLegend = (vis, legend) => {
     // so they stay hidden when they are in the rows again, e.g. of a filter
     const only = entry => {
         const all = categories();
-        const m = info();
-        const visible = before?.key === entry.key ? before.visible : all.map(key => m.categoryProps[key].visible);
+        const visible = before?.key === entry.key ? before.visible : all.map(shown);
         const alone = all.every((key, i) => visible[i] == (key === entry.key));
-        all.forEach(key => m.categoryProps[key].visible = alone || key === entry.key);
+        store.show(legend, Object.fromEntries(all.map(key => [key, alone || key === entry.key])));
         changed();
     };
     const highlight = entry => vis.highlight(entry ? { dim: legend, key: entry.key } : {});
@@ -159,9 +159,10 @@ const createLegend = (vis, legend) => {
             // layout.js, its legend props also with the globals of the store
             const colored = withColor([entry.props]);
             const filled = evaluate(m.legend.props, { ...scope, ...colored });
-            patch(div, entryAttrs({ class: 'vis-legend-entry', 'data-visible': entry.props.visible, 'data-key': entry.key },
+            const visible = shown(entry.key);
+            patch(div, entryAttrs({ class: 'vis-legend-entry', 'data-visible': visible, 'data-key': entry.key },
                 { ...filled, name: null },
-                { role: 'checkbox', tabindex: '0', 'aria-checked': String(entry.props.visible) }));
+                { role: 'checkbox', tabindex: '0', 'aria-checked': String(visible) }));
             // the symbol of the category or the one of the legend, none of
             // an empty one (no elements or a box of no size), so the name has
             // no space before it, also of a category of "symbol": null
