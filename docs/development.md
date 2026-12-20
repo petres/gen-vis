@@ -10,7 +10,7 @@ npm run test:png  # the images of all definitions compared with tests/png/ (part
 npm run test:utc  # the tests in the time zone UTC (TEST_TZ, e.g. of a server), without the snapshots and the images
 npm run schema  # schema.json and the types of the definitions (types/definition.d.ts) of src/schema/definition.js, a test checks both
 npm run types   # only the types of the definitions of schema.json
-npm run typecheck  # tsc of the types/ of the package as an application sees them (of the module resolutions bundler, nodenext and node10): tests/types/consumer.ts and every definition of data/ and of the site as a Definition (part of npm test), then typecheck:site
+npm run typecheck  # tsc of the types/ of the package as an application sees them (of the module resolutions bundler, nodenext and node10): tests/types/consumer.ts and every definition of data/ and of the site as a Definition (not part of npm test, CI runs it), then typecheck:site
 npm run typecheck:site  # vue-tsc of the Vue components of the site (site/*.vue, site/components/), their templates and scripts as JS of checkJs, see site/tsconfig.json
 npm run lib     # the package in dist-lib/esm/: gen-vis.js (the module), vue.js (the Vue adapter), check.js, the parts in chunks/, and the export page dist-lib/export.html, then its size budget
 npm run watch   # rebuilds dist-lib/esm/ on changes, e.g. for `npm link`

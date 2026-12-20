@@ -1,5 +1,5 @@
 // the types of the package (types/) compiled by TypeScript (`npm run
-// typecheck`, also a test of tests/review2-types.test.js): the consumer of
+// typecheck`, not part of `npm test`, CI runs both): the consumer of
 // tests/types/ (the public API as the docs show it) and every definition of
 // data/ and of the examples of the site typed as a Definition, so the types
 // accept what the schema accepts. Both are files of a temporary directory

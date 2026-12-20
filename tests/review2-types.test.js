@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// the types and the package (review of 5.2): the types of TypeScript
-// compiled against the code's API and the definitions of data/, parquet
-// data of the writers of pyarrow (tests/parquet/fixtures.py)
+// the package (review of 5.2): the Default column of the reference, parquet
+// data of the writers of pyarrow (tests/parquet/fixtures.py); the types of
+// TypeScript compiled against the code's API and the definitions of data/
+// are `npm run typecheck`
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,13 +13,6 @@ import { useDom, mount, root } from './dom.js';
 useDom();
 
 const fixture = name => new Uint8Array(readFileSync(path.join(root, 'tests', 'parquet', name)));
-
-describe('the types of TypeScript', () => {
-    test('the consumer of tests/types/ and the definitions of data/ and of the site compile, see npm run typecheck', async () => {
-        const { typecheck } = await import('../scripts/typecheck.js');
-        expect(() => typecheck()).not.toThrow();
-    }, 60000);
-});
 
 describe('the Default column of docs/reference.md', () => {
     // the keys whose text names a fixed default, by the title of their table
