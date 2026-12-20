@@ -9,9 +9,9 @@ import { normalize } from '@/utils/normalize.js';
 import { withMarkDefaults } from '@/utils/defaults.js';
 import { loadColors } from '@/utils/d3';
 import { markTypes } from '@/marks';
-import { errors, useDom, mount } from './dom.js';
+import { useDom, mount } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 
 beforeAll(loadColors);
 
@@ -96,7 +96,6 @@ describe('the bars and the labels inside them', () => {
         const rects = [...el.querySelectorAll('.vis-mark rect')];
         expect(rects.length).toBe(2);
         expect(rects.every(r => Number(r.getAttribute('width')) > 0 && Number(r.getAttribute('height')) > 0)).toBe(true);
-        expect(errors).toEqual([]);
     });
 
     test('a value of the scale in a reference has no exponent', () => {

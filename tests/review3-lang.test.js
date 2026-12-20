@@ -9,7 +9,7 @@ import { withoutConditions } from '@/utils/data.js';
 import { loadColors } from '@/utils/d3';
 import { errors, useDom, mount, mountVis } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 
 beforeAll(loadColors);
 
@@ -26,7 +26,6 @@ describe('an unstacked arc of an untyped x (a rose of names)', () => {
         expect(r).toHaveLength(4);
         expect(r[0]).toBeCloseTo(80, 0);
         expect(r[2]).toBeCloseTo(40, 0);
-        expect(errors).toEqual([]);
     });
 
     test('an inside label of it is in its wedge, the check does not warn of it', async () => {
@@ -57,7 +56,6 @@ describe('an unstacked arc of an untyped x (a rose of names)', () => {
         expect(paths(pie)).toHaveLength(3);
         expect(paths(pie)).not.toEqual(rose);
         expect(validateDef(stacked)).toEqual([]);
-        expect(errors).toEqual([]);
     });
 
     test('a stacked arc of names: also of a channel of a column without a dim, and of every value of a control (review of 5.3.1)', async () => {
@@ -81,7 +79,6 @@ describe('an unstacked arc of an untyped x (a rose of names)', () => {
             await new Promise(r => setTimeout(r, 50));
             expect(paths(el)).toEqual(drawn);
         }
-        expect(errors).toEqual([]);
     });
 });
 
@@ -122,7 +119,6 @@ describe('single marks and annotations of a parent and a child', () => {
         const el = await mount({ def, data: [{ c: 'a', v: 1 }, { c: 'b', v: 2 }] });
         expect(el.querySelectorAll('.vis-mark text')).toHaveLength(0);
         expect(el.querySelectorAll('.vis-mark rect')).toHaveLength(2);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -158,7 +154,6 @@ describe('domainIgnores in an or, an if and a match', () => {
         const labels = [...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent);
         // the domain of 1 to 100, not of the first branch only (50 and 100)
         expect(Number(labels[0])).toBeLessThan(10);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -216,7 +211,6 @@ describe('the stacks of a second value dim', () => {
         expect(stackWarnings(fixed)).toEqual([]);
         const el = await mount({ def: fixed, data });
         expect([...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => p.getAttribute('d'))).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
-        expect(errors).toEqual([]);
     });
 
     test('one stacked dim, also of horizontal bars and of a pie: no warning', () => {
@@ -244,6 +238,5 @@ describe('a reference of a template of a global in a transform (documented)', ()
             const el = await mount({ def, data: [{ c: 1, a: 5 }, { c: 2, a: 6 }] });
             expect([...el.querySelectorAll('.vis-mark text')].map(t => t.textContent)).toEqual(['10', '12']);
         }
-        expect(errors).toEqual([]);
     });
 });

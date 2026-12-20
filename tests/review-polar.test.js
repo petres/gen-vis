@@ -4,7 +4,7 @@
 import { describe, test, expect } from 'vitest';
 import { useDom, mount, errors, nextTick, pointer, highlighted } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 
 const tau = 2*Math.PI;
 const texts = (el, mark = 1) => [...el.querySelectorAll(`g.vis-mark.mark-${mark} text`)];
@@ -26,7 +26,6 @@ describe('the highlight of a dim whose name has a space', () => {
         el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
         await nextTick();
         expect(highlighted(el, 'path').map(p => p.getAttribute('data-group-my.20.land'))).toEqual(['Wien']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -175,7 +174,6 @@ describe('the projections and the labels of maps', () => {
         const only = await mount({ def: mapDef([point('p', 12, 47)], {}, [{ type: 'point', by: 'region' }]), data: 'region\np' });
         const c = only.querySelector('g.vis-mark.mark-1 circle');
         expect([+c.getAttribute('cx'), +c.getAttribute('cy')]).toEqual([150, 100]);
-        expect(errors).toEqual([]);
     });
 
     test('the labels and the points of features on the other side of a globe are not drawn', async () => {
@@ -194,7 +192,6 @@ describe('the projections and the labels of maps', () => {
         const at = await mount({ def: mapDef(features, { fit: ['a', 'c'], projection: { type: 'orthographic' } },
             [{ type: 'point', lon: '=@region == "b" ? -169 : 11', lat: '=@region == "b" ? -45 : 47' }]), data: 'region\na\nb' });
         expect(at.querySelectorAll('g.vis-mark.mark-1 circle')).toHaveLength(1);
-        expect(errors).toEqual([]);
     });
 
     test('a cylindrical projection is centered on features across the antimeridian, others stay as they are', async () => {
@@ -311,6 +308,5 @@ describe('the markers of arrowheads', () => {
         const ids = markers().map(m => m.id);
         expect(new Set(ids).size).toBe(3);
         [...el.querySelectorAll('g.vis-mark path')].forEach(p => expect(ids).toContain(p.getAttribute('marker-end').slice(5, -1)));
-        expect(errors).toEqual([]);
     });
 });

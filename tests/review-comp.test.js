@@ -4,42 +4,29 @@
 // after the pointer, the headers of the rows of a grid, a click without a
 // hover and the legend of the keyboard
 import { describe, test, expect, vi } from 'vitest';
-import { createApp, h, nextTick as vueTick, reactive } from 'vue';
+import { h, nextTick as vueTick, reactive } from 'vue';
 import { GenVis } from '@/vue.js';
-import { errors, useDom, rendered, mount, mountVis, pointer, nextTick } from './dom.js';
+import { useDom, mount, mountVis, pointer, nextTick } from './dom.js';
+import { pointDef } from './helpers/fixtures.js';
+import { mountApp } from './helpers/vue.js';
 
 // the PNG without a canvas
 vi.mock('@/utils/raster.js', () => ({
     rasterize: async () => new Blob(['png'], { type: 'image/png' }),
 }));
 
-useDom();
+useDom({ strict: true });
 
-const lineDef = (options = {}) => ({
-    width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 },
-    title: '{col}',
-    globals: { col: 'value' },
-    dims: {
-        x: { column: 'year', type: 'numeric' },
-        y: { column: 'value', type: 'numeric', hover: { format: ',.1f' } },
-        c: { column: 'land', legend: { symbol: null }, hover: {}, categories: { Wien: 'red', Tirol: 'blue', Salzburg: 'green' } },
-    },
-    marks: [{ type: 'point', by: 'c', r: 3 }],
-    ...options,
-});
+// the points of the fixtures of three lands, a title of a global
+const lineDef = (options = {}) => {
+    const def = pointDef({ title: '{col}', globals: { col: 'value' } });
+    def.dims.c.categories.Salzburg = 'green';
+    return { ...def, ...options };
+};
 const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien\n2020,2,Tirol\n2021,3,Tirol\n2022,1,Tirol\n2020,3,Salzburg\n2021,1,Salzburg\n2022,2,Salzburg';
 
 const title = el => el.querySelector('.vis-title')?.textContent;
 const tickSize = el => el.querySelector('.vis-axis-bottom .tick line').getAttribute('y2');
-
-const mountApp = async (render, setup = {}) => {
-    const el = document.body.appendChild(document.createElement('div'));
-    const app = createApp({ setup: () => setup, render });
-    app.mount(el);
-    await rendered(el);
-    await nextTick();
-    return { el, app };
-};
 
 describe('objects of the page changed in place', () => {
     test('globals changed in place are new ones with update', async () => {
@@ -51,7 +38,6 @@ describe('objects of the page changed in place', () => {
         await vi.waitFor(() => expect(title(el)).toBe('other'));
         // the store has its own copy, the page's object is not changed by it
         expect(vis.store.globals).not.toBe(globals);
-        expect(errors).toEqual([]);
     });
 
     test('globals of Vue changed in place (reactive, watched deeply)', async () => {
@@ -61,7 +47,6 @@ describe('objects of the page changed in place', () => {
         globals.col = 'other';
         await vueTick();
         await vi.waitFor(() => expect(title(el)).toBe('other'));
-        expect(errors).toEqual([]);
     });
 
     test('defaults changed in place are loaded again with update, not half applied before', async () => {
@@ -77,7 +62,6 @@ describe('objects of the page changed in place', () => {
         expect(tickSize(el)).toBe('4');
         vis.update({ defaults });
         await vi.waitFor(() => expect(tickSize(el)).toBe('2'));
-        expect(errors).toEqual([]);
     });
 
     test('defaults of Vue changed in place (reactive, watched deeply)', async () => {
@@ -87,7 +71,6 @@ describe('objects of the page changed in place', () => {
         defaults.axis.tickMarks.size = 2;
         await vueTick();
         await vi.waitFor(() => expect(tickSize(el)).toBe('2'));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -117,7 +100,6 @@ describe('the keys of the hover after the pointer', () => {
         expect(nearest(el)).toMatch(/Salzburg/);
         await key(el, 'ArrowDown');
         expect(nearest(el)).toMatch(/Tirol/);
-        expect(errors).toEqual([]);
     });
 
     test('of the hover of points', async () => {
@@ -132,7 +114,6 @@ describe('the keys of the hover after the pointer', () => {
         expect(hoverTitle(el)).toBe('Salzburg');
         await key(el, 'ArrowRight');
         expect(hoverTitle(el)).toBe('Tirol');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -153,7 +134,6 @@ describe('the headers of the rows of a grid', () => {
         await vi.waitFor(() => expect(colors()).toEqual(['', '', '', '']));
         vis.update({ globals: { tint: 'blue' } });
         await vi.waitFor(() => expect(colors()).toEqual(['blue', 'blue', 'blue', 'blue']));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -180,7 +160,6 @@ describe('a click without a hover', () => {
         await nextTick();
         expect(el.querySelector('.vis-hover')).toBeNull();
         expect([selected.length, hovered.length]).toEqual([1, 0]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -204,7 +183,6 @@ describe('the legend of the keyboard', () => {
         // without shift a toggle
         await press('Wien', { key: ' ' });
         expect(visible()).toEqual(['false', 'true', 'true']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -255,6 +233,5 @@ describe('the buttons of the footer (one table of them)', () => {
         vis.update({ csv: false, svg: false, download: false, copy: false });
         await nextTick();
         expect(el.querySelector('.vis-buttons')).toBeNull();
-        expect(errors).toEqual([]);
     });
 });

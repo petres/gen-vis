@@ -9,10 +9,10 @@ import { layout } from '@/layout';
 import { textWidth } from '@/utils/measure';
 import { makeScale } from '@/utils/scales';
 import { axisDefaults } from '@/utils/defaults';
-import { errors, useDom, mount } from './dom.js';
+import { useDom, mount } from './dom.js';
 
 beforeAll(loadColors);
-useDom();
+useDom({ strict: true });
 
 const margins = { top: 10, right: 10, bottom: 30, left: 40 };
 const labels = (el, position) => [...el.querySelectorAll(`.vis-axis-${position} .tick text`)].map(t => t.textContent);
@@ -56,7 +56,6 @@ describe('labels inside bars', () => {
         const ys = [...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => +t.getAttribute('y'));
         expect(ys).toHaveLength(2);
         ys.forEach((y, i) => expect(y).toBeCloseTo(bars[i][0] + bars[i][1]/2, 6));
-        expect(errors).toEqual([]);
     });
 
     test('of periods of dates (interval): within the period of the row', async () => {

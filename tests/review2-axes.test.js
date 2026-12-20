@@ -8,10 +8,10 @@ import { layout } from '@/layout';
 import { textWidth } from '@/utils/measure';
 import { validateDef } from '@/utils/validate';
 import { parseExpression } from '@/utils/expr-parse';
-import { errors, useDom, mount } from './dom.js';
+import { useDom, mount } from './dom.js';
 
 beforeAll(loadColors);
-useDom();
+useDom({ strict: true });
 
 const view = async (def, data, width = 400) => {
     const store = createStore();
@@ -55,7 +55,6 @@ describe('the texts of a pie beyond its slices count in the margins', () => {
             expect(b.top, b.text).toBeGreaterThanOrEqual(0);
             expect(b.bottom, b.text).toBeLessThanOrEqual(height);
         });
-        expect(errors).toEqual([]);
     });
 
     test('a pie of labels inside of its slices keeps its margins', async () => {
@@ -80,7 +79,6 @@ describe('exponents in "@dim:scaled:<number>"', () => {
         expect(await yOf('@y:scaled:2.5e-3')).toBeCloseTo(plain, 9);
         expect(await yOf('@y:scaled:25E-4')).toBeCloseTo(plain, 9);
         expect(await yOf('=@y:scaled:2.5e-3 + 0')).toBeCloseTo(plain, 9);
-        expect(errors).toEqual([]);
     });
 
     test('one name of the string syntax', () => {
@@ -116,7 +114,6 @@ describe('the axis of the periods of bars: labels in the middle of their period'
         // (the ticks at the half pixel of their lines)
         ticks(el, 'bottom').forEach((t, i) => expect(Math.abs(along(t) - bars[i])).toBeLessThanOrEqual(0.5 + 1e-9));
         expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(0);
-        expect(errors).toEqual([]);
     });
 
     test('horizontal bars: in the middle of their period too', async () => {
@@ -182,7 +179,6 @@ describe('the labels of vertical axes and rotated labels which overlap are thinn
         gaps(ps).forEach(g => expect(g).toBeGreaterThanOrEqual(12 - 1e-9));
         // the first one is shown
         expect(el.querySelector('.vis-axis-left .tick text').textContent).toBe('Kategorie 01');
-        expect(errors).toEqual([]);
     });
 
     test('a vertical band axis whose labels do not overlap shows all of them', async () => {

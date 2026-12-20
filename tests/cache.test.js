@@ -2,7 +2,7 @@
 // the parts kept for a new width (the rows of a view, the values of the
 // scales) and the highlight which only changes the elements whose state
 // changes: the drawing is the one of a new visualisation
-import { describe, test, expect, onTestFinished } from 'vitest';
+import { describe, test, expect } from 'vitest';
 import { createStore } from '@/store';
 import { layout } from '@/layout';
 import { makeScale } from '@/utils/scales';
@@ -11,9 +11,9 @@ import { curves } from '@/utils/draw';
 import { beforeAll } from 'vitest';
 
 beforeAll(() => loadMore(curves));
-import { examples, errors, useDom, mount, mountVis, pointer, nextTick, resize, settled, until } from './dom.js';
+import { examples, errors, useDom, mount, mountVis, pointer, nextTick, resize, settled, until, withSize } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 
 const lineDef = (more = {}) => ({
     height: 300,
@@ -48,16 +48,10 @@ const drawing = el => (el.querySelector('.vis')?.outerHTML ?? '')
     .replace(/<([a-zA-Z][^\s/>]*)((?:\s+[^\s"'>/=]+(?:="[^"]*")?)*)(\s*\/?)>/g, (tag, name, attrs, end) =>
         `<${name}${(attrs.match(/[^\s"'>/=]+(?:="[^"]*")?/g) ?? []).sort((a, b) => a.split('=')[0] < b.split('=')[0] ? -1 : 1).map(a => ` ${a}`).join('')}${end}>`);
 
-// the elements of the page measured with a width, e.g. of a resize
-const measured = width => {
-    const measure = Element.prototype.getBoundingClientRect;
-    Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width, height: 400, right: width, bottom: 400 });
-    onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
-};
 // a resize of the charts of the page, drawn in their new width (after the
 // wait of the resize, see comp/vis.js)
 const resizeTo = async width => {
-    measured(width);
+    withSize(width);
     resize();
     await until(() => [...document.querySelectorAll('svg.vis-svg')].every(svg => svg.getAttribute('width') == String(width)));
     await nextTick();
@@ -265,6 +259,5 @@ describe('the highlight changes only the elements of another state', () => {
         await nextTick();
         await settled(fresh);
         expect(moved).toEqual(elements(fresh));
-        expect(errors).toEqual([]);
     }, 60000);
 });

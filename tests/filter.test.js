@@ -2,10 +2,10 @@
 // the filter transform: the marks, the scales and the later transforms have
 // only its rows
 import { describe, test, expect } from 'vitest';
-import { useDom, mount, errors } from './dom.js';
+import { useDom, mount } from './dom.js';
 import { mergeAll } from '@/utils/def.js';
 
-useDom();
+useDom({ strict: true });
 
 const def = transform => ({
     width: 400,
@@ -25,7 +25,6 @@ describe('the filter transform', () => {
         ]), data });
         const circles = [...el.querySelectorAll('g.vis-mark circle')];
         expect(circles.map(c => c.getAttribute('data-share'))).toEqual(['0.1111111111111111', '0.3333333333333333', '0.5555555555555556']);
-        expect(errors).toEqual([]);
     });
 
     test('a definition of the shorthands: the types of the values, the scales and axes of x and y, a line of its defaults', async () => {
@@ -35,7 +34,6 @@ describe('the filter transform', () => {
         expect(path.getAttribute('d')).toMatch(/^M[\d.]+,[\d.]+L/);
         expect(path.getAttribute('fill')).toBe('none');
         expect(path.getAttribute('stroke')).toBe('currentColor');
-        expect(errors).toEqual([]);
     });
 
     test('without rows nothing is drawn', async () => {
@@ -56,7 +54,6 @@ describe('the names of a filter expression', () => {
             marks: { type: 'bar', 'data-c': '@x' },
         }, data: 'country,year,value\nAT,2020,1\nAT,2021,2\nDE,2021,3\nDE,2020,4\n' });
         expect([...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('data-c'))).toEqual(['2']);
-        expect(errors).toEqual([]);
     });
 
     test('the values of the object form are of the globals: {"country": "@country"} is the dim equal to the global (docs: no row there)', async () => {
@@ -68,7 +65,6 @@ describe('the names of a filter expression', () => {
             marks: { type: 'bar', 'data-c': '@x' },
         }, data: 'country,year,value\nAT,2020,1\nAT,2021,2\nDE,2021,3\nDE,2020,4\n' });
         expect([...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('data-c'))).toEqual(['3']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -90,14 +86,12 @@ describe('filters of dates compare dates', () => {
             expect(drawn(await mount({ def: dateDef("=match(@x, {'2020-01-01': true}, false)"), data }))).toBe(1);
             expect(drawn(await mount({ def: dateDef({ x: { range: ['2020-06-01', null] } }), data }))).toBe(2);
         }
-        expect(errors).toEqual([]);
     });
 
     test('of a date column of a transform', async () => {
         const def = dateDef("@x < '2021-01-01'", { transform: { type: 'calc', as: 'day', expr: "=cat(@year, '-01-01')" } });
         const el = await mount({ def, data: 'year,value\n2019,1\n2020,2\n2021,3' });
         expect(drawn(el)).toBe(2);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -176,7 +170,6 @@ describe('a filter of a text which starts with "(" or "not" is an expression (a 
         expect(await drawn({ transform: { type: 'filter', expr: filter } })).toEqual(['1', '4']);
         expect(await drawn({ filter: 'not @keep' })).toEqual(['2', '3']);
         expect(await drawn({ filter: "(@kind == 'b')" })).toEqual(['2']);
-        expect(errors).toEqual([]);
     });
 
     test('a filter of a parent as the default of a switch of a global of a mixin, the results of a match and an if of a filter (review of 5.3.1)', async () => {
@@ -188,6 +181,5 @@ describe('a filter of a text which starts with "(" or "not" is an expression (a 
         expect(await drawn({ globals: { m: 'x' }, filter: { if: [{ '==': ['@m', 'b'] }, "@kind == 'b'", 'not @keep'] } })).toEqual(['2', '3']);
         // an operand stays a text
         expect(await drawn({ globals: { m: 'b' }, filter: { '==': ['@kind', '@m'] } })).toEqual(['2']);
-        expect(errors).toEqual([]);
     });
 });

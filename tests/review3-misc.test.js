@@ -2,36 +2,24 @@
 // the third round of the review: the live behaviour (hover, buttons, legends,
 // content security policy) and the defaults of marks, see their describes
 import { describe, test, expect, onTestFinished, vi } from 'vitest';
-import { useDom, mount, mountVis, errors, nextTick, pointer, resize } from './dom.js';
+import { useDom, mount, mountVis, errors, nextTick, resize, move as moveTo, measureWith, override } from './dom.js';
+import { tinyLineDef, tinyCsv } from './helpers/fixtures.js';
 import { withMarkDefaults, registerDefaults } from '@/utils/defaults.js';
 import { markTypes, registerMarkType } from '@/marks/index.js';
 
 useDom();
 
-const lineDef = { width: 400, height: 200, margins: { top: 10, right: 10, bottom: 40, left: 40 }, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' }, marks: [{ type: 'line' }] };
-const lineData = 'year,value\n2020,1\n2021,2';
+const lineDef = tinyLineDef();
+const lineData = tinyCsv;
 
-const move = async (el, clientX = 10) => {
-    el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX, clientY: 50 }));
-    await nextTick();
-};
+const move = (el, x = 10) => moveTo(el, x, 50);
 
 // the sizes of the box of the hover (`size()`, of a function) and of the
 // chart and its facet (600 x 300 at 0, 0) while a test runs
 const layoutOf = size => {
-    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
-    const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
-    const measure = Element.prototype.getBoundingClientRect;
-    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return this.classList.contains('vis-hover') ? size()[0] : 0 } });
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('vis-hover') ? size()[1] : 0 } });
-    Element.prototype.getBoundingClientRect = function () {
-        return this.matches('.vis, .vis-facet') ? DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 300 }) : measure.call(this);
-    };
-    onTestFinished(() => {
-        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', width);
-        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height);
-        Element.prototype.getBoundingClientRect = measure;
-    });
+    override(HTMLElement.prototype, 'offsetWidth', function () { return this.classList.contains('vis-hover') ? size()[0] : 0 });
+    override(HTMLElement.prototype, 'offsetHeight', function () { return this.classList.contains('vis-hover') ? size()[1] : 0 });
+    measureWith(e => e.matches('.vis, .vis-facet') ? DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 300 }) : undefined);
 };
 
 describe('the hover slot', () => {

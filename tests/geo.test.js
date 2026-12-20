@@ -3,12 +3,11 @@
 // the geometry and the projection, annotations a map has not
 import { describe, test, expect } from 'vitest';
 import { errors, useDom, mount } from './dom.js';
+import { square } from './helpers/fixtures.js';
 
 useDom();
 
 // squares next to each other, the ids as of a file, e.g. "01" and 3
-const square = (id, x) => ({ type: 'Feature', id, properties: { name: `Region ${id}` },
-    geometry: { type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] } });
 const regions = { type: 'FeatureCollection', features: [square('01', 0), square('02', 1), square(3, 2)] };
 const mapDef = (geo = {}) => ({
     coord: 'geo', width: 300, height: 100, margins: { top: 0, right: 0, bottom: 0, left: 0 },

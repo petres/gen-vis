@@ -4,9 +4,9 @@
 // the charts are seen in the diff of tests/snapshots/, `vitest -u` takes
 // intended changes
 import { describe, test, expect } from 'vitest';
-import { examples, errors, useDom, mount, pointer, nextTick } from './dom.js';
+import { examples, useDom, mount, pointer, nextTick } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 
 // the attributes of the start tags of serialized html sorted by their names,
 // their order does not change the drawing, e.g. the one of the props of a
@@ -53,6 +53,5 @@ describe('the charts of the examples', () => {
             await nextTick();
             await expect(snapshot(el)).toMatchFileSnapshot(file(def, '3-toggled'));
         }
-        expect(errors).toEqual([]);
     }, 60000);
 });

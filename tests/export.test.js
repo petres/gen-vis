@@ -8,9 +8,9 @@ import { describe, test, expect, vi, beforeAll } from 'vitest';
 import { createGenVis } from '@/index.js';
 import { composeSvg } from '@/utils/export-svg.js';
 import { selection, csvCell } from '@/utils/export.js';
-import { errors, useDom, rendered } from './dom.js';
+import { errors, useDom, rendered, measureWith, stubFetch } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 
 // the legend of names only: the lines of the SVG are the tick marks
 const def = () => ({
@@ -78,22 +78,15 @@ describe('the width of an export', () => {
         // about 400 pixels wider (the measured margins of other ticks differ a bit)
         expect(wide - own).toBeGreaterThan(380);
         expect(wide - own).toBeLessThan(420);
-        expect(errors).toEqual([]);
     });
 
     // review of 5.0: "The PNG could not be made" of a hidden chart, a TypeError of one showing an error
     test('screen: of a hidden chart the width of the definition; a chart showing an error is refused', async () => {
         const own = plotWidth(await (await chart()).exportSvg());
         const hidden = await chart({ imageWidth: 'screen' });
-        const measure = Element.prototype.getBoundingClientRect;
-        Element.prototype.getBoundingClientRect = function () {
-            return this.classList.contains('vis') ? { x: 0, y: 0, left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 } : measure.call(this);
-        };
-        try {
-            expect(plotWidth(await hidden.exportSvg())).toBe(own);
-        } finally {
-            Element.prototype.getBoundingClientRect = measure;
-        }
+        const restore = measureWith(e => e.classList.contains('vis') ? { x: 0, y: 0, left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 } : undefined);
+        expect(plotWidth(await hidden.exportSvg())).toBe(own);
+        restore();
         const failing = await chart({ imageWidth: 'screen', def: { ...def(), marks: [{ type: 'nosuch' }] } });
         expect(failing.el.querySelector('.vis-error')).not.toBeNull();
         await expect(failing.exportSvg()).rejects.toThrow(/shows an error.*nosuch/);
@@ -121,7 +114,6 @@ describe('exportSvg', () => {
         expect(vis.el.querySelectorAll('.vis-legend image')).not.toHaveLength(0);
         const svg = await vis.exportSvg();
         expect(svg).not.toMatch(/evil\.example|<image|<use\b/);
-        expect(errors).toEqual([]);
     });
 
     test('an SVG of its own, without HTML, classes, styles and css variables', async () => {
@@ -152,7 +144,6 @@ describe('exportSvg', () => {
         expect(Number(title.getAttribute('y'))).toBeGreaterThan(0);
         // the copy is removed again, the visualisation is the one of the page
         expect(document.querySelectorAll('.vis')).toHaveLength(1);
-        expect(errors).toEqual([]);
     });
 
     test('the clip of the plot area of a mark with `clip` is in the SVG, with its id', async () => {
@@ -163,7 +154,6 @@ describe('exportSvg', () => {
         const clip = root.querySelector('clipPath[id$="-clip"]');
         expect(clip.querySelector('rect').getAttribute('width')).toBe(vis.el.querySelector('clipPath.vis-clip rect').getAttribute('width'));
         expect([...root.querySelectorAll('g[clip-path]')].map(g => g.getAttribute('clip-path'))).toContain(`url(#${clip.id})`);
-        expect(errors).toEqual([]);
     });
 
     test('colors as hex colors and their opacities, no rgb', () => {
@@ -288,7 +278,6 @@ describe('exportSvg', () => {
             .toEqual([['vis-button vis-download-svg', 'Als SVG speichern'], ['vis-button vis-download', 'Als PNG speichern']]);
         vis.el.querySelector('.vis-download-svg').click();
         await vi.waitFor(() => expect(saved).toEqual(['Titel.svg']));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -311,7 +300,6 @@ describe('the defaults of the parts in the export', () => {
         // without defaults the built-in ones
         expect(new Set(marks((await window.genVisExport({ def: def(), data })).svg).filter(Boolean))).toEqual(new Set(['9']));
         await expect(window.genVisExport({ def: def(), data, defaultz: {} })).rejects.toThrow(/unknown options defaultz, expected some of .*defaults/);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -328,11 +316,7 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
     const files = { 'http://h/defs/parent.json': JSON.stringify(parent()), 'http://h/defs/child.json': JSON.stringify(child) };
     let fetched;
     const serve = () => {
-        fetched = [];
-        vi.stubGlobal('fetch', async url => {
-            fetched.push(url);
-            return url in files ? new Response(files[url]) : new Response('', { status: 404, statusText: 'Not Found' });
-        });
+        fetched = stubFetch(files);
     };
     // the colors of the lines of the chart in the page, jsdom computes no
     // styles of svg elements, the SVG has none of them
@@ -360,7 +344,6 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
         await window.genVisExport({ def: def(), data });
         await window.genVisExport.resolve({ defUrl: 'http://h/defs/child.json' });
         expect(document.querySelectorAll('.vis')).toHaveLength(1);
-        expect(errors).toEqual([]);
     });
 
     test('schemes of a function of the merged definition, its colors drawn, also of a promise; defaults of one', async () => {
@@ -388,7 +371,6 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
         // the object form as before
         await window.genVisExport({ def: child, baseUrl: 'http://h/defs/', data, schemes: { house: ['#00AA00'] } });
         expect(strokes()).toEqual([['Wien', '#00AA00'], ['Tirol', '#00AA00']]);
-        expect(errors).toEqual([]);
     });
 
     test('errors: of the definition, of the options and of the functions', async () => {
@@ -415,7 +397,6 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
         // null of a function: no defaults, the built-in ones
         const none = await genVisExport({ ...options, schemes: () => ({ house: ['#123456'] }), defaults: () => null });
         expect(marks(none.svg)).toEqual(Array(2).fill('9'));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -468,7 +449,6 @@ describe('each call of the export page loads its files anew', () => {
         // also by resolve
         files['http://h/defs/def.json'] = JSON.stringify({ ...file, title: 'Neu' });
         expect((await window.genVisExport.resolve(options)).title).toBe('Neu');
-        expect(errors).toEqual([]);
     });
 
     test('a request of a call that timed out is not the one of the next call', async () => {
@@ -507,7 +487,6 @@ describe('legend entries without a symbol', () => {
             const svg = parse(await vis.exportSvg({ parts: ['legend'] }));
             expect(texts(svg)).toEqual(['Wien']);
         }
-        expect(errors).toEqual([]);
     });
 });
 

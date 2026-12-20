@@ -7,7 +7,7 @@ import { schema, markTypes, coordNames, curveNames, localeNames, dataFormats as 
 import { curveNames as curves } from '@/utils/validate';
 import { markTypes as registered } from '@/marks';
 import { coords } from '@/coords';
-import { definitions } from '@/dev/definitions.js';
+import { exampleFiles } from './helpers/fixtures.js';
 import { localeNames as locales } from '@/utils/locale';
 import { scaleNames } from '@/utils/d3';
 import { projectionNames as projections } from '@/coords/geo.js';
@@ -20,8 +20,7 @@ const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
 const errors = def => validate(def) ? [] : validate.errors.map(e => `${e.instancePath} ${e.message}`);
 
 // all definitions, also the mixins and shared parents
-const examples = Object.fromEntries(definitions(import.meta.glob('../data/**/*.json', { eager: true, import: 'default' }), true)
-    .map(d => [d.path, d.def]));
+const examples = Object.fromEntries(exampleFiles.map(d => [d.path, d.def]));
 
 describe('the schema', () => {
     test.each(Object.entries(examples))('%s is valid', (file, def) => {

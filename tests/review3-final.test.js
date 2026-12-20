@@ -2,16 +2,15 @@
 // the last items of the review of 2026-12-06: format() of an expression of
 // globals in the locale, the hints of the warnings of values
 import { describe, test, expect, vi } from 'vitest';
-import { useDom, mount, errors } from './dom.js';
+import { useDom, mount } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 
 describe('format() of an expression of only globals', () => {
     test('is in the locale of the chart (it was the plain value)', async () => {
         const def = { title: "=format(@g, '.1f')", globals: { g: 1.25 }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
         const el = await mount({ def, data: [{ x: 1, y: 1 }, { x: 2, y: 2 }] });
         expect(el.querySelector('.vis-title').textContent).toBe('1,3');
-        expect(errors).toEqual([]);
     });
     test('of a locale of a global', async () => {
         const def = { locale: '=@lang', title: "=format(@g, '.1f')", globals: { g: 1.25, lang: 'en' }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };

@@ -4,10 +4,10 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import { loadColors } from '@/utils/d3';
 import { shownLabels } from '@/coords/ticks';
-import { errors, useDom, mount, mountVis, nextTick, until } from './dom.js';
+import { useDom, mount, mountVis, nextTick, until } from './dom.js';
 
 beforeAll(loadColors);
-useDom();
+useDom({ strict: true });
 
 // the place of a tick along its axis, of its group and its label
 const along = (tick, vertical) => {
@@ -62,7 +62,6 @@ describe('labels of unevenly spaced ticks which overlap: a greedy rule', () => {
         expect(texts.at(-1)).not.toBe('');
         // the tick marks stay
         expect(el.querySelectorAll('.vis-axis-left .tick line').length).toBe(ticks.length);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -90,7 +89,6 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         const width = 700 - 60;
         expect(along(dec)).toBeGreaterThan(tickAt(dec) + 5);
         expect(along(dec)).toBeLessThan(width);
-        expect(errors).toEqual([]);
     });
 
     test('the label of a period which is not complete: in the middle of its part in the domain, if it fits there', async () => {
@@ -128,7 +126,6 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(textsOf(el, 'bottom')).toEqual(['2024', '2025', '2026']);
         const ticks = ticksOf(el, 'bottom');
         expect(along(ticks[2])).toBeCloseTo((tickAt(ticks[2]) + 640)/2, 0);
-        expect(errors).toEqual([]);
     });
 
     test('without it the labels are at their ticks', async () => {
@@ -168,7 +165,6 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(texts.filter(Boolean).length).toBeLessThan(8);
         const shown = ticksOf(n, 'bottom').filter(t => t.querySelector('text').textContent);
         expect(shown.every(t => t.querySelector('text').hasAttribute('x'))).toBe(true);
-        expect(errors).toEqual([]);
     });
 
     test('ticks of several years: a tick mark at every year if they are 4 pixels apart, else the labels at their ticks', async () => {
@@ -190,7 +186,6 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         const narrow = await mount({ def: d(240), data: months });
         expect(textsOf(narrow, 'bottom').length).toBe(6);
         expect(ticksOf(narrow, 'bottom').every(t => !t.querySelector('text').hasAttribute('x'))).toBe(true);
-        expect(errors).toEqual([]);
     });
 
     test('the unit the format names: "%b %y" of yearly ticks in January (a tick mark per month), not in the middle of the year', async () => {
@@ -204,7 +199,6 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         expect(ticks.length).toBeGreaterThan(40);
         const jan = ticks.findIndex(t => t.querySelector('text').textContent == 'Jan 21');
         expect(along(ticks[jan])).toBeCloseTo((tickAt(ticks[jan]) + tickAt(ticks[jan + 1]))/2, 6);
-        expect(errors).toEqual([]);
     });
 
     test('quarters ("Q%q"): a tick at each quarter, its label in its middle, also of monthly ticks', async () => {
@@ -214,7 +208,6 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         const ticks = ticksOf(el, 'bottom');
         expect(textsOf(el, 'bottom').slice(0, 4)).toEqual(['Q1', 'Q2', 'Q3', 'Q4']);
         [0, 1, 2].forEach(i => expect(along(ticks[i])).toBeCloseTo((tickAt(ticks[i]) + tickAt(ticks[i + 1]))/2, 6));
-        expect(errors).toEqual([]);
     });
 
     test('a tick mark at the end of December of a domain up to the 31st, without a label and grid line; none of a part of a year', async () => {
@@ -232,7 +225,6 @@ describe('"labels": {"between": true} of a continuous axis of dates', () => {
         d.dims.x.domain = ['2024-01-01', '2024-12-10'];
         const part = await mount({ def: d, data: days('2024-01-01', '2024-12-10') });
         expect(ticksOf(part, 'bottom').length).toBe(12);
-        expect(errors).toEqual([]);
     });
 
     test('the margins measure the labels at their places', async () => {
@@ -268,7 +260,6 @@ describe('bars of half years with yearly labels ("%Y")', () => {
         expect(tickAt(ticks[1])).toBeLessThan(bars[2]);
         // 2023 of its first half only: under its bar
         expect(Math.abs(along(ticks[3]) - bars[6])).toBeLessThan(1);
-        expect(errors).toEqual([]);
     });
 
     test('complete years: a tick mark at the end of the last one, without a label', async () => {
@@ -289,7 +280,6 @@ describe('the units of the formats of the labels: half years, weeks and a first 
     test('bars of half years of "H%K %Y": a label per bar (%K is no year)', async () => {
         const el = await mount(def({ interval: 'half', format: 'H%K %Y' }, halves));
         expect(textsOf(el, 'bottom')).toEqual(['H1 2022', 'H2 2022', 'H1 2023', 'H2 2023']);
-        expect(errors).toEqual([]);
     });
 
     test('bars of weeks of "KW %V %Y": the labels of the weeks (a week is no year)', async () => {
@@ -322,7 +312,6 @@ describe('the units of the formats of the labels: half years, weeks and a first 
         // too narrow for its label: left out
         const narrow = rows(['2023-12-01', ...Array.from({ length: 24 }, (_, i) => `${2024 + Math.floor(i/12)}-${String(i%12 + 1).padStart(2, '0')}-01`)]);
         expect(textsOf(await mount(def({ interval: 'month', format: '%Y' }, narrow)), 'bottom')).toEqual(['', '2024', '2025', '']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -344,7 +333,6 @@ describe('"@x:band": the width of a bar across its position', () => {
         });
         // January has 31 days, February 29
         expect(own[0].width).toBeGreaterThan(own[1].width);
-        expect(errors).toEqual([]);
     });
 
     test('of a band scale its bandwidth, of a point scale the width of its bars', async () => {
@@ -357,7 +345,6 @@ describe('"@x:band": the width of a bar across its position', () => {
             expect(own.length).toBe(2);
             bars(el).forEach((b, i) => expect(own[i]).toBeCloseTo(b.width, 6));
         }
-        expect(errors).toEqual([]);
     });
 
     test('dodged bars, their labels and ticks of an interval: side by side in 80% of the period', async () => {
@@ -383,7 +370,6 @@ describe('"@x:band": the width of a bar across its position', () => {
             expect(x1).toBeCloseTo(b[i].x, 6);
             expect(x2).toBeCloseTo(b[i].x + b[i].width, 6);
         });
-        expect(errors).toEqual([]);
     });
 
     test('dodged bars of a point scale are as wide as its bars', async () => {
@@ -418,7 +404,6 @@ describe('"labels": {"at": "axis"}: the label of a category of negative bars on 
         // above the line: their baseline at the text's bottom
         expect(t.B.getAttribute('dy')).toBe('0em');
         expect(t.A.getAttribute('dy')).toBe('0.71em');
-        expect(errors).toEqual([]);
     });
 
     test('a top axis: the labels of positive bars below the line', async () => {
@@ -459,7 +444,6 @@ describe('"labels": {"at": "axis"}: the label of a category of negative bars on 
         expect(shift(t.C)).toBe(0);
         const edge = await mount({ def: vertical(undefined, { labels: { at: 'edge' } }), data });
         Object.values(texts(edge, 'bottom')).forEach(n => expect(+n.getAttribute('y')).toBeGreaterThan(0));
-        expect(errors).toEqual([]);
     });
 
     test('the automatic margin of labels at the line is the room they need beyond the plot area: none of labels in it, the full one of labels at the edge', async () => {
@@ -477,7 +461,6 @@ describe('"labels": {"at": "axis"}: the label of a category of negative bars on 
         // with a label at the edge (A of bars on both sides) as low as of the labels at the edge
         const both = 'k,s,v\nA,a,3\nA,b,-1\nB,a,-2\nC,a,4';
         expect(await lowest({}, both)).toBeCloseTo(await lowest({ labels: { at: 'edge' } }, both), 0);
-        expect(errors).toEqual([]);
     });
 
     test('rotated labels of negative bars above the line start at their tick', async () => {
@@ -526,7 +509,6 @@ describe('an axis above the marks (`raise`) stays there at the next draw', () =>
         const back = el.querySelector('.vis-axis-bottom');
         expect(back.classList.contains('vis-axis-at')).toBe(false);
         expect(back.parentNode.querySelector(':scope > .vis-axis-bottom ~ .vis-mark')).not.toBeNull();
-        expect(errors).toEqual([]);
     });
 
     test('of a chart of labels of annotations: their group after the marks, before the axis, one per draw', async () => {
@@ -541,7 +523,6 @@ describe('an axis above the marks (`raise`) stays there at the next draw', () =>
         expect(order.indexOf('vis-annotation-labels')).toBeGreaterThan(order.findLastIndex(c => c?.includes('vis-mark')));
         expect(order.indexOf('vis-annotation-labels')).toBeLessThan(order.findIndex(c => c?.includes('vis-axis-at')));
         expect(el.querySelectorAll('.vis-annotation-label')).toHaveLength(1);
-        expect(errors).toEqual([]);
     });
 
     test('of a radial axis of a polar chart', async () => {
@@ -551,7 +532,6 @@ describe('an axis above the marks (`raise`) stays there at the next draw', () =>
         expect(axis).not.toBeNull();
         expect(await moves(el, axis, redraw(vis, el))).toBe(0);
         expect(axis.parentNode.querySelector(':scope > .vis-axis-radial ~ .vis-mark')).toBeNull();
-        expect(errors).toEqual([]);
     });
 });
 
@@ -595,7 +575,6 @@ describe('a `style` of the props of a mark is set through the CSSOM (a strict co
             Element.prototype.setAttribute = set;
         }
         expect(written).toEqual([]);
-        expect(errors).toEqual([]);
     });
 
     test('a style which loads from elsewhere is not set', async () => {

@@ -10,14 +10,13 @@ import { coords, registerCoord } from '@/coords';
 import { resolveParents } from '@/utils/load';
 import { translate } from '@/utils/language';
 import { resolve, namesOfGlobals } from '@/utils/resolve';
-import { definitions } from '@/dev/definitions.js';
+import { exampleDefs } from './helpers/fixtures.js';
 import { readFileSync, existsSync } from 'node:fs';
 
 // the colors of d3 are loaded by the store, see loadColors
 beforeAll(loadColors);
 
-const examples = Object.fromEntries(definitions(import.meta.glob('../data/**/*.json', { eager: true, import: 'default' }))
-    .map(d => [`../data/${d.path}`, d.def]));
+const examples = Object.fromEntries(exampleDefs.map(d => [`../data/${d.path}`, d.def]));
 
 const base = () => ({
     dims: {

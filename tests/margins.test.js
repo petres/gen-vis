@@ -12,7 +12,7 @@ import { createGenVis } from '@/index.js';
 import { useDom, rendered, nextTick, mount } from './dom.js';
 
 beforeAll(loadColors);
-useDom();
+useDom({ strict: true });
 
 const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,1000000,Tirol\n2021,2000000,Tirol';
 

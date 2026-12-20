@@ -1,20 +1,10 @@
 // @vitest-environment jsdom
 import { describe, test, expect, vi } from 'vitest';
 import { useDom, mount, errors, nextTick } from './dom.js';
+import { polarDef, polarData } from './helpers/fixtures.js';
 
-useDom();
+useDom({ strict: true });
 
-const months = [...Array(12).keys()];
-const polarData = 'month,value,land\n' + months.flatMap(m => [`${m},${m + 1},Wien`, `${m},2,Tirol`]).join('\n');
-const polarDef = () => ({
-    coord: 'polar', width: 400, height: 400, margins: { top: 50, right: 50, bottom: 50, left: 50 },
-    dims: {
-        x: { column: 'month', type: 'numeric', domain: [0, 12], grid: true, axis: { values: [0, 3, 6, 9, 12] } },
-        y: { column: 'value', type: 'numeric', domain: [0, 12], ticks: 3, grid: true, hover: {} },
-        c: { column: 'land', type: 'categorical', legend: {}, hover: {}, categories: { Wien: 'red', Tirol: 'blue' } },
-    },
-    marks: [{ type: 'point', by: 'c' }],
-});
 
 const ticks = el => [...el.querySelectorAll('g.vis-axis-angular g.tick')];
 // the angle of the middle of the path of a curved label in degrees,
@@ -69,7 +59,6 @@ describe('curved labels of polar axes', () => {
         el.querySelector('.vis-legend-entry').click();
         await nextTick();
         expect(labels(el).map(([t]) => t)).toEqual(['0', '3', '6', '9']);
-        expect(errors).toEqual([]);
     });
 
     test('are cut in their textPath, also with wrap', async () => {
@@ -214,7 +203,6 @@ describe('transitions of polar charts', () => {
         expect(c.getAttribute('d')).not.toBe(start);
         const fresh = await mount({ def: { ...def, transition: 0 }, data: 'c,v\nb,2\nc,3' });
         expect(paths().map(p => p.getAttribute('d'))).toEqual([...fresh.querySelectorAll('g.vis-mark path')].map(p => p.getAttribute('d')));
-        expect(errors).toEqual([]);
     });
 });
 

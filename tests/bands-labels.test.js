@@ -6,9 +6,9 @@
 // without a canvas (jsdom) a character of a text is 0.55 em wide, see
 // utils/measure.js
 import { describe, test, expect } from 'vitest';
-import { errors, useDom, mount, pointer, nextTick } from './dom.js';
+import { useDom, mount, pointer, nextTick, move } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 
 const margins = { top: 10, right: 10, bottom: 30, left: 40 };
 const barData = 'region,value,year\nNorth,60,2024\nSouth,40,2024\nNorth,50,2025\nSouth,45,2025';
@@ -22,10 +22,6 @@ const barDef = (options = {}) => ({
     marks: [{ type: 'bar', by: 'year', dodge: true }],
     ...options,
 });
-const move = async (el, x, y = 100) => {
-    el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: x, clientY: y }));
-    await nextTick();
-};
 const tickLines = (el, position) => el.querySelectorAll(`.vis-axis-${position} .tick line`).length;
 
 describe('the axes of bands (bars, cells) have no tick marks', () => {
@@ -34,7 +30,6 @@ describe('the axes of bands (bars, cells) have no tick marks', () => {
         expect(tickLines(el, 'bottom')).toBe(0);
         expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['North', 'South']);
         expect(tickLines(el, 'left')).toBeGreaterThan(0);
-        expect(errors).toEqual([]);
     });
 
     test('tickMarks of the axis or of the defaults show them again', async () => {
@@ -158,7 +153,6 @@ describe('labels inside their bars (anchor inside)', () => {
         ]);
         const narrow = await mount({ def: { ...stackDef(), width: 300 }, data: shares });
         expect(labels(narrow).map(l => l.text)).toEqual(['30%', '60%', '20%']);
-        expect(errors).toEqual([]);
     });
 
     test('"text-overflow": "outside": beyond the end of a bar', async () => {
@@ -207,7 +201,6 @@ describe('labels inside the slices of a pie', () => {
         expect(a.getAttribute('text-anchor')).toBe('middle');
         expect(a.hasAttribute('fill')).toBe(false);
         expect(b.textContent).toBe('b');
-        expect(errors).toEqual([]);
     });
 
     test('"text-overflow": "outside": beyond the slice, horizontal, the ones of a side apart', async () => {
@@ -256,7 +249,6 @@ describe('the projections of maps', () => {
     test('a conic or an azimuthal projection without a rotate is centered on the map', async () => {
         expect(Math.abs(await tilt({ type: 'conicConformal', parallels: [46, 49] }))).toBeLessThan(0.01);
         expect(Math.abs(await tilt({ type: 'azimuthalEqualArea' }))).toBeLessThan(0.01);
-        expect(errors).toEqual([]);
     });
 
     test('a rotate of the definition is kept, e.g. of the meridian 0', async () => {

@@ -2,7 +2,8 @@
 // the findings of the second review of the polar charts, the maps, the
 // exports and the components, see their describes
 import { describe, test, expect, vi } from 'vitest';
-import { useDom, mount, mountVis, errors, nextTick, pointer } from './dom.js';
+import { useDom, mount, mountVis, errors, nextTick, pointer, move as moveTo } from './dom.js';
+import { tinyLineDef, tinyCsv } from './helpers/fixtures.js';
 import { validateDef } from '@/utils/validate.js';
 
 useDom();
@@ -126,8 +127,9 @@ describe('the labels of features partly hidden by a clipped projection', () => {
 });
 
 describe('the slot of the buttons', () => {
-    const lineDef = { title: 'Titel', width: 400, height: 200, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' }, marks: [{ type: 'line' }] };
-    const lineData = 'year,value\n2020,1\n2021,2';
+    const lineDef = { ...tinyLineDef(), title: 'Titel' };
+    delete lineDef.margins;
+    const lineData = tinyCsv;
 
     test('save, csv and svg take the name of the file, not an event', async () => {
         URL.createObjectURL = () => 'blob:file';
@@ -262,15 +264,12 @@ describe('genVisExport called directly', () => {
 });
 
 describe('the slots of the core without Vue', () => {
-    const lineDef = { width: 400, height: 200, margins: { top: 10, right: 10, bottom: 40, left: 40 }, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' }, marks: [{ type: 'line' }] };
-    const lineData = 'year,value\n2020,1\n2021,2';
+    const lineDef = tinyLineDef();
+    const lineData = tinyCsv;
 
     test('a new slot of the hover draws the hover of the same row (at the next move)', async () => {
         const { el, vis } = await mountVis({ def: lineDef, data: lineData, slots: { hover: ({ title }) => `A ${title}` } });
-        const move = async () => {
-            el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 10, clientY: 50 }));
-            await nextTick();
-        };
+        const move = () => moveTo(el, 10, 50);
         await move();
         expect(el.querySelector('.vis-hover').textContent).toBe('A 2020');
         vis.update({ slots: { hover: ({ title }) => `B ${title}` } });

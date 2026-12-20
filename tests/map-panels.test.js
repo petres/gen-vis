@@ -10,6 +10,7 @@ import { translate } from '@/utils/language';
 import { validateDef } from '@/utils/validate';
 import { readFileSync } from 'node:fs';
 import { errors, useDom, mount, pointer, nextTick, root } from './dom.js';
+import { square as feature } from './helpers/fixtures.js';
 
 useDom();
 beforeAll(loadColors);
@@ -17,8 +18,7 @@ beforeAll(loadColors);
 // a row of squares: 1 and 2 of the size 4, the small ones 31 to 34 of the
 // size 1 in the square 3 (its quarters), e.g. a country and the districts
 // of its capital
-const square = (id, x, y, size, state) => ({ type: 'Feature', id, properties: { name: `Region ${id}`, state },
-    geometry: { type: 'Polygon', coordinates: [[[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]]] } });
+const square = (id, x, y, size, state) => feature(id, x, y, size, { state });
 const regions = { type: 'FeatureCollection', features: [
     square('1', 0, 0, 4, 'A'), square('2', 4, 0, 4, 'A'),
     square('31', 8, 0, 2, 'B'), square('32', 10, 0, 2, 'B'), square('33', 8, 2, 2, 'B'), square('34', 10, 2, 2, 'B'),

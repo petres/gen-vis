@@ -10,7 +10,9 @@ import { clearCache } from '@/utils/load';
 import { selection } from '@/utils/export';
 import { itemOf } from '@/utils/dom';
 import { rowOf } from '@/utils/draw';
-import { examples, errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, resize, highlighted, highlightCss } from './dom.js';
+import { examples, errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, resize, highlighted, highlightCss,
+    measureWith, withSize, svgTransforms, stubIntersectionObserver, stubFetch, projectFiles } from './dom.js';
+import { lineDef, lineData, stackDef, stackData, polarDef, polarData, square } from './helpers/fixtures.js';
 
 // the image of the copy of the visualisation, the copy (the last chart of
 // the page, see placeNear of utils/export.js) and the width of its
@@ -30,26 +32,6 @@ vi.mock('@/utils/raster.js', () => ({
 useDom();
 
 const plotElements = el => el.querySelectorAll('g.vis-mark path, g.vis-mark circle, g.vis-mark rect, g.vis-mark text').length;
-
-const lineDef = (options = {}) => ({
-    width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 }, ...options,
-    dims: {
-        x: { column: 'year', type: 'numeric', ticks: 5, grid: true, axis: { title: { name: 'Jahr', offset: 30 } } },
-        y: { column: 'value', type: 'numeric', ticks: 5, hover: { format: ',.1f' } },
-        c: { column: 'land', type: 'categorical', legend: {}, hover: {}, categories: { Wien: 'red', Tirol: 'blue' } },
-    },
-    marks: [{ type: 'line', by: 'c' }, { type: 'point', by: 'c' }],
-});
-
-const lineData = `year,value,other,land
-2020,1,10,Wien
-2021,,20,Wien
-2022,3,30,Wien
-2023,4,40,Wien
-2020,2,20,Tirol
-2021,2,20,Tirol
-2022,2,20,Tirol
-2023,2,20,Tirol`;
 
 describe('the example definitions', () => {
     test('are found', () => {
@@ -1072,9 +1054,7 @@ describe('the layers and facets of marks', () => {
 
 describe('maps', () => {
     // two squares next to each other, the rings are counterclockwise as of GeoJSON (RFC 7946)
-    const square = (id, x) => ({ type: 'Feature', id, properties: { name: `Region ${id}`, code: id.toLowerCase() },
-        geometry: { type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] } });
-    const regions = { type: 'FeatureCollection', features: [square('A', 0), square('B', 1), square('C', 2)] };
+    const regions = { type: 'FeatureCollection', features: ['A', 'B', 'C'].map((id, x) => square(id, x, 0, 1, { code: id.toLowerCase() })) };
     const mapData = 'region,year,value\nA,2020,1\nB,2020,3\nA,2021,2\nB,2021,4';
     const mapDef = () => ({
         coord: 'geo', width: 300, height: 100, margins: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -1590,7 +1570,7 @@ describe('data formats', () => {
             return d;
         };
         const files = { 'http://h/api/parquet': parquet, 'http://h/api/csv': new TextEncoder().encode(lineData) };
-        vi.stubGlobal('fetch', async url => url in files ? new Response(files[url]) : new Response('', { status: 404, statusText: 'Not Found' }));
+        stubFetch(files);
         const circles = el => el.querySelectorAll('g.vis-mark.mark-1 circle').length;
         expect(circles(await mount({ def: { ...def(), data: 'http://h/api/parquet' } }))).toBe(3);
         expect(circles(await mount({ def: { ...def(), data: 'http://h/api/csv' } }))).toBe(7);
@@ -2053,15 +2033,6 @@ describe('the update of the facets', () => {
         delete markTypes['test:append'];
     });
 
-    // jsdom has no transforms of svg, d3 interpolates the translations of the ticks of axes by them
-    const svgTransforms = () => {
-        Object.defineProperty(SVGElement.prototype, 'transform', { configurable: true, get() {
-            const [x = 0, y = 0] = (this.getAttribute('transform')?.match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number);
-            return { baseVal: { consolidate: () => ({ matrix: { a: 1, b: 0, c: 0, d: 1, e: x, f: y } }) } };
-        } });
-        onTestFinished(() => delete SVGElement.prototype.transform);
-    };
-
     test('a transition moves the elements of a change, its end is the one of a new chart', async () => {
         svgTransforms();
         const el = await mount({ def: lineDef({ transition: 80 }), data: lineData });
@@ -2127,9 +2098,7 @@ describe('the update of the facets', () => {
         def.marks = { type: 'test:origin' };
         const el = await mount({ def, data: lineData });
         expect(seen).toEqual(['translate(400 150)']);
-        const measure = Element.prototype.getBoundingClientRect;
-        Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width: 600, height: 400, right: 600, bottom: 400 });
-        onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
+        withSize(600);
         resize();
         await new Promise(resolve => setTimeout(resolve, 150));
         await nextTick();
@@ -2141,13 +2110,8 @@ describe('the update of the facets', () => {
         const { el } = await mountVis({ def, data: lineData });
         const svg = () => el.querySelector('svg.vis-svg').getAttribute('width');
         expect(svg()).toBe('800');
-        const measure = Element.prototype.getBoundingClientRect;
         const measured = [];
-        Element.prototype.getBoundingClientRect = function () {
-            measured.push(this);
-            return measure.call(this);
-        };
-        onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
+        measureWith(el => void measured.push(el));
         resize(500);
         await new Promise(resolve => setTimeout(resolve, 150));
         await nextTick();
@@ -2274,19 +2238,11 @@ describe('extensions', () => {
 
 describe('polar', () => {
     // a month (0 to 11) per row, the angle is cyclic, 12 is at the angle of 0
-    const months = Array.from({ length: 12 }, (_, m) => m);
-    const polarData = 'month,value,land\n' + months.flatMap(m => [`${m},${m + 1},Wien`, `${m},2,Tirol`]).join('\n');
-    const polarDef = () => {
-        const def = lineDef({ coord: 'polar', width: 400, height: 400, margins: { top: 50, right: 50, bottom: 50, left: 50 } });
-        def.dims.x = { column: 'month', type: 'numeric', domain: [0, 12], grid: true, axis: { values: [0, 3, 6, 9, 12] } };
-        def.dims.y = { column: 'value', type: 'numeric', domain: [0, 12], ticks: 3, grid: true, hover: {} };
-        def.marks = [{ type: 'line', by: 'c', curve: 'linearClosed' }, { type: 'point', by: 'c' }];
-        return def;
-    };
+    const polarLines = () => polarDef([{ type: 'line', by: 'c', curve: 'linearClosed' }, { type: 'point', by: 'c' }]);
     const num = (e, a) => parseFloat(e.getAttribute(a));
 
     test('lines and points around the center of the facet', async () => {
-        const el = await mount({ def: polarDef(), data: polarData });
+        const el = await mount({ def: polarLines(), data: polarData });
         // inner size 300, the radius is 150
         expect(el.querySelector('svg.vis-svg > g').getAttribute('transform')).toBe('translate(200 200)');
         expect(el.querySelectorAll('g.vis-mark.mark-0 path')).toHaveLength(2);
@@ -2301,7 +2257,7 @@ describe('polar', () => {
     });
 
     test('texts at the angle and the radius, with a halo', async () => {
-        const def = polarDef();
+        const def = polarLines();
         def.marks[1] = { type: 'text', by: 'c', halo: true, filter: { x: 3 }, text: '@name' };
         const el = await mount({ def, data: polarData });
         const texts = [...el.querySelectorAll('g.vis-mark.mark-1 text')];
@@ -2311,7 +2267,7 @@ describe('polar', () => {
     });
 
     test('texts of the same angle moved apart along the radius', async () => {
-        const def = polarDef();
+        const def = polarLines();
         def.marks[1] = { type: 'text', by: 'c', dodge: 20, filter: { x: [2, 3] }, text: '@name' };
         // month 2: Wien 3, Tirol 2 (radii 37.5 and 25), month 3: Wien 4 (50), Tirol 2 (25)
         const el = await mount({ def, data: polarData });
@@ -2326,7 +2282,7 @@ describe('polar', () => {
     });
 
     test('the axes, the end of the cycle is not a tick of its own', async () => {
-        const el = await mount({ def: polarDef(), data: polarData });
+        const el = await mount({ def: polarLines(), data: polarData });
         const angular = [...el.querySelectorAll('g.vis-axis-angular g.tick text')];
         expect(angular.map(t => t.textContent)).toEqual(['0', '3', '6', '9']);
         // 3 is on the right, 6 at the bottom
@@ -2343,7 +2299,7 @@ describe('polar', () => {
     });
 
     test('labels along the circle, at the ticks or between them, the lower ones not upside down', async () => {
-        const def = polarDef();
+        const def = polarLines();
         def.dims.x.axis.labels = { curved: true, props: { 'font-weight': 'bold' } };
         let el = await mount({ def, data: polarData });
         const ticks = () => [...el.querySelectorAll('g.vis-axis-angular g.tick')];
@@ -2376,7 +2332,7 @@ describe('polar', () => {
     });
 
     test('polygons as grid lines', async () => {
-        const def = polarDef();
+        const def = polarLines();
         def.dims.y.axis = { gridShape: 'polygon' };
         const el = await mount({ def, data: polarData });
         const grid = [...el.querySelectorAll('g.vis-grid path')];
@@ -2386,7 +2342,7 @@ describe('polar', () => {
     });
 
     test('the hover takes the nearest angle, also across the top', async () => {
-        const el = await mount({ def: polarDef(), data: polarData });
+        const el = await mount({ def: polarLines(), data: polarData });
         const events = el.querySelector('rect.vis-events');
         // the pointer relative to the center, jsdom has no transforms
         const at = async (x, y) => {
@@ -2406,7 +2362,7 @@ describe('polar', () => {
     });
 
     test('the hover beside the center or on it, side center', async () => {
-        const def = polarDef();
+        const def = polarLines();
         const shown = async def => {
             const el = await mount({ def, data: polarData });
             el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 0 }));
@@ -2423,7 +2379,7 @@ describe('polar', () => {
     });
 
     test('stacked arcs of a band scale', async () => {
-        const def = polarDef();
+        const def = polarLines();
         def.dims.x = { column: 'month', type: 'categorical', scale: { type: 'band' } };
         def.dims.y.domain = [0, null];
         def.marks = { type: 'arc', by: 'c', stack: true };
@@ -2501,7 +2457,7 @@ describe('polar', () => {
     });
 
     test('cartesian mark types are not available', async () => {
-        const def = polarDef();
+        const def = polarLines();
         def.marks = { type: 'cartesian:bar', by: 'c' };
         const el = await mount({ def, data: polarData });
         expect(el.querySelector('.vis-error').textContent).toBe("marks[0].type: the mark type 'cartesian:bar' is not available in the coordinate system 'polar'");
@@ -2765,13 +2721,6 @@ describe('touch', () => {
 });
 
 describe('fixed bugs', () => {
-    const stackDef = () => {
-        const def = lineDef();
-        def.dims.type = { column: 'type', type: 'categorical', categories: { a: {}, b: {} } };
-        def.marks = { type: 'bar', by: 'type', stack: true, width: 10, fill: 'red' };
-        return def;
-    };
-    const stackData = 'year,value,land,type\n2020,5,Wien,a\n2020,2,Wien,b\n2021,8,Wien,a\n2021,2,Wien,b';
     const rects = el => [...el.querySelectorAll('g.vis-mark rect')].map(r => ['x', 'y', 'width', 'height'].map(a => parseFloat(r.getAttribute(a))));
 
     test('the defaults of the height, the columns of the facets and the offset of the title of an axis', async () => {
@@ -3446,12 +3395,7 @@ describe('layout shifts', () => {
 
     test('the height is measured in the frame after a draw, the destroy measures only a draw not measured yet', async () => {
         const measured = [];
-        const measure = Element.prototype.getBoundingClientRect;
-        Element.prototype.getBoundingClientRect = function () {
-            measured.push(this);
-            return measure.call(this);
-        };
-        onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
+        measureWith(el => void measured.push(el));
         const frame = () => new Promise(r => requestAnimationFrame(r));
         const def = lineDef({ title: 'Gemessen' });
         const el = document.body.appendChild(document.createElement('div'));
@@ -3524,21 +3468,9 @@ describe('lazy', () => {
     const come = (o = observers.filter(o => o.options.rootMargin == '300% 0px').at(-1)) => o.callback([{ isIntersecting: true, target: o.targets[0] }]);
     let fetched;
     beforeEach(() => {
-        observers = [];
-        vi.stubGlobal('IntersectionObserver', class {
-            constructor(callback, options) {
-                Object.assign(this, { callback, options, targets: [], disconnected: false });
-                observers.push(this);
-            }
-            observe(el) { this.targets.push(el) }
-            disconnect() { this.disconnected = true }
-        });
+        observers = stubIntersectionObserver();
         fetched = [];
-        const serve = fetch;
-        vi.stubGlobal('fetch', url => {
-            fetched.push(new URL(url).pathname);
-            return serve(url);
-        });
+        stubFetch(projectFiles, { record: { push: url => fetched.push(new URL(url).pathname) } });
     });
     const wait = async () => {
         await new Promise(resolve => setTimeout(resolve, 30));
@@ -3584,7 +3516,7 @@ describe('lazy', () => {
             }
         });
         const margins = lazy => {
-            observers = [];
+            observers.length = 0;
             const el = document.body.appendChild(document.createElement('div'));
             const vis = createGenVis(el, { defFile: '/data/bev/def.json', lazy });
             expect(vis.el.parentNode).toBe(el);
@@ -3721,11 +3653,7 @@ describe('images', () => {
         const vm = createGenVis(document.body.appendChild(document.createElement('div')), { defFile: '/data/bev/def.json' });
         await rendered(vm.el);
         const fetched = [];
-        const serve = fetch;
-        vi.stubGlobal('fetch', url => {
-            fetched.push(new URL(url).pathname);
-            return serve(url);
-        });
+        stubFetch(projectFiles, { record: { push: url => fetched.push(new URL(url).pathname) } });
         clearCache();
         await vm.image();
         expect(fetched).toEqual(['/data/bev/def.json']);
@@ -4400,12 +4328,6 @@ describe('grids of facets: edge cases', () => {
 });
 
 describe('the total of the stacked values in the hover', () => {
-    const stackDef = () => {
-        const def = lineDef();
-        def.dims.type = { column: 'type', type: 'categorical', categories: { a: {}, b: {} } };
-        def.marks = { type: 'bar', by: 'type', stack: true, width: 10, fill: 'red' };
-        return def;
-    };
     test('a row of the sum below the rows, {total} of the title, values for templates without a cell', async () => {
         const def = stackDef();
         def.dims.type.hover = {};

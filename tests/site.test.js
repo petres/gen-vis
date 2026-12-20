@@ -8,12 +8,12 @@ import path from 'node:path';
 import Ajv from 'ajv';
 import schema from '../schema.json';
 import { validateDef } from '@/utils/validate';
-import { errors, useDom, mount, root } from './dom.js';
+import { useDom, mount, root } from './dom.js';
 import steps from '../site/guide/steps.js';
 import gallery, { groups } from '../site/gallery/index.js';
 import { galleryFiles } from '../site/gallery/files.js';
 
-useDom();
+useDom({ strict: true });
 
 const validate = new Ajv({ allErrors: true, allowUnionTypes: true }).compile(schema);
 
@@ -48,7 +48,6 @@ describe('the examples of the page', () => {
         const el = await mount(file.startsWith('charts/') ? { def, data: chartData } : { def });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -60,7 +59,6 @@ describe('the steps of the page how it works', () => {
         const el = await mount({ def });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);
-        expect(errors).toEqual([]);
     });
 
     test('the last one switches to nuclear power, without the line at half, and to another first year', async () => {
@@ -72,7 +70,6 @@ describe('the steps of the page how it works', () => {
         expect(nuclear.querySelector('.vis-annotation.vis-line')).toBeNull();
         expect(nuclear.querySelector('.vis-subtitle').textContent).toBe('Share of the generation of nuclear power, 2021 and 2025');
         expect([...nuclear.querySelectorAll('.vis-legend-entry')].map(e => e.textContent.trim())).toEqual(['2021', '2025']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -138,7 +135,6 @@ describe('the gallery of the page', () => {
         const el = await mount({ defFile: `/data/${file}` });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);
-        expect(errors).toEqual([]);
     });
 
     test('a definition edited on the page keeps the urls of its file (def with defFile)', async () => {
@@ -146,6 +142,5 @@ describe('the gallery of the page', () => {
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelector('.vis-title').textContent).toBe('Edited');
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);
-        expect(errors).toEqual([]);
     });
 });

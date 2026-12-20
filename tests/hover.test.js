@@ -1,29 +1,16 @@
 // @vitest-environment jsdom
-import { describe, test, expect, onTestFinished, vi } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import { scaleBand, scaleLinear } from 'd3-scale';
 import { orderOf, sortedByOrder, nearestWithRows, nearestRow, pointFinder, pointPosition, placed, positionsInOrder, clamp } from '@/comp/facet-hover';
 import { byOrder, fitted } from '@/comp/hover';
-import { errors, useDom, mount, mountVis, pointer, nextTick } from './dom.js';
+import { errors, useDom, mount, mountVis, pointer, nextTick, move, measureWith, override, svgTransforms } from './dom.js';
+import { pointDef } from './helpers/fixtures.js';
 import { targetOf } from '@/utils/dom';
 
 useDom();
 
 // a legend of names only: the circles of the chart are the ones of the points
-const lineDef = (options = {}) => ({
-    width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 },
-    dims: {
-        x: { column: 'year', type: 'numeric' },
-        y: { column: 'value', type: 'numeric', hover: { format: ',.1f' } },
-        c: { column: 'land', legend: { symbol: null }, hover: {}, categories: { Wien: 'red', Tirol: 'blue' } },
-    },
-    marks: [{ type: 'point', by: 'c', r: 3 }],
-    ...options,
-});
-
-const move = async (el, x, y = 100) => {
-    el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: x, clientY: y }));
-    await nextTick();
-};
+const lineDef = pointDef;
 const title = el => el.querySelector('.vis-hover-title')?.textContent;
 
 describe('the crosshair of the hover (cross)', () => {
@@ -254,12 +241,7 @@ describe('accessibility', () => {
 
 describe('the end of a facet', () => {
     test('its transitions are interrupted', async () => {
-        // jsdom has no transforms of svg, the translations of the ticks of axes are interpolated by them
-        Object.defineProperty(SVGElement.prototype, 'transform', { configurable: true, get() {
-            const [x = 0, y = 0] = (this.getAttribute('transform')?.match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number);
-            return { baseVal: { consolidate: () => ({ matrix: { a: 1, b: 0, c: 0, d: 1, e: x, f: y } }) } };
-        } });
-        onTestFinished(() => delete SVGElement.prototype.transform);
+        svgTransforms();
         const { el, vis } = await mountVis({ def: lineDef({ transition: 5000 }), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,2,Tirol\n2021,3,Tirol' });
         el.querySelector('.vis-legend-entry[data-key="Wien"]').click();
         await nextTick();
@@ -398,14 +380,8 @@ describe('the position of the pointer', () => {
     test('is read once per move', async () => {
         const el = await mount({ def: lineDef(), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien' });
         const inner = el.querySelector('svg.vis-svg > g');
-        const measure = Element.prototype.getBoundingClientRect;
         let reads = 0;
-        Element.prototype.getBoundingClientRect = function () {
-            if (this === inner)
-                reads++;
-            return measure.call(this);
-        };
-        onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
+        measureWith(e => void (e === inner && reads++));
         await move(el, 10);
         await move(el, 500);
         expect(reads).toBe(2);
@@ -435,23 +411,11 @@ describe('the place of the box of the hover (review of 5.0: it widened narrow pa
     test('the box is measured when its content changes, not on every move, and stays within the chart', async () => {
         const el = await mount({ def: lineDef({ marks: [{ type: 'line', by: 'c' }] }), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien' });
         // a box of 250 x 100 pixels, the chart and its facet at 0, 0, 600 x 300 pixels, of a viewport of 360 pixels
-        const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
-        const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
-        const measure = Element.prototype.getBoundingClientRect;
-        const viewport = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth');
         let reads = 0;
-        Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return this.classList.contains('vis-hover') ? (reads++, 250) : 0 } });
-        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return this.classList.contains('vis-hover') ? 100 : 0 } });
-        Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get() { return this === document.documentElement ? 360 : 0 } });
-        Element.prototype.getBoundingClientRect = function () {
-            return this.matches('.vis, .vis-facet') ? DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 300 }) : measure.call(this);
-        };
-        onTestFinished(() => {
-            Object.defineProperty(HTMLElement.prototype, 'offsetWidth', width);
-            Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height);
-            Object.defineProperty(Element.prototype, 'clientWidth', viewport);
-            Element.prototype.getBoundingClientRect = measure;
-        });
+        override(HTMLElement.prototype, 'offsetWidth', function () { return this.classList.contains('vis-hover') ? (reads++, 250) : 0 });
+        override(HTMLElement.prototype, 'offsetHeight', function () { return this.classList.contains('vis-hover') ? 100 : 0 });
+        override(Element.prototype, 'clientWidth', function () { return this === document.documentElement ? 360 : 0 });
+        measureWith(e => e.matches('.vis, .vis-facet') ? DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 300 }) : undefined);
         // the left and the right of the box in the chart
         const span = () => {
             const at = Number(el.querySelector('.vis-facet > div[aria-live]').style.transform.match(/translate\(([-\d.]+)px/)[1]);

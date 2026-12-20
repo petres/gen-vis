@@ -6,11 +6,11 @@
 // dist-lib/esm/check.js, the check of the CLI)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { findBrowser } from '../bin/cdp.js';
+import { root } from './helpers/fixtures.js';
 
-export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export { root };
 
 export const browser = (() => {
     try {
