@@ -6,6 +6,13 @@ commits.
 
 ## Unreleased (main)
 
+## 5.4.0
+
+The default entry of a control of a column from the data (`values.default`), so texts and defaults
+which come from the data, e.g. the date of the prices in the subtitle or the year a chart opens
+with, need no script which edits the definition. Definitions of 5.3.1 are read and drawn as before;
+new is a warning of the check for a `column` or `names` of a control which is no column of the data.
+
 - The default entry of a control of the values of a column can come from the data:
   `"values": {"column": "period", "default": "complete"}` selects the value of the column
   `complete` (of the first row which has one, also another text of the same number or time, e.g.
