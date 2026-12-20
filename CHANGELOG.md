@@ -21,6 +21,12 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Tests and tools
 
+- The speed benchmark is in the repository (`bench/`, `npm run bench`, from the review): it mounts
+  the 87 examples and six generated large cases with two builds (directories, commits or the
+  working tree) interleaved per case and reports the paired change; with 5 passes it fails if a sum
+  of the examples is more than 5 % slower or a large case more than 20 %. It drives the Chromium of
+  the system with `bin/cdp.js`, without Playwright.
+
 ## Unreleased (main)
 
 Nothing of the package changes.
