@@ -34,6 +34,9 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 - S7: the rows of the hover box are updated in place at a move of the pointer: the cells keep their
   elements and change their texts, a swatch (the symbol of the legend or a box of the color) is drawn
   once per category and draw and moves with its row; they were all built again at every move.
+- Z9: the reader of parquet (a part of its own) is requested together with the data of a `.parquet`
+  url or of `dataFormat: "parquet"`, not after the bytes arrived: one round trip less before a chart of
+  parquet draws.
 
 ### Engine
 

@@ -6,7 +6,9 @@ import { getLocale } from '@/utils/locale';
 import { scriptAttr } from '@/utils/dom';
 import { labelProps } from '@/coords/ticks';
 import { createHover } from '@/comp/hover';
-import { dateReader, inferType, oddValues, prepareData, toDate, updateData } from '@/utils/data';
+import { lazy } from '@/utils/lazy';
+import { clearCache, fetchData } from '@/utils/load';
+import { dataFormat, dateReader, inferType, oddValues, prepareData, toDate, updateData } from '@/utils/data';
 
 describe('the default format of dates reads their times at the first value (S1)', () => {
     test('made without reading the values, the same texts', () => {
@@ -199,5 +201,28 @@ describe('the rows of the hover box are updated in place (S7)', () => {
         h.show(none);
         expect(h.el.innerHTML).toBe(fresh(none));
         expect(h.el.querySelector('td.vis-swatch')).toBe(null);
+    });
+});
+
+describe('the reader of parquet is requested with the data, not after it (Z9)', () => {
+    test('of a url of parquet and of the format parquet, not of csv', async () => {
+        const parquet = vi.spyOn(lazy, 'parquet').mockImplementation(() => Promise.resolve({}));
+        const answers = new Map();
+        vi.stubGlobal('fetch', vi.fn(url => new Promise(r => answers.set(url, r))));
+        try {
+            clearCache();
+            fetchData('https://example.org/a.csv', dataFormat('https://example.org/a.csv')).catch(() => {});
+            expect(parquet).not.toHaveBeenCalled();
+            const bytes = fetchData('https://example.org/a.parquet', dataFormat('https://example.org/a.parquet'));
+            expect(parquet).toHaveBeenCalledTimes(1);
+            fetchData('https://example.org/data', dataFormat('https://example.org/data', 'parquet')).catch(() => {});
+            expect(parquet).toHaveBeenCalledTimes(2);
+            answers.get('https://example.org/a.parquet')({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) });
+            expect((await bytes).byteLength).toBe(4);
+        } finally {
+            clearCache();
+            vi.unstubAllGlobals();
+            parquet.mockRestore();
+        }
     });
 });
