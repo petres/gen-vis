@@ -18,6 +18,12 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   (gzip -9, brotli -11) against `size-budget.json`, after `npm run lib`, in the tests
   (`tests/size.test.js`) and before a publish. It started at the numbers of 5.4.0: 117.9 kB gzip /
   103.6 kB brotli in 2 files, a tarball of 813 kB packed.
+- Z5: the build is on Vite 8.4 (`^8.4.4`, it was pinned to `~8.3.4`). Rolldown 1.5 puts its runtime into
+  a chunk of its own and writes its helper another way; the build writes the code of that chunk, as
+  it is, into the parts which import it (colors, maps, the exports, the table, the gzip codec), so
+  they still wait for no file but the base. The first load is 0.55 kB gzip / 0.34 kB brotli smaller
+  (117.3 / 103.2 kB: the minifier of 8.4 drops 170 `/* @__PURE__ */` comments); the export part is
+  0.04 kB larger (its line of the budget 2.8 → 2.9 kB).
 
 ### Speed
 

@@ -123,11 +123,12 @@ const exportPage = () => ({
 // the pages of the dev server (src/dev/)
 // the helper of the bundler (the object of the exports of a module, of
 // `import * as` and of modules loaded later which share a chunk) is a chunk
-// of its own or a part of one of the chunks using it, which the others
-// import, e.g. the base or the table the colors: one more request they wait
-// for. Its code is written into the chunks using it instead; the build
-// fails if the output of the bundler is another one than the one read here,
-// and if a part loaded later imports a file other than the base.
+// of its own (the runtime of rolldown), which the chunks using it import,
+// e.g. the colors or the table: one more request they wait for. Its code,
+// whatever it looks like, is written into the chunks using it instead, in a
+// function of their own; the build fails if the runtime shares its chunk
+// with other modules, and if a part loaded later imports a file other than
+// the base.
 const inlineRuntime = () => ({
     name: 'inline-runtime',
     apply: 'build',
@@ -136,29 +137,28 @@ const inlineRuntime = () => ({
         const chunks = Object.values(bundle).filter(f => f.type == 'chunk');
         const host = chunks.find(f => Object.keys(f.modules).some(id => /rolldown[/:]runtime/.test(id)));
         if (host) {
+            if (Object.keys(host.modules).length != 1)
+                throw new Error(`the runtime of the bundler shares ${host.fileName} with other modules, see inlineRuntime`);
             const file = host.fileName.split('/').pop();
-            // the name of the helper in its chunk and the one of its export
-            const local = /([\w$]+)=\(([\w$]+),([\w$]+)\)=>\{let ([\w$]+)=\{\};for\(var ([\w$]+) in \2\)[\w$]+\(\4,\5,\{get:\2\[\5\],enumerable:!0\}\)/.exec(host.code)?.[1];
-            const exported = local && /export\{([^}]*)\};?\s*$/.exec(host.code.replace(/\/\/#.*$/gm, '').trim())?.[1].split(',')
-                .map(e => e.trim().split(/\s+as\s+/)).find(([name]) => name == local);
+            // its code without its exports, and its exports by their names
+            const body = host.code.replace(/\/\/#.*$/gm, '').trim();
+            const exported = /export\{([^}]*)\};?$/.exec(body);
             if (!exported)
-                throw new Error(`the helper of the bundler was not found in ${host.fileName}, see inlineRuntime`);
-            const name = exported[1] ?? exported[0];
-            const helper = as => `const ${as}=(d=>(a,n)=>{let r={};for(var i in a)d(r,i,{get:a[i],enumerable:!0});return n||d(r,Symbol.toStringTag,{value:"Module"}),r})(Object.defineProperty);`;
+                throw new Error(`the exports of the runtime of the bundler were not found in ${host.fileName}, see inlineRuntime`);
+            const exports = Object.fromEntries(exported[1].split(',').map(e => e.trim().split(/\s+as\s+/)).map(([local, name]) => [name ?? local, local]));
+            const code = body.slice(0, exported.index);
             const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const statement = new RegExp(`import\\{${name.replace(/\$/g, '\\$')}(?: as ([\\w$]+))?\\}from"[^"]*${escaped}";?`);
-            chunks.filter(f => f !== host && f.imports.includes(host.fileName) && statement.test(f.code)).forEach(f => {
-                f.code = f.code.replace(statement, (m, as = name) => helper(as));
-                if (!f.code.includes(file))
-                    f.imports = f.imports.filter(i => i != host.fileName);
-            });
-            // a chunk of only the helper is not needed anymore
-            if (Object.keys(host.modules).length == 1) {
-                chunks.filter(f => f.code.includes(file)).forEach(f => {
-                    throw new Error(`the import of the helper of the bundler in ${f.fileName} was not replaced, see inlineRuntime`);
+            const statement = new RegExp(`import\\{([^}]*)\\}from"[^"]*${escaped}";?`);
+            chunks.filter(f => f !== host && f.imports.includes(host.fileName)).forEach(f => {
+                f.code = f.code.replace(statement, (m, names) => {
+                    const pairs = names.split(',').map(e => e.trim().split(/\s+as\s+/)).map(([name, as]) => [exports[name], as ?? name]);
+                    return `const{${pairs.map(([local, as]) => `${local}:${as}`).join(',')}}=(()=>{${code};return{${pairs.map(([local]) => local).join(',')}}})();`;
                 });
-                delete bundle[host.fileName];
-            }
+                if (f.code.includes(file))
+                    throw new Error(`the import of the runtime of the bundler in ${f.fileName} was not replaced, see inlineRuntime`);
+                f.imports = f.imports.filter(i => i != host.fileName);
+            });
+            delete bundle[host.fileName];
         }
         // a part loaded later waits for no other file than the base (but the
         // parts which are loaded for one another), see atOnce
