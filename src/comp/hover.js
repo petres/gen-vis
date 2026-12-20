@@ -80,6 +80,9 @@ const styleOf = row => {
  */
 // the row of the total of a table of the hover, see totalRow
 const totalOf = Symbol('total');
+// the cells of a row of the table and the kind of a cell, see rows
+const cellsOf = Symbol('cells');
+const cellKind = Symbol('kind');
 
 const createHover = (store, slots) => {
     const root = el('div', { class: 'vis-hover' });
@@ -156,11 +159,60 @@ const createHover = (store, slots) => {
         }));
     };
 
+    // the swatch of a row (`vis-swatch`): the symbol of the legend, in the
+    // height of a square of the swatch, or a box of its color, none of a row
+    // without one; drawn once per swatch, the swatches of a draw are the
+    // same objects of every move (see swatchOf of comp/facet-hover.js), a
+    // cell moves to the row of its swatch (`used` are the ones taken by the
+    // rows before)
+    const swatchCells = new WeakMap();
+    const swatchCell = (swatch, used) => {
+        const kept = swatch ? swatchCells.get(swatch) : undefined;
+        if (kept && !used.has(kept)) {
+            used.add(kept);
+            return kept;
+        }
+        const td = document.createElement('td');
+        td.setAttribute('class', 'vis-swatch');
+        if (swatch?.symbol) {
+            const { symbol } = swatch;
+            const width = symbol.width ?? symbol.size ?? 16, height = symbol.height ?? symbol.size ?? 16;
+            const svg = td.appendChild(create('svg'));
+            patch(svg, { class: 'vis-swatch-symbol', viewBox: `0 0 ${width} ${height}`, width: `${(width/height*0.85).toFixed(3)}em`, height: '0.85em' });
+            drawSymbol(svg, symbol, swatch.scope);
+        } else if (swatch)
+            td.appendChild(el('span', { style: { background: swatch.color } }));
+        if (swatch && !kept)
+            swatchCells.set(swatch, td);
+        used.add(td);
+        return td;
+    };
+
+    // a cell of a row, the one before (`td`) if it is one of the same dim,
+    // prop and kind, with the text of the cell
+    const cellOf = (td, c) => {
+        const kind = `${c.dim}\0${c.prop}\0${Boolean(c.value)}`;
+        if (td?.[cellKind] !== kind) {
+            td = document.createElement('td');
+            td[cellKind] = kind;
+            setAttr(td, 'data-dim', c.dim);
+            setAttr(td, 'data-prop', c.prop);
+            if (c.value)
+                td.setAttribute('class', 'vis-value');
+        }
+        const text = c.text ?? '';
+        if (td.textContent !== text)
+            td.textContent = text;
+        return td;
+    };
+
     // the rows of the table of the default content, a swatch of the color
-    // of the category of a row before its cells (`vis-swatch`), if a row has one
+    // of the category of a row before its cells (`vis-swatch`), if a row
+    // has one; the cells of a row are updated in place (`cellsOf`)
     const rows = data => {
         const swatched = data.some(d => d.swatch);
         head(data, swatched);
+        const used = new Set();
         const tr = join(table, data, { select: 'tr.vis-hover-entry', create: () => document.createElement('tr') });
         tr.forEach((tr, i) => {
             const d = data[i];
@@ -171,31 +223,11 @@ const createHover = (store, slots) => {
             [...tr.attributes].filter(a => a.name.startsWith('data-')).forEach(a => tr.removeAttribute(a.name));
             Object.entries(styleOf(d)).forEach(([k, v]) => tr.style.setProperty(k, v));
             Object.entries(d.attrs ?? {}).forEach(([k, v]) => tr.setAttribute(k, v));
-            // the cells are new ones
-            const swatch = [];
-            if (swatched) {
-                const td = document.createElement('td');
-                td.setAttribute('class', 'vis-swatch');
-                if (d.swatch?.symbol) {
-                    // the symbol of the legend, in the height of a square of the swatch
-                    const { symbol } = d.swatch;
-                    const width = symbol.width ?? symbol.size ?? 16, height = symbol.height ?? symbol.size ?? 16;
-                    const svg = td.appendChild(create('svg'));
-                    patch(svg, { class: 'vis-swatch-symbol', viewBox: `0 0 ${width} ${height}`, width: `${(width/height*0.85).toFixed(3)}em`, height: '0.85em' });
-                    drawSymbol(svg, symbol, d.swatch.scope);
-                } else if (d.swatch)
-                    td.appendChild(el('span', { style: { background: d.swatch.color } }));
-                swatch.push(td);
-            }
-            tr.replaceChildren(...swatch, ...d.cells.map(c => {
-                const td = document.createElement('td');
-                setAttr(td, 'data-dim', c.dim);
-                setAttr(td, 'data-prop', c.prop);
-                if (c.value)
-                    td.setAttribute('class', 'vis-value');
-                td.textContent = c.text ?? '';
-                return td;
-            }));
+            const before = tr[cellsOf] ?? [];
+            const cells = tr[cellsOf] = d.cells.map((c, k) => cellOf(before[k], c));
+            const tds = swatched ? [swatchCell(d.swatch, used), ...cells] : cells;
+            if (tds.length != tr.childNodes.length || tds.some((td, k) => tr.childNodes[k] !== td))
+                tr.replaceChildren(...tds);
         });
     };
 

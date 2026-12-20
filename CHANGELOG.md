@@ -31,6 +31,9 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 - S8: the props of the labels of an axis (`axis.labels.props`) find the first row of a tick when the
   tick asks for it, reading the rows up to it, not a map of all rows per axis in the margins and in
   the draw.
+- S7: the rows of the hover box are updated in place at a move of the pointer: the cells keep their
+  elements and change their texts, a swatch (the symbol of the legend or a box of the color) is drawn
+  once per category and draw and moves with its row; they were all built again at every move.
 
 ### Engine
 

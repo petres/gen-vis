@@ -5,6 +5,7 @@ import { describe, test, expect, vi } from 'vitest';
 import { getLocale } from '@/utils/locale';
 import { scriptAttr } from '@/utils/dom';
 import { labelProps } from '@/coords/ticks';
+import { createHover } from '@/comp/hover';
 import { dateReader, inferType, oddValues, prepareData, toDate, updateData } from '@/utils/data';
 
 describe('the default format of dates reads their times at the first value (S1)', () => {
@@ -161,5 +162,42 @@ describe('the props of the labels of ticks find the first row of a tick when it 
         expect(labelsOf(2023).text).toBe('e');
         expect(reads).toBe(5);
         expect(labelProps({ store, rows, scope: {} }, 'year', {})).toBe(null);
+    });
+});
+
+describe('the rows of the hover box are updated in place (S7)', () => {
+    const store = { def: {}, text: t => t, locale: { texts: { total: 'Total' } } };
+    const swatches = { a: { color: 'red' }, b: { color: 'blue' }, c: { color: 'green' } };
+    const rowOf = (cat, value, nearest = false, swatch = swatches[cat]) => ({ order: 0, nearest, swatch, attrs: { 'data-cat': cat }, style: {},
+        cells: [{ dim: 'cat', text: cat.toUpperCase() }, { dim: 'y', value: true, text: String(value), label: 'y' }] });
+    const fresh = hover => {
+        const h = createHover(store, () => null);
+        h.show(hover);
+        return h.el.innerHTML;
+    };
+
+    test('the same table as one drawn new, its swatches and cells kept', () => {
+        const h = createHover(store, () => null);
+        h.show({ title: '2020', data: [rowOf('a', 1), rowOf('b', 2, true), rowOf('c', 3)] });
+        const swatchOf = cat => h.el.querySelector(`tr[data-cat="${cat}"] td.vis-swatch`);
+        const [sa, sb] = [swatchOf('a'), swatchOf('b')];
+        const value = h.el.querySelector('tr[data-cat="a"] td.vis-value');
+        // other values, other rows in another order, a row of another kind of cells
+        const moved = { title: '2021', data: [rowOf('b', 5), rowOf('a', 4, true), { ...rowOf('c', 6), cells: [{ dim: 'cat', prop: 'unit', text: '%' }] }] };
+        h.show(moved);
+        expect(h.el.innerHTML).toBe(fresh(moved));
+        expect(swatchOf('a')).toBe(sa);
+        expect(swatchOf('b')).toBe(sb);
+        // (the cells stay with their row of the table)
+        expect(h.el.querySelectorAll('td.vis-value')[0]).toBe(value);
+        expect(value.textContent).toBe('5');
+        // fewer rows, one without a swatch, none with a swatch
+        const fewer = { title: '2022', data: [rowOf('a', 7, false, null), rowOf('a', 8)] };
+        h.show(fewer);
+        expect(h.el.innerHTML).toBe(fresh(fewer));
+        const none = { title: '2023', data: [rowOf('c', 9, false, null)] };
+        h.show(none);
+        expect(h.el.innerHTML).toBe(fresh(none));
+        expect(h.el.querySelector('td.vis-swatch')).toBe(null);
     });
 });
