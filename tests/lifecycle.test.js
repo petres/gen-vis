@@ -2,9 +2,9 @@
 // the lifecycle of a visualisation: definitions and globals changed while it is
 // loaded, unmounted while it is loaded, exports while it is loaded, mounting
 // by class and the buttons of the footer
-import { test, expect, vi, beforeEach, beforeAll } from 'vitest';
+import { test, expect, vi, beforeEach, beforeAll, afterEach } from 'vitest';
 import { createGenVis, mountGenVisByClass, unmountGenVisElement } from '@/index.js';
-import { errors, useDom, rendered, nextTick, resize } from './dom.js';
+import { errors, useDom, rendered, nextTick, resize, until, idle, deferred } from './dom.js';
 
 vi.mock('@/utils/raster.js', () => ({
     rasterize: async () => new Blob(['png'], { type: 'image/png' }),
@@ -27,11 +27,21 @@ const globalDef = title => defOf(title, { globals: { col: 'value' }, controls: [
     { value: 'value', name: 'V' }, { value: 'other', name: 'O' }] }] });
 const csv = 'year,value\n2020,1\n2021,2';
 
-// the files by their name, a delay per name simulates slow responses
-const delays = {};
+// the files by their name; `hold(name)` keeps the answer of a file until
+// `release(name)`, `answered[name]` resolves when it is given, `asked` are
+// the names requested
+const held = {}, answered = {};
+let asked = [];
+const hold = name => {
+    held[name] = deferred();
+    answered[name] = deferred();
+};
+const release = name => held[name].resolve();
 const files = async url => {
     const name = new URL(url).pathname.slice(1);
-    await new Promise(r => setTimeout(r, delays[name] ?? 0));
+    asked.push(name);
+    await held[name]?.promise;
+    answered[name]?.resolve();
     if (name.startsWith('def'))
         return new Response(JSON.stringify(defOf(name)));
     if (name.startsWith('g'))
@@ -48,14 +58,17 @@ beforeAll(() => {
     globalThis.fetch = files;
 });
 beforeEach(() => {
-    for (const k in delays)
-        delete delays[k];
+    asked = [];
     vi.stubGlobal('fetch', files);
     URL.createObjectURL = () => 'blob:png';
     URL.revokeObjectURL = () => {};
 });
-
-const wait = ms => new Promise(r => setTimeout(r, ms));
+// no answer waits for a test which has ended
+afterEach(() => {
+    Object.values(held).forEach(d => d.resolve());
+    for (const name in held)
+        delete held[name];
+});
 const title = el => el.querySelector('.vis-title')?.textContent;
 const checked = el => [...el.querySelectorAll('input[type=radio]')].map(i => i.checked);
 const create = props => {
@@ -64,57 +77,64 @@ const create = props => {
 };
 
 test('a definition removed while one is loaded keeps the error', async () => {
-    delays['defA.json'] = 100;
+    hold('defA.json');
     const { el, vis } = create({ defFile: 'defA.json' });
-    await wait(10);
+    await until(() => asked.includes('defA.json'));
     vis.update({ defFile: null });
-    await wait(200);
-    await nextTick();
+    release('defA.json');
+    await answered['defA.json'].promise;
+    await idle();
     expect(el.querySelector('.vis-error')?.textContent).toBe('No definition given.');
     expect(title(el)).toBeUndefined();
 });
 
 test('the globals changed while the first definition is loaded are applied', async () => {
-    delays['g1.json'] = 100;
+    hold('g1.json');
     const { el, vis } = create({ defFile: 'g1.json', globals: { col: 'value' } });
-    await wait(10);
+    await until(() => asked.includes('g1.json'));
     vis.update({ globals: { col: 'other' } });
+    release('g1.json');
     await rendered(el);
-    await wait(50);
-    await nextTick();
-    expect(checked(el)).toEqual([false, true]);
+    await vi.waitFor(() => expect(checked(el)).toEqual([false, true]));
 });
 
 test('the globals changed while a new definition is loaded are applied', async () => {
-    delays['g2.json'] = 100;
+    hold('g2.json');
     const { el, vis } = create({ defFile: 'g1.json', globals: { col: 'value' } });
     await rendered(el);
     vis.update({ defFile: 'g2.json' });
-    await wait(10);
+    await until(() => asked.includes('g2.json'));
     vis.update({ globals: { col: 'other' } });
+    release('g2.json');
     await vi.waitFor(() => expect(title(el)).toBe('g2.json'));
     await nextTick();
     expect(checked(el)).toEqual([false, true]);
 });
 
 test('a load failing after the unmount is not reported', async () => {
-    delays['missing.json'] = 50;
+    hold('missing.json');
     const emitted = [];
     const { vis } = create({ defFile: 'missing.json', onError: e => emitted.push(e), onRendered: () => emitted.push('rendered') });
-    await wait(10);
+    await until(() => asked.includes('missing.json'));
     vis.destroy();
-    await wait(100);
+    release('missing.json');
+    await answered['missing.json'].promise;
+    await idle();
     expect(emitted).toEqual([]);
     expect(errors).toEqual([]);
 });
 
 test('a definition loaded after the unmount is not drawn', async () => {
-    delays['defA.json'] = 50;
+    hold('defA.json');
     const emitted = [];
     const { vis } = create({ defFile: 'defA.json', onRendered: () => emitted.push('rendered') });
-    await wait(10);
+    await until(() => asked.includes('defA.json'));
     vis.destroy();
-    await wait(100);
+    release('defA.json');
+    await answered['defA.json'].promise;
+    // (its data would be loaded next)
+    await idle();
+    await idle();
     expect(emitted).toEqual([]);
     expect(errors).toEqual([]);
 });
@@ -137,7 +157,7 @@ test('a copy of a mounted element (with the class vis-mounted) is mounted by cla
 });
 
 test('the exports are refused while a new definition is loaded', async () => {
-    delays['defB.json'] = 100;
+    hold('defB.json');
     const { el, vis } = create({ defFile: 'defA.json' });
     await rendered(el);
     await expect(vis.image()).resolves.toBeInstanceOf(Blob);
@@ -145,6 +165,7 @@ test('the exports are refused while a new definition is loaded', async () => {
     await nextTick();
     await expect(vis.image()).rejects.toThrow('not loaded yet');
     await expect(vis.exportCsv()).rejects.toThrow('not loaded yet');
+    release('defB.json');
     await vi.waitFor(() => expect(title(el)).toBe('defB.json'));
     await expect(vis.image()).resolves.toBeInstanceOf(Blob);
 });
@@ -203,7 +224,7 @@ test('the element of the page of { root: true } is left as it was after the dest
     await nextTick();
     // the height of the one drawn before (400 of jsdom)
     vis.destroy();
-    delays['defRoot.json'] = 50;
+    hold('defRoot.json');
     const card = document.body.appendChild(document.createElement('div'));
     card.className = 'card';
     card.style.color = 'red';
@@ -212,6 +233,7 @@ test('the element of the page of { root: true } is left as it was after the dest
     expect(card.style.minHeight).toBe('400px');
     loading.destroy();
     expect(card.outerHTML).toBe('<div class="card" style="color: red;"></div>');
+    release('defRoot.json');
 
     // drawn, a min-height of the page stays
     const page = document.body.appendChild(document.createElement('div'));

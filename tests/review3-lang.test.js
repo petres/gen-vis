@@ -7,7 +7,7 @@ import { mergeAll } from '@/utils/def.js';
 import { validateDef } from '@/utils/validate.js';
 import { withoutConditions } from '@/utils/data.js';
 import { loadColors } from '@/utils/d3';
-import { errors, useDom, mount, mountVis } from './dom.js';
+import { errors, useDom, mount, mountVis, nextTick, settled } from './dom.js';
 
 useDom({ strict: true });
 
@@ -48,7 +48,8 @@ describe('an unstacked arc of an untyped x (a rose of names)', () => {
         // also after a change of the globals (the definition resolved again)
         const { el, vis } = await mountVis({ def: { ...stacked, globals: { g: 1 } }, data: rows });
         vis.update({ globals: { g: 2 } });
-        await new Promise(r => setTimeout(r, 50));
+        await nextTick();
+        await settled(el);
         expect(paths(el)).toEqual(rose);
         expect(validateDef(stacked, rows)).toEqual([]);
         // of numbers a pie: the slices of the stacked values
@@ -76,7 +77,8 @@ describe('an unstacked arc of an untyped x (a rose of names)', () => {
         for (const [from, to, drawn] of [['dir', 'num', pie], ['num', 'dir', rose]]) {
             const { el, vis } = await mountVis({ def: switched(from), data: rows });
             vis.update({ globals: { col: to } });
-            await new Promise(r => setTimeout(r, 50));
+            await nextTick();
+            await settled(el);
             expect(paths(el)).toEqual(drawn);
         }
     });

@@ -6,7 +6,7 @@ import { describe, test, expect, vi, onTestFinished } from 'vitest';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { fitText } from '@/utils/draw';
 import { tickValues } from '@/coords/ticks';
-import { errors, useDom, mount, mountVis, nextTick, rendered, highlighted, highlightCss, settled, svgTransforms, move } from './dom.js';
+import { errors, useDom, mount, mountVis, nextTick, rendered, highlighted, highlightCss, settled, svgTransforms, move, frame } from './dom.js';
 import { lineDef as linesAndPoints, lineData } from './helpers/fixtures.js';
 
 // the ticks computed, see 'fixed ticks of dates'
@@ -427,7 +427,7 @@ describe('the highlight', () => {
         // other rows, back to the first one and away, while the transitions run
         for (const x of [100, 300, 500, 100, 300, 100, 500]) {
             events.dispatchEvent(pointer('pointermove', { clientX: x, clientY: 100 }));
-            await new Promise(r => setTimeout(r, 15));
+            await frame();
         }
         events.dispatchEvent(pointer('pointerleave'));
         const circles = [...el.querySelectorAll('g.vis-mark[data-mark="dots"] circle')];

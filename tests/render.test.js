@@ -11,7 +11,7 @@ import { selection } from '@/utils/export';
 import { itemOf } from '@/utils/dom';
 import { rowOf } from '@/utils/draw';
 import { errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, resize, highlighted, highlightCss,
-    measureWith, withSize, svgTransforms, stubIntersectionObserver, stubFetch, projectFiles } from './dom.js';
+    measureWith, withSize, svgTransforms, stubIntersectionObserver, stubFetch, projectFiles, settled, until, idle, deferred } from './dom.js';
 import { lineDef, lineData, stackDef, stackData, polarDef, polarData, square } from './helpers/fixtures.js';
 
 // the image of the copy of the visualisation, the copy (the last chart of
@@ -2016,7 +2016,7 @@ describe('the update of the facets', () => {
         expect(circle.getAttribute('cy')).toBe(cy);
         expect(line.getAttribute('d')).toBe(d);
         await vi.waitFor(() => expect(circle.getAttribute('cy')).not.toBe(cy), { timeout: 2000, interval: 5 });
-        await new Promise(resolve => setTimeout(resolve, 250));
+        await settled(el);
         const fresh = await mount({ def: lineDef(), data: lineData, state: { visible: { c: { Wien: false } } } });
         // the end values of the animations are the ones of a draw without one
         expect(svgHtml(el)).toBe(svgHtml(fresh));
@@ -2037,7 +2037,7 @@ describe('the update of the facets', () => {
         const fresh = await mount({ def: def(0), data: lineData, globals: { from: 2021 } });
         expect(points(line.getAttribute('d'))).toBe(3);
         expect(line.getAttribute('d')).toBe(fresh.querySelector('path[data-group-c="Tirol"]').getAttribute('d'));
-        await new Promise(resolve => setTimeout(resolve, 150));
+        await settled(el);
         expect(errors).toEqual([]);
     });
 
@@ -2049,7 +2049,7 @@ describe('the update of the facets', () => {
         await toggle(el, 'Wien');
         const tirol = el.querySelector('.vis-legend-entry[data-key="Tirol"]');
         tirol.dispatchEvent(pointer('pointerenter'));
-        await new Promise(resolve => setTimeout(resolve, 250));
+        await settled(el);
         // the highlight is a class, the transition of the attribute goes on
         expect(highlighted(el, 'g.vis-group[data-group-c="Tirol"] circle').length).toBeGreaterThan(0);
         tirol.dispatchEvent(pointer('pointerleave'));
@@ -2071,8 +2071,7 @@ describe('the update of the facets', () => {
         expect(seen).toEqual(['translate(400 150)']);
         withSize(600);
         resize();
-        await new Promise(resolve => setTimeout(resolve, 150));
-        await nextTick();
+        await until(() => seen.length == 2);
         expect(seen).toEqual(['translate(400 150)', 'translate(300 150)']);
     });
 
@@ -2084,9 +2083,7 @@ describe('the update of the facets', () => {
         const measured = [];
         measureWith(el => void measured.push(el));
         resize(500);
-        await new Promise(resolve => setTimeout(resolve, 150));
-        await nextTick();
-        expect(svg()).toBe('500');
+        await until(() => svg() == '500');
         expect(measured).not.toContain(el.querySelector('.vis'));
     });
 
@@ -3397,22 +3394,23 @@ describe('layout shifts', () => {
     });
 
     test('a definition loaded after a newer one was given is not shown, also not instead of its error', async () => {
-        const serve = fetch;
-        let release;
-        const slow = new Promise(resolve => release = resolve);
-        vi.stubGlobal('fetch', async url => {
-            if (url.endsWith('/data/bev/def-bar.json'))
-                await slow;
-            return serve(url);
+        const slow = deferred(), answered = deferred();
+        stubFetch(async url => {
+            if (!url.endsWith('/data/bev/def-bar.json'))
+                return projectFiles(url);
+            await slow.promise;
+            answered.resolve();
+            return projectFiles(url);
         });
         const el = document.body.appendChild(document.createElement('div'));
         const vis = createGenVis(el, { defFile: '/data/bev/def-bar.json' });
         await nextTick();
         vis.update({ defFile: '/data/missing.json' });
         await vi.waitFor(() => expect(el.querySelector('.vis-error')).not.toBeNull());
-        release();
-        await new Promise(resolve => setTimeout(resolve, 50));
-        await nextTick();
+        slow.resolve();
+        // the old definition read
+        await answered.promise;
+        await idle();
         expect(el.querySelector('.vis-error').textContent).toMatch(/missing\.json/);
         expect(el.querySelector('.vis-outer').classList.contains('vis-loading')).toBe(false);
         expect(el.querySelector('svg.vis-svg')).toBeNull();
@@ -3442,16 +3440,14 @@ describe('lazy', () => {
         observers = stubIntersectionObserver();
         fetched = [];
         stubFetch(projectFiles, { record: { push: url => fetched.push(new URL(url).pathname) } });
+        // the browser is idle at once
+        vi.stubGlobal('requestIdleCallback', callback => setTimeout(callback, 0));
     });
-    const wait = async () => {
-        await new Promise(resolve => setTimeout(resolve, 30));
-        await nextTick();
-    };
 
     test('nothing is loaded before it is near the viewport, then it is loaded once and stays', async () => {
         const el = document.body.appendChild(document.createElement('div'));
         createGenVis(el, { defFile: '/data/bev/def.json', lazy: true, download: true, csv: true });
-        await wait();
+        await idle();
         expect(fetched).toEqual([]);
         // near: one height of the viewport, ahead: three
         expect(observers.map(o => o.options.rootMargin)).toEqual(['100% 0px', '300% 0px']);
@@ -3462,7 +3458,7 @@ describe('lazy', () => {
 
         // not near the viewport
         observers[0].callback([{ isIntersecting: false }]);
-        await wait();
+        await idle();
         expect(fetched).toEqual([]);
 
         show();
@@ -3471,7 +3467,7 @@ describe('lazy', () => {
         expect(fetched).toEqual(['/data/bev/def.json', '/data/bev/data.csv']);
         expect(el.querySelectorAll('.vis-buttons button')).toHaveLength(2);
         show();
-        await wait();
+        await idle();
         expect(fetched).toHaveLength(2);
         expect(errors).toEqual([]);
     });
@@ -3500,16 +3496,16 @@ describe('lazy', () => {
         expect(errors).toEqual([]);
         expect(margins('800em')).toBe('100% 0px');
         expect(errors).toEqual([expect.stringContaining("lazy: the margin '800em'")]);
-        await wait();
+        await idle();
         expect(fetched).toEqual([]);
     });
 
     test('changes of the props before are used when it is near the viewport', async () => {
         const el = document.body.appendChild(document.createElement('div'));
         const vis = createGenVis(el, { defFile: '/data/bev/def.json', state: null, lazy: '800px 0px' });
-        await wait();
+        await idle();
         vis.update({ defFile: '/data/bev/def-bar.json', state: { globals: {} } });
-        await wait();
+        await idle();
         expect(fetched).toEqual([]);
         expect(observers.map(o => o.options.rootMargin)).toEqual(['800px 0px', '300% 0px']);
         show();
@@ -3525,9 +3521,9 @@ describe('lazy', () => {
     test('ahead of the viewport its files are loaded when the browser is idle, it is drawn near it without loading them again', async () => {
         const el = document.body.appendChild(document.createElement('div'));
         const vis = createGenVis(el, { defFile: '/data/bev/def.json', lazy: true });
-        await wait();
+        await idle();
         come();
-        await new Promise(resolve => setTimeout(resolve, 200));
+        await until(() => fetched.length == 2);
         expect(fetched).toEqual(['/data/bev/def.json', '/data/bev/data.csv']);
         // loaded, not drawn
         expect(el.querySelector('svg.vis-svg')).toBeNull();
@@ -3539,9 +3535,9 @@ describe('lazy', () => {
         // a definition given after the load ahead is the one drawn
         const other = document.body.appendChild(document.createElement('div'));
         const changed = createGenVis(other, { defFile: '/data/bev/def.json', lazy: true });
-        await wait();
+        await idle();
         come();
-        await new Promise(resolve => setTimeout(resolve, 200));
+        await idle();
         changed.update({ defFile: '/data/bev/def-bar.json' });
         show();
         await vi.waitFor(() => expect(other.querySelector('g.vis-mark rect')).not.toBeNull());
@@ -3560,7 +3556,7 @@ describe('lazy', () => {
         vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() { this.done = true } });
         const other = document.body.appendChild(document.createElement('div'));
         const vis = createGenVis(other, { def: lineDef(), data: lineData, lazy: true });
-        await wait();
+        await idle();
         expect(other.querySelector('svg.vis-svg')).toBeNull();
         vis.update({ lazy: false });
         await rendered(other);
@@ -3584,7 +3580,7 @@ describe('lazy', () => {
         margin.dataset.defFile = '/data/bev/def.json';
         margin.dataset.lazy = '1000px';
         mountGenVisElement(margin);
-        await wait();
+        await idle();
         expect(observers.map(o => o.options.rootMargin)).toEqual(['100% 0px', '300% 0px', '1000px', '300% 0px']);
         expect(fetched).toEqual([]);
         show(observers[2]);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, test, expect, vi } from 'vitest';
-import { useDom, mount, errors, nextTick } from './dom.js';
+import { useDom, mount, errors, nextTick, frame } from './dom.js';
 import { polarDef, polarData } from './helpers/fixtures.js';
 
 useDom({ strict: true });
@@ -196,7 +196,7 @@ describe('transitions of polar charts', () => {
         for (let i = 0; i < 12; i++) {
             paths().forEach(p => expect(p.getAttribute('d')).toSatisfy(valid));
             seen.add(c.getAttribute('d'));
-            await new Promise(resolve => setTimeout(resolve, 15));
+            await frame();
         }
         // on its way, then the slice of a new chart: b a third, c two thirds
         expect(seen.size).toBeGreaterThan(2);

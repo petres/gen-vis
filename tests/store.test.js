@@ -7,7 +7,7 @@ import { resolve, variants, namesOfGlobals } from '@/utils/resolve';
 import { variantsOf } from '@/utils/def';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { coords, loadCoord, registerCoord } from '@/coords';
-import { stubFetch } from './dom.js';
+import { stubFetch, idle } from './dom.js';
 
 // serves files, a delay per url simulates slow responses
 const serve = (files, delays = {}) => stubFetch(files, { delays });
@@ -567,7 +567,8 @@ describe('controls of globals, coordinate systems and maps', () => {
         onTestFinished(() => process.off('unhandledRejection', listener));
         const failing = { ...def, data: undefined, controls: [{ global: 'c', values: ['x'] }], coord: "=match(@c, {x: 'unknown'})" };
         await expect(createStore().init({ def: failing })).rejects.toThrow();
-        await new Promise(r => setTimeout(r, 10));
+        // (node reports a rejection without a handler after the microtasks)
+        await idle();
         expect(unhandled).toEqual([]);
     });
 });

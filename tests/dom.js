@@ -185,6 +185,16 @@ export const until = check => vi.waitFor(() => {
         throw new Error('not yet');
 }, { timeout: 20000, interval: 10 });
 
+// the tasks queued until now ran (a macrotask and the microtasks after it),
+// for a check that something did not happen, e.g. no request of a lazy chart
+export const idle = async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    await nextTick();
+};
+
+// the next frame of the page, e.g. a step of an animation
+export const frame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+
 // the changes drawn, the visualisation draws them in microtasks, e.g. the
 // ones of an event, also the ones which follow, e.g. a new width
 export const nextTick = async () => {

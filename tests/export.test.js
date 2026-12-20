@@ -8,7 +8,7 @@ import { describe, test, expect, vi, beforeAll } from 'vitest';
 import { createGenVis } from '@/index.js';
 import { composeSvg } from '@/utils/export-svg.js';
 import { selection, csvCell } from '@/utils/export.js';
-import { errors, useDom, rendered, measureWith, stubFetch } from './dom.js';
+import { errors, useDom, rendered, measureWith, stubFetch, idle } from './dom.js';
 
 useDom({ strict: true });
 
@@ -361,7 +361,7 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
         expect(fetched.filter(u => u.endsWith('.json'))).toEqual(['http://h/defs/child.json', 'http://h/defs/parent.json']);
 
         const later = async merged => {
-            await new Promise(r => setTimeout(r, 10));
+            await idle();
             return { house: [merged.title == 'Kind' ? '#AA0000' : '#FFFFFF'] };
         };
         const defaults = async merged => ({ axis: { tickMarks: { size: merged.marks.length + 2 } } });
