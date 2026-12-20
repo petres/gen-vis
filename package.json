@@ -3,8 +3,8 @@
   "version": "5.4.0",
   "description": "A declarative d3 visualisation library: a JSON definition and a data file describe a chart",
   "type": "module",
-  "main": "dist/gen-vis.js",
-  "module": "dist/gen-vis.js",
+  "main": "dist-lib/esm/gen-vis.js",
+  "module": "dist-lib/esm/gen-vis.js",
   "types": "./types/index.d.ts",
   "typesVersions": {
     "*": {
@@ -24,15 +24,15 @@
   "exports": {
     ".": {
       "types": "./types/index.d.ts",
-      "default": "./dist/gen-vis.js"
+      "default": "./dist-lib/esm/gen-vis.js"
     },
     "./vue": {
       "types": "./types/vue.d.ts",
-      "default": "./dist/vue.js"
+      "default": "./dist-lib/esm/vue.js"
     },
     "./check": {
       "types": "./types/check.d.ts",
-      "default": "./dist/check.js"
+      "default": "./dist-lib/esm/check.js"
     },
     "./schema.json": "./schema.json",
     "./esm": {
@@ -48,7 +48,6 @@
   },
   "files": [
     "bin",
-    "dist",
     "dist-lib/esm",
     "dist-lib/export.html",
     "types",
@@ -58,12 +57,11 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
     "watch": "vite build --watch",
-    "lib": "vite build --mode module",
+    "lib": "vite build",
     "postlib": "node scripts/size-budget.js",
-    "site": "npm run build && npm run lib && vite --config site/vite.config.js",
-    "site:build": "npm run build && npm run lib && vite build --config site/vite.config.js",
+    "site": "npm run lib && vite --config site/vite.config.js",
+    "site:build": "npm run lib && vite build --config site/vite.config.js",
     "test": "vitest run",
     "test:png": "vitest run tests/png.test.js",
     "test:utc": "TEST_TZ=UTC vitest run --exclude tests/png.test.js --exclude tests/snapshots.test.js",
@@ -73,7 +71,7 @@
     "typecheck:site": "vue-tsc -p site/tsconfig.json",
     "upload": "[ -f .env ] && . ./.env; node scripts/compress.js && rsync -arv dist-lib/ \"${GEN_VIS_UPLOAD:?set GEN_VIS_UPLOAD=user@host:/path in .env}\"",
     "deploy": "npm run lib && npm run upload",
-    "prepublishOnly": "npm run build && npm run lib && npm test && node scripts/size-budget.js --pack"
+    "prepublishOnly": "npm run lib && npm test && node scripts/size-budget.js --pack"
   },
   "repository": {
     "type": "git",
@@ -114,12 +112,6 @@
       "optional": true
     }
   },
-  "dependencies": {
-    "fzstd": "^0.1.1",
-    "hyparquet": "^1",
-    "hyparquet-compressors": "^1",
-    "topojson-client": "^3"
-  },
   "devDependencies": {
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-json": "^6.0.2",
@@ -136,11 +128,15 @@
     "d3-scale": "4.0.2",
     "d3-scale-chromatic": "3.1.0",
     "d3-shape": "3.2.0",
+    "fzstd": "^0.1.1",
+    "hyparquet": "^1",
+    "hyparquet-compressors": "^1",
     "hyparquet-writer": "^0.16.10",
     "jsdom": "^30.1.1",
     "json-schema-to-typescript": "^16.0.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
+    "topojson-client": "^3",
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
     "vitest": "^5.0.2",

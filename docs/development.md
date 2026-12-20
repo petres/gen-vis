@@ -12,20 +12,19 @@ npm run schema  # schema.json and the types of the definitions (types/definition
 npm run types   # only the types of the definitions of schema.json
 npm run typecheck  # tsc of the types/ of the package as an application sees them (of the module resolutions bundler, nodenext and node10): tests/types/consumer.ts and every definition of data/ and of the site as a Definition (part of npm test), then typecheck:site
 npm run typecheck:site  # vue-tsc of the Vue components of the site (site/*.vue, site/components/), their templates and scripts as JS of checkJs, see site/tsconfig.json
-npm run build   # es modules for bundlers in dist/: gen-vis.js (the core), vue.js (the Vue adapter), check.js
-npm run watch   # rebuilds dist/ on changes, e.g. for `npm link`
-npm run lib     # the browser module in dist-lib/esm/ and the export page dist-lib/export.html, then its size budget
+npm run lib     # the package in dist-lib/esm/: gen-vis.js (the module), vue.js (the Vue adapter), check.js, the parts in chunks/, and the export page dist-lib/export.html, then its size budget
+npm run watch   # rebuilds dist-lib/esm/ on changes, e.g. for `npm link`
 node bin/gen-vis.js export data/bev/def.json bev.svg   # the CLI of the static export, of dist-lib/
-node bin/gen-vis.js check data/bev/def.json            # the check of definition files without a browser, of dist/check.js
+node bin/gen-vis.js check data/bev/def.json            # the check of definition files without a browser, of dist-lib/esm/check.js
 npm run upload  # compresses dist-lib/ and copies all of it to GEN_VIS_UPLOAD (user@host:/path) in .env
 npm run deploy  # npm run lib, then npm run upload
-npm run site    # dev server of the examples site (site/), with the package built in dist/ and dist-lib/
+npm run site    # dev server of the examples site (site/), with the package built in dist-lib/
 npm run site:build  # the examples site in dist-site/
 ```
 
 The examples site (`site/`) is the GitHub Pages site, built and deployed
 by `.github/workflows/pages.yml` on every push to `main`. It
-uses the package as it is published, the es module of `dist/`, so its styles
+uses the package as it is published, the module of `dist-lib/esm/`, so its styles
 are in the cascade layer as in the applications. Every example is a
 definition and the CSS of its look in `site/examples/` (listed in
 `site/examples/index.js`), its data is in `site/public/data/`, the urls are
@@ -108,8 +107,7 @@ hovered and checked by the tests, so they have to stay valid. `data/energy/`
 is a selection of the energy dashboard, see its `README.md`.
 
 To try changes in an application, `npm install --no-save ../gen-vis` links the
-directory (with `npm run watch`; `npm run lib` once, the fonts of `dist/`
-are the ones of `dist-lib/esm/chunks/fonts/`). The `vue` of the Vue adapter of the linked
+directory (with `npm run watch`). The `vue` of the Vue adapter of the linked
 package would be the one of its own `node_modules`, a second Vue, so the
 bundler of the application has to resolve `vue` to its own, e.g. `resolve.alias: { vue:
 path.resolve('node_modules/vue') }` of webpack or `resolve.dedupe: ['vue']` of
@@ -128,8 +126,8 @@ the tests, of the same versions.
 
 ## Publishing
 
-Changes by version are in `CHANGELOG.md`. `npm publish` builds `dist/` and
-the browser module and runs the tests and the size budget with the tarball
+Changes by version are in `CHANGELOG.md`. `npm publish` builds the package
+(`dist-lib/`) and runs the tests and the size budget with the tarball
 (`prepublishOnly`).
 
 The size budget (`scripts/size-budget.js`, `size-budget.json`) holds the

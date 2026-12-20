@@ -50,7 +50,7 @@ const galleryData = () => ({
 });
 
 // the page of the examples (GitHub Pages), see docs/development.md, it uses the
-// package as it is published, the es module of dist/ (`npm run build` first),
+// package as it is published, the module of dist-lib/esm/ (`npm run lib` first),
 // so its styles are in the cascade layer `gen-vis` as in the applications
 export default defineConfig({
     root: fileURLToPath(new URL('.', import.meta.url)),
@@ -60,9 +60,9 @@ export default defineConfig({
     resolve: {
         alias: {
             '@preschen/gen-vis/schema.json': fileURLToPath(new URL('../schema.json', import.meta.url)),
-            '@preschen/gen-vis/check': fileURLToPath(new URL('../dist/check.js', import.meta.url)),
-            '@preschen/gen-vis/vue': fileURLToPath(new URL('../dist/vue.js', import.meta.url)),
-            '@preschen/gen-vis': fileURLToPath(new URL('../dist/gen-vis.js', import.meta.url)),
+            '@preschen/gen-vis/check': fileURLToPath(new URL('../dist-lib/esm/check.js', import.meta.url)),
+            '@preschen/gen-vis/vue': fileURLToPath(new URL('../dist-lib/esm/vue.js', import.meta.url)),
+            '@preschen/gen-vis': fileURLToPath(new URL('../dist-lib/esm/gen-vis.js', import.meta.url)),
         },
     },
     define: {

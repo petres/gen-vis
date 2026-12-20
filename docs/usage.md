@@ -49,9 +49,13 @@ import { vuePlugin } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/dist
 Vue.createApp(App).use(vuePlugin(Vue)).mount('#app');
 ```
 
-With a bundler the module is `@preschen/gen-vis/esm`, with its types
-(`types/esm.d.ts`: the ones of the main entry and `createVueComponent` and
-`vuePlugin` of the Vue of the page).
+With a bundler it is the same module: `@preschen/gen-vis` is
+`dist-lib/esm/gen-vis.js`, the Vue adapter `dist-lib/esm/vue.js`, `/check`
+`dist-lib/esm/check.js` (the package has one build since 6.0, with d3 and its
+other dependencies inside, so an application resolves none of them).
+`@preschen/gen-vis/esm` is the module too, with its types (`types/esm.d.ts`:
+the ones of the main entry and `createVueComponent` and `vuePlugin` of the
+Vue of the page).
 
 `npm run lib` builds it in `dist-lib/esm/`, with the [export
 page](export.md#export-page). `npm run upload` copies all of `dist-lib/`
@@ -124,8 +128,9 @@ const line: Mark = { type: 'line', by: 'land' };
 const def: Definition = { data: 'data.csv', dims: { x: 'Jahr', y: 'Einwohner', land: 'Bundesland' }, marks: line };
 ```
 
-Optional parts load on demand, so your bundler splits them into separate
-chunks; the rest is ~68 kB gzipped. The sizes are gzipped: the check of the
+An application gets the module as a page does: one file of 117 kB gzipped
+(Vite and webpack 5 copy the parts and the fonts next to it as they are).
+Optional parts load on demand. The sizes are gzipped: the check of the
 definitions (~30 kB, with the texts of the schema) with the first one of `check`, the colors of d3
 (`d3-scale-chromatic`, ~8 kB) for definitions which name a scheme or an
 interpolator, the parts of maps (`d3-geo`, `topojson-client`, ~13 kB) with
@@ -575,11 +580,10 @@ superscripts and subscripts (e.g. CO₂, m³), arrows, mathematical operators
 geometric shapes (●, ▲), subset by `scripts/fonts.sh` (about 140 kB, a
 browser loads only the ones of the texts, e.g. 50 kB of German; Inter has
 no ⌀, the font of the computer draws it), once in the package, in
-`dist-lib/esm/chunks/fonts/`: the module loads them next to its chunk, the
-es modules for bundlers (`dist/`) of `new URL("../dist-lib/esm/chunks/fonts/…",
-import.meta.url)`, which bundlers of applications copy (e.g. webpack 5 and
-vite; a copy of `dist-lib/`, e.g. of `npm run upload`, has them, unpkg and
-jsDelivr serve them). The rules are
+`dist-lib/esm/chunks/fonts/`: the module loads them of `new
+URL("./chunks/fonts/…", import.meta.url)`, which bundlers of applications copy
+(e.g. webpack 5 and vite; a copy of `dist-lib/`, e.g. of `npm run upload`,
+has them, unpkg and jsDelivr serve them). The rules are
 also a stylesheet next to them, `inter.css`, e.g. of the font for texts of
 the page: an application imports it from the package
 (`import '@preschen/gen-vis/inter.css'`, its bundler copies the woff2 files), a

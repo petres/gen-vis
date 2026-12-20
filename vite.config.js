@@ -35,8 +35,8 @@ const fontCode = url => `[${fontFaces.map(f => `"@font-face { font-family: 'Inte
 // style-loader of webpack), they are in the cascade layer `gen-vis`, so
 // every style of the page overrides them, regardless of its specificity and
 // order; they are part of the chunk of the visualisation (src/comp/app.js),
-// e.g. the entry of the package which the one of the Vue adapter imports
-const injectCss = (mode) => ({
+// the entry (gen-vis.js)
+const injectCss = () => ({
     name: 'inject-css',
     apply: 'build',
     enforce: 'post',
@@ -49,22 +49,17 @@ const injectCss = (mode) => ({
             const entry = chunks.find(f => Object.keys(f.modules).some(id => id.endsWith('/src/comp/app.js')))
                 ?? chunks.find(f => f.isEntry && f.name == 'gen-vis');
             // the fonts are files of the module (dist-lib/esm/chunks/fonts/),
-            // once in the package: the module relative to the chunk of the
-            // styles (the entry, gen-vis.js), the es modules for bundlers
-            // (dist/) relative to their chunk (a literal new URL of
-            // import.meta.url, which bundlers of applications copy, e.g.
-            // webpack and vite)
+            // relative to the chunk of the styles: a literal new URL of
+            // import.meta.url, which bundlers of applications copy too, e.g.
+            // webpack and vite
             const fonts = 'chunks/fonts';
-            if (mode == 'module') {
-                fontFaces.forEach(f => this.emitFile({ type: 'asset', fileName: `${fonts}/${f.file}`, source: readFileSync(f.source) }));
-                this.emitFile({ type: 'asset', fileName: `${fonts}/LICENSE-Inter.txt`, source: readFileSync(`${fontDir}LICENSE`) });
-                // the rules as a stylesheet next to them, e.g. of the print of
-                // the PDF of the CLI (bin/export.js) or of a page of its own
-                this.emitFile({ type: 'asset', fileName: `${fonts}/inter.css`, source: `${(0, eval)(fontCode(file => JSON.stringify(`./${file}`)))}\n` });
-            }
+            fontFaces.forEach(f => this.emitFile({ type: 'asset', fileName: `${fonts}/${f.file}`, source: readFileSync(f.source) }));
+            this.emitFile({ type: 'asset', fileName: `${fonts}/LICENSE-Inter.txt`, source: readFileSync(`${fontDir}LICENSE`) });
+            // the rules as a stylesheet next to them, e.g. of the print of
+            // the PDF of the CLI (bin/export.js) or of a page of its own
+            this.emitFile({ type: 'asset', fileName: `${fonts}/inter.css`, source: `${(0, eval)(fontCode(file => JSON.stringify(`./${file}`)))}\n` });
             const dir = posix.relative(posix.dirname(entry.fileName), fonts);
-            const url = mode == 'module' ? file => `new URL("./${dir}/${file}", import.meta.url).href`
-                : file => `new URL("../dist-lib/esm/${fonts}/${file}", import.meta.url).href`;
+            const url = file => `new URL("./${dir}/${file}", import.meta.url).href`;
             // not on a server, e.g. of server side rendering, only in the
             // browser; marked, so a chart of the prop `nonce` gives it the
             // nonce of a content security policy (see comp/app.js), at once
@@ -118,11 +113,6 @@ const exportPage = () => ({
     },
 });
 
-// the builds: the es modules of the package (dist/, the default) and the
-// module of the browser (`npm run lib`, dist-lib/esm/ with the export page),
-// see docs/usage.md, neither has Vue, the component of the Vue of a page is
-// a function of it (see src/vue-adapter.js); the Vue plugin is the one of
-// the pages of the dev server (src/dev/)
 // the helper of the bundler (the object of the exports of a module, of
 // `import * as` and of modules loaded later which share a chunk) is a chunk
 // of its own (the runtime of rolldown), which the chunks using it import,
@@ -171,10 +161,17 @@ const inlineRuntime = () => ({
     },
 });
 
-export default defineConfig(({ mode }) => {
-    const module = mode == 'module';
+// the build (`npm run lib`): the package is the module of the browser
+// (dist-lib/esm/, with the export page), for pages and for the bundlers of
+// applications alike, see docs/usage.md: its entries are the module
+// (gen-vis.js), the Vue adapter (vue.js, it imports the vue of the page or
+// the application, see src/vue.js), the rules of the definitions for scripts
+// outside the browser (check.js, see src/check.js) and the module of the
+// export page (export.js); the Vue plugin is the one of the pages of the dev
+// server (src/dev/)
+export default defineConfig(({ command }) => {
     return {
-        plugins: [vue(), injectCss(mode), ...(module ? [inlineRuntime(), exportPage()] : [])],
+        plugins: [vue(), injectCss(), inlineRuntime(), exportPage()],
         resolve: {
             alias: [
                 { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
@@ -185,28 +182,29 @@ export default defineConfig(({ mode }) => {
         },
         // the dependencies of the pages of the dev server (index.html, src/dev/),
         // not the ones of every html file of the checkout: the export page
-        // (src/export.html) imports the module of the lib build, the site
-        // (site/, its own config) the package itself (dist/)
+        // (src/export.html) and the site (site/, its own config) import the
+        // module of the build
         optimizeDeps: {
             entries: ['index.html'],
         },
         define: {
-            // the environment of the dependencies of the module of the browser
-            ...(module ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {}),
+            // the environment of the dependencies of the module
+            ...(command == 'build' ? { 'process.env.NODE_ENV': JSON.stringify('production') } : {}),
         },
-        build: module ? {
-            // the standalone script as a module of a page, with d3, the parts
-            // which are loaded when a chart needs them are files of their own
-            // next to it, e.g. the ones of maps, see docs/usage.md, and the
-            // module of the export page (src/export.js)
+        build: {
+            // with d3 and the other dependencies, the parts which are loaded
+            // when a chart needs them are files of their own next to it, e.g.
+            // the ones of maps
             outDir: 'dist-lib/esm',
             emptyOutDir: true,
             lib: {
-                entry: { 'gen-vis': 'src/lib.js', export: 'src/export.js' },
+                entry: { 'gen-vis': 'src/lib.js', vue: 'src/vue.js', check: 'src/check.js', export: 'src/export.js' },
                 formats: ['es'],
                 fileName: (format, name) => `${name}.js`,
             },
             rolldownOptions: {
+                // the Vue of the page or the application
+                external: Object.keys(pkg.peerDependencies),
                 // the entry is the base with the names the parts loaded later
                 // import of it, not a file of its exports of the base, which a
                 // page would load before it (one round trip more)
@@ -218,20 +216,6 @@ export default defineConfig(({ mode }) => {
                     chunkFileNames: 'chunks/[name]-[hash].js',
                     codeSplitting: { groups: [{ name: atOnce(fileURLToPath(new URL('./src/lib.js', import.meta.url))) }] },
                 },
-            },
-        } : {
-            // es module for bundlers, the dependencies are resolved by the host
-            // application, `vue` is the Vue adapter (src/vue.js, it imports the
-            // vue of the application), `check` for scripts outside the browser,
-            // see src/check.js
-            lib: {
-                entry: { 'gen-vis': 'src/index.js', vue: 'src/vue.js', check: 'src/check.js' },
-                formats: ['es'],
-                fileName: (format, name) => `${name}.js`,
-            },
-            rolldownOptions: {
-                // the packages and their files, e.g. hyparquet-compressors/src/gzip.js
-                external: id => [...Object.keys(pkg.peerDependencies), ...Object.keys(pkg.dependencies)].some(d => id == d || id.startsWith(`${d}/`)),
             },
         },
         test: {

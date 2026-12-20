@@ -6,7 +6,7 @@
     },
     "parts": {
         "brotli": null,
-        "validate": 48.6,
+        "validate": 48.7,
         "parquet": 18.4,
         "geo-map": 16.6,
         "colors": 8.1,
@@ -15,7 +15,7 @@
         "export-svg": 5.4,
         "esm": null,
         "inside": 3.1,
-        "more": 3,
+        "more": 3.2,
         "export": 2.9,
         "panels": 2.4,
         "export.js": 2.4,
@@ -24,11 +24,13 @@
         "raster": 1.5,
         "table": 1,
         "locale-intl": 0.9,
-        "lz4": null
+        "lz4": null,
+        "check.js": 0.3,
+        "vue.js": 0.2
     },
     "otherPart": 3,
     "package": {
-        "packed": 813,
-        "unpacked": 2161
+        "packed": 613,
+        "unpacked": 1524
     }
 }

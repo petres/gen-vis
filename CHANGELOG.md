@@ -40,6 +40,18 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   less for every page) and 0.11 kB smaller: 117.2 kB gzip / 103.2 kB brotli. The parts in
   `chunks/` import `../gen-vis.js`; the fonts stay in `chunks/fonts/`. Pages import `gen-vis.js` as
   before; a page which preloaded `chunks/base-*.js` drops that.
+- Z1: one build. The package is the browser module (`dist-lib/esm/`, `npm run lib`) for pages and
+  bundlers alike: `@preschen/gen-vis` is `gen-vis.js`, `/vue` is `vue.js`, `/check` is `check.js`
+  of it (entries of the build; the specifiers stay); `dist/` and `npm run build` are gone. An
+  application gets one file of 116.8 kB gzip with Vite and 117.0 kB with webpack 5 (5.4.0: 121.5 kB
+  in 9 files and 119.2 kB), with a Vue app 141.4 kB (145.9), whatever d3 it has itself; both copy
+  the parts and the fonts next to it (tried with a packed package). The package has no dependencies
+  any more (d3, hyparquet, its codecs and topojson-client are inside the build), the tarball is
+  612 kB packed instead of 813, 47 files instead of 74. An application which imports the package
+  now also gets the globals `mountGenVisElement`, `mountGenVisByClass` and `unmountGenVisElement` of
+  the window, as a page does. The check part is 0.14 kB larger (it exports what `check.js`
+  imports; budget 48.6 → 48.7), the part of the rare scales 0.15 kB (`validate`, which `check.js`
+  imports, imports it too; budget 3.0 → 3.2).
 
 ### Speed
 
