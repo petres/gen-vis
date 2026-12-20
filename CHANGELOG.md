@@ -34,6 +34,12 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   d3-shape@<version>` which the size budget judges. d3-geo and d3-scale-chromatic are vendored too:
   as packages they would import d3-array, d3-color and d3-interpolate of their own, a second copy
   in their parts. The bytes are those of before (the first load +0.01 kB, the maps +0.02 kB).
+- Z3: the entry of the browser module is the base: `dist-lib/esm/gen-vis.js` is the code itself (with
+  the names the parts loaded later import of it), not a file of exports of a hashed
+  `chunks/base-*.js`, so the first load is one request instead of two in a chain (one round trip
+  less for every page) and 0.11 kB smaller: 117.2 kB gzip / 103.2 kB brotli. The parts in
+  `chunks/` import `../gen-vis.js`; the fonts stay in `chunks/fonts/`. Pages import `gen-vis.js` as
+  before; a page which preloaded `chunks/base-*.js` drops that.
 
 ### Speed
 

@@ -1,8 +1,8 @@
 {
     "firstLoad": {
-        "gzip": 117.4,
+        "gzip": 117.3,
         "brotli": 103.3,
-        "files": 2
+        "files": 1
     },
     "parts": {
         "brotli": null,
@@ -10,12 +10,12 @@
         "parquet": 18.4,
         "geo-map": 16.6,
         "colors": 8.1,
-        "transform-types": 6.8,
+        "transform-types": 6.7,
         "polar-plot": 6.7,
         "export-svg": 5.4,
         "esm": null,
         "inside": 3.1,
-        "more": 3.1,
+        "more": 3,
         "export": 2.9,
         "panels": 2.4,
         "export.js": 2.4,

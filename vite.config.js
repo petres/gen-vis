@@ -2,11 +2,12 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, copyFileSync } from 'node:fs';
+import { posix } from 'node:path';
 import pkg from './package.json' with { type: 'json' };
 
 // the default font of the package, Inter (OFL, of @fontsource/inter): the
 // Latin and Latin Extended subsets of the weights 400 and 600 as woff2 files
-// next to the chunk which injects the styles (fonts/), with their license;
+// in chunks/fonts/ of the module, with their license;
 // a browser loads a face only for texts which use it, so a page of its own
 // font (--gen-vis-font-family) loads none
 const fontDir = fileURLToPath(new URL('./node_modules/@fontsource/inter/', import.meta.url));
@@ -47,24 +48,23 @@ const injectCss = (mode) => ({
             const chunks = Object.values(bundle).filter(f => f.type == 'chunk');
             const entry = chunks.find(f => Object.keys(f.modules).some(id => id.endsWith('/src/comp/app.js')))
                 ?? chunks.find(f => f.isEntry && f.name == 'gen-vis');
-            // the fonts are files of the module (dist-lib/esm/chunks/fonts/,
-            // next to the chunk of the styles), once in the package: the module
-            // relative to itself, the es modules for bundlers (dist/) relative
-            // to their chunk (a literal new URL of import.meta.url, which
-            // bundlers of applications copy, e.g. webpack and vite), the
-            // single file relative to its own url (dist-lib/)
+            // the fonts are files of the module (dist-lib/esm/chunks/fonts/),
+            // once in the package: the module relative to the chunk of the
+            // styles (the entry, gen-vis.js), the es modules for bundlers
+            // (dist/) relative to their chunk (a literal new URL of
+            // import.meta.url, which bundlers of applications copy, e.g.
+            // webpack and vite)
+            const fonts = 'chunks/fonts';
             if (mode == 'module') {
-                const dir = entry.fileName.slice(0, entry.fileName.lastIndexOf('/') + 1);
-                if (dir != 'chunks/')
-                    throw new Error(`the fonts are in chunks/fonts/ of the module, see dist and lib, not in ${dir}fonts/`);
-                fontFaces.forEach(f => this.emitFile({ type: 'asset', fileName: `${dir}fonts/${f.file}`, source: readFileSync(f.source) }));
-                this.emitFile({ type: 'asset', fileName: `${dir}fonts/LICENSE-Inter.txt`, source: readFileSync(`${fontDir}LICENSE`) });
+                fontFaces.forEach(f => this.emitFile({ type: 'asset', fileName: `${fonts}/${f.file}`, source: readFileSync(f.source) }));
+                this.emitFile({ type: 'asset', fileName: `${fonts}/LICENSE-Inter.txt`, source: readFileSync(`${fontDir}LICENSE`) });
                 // the rules as a stylesheet next to them, e.g. of the print of
                 // the PDF of the CLI (bin/export.js) or of a page of its own
-                this.emitFile({ type: 'asset', fileName: `${dir}fonts/inter.css`, source: `${(0, eval)(fontCode(file => JSON.stringify(`./${file}`)))}\n` });
+                this.emitFile({ type: 'asset', fileName: `${fonts}/inter.css`, source: `${(0, eval)(fontCode(file => JSON.stringify(`./${file}`)))}\n` });
             }
-            const url = mode == 'module' ? file => `new URL("./fonts/${file}", import.meta.url).href`
-                : file => `new URL("../dist-lib/esm/chunks/fonts/${file}", import.meta.url).href`;
+            const dir = posix.relative(posix.dirname(entry.fileName), fonts);
+            const url = mode == 'module' ? file => `new URL("./${dir}/${file}", import.meta.url).href`
+                : file => `new URL("../dist-lib/esm/${fonts}/${file}", import.meta.url).href`;
             // not on a server, e.g. of server side rendering, only in the
             // browser; marked, so a chart of the prop `nonce` gives it the
             // nonce of a content security policy (see comp/app.js), at once
@@ -75,8 +75,10 @@ const injectCss = (mode) => ({
 });
 
 // the modules of the module build of the standalone script which a page loads
-// at once, the static imports of the entry, in one chunk, so a page loads two
-// files and not one for every module shared with a part loaded later
+// at once, the static imports of the entry, in one chunk, the base, so a page
+// loads one file and not one for every module shared with a part loaded
+// later; the base is the entry itself (gen-vis.js, see
+// preserveEntrySignatures), which the parts loaded later import
 const atOnce = entry => {
     let reached = null;
     return (id, ctx) => {
@@ -162,7 +164,7 @@ const inlineRuntime = () => ({
         }
         // a part loaded later waits for no other file than the base (but the
         // parts which are loaded for one another), see atOnce
-        const known = /^chunks\/(base|gzip|table|more)-/;
+        const known = /^(gen-vis\.js$|chunks\/(gzip|table|more)-)/;
         Object.values(bundle).filter(f => f.type == 'chunk' && !f.isEntry).forEach(f => f.imports.filter(i => bundle[i] && !known.test(i)).forEach(i => {
             throw new Error(`${f.fileName} imports ${i}: a file shared by parts loaded later, name its modules in atOnce`);
         }));
@@ -205,6 +207,10 @@ export default defineConfig(({ mode }) => {
                 fileName: (format, name) => `${name}.js`,
             },
             rolldownOptions: {
+                // the entry is the base with the names the parts loaded later
+                // import of it, not a file of its exports of the base, which a
+                // page would load before it (one round trip more)
+                preserveEntrySignatures: 'allow-extension',
                 output: {
                     // vite keeps the whitespace of es modules of libraries (for the
                     // bundlers of applications), these are loaded by the browser
