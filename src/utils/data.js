@@ -520,17 +520,60 @@ const columnNames = (rows, header = undefined) => {
 // the values of dims of the parsed rows in the prepared ones, e.g. of
 // another column of a control, the rows are the same objects
 const updateData = (rows, data, def, names, columns = null) => {
-    const dims = names.map(n => ({
-        name: n,
-        value: columnValues(rows, columns, def.dims[n].column),
-        convert: columnConverter(def, n, columns),
-    }));
+    const dims = names.map(n => ({ name: n, values: convertedColumn(rows, def, n, columns).values }));
     sourceRows(rows, columns).forEach((r, i) => {
         const e = data[i];
         for (const c of dims)
-            e[c.name] = c.convert(c.value(i));
+            e[c.name] = c.values[i];
     });
     return data;
+};
+
+// the values of the column of the dim `n` converted (`values`, by the
+// index of a row) and the ones it cannot use (`odd`, see checked) with the
+// index of the first one (`first`, -1 without one)
+const convertColumn = (data, def, n, columns) => {
+    const value = columnValues(data, columns, def.dims[n].column);
+    const odd = new Map();
+    const convert = checked(n, def.dims[n], columnConverter(def, n, columns), odd);
+    const length = sourceRows(data, columns).length;
+    const values = new Array(length);
+    let first = -1;
+    for (let i = 0; i < length; i++) {
+        values[i] = convert(value(i));
+        if (first < 0 && odd.size > 0)
+            first = i;
+    }
+    return { values, odd: odd.get(n) ?? null, first };
+};
+
+/**
+ * The converted columns of a list of rows (see convertColumn), kept as long
+ * as the rows by the column and its conversion (the type of the dim, the
+ * time zone of its scale, `parse` and the locale of its names), so another
+ * chart of the same file, the same chart mounted again or a control which
+ * switches back to a column converts nothing again. The columns of
+ * transforms are made again with every transform, they are converted each time.
+ */
+const convertedColumns = new WeakMap();
+const conversionOf = (def, m) => {
+    if (m.type != 'date')
+        return m.type == 'numeric' ? 'numeric' : 'category';
+    const utc = scaleDef(def.dims, m)?.type == 'utc';
+    return typeof m.parse == 'string' ? `date ${utc} ${m.parse} ${JSON.stringify(def.locale ?? null)}` : `date ${utc}`;
+};
+const convertedColumn = (data, def, n, columns) => {
+    const column = def.dims[n].column;
+    if (typeof column != 'string' || columns?.has(column))
+        return convertColumn(data, def, n, columns);
+    const source = sourceRows(data, columns);
+    let kept = convertedColumns.get(source);
+    if (!kept)
+        convertedColumns.set(source, kept = new Map());
+    const key = `${conversionOf(def, def.dims[n])}\0${column}`;
+    if (!kept.has(key))
+        kept.set(key, convertColumn(data, def, n, columns));
+    return kept.get(key);
 };
 
 // the row of the data a prepared row was made of and its index, e.g. for
@@ -560,16 +603,14 @@ const rawIndexOf = PreparedRow.index;
 // columns of transforms; `odd` collects the values the dims cannot use,
 // see oddValues
 const prepareData = (data, def, columns = null, odd = null) => {
-    const dims = Object.keys(def.dims).map(n => ({
-        name: n,
-        value: columnValues(data, columns, def.dims[n].column),
-        convert: odd ? checked(n, def.dims[n], columnConverter(def, n, columns), odd) : columnConverter(def, n, columns),
-    }));
-
+    const dims = Object.keys(def.dims).map(n => ({ name: n, ...convertedColumn(data, def, n, columns) }));
+    // (in the order of their first rows, as of a conversion row by row)
+    if (odd)
+        dims.filter(c => c.odd).sort((a, b) => a.first - b.first).forEach(c => odd.set(c.name, c.odd));
     return sourceRows(data, columns).map((d, i) => {
         const e = new PreparedRow(d, i);
         for (const c of dims)
-            e[c.name] = c.convert(c.value(i));
+            e[c.name] = c.values[i];
         return e;
     })
 };

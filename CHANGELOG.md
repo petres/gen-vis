@@ -17,6 +17,10 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 - S1: the default format of dates in the hover and in labels reads whether the dates have times
   (all values of the scale) at its first value, not when it is made: the hover made it at every draw.
+- S2: the converted values of a column of the data are kept beside its rows (by the column, the type,
+  the time zone of the scale, `parse` and the locale), so a second chart of the same file, a mount
+  again and a control which switches back to a column convert none again; the values the dims cannot
+  use are still told by every chart.
 
 ### Engine
 
