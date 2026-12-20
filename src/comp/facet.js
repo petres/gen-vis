@@ -10,7 +10,7 @@ import { coordOf, kindOf } from "@/marks/names";
 import { markPath, similar, warnOnce, withPath } from "@/utils/warn";
 import { inFacet, markGroups, markRows } from "@/utils/rows";
 import { el, patch, place, setText } from "@/comp/html";
-import { createFacetHover } from "@/comp/facet-hover";
+import { createLazyHover } from "@/comp/lazy-hover";
 
 // the message of an unknown mark type, of a typo the name it probably is,
 // e.g. "line" of "lines": the names of 5.0 (also point, label, cell and tick) of
@@ -95,8 +95,9 @@ const createFacet = (vis, initial, ruler = null) => {
     // the hover is read by screen readers when the keyboard moves it, not on every move of the mouse
     const live = root.appendChild(el('div'));
     let subtitleSpan = null, keysSpan = null;
-    // the hover of the pointer and of the keyboard, see comp/facet-hover.js
-    const hover = createFacetHover({ store, slots, emit, marker, live, highlight: entry => highlightEntry(entry), origin, facetOf: () => facet, ruler });
+    // the hover of the pointer and of the keyboard, see comp/facet-hover.js,
+    // loaded after the first draw (comp/lazy-hover.js)
+    const hover = createLazyHover({ store, slots, emit, marker, live, highlight: entry => highlightEntry(entry), origin, facetOf: () => facet, ruler }, vis.guard);
     svg.addEventListener('keydown', e => vis.guard(() => hover.key(e)));
     svg.addEventListener('blur', () => vis.guard(() => hover.hide()));
 

@@ -96,6 +96,17 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   not in the package (the cut at the major version of the language which 6 migrates from). With Z1
   and Z10 the package is 518 kB packed / 1,349 kB unpacked, 44 files (5.4.0: 812 kB / 2,160 kB, 74
   files); all its files are used (the fonts stay, see the plan).
+- Z2: the hover is a part loaded after the first draw (`chunks/facet-hover-*.js`, 6.95 kB gzip:
+  `comp/facet-hover.js` and the box of `comp/hover.js`; budget line 7.0). A facet is drawn with the
+  elements of its hover by a small module of the base (`comp/lazy-hover.js`: the area of the events,
+  the lines of the crosshair, the marker, the place of the box, the role and keys for screen readers),
+  the same elements as before (a test compares the first draw of every example with and without the
+  part). The part is loaded when the browser is idle after the first draw, or at once with the first
+  event on a facet: the last move of the pointer, a click or an arrow key before it is there is kept
+  (a pointer which left the facet ends it, the arrow keys do not scroll the page) and replayed; a load
+  which failed is tried again with the next event. The first load is 5.29 kB gzip / 4.46 kB brotli
+  smaller: 109.87 / 96.71 kB (budget 115.2 → 109.9, 101.2 → 96.8). Tests load the part before they
+  mount (`useDom({ hover: false })` does not), as a page after its first draw.
 
 ### Speed
 

@@ -10,8 +10,8 @@ import { filterRows } from "@/utils/data";
 import { unknownOf, withColor, rowValue } from "@/utils/rows";
 import { entrySymbol } from "@/comp/legend";
 import { bandCenter, barBand, centerOf } from "@/utils/scales";
-import { patch } from "@/comp/html";
 import { createHover, byOrder, fitted } from "@/comp/hover";
+import { hoverDom, frameHover } from "@/comp/lazy-hover";
 import { hoverRadius } from "@/schema/defaults";
 
 /**
@@ -201,7 +201,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     // the hover was moved by the keyboard, so screen readers read it
     let announced = false;
     // the functions of the hover of the draw, see init
-    let hide = null, step = null, selectShown = null;
+    let hide = null, step = null, selectShown = null, replay = null;
     let lastEvent = null, lastKey = null, pointerAt = null;
     let box = null;
     // the size of the box and the bounds of its place, read when its content
@@ -253,13 +253,9 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     // the marker of the position and the box of the hover beside it, also
     // of the hover slot
     const render = (o = origin()) => {
-        patch(marker, { visibility: (hover.visible || ruled) && (hoverOptions().marker !== false || hoverOptions().cross) ? 'visible' : 'hidden', class: 'vis-hover-marker' });
-        // above the other facets (positioned after this one, e.g. the next
-        // row of a grid): the transform makes the element a layer of its own,
-        // so its z-index decides, not the one of the box in it
-        patch(live, {
-            'aria-live': announced ? 'polite' : 'off',
-            style: `transform: translate(${facetOf().margins.left + o[0] + hover.x}px, ${facetOf().margins.top + o[1] + hover.y}px); position: absolute; top: 0; left: 0; z-index: 1;`,
+        frameHover(marker, live, facetOf(), o, {
+            shown: (hover.visible || ruled) && (hoverOptions().marker !== false || hoverOptions().cross),
+            announced, x: hover.x, y: hover.y,
         });
         if (hover.visible && hoverOptions().box !== false) {
             let changed = false;
@@ -302,25 +298,24 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         return { size, bounds: [left - f.left, top - f.top, right - f.left, bottom - f.top] };
     };
 
-    const init = ctx => {
+    // `made`: the elements of the hover of the draw, see hoverDom of comp/lazy-hover.js
+    const init = (ctx, made = hoverDom(ctx, store, marker, facetOf(), origin())) => {
         const coord = store.coord;
         // the facet may have moved, e.g. of a new size
         measured = null;
         hide = null;
         step = null;
         selectShown = null;
+        replay = null;
 
-        // the hover needs the dims of the positions and of the values,
-        // of a coordinate system with `values` of the hover only the ones
-        // of the values, e.g. of a pie without rings, all rows are one position
-        // (`"hover": false` or null of the definition switches it off, a
-        // click still selects the rows under the pointer, see below)
+        // the hover of the positions and the values, a click still selects
+        // the rows under the pointer without one, see hoverDom
         const names = ctx.axis;
-        const located = Boolean(names.v && (names.h || coord.hover.values));
-        keyboard = located && store.def.hover !== false && store.def.hover !== null;
+        const area = made.area;
+        keyboard = made.keyboard;
         if (!keyboard)
             hover.visible = false;
-        if (!located)
+        if (!area)
             return;
 
         const format = { h: names.h ? store.valueFormat(names.h, ctx.scales[names.h]) : () => '', v: store.valueFormat(names.v, ctx.scales[names.v]) };
@@ -390,15 +385,9 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         const keyed = Object.keys(store.def.dims).filter(n => store.dim(n).categoryProps && dataAttribute(n));
 
         const line = marker.querySelector("line");
-        // the lines of the crosshair (`cross`) through the point of the
-        // nearest row, of the coordinate systems which have one (cartesian),
-        // instead of the line of the position
+        // the lines of the crosshair through the nearest row, see hoverDom
         const crossing = Boolean(hoverOptions().cross && coord.hover.cross);
-        const crossLines = !crossing ? [] : ['h', 'v'].map(d => marker.querySelector(`line.vis-hover-cross-${d}`) ?? (() => {
-            const l = marker.appendChild(create('line'));
-            l.setAttribute('class', `vis-hover-cross vis-hover-cross-${d}`);
-            return l;
-        })());
+        const crossLines = !crossing ? [] : ['h', 'v'].map(d => marker.querySelector(`line.vis-hover-cross-${d}`));
         const noCross = () => crossLines.forEach(l => placeLine(l, null));
         // the marker without a line, e.g. of a hidden hover or of a point
         const noLine = () => {
@@ -709,18 +698,6 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             showKey(from ? from.index + s : (s > 0 ? 0 : Infinity), 0);
         };
 
-        // mouse, touch and pen, vertical swipes still scroll the page
-        // the area of the events, the plot area or with `"area": "facet"` also
-        // the margins, e.g. the labels of the rows of horizontal bars
-        const area = coord.hover.area(ctx, ctx.inner);
-        if (options.area == 'facet' && area.tagName == 'rect') {
-            const facet = facetOf();
-            const o = origin();
-            area.setAttribute("x", -(facet.margins.left + o[0]));
-            area.setAttribute("y", -(facet.margins.top + o[1]));
-            area.setAttribute("width", facet.width);
-            area.setAttribute("height", facet.height);
-        }
         // the full text of a cut text under the pointer (see fitText of
         // utils/draw.js) is the title of the area, it is above the texts,
         // so the browser shows it as their tooltip
@@ -738,16 +715,16 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             if (tooltip && tooltip.textContent !== full)
                 tooltip.textContent = full;
         };
-        area.setAttribute("class", "vis-events");
-        area.setAttribute("opacity", 0);
-        area.style.setProperty("touch-action", "pan-y");
         area.addEventListener("pointermove", cutText);
         // a click or a tap, e.g. on a region of a map, also without a hover
-        area.addEventListener("click", e => {
+        const click = e => {
             const found = at(e);
             if (found)
                 emit('select', payload(found));
-        });
+        };
+        area.addEventListener("click", click);
+        // an event before the hover was loaded, see comp/lazy-hover.js
+        replay = e => e.type == 'click' ? click(e) : keyboard && move(e);
         // without a hover only the click, nothing is shown or hidden
         if (!keyboard) {
             hide = step = selectShown = null;
@@ -791,6 +768,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         key,
         rule,
         hide: () => hide?.(),
+        replay: e => replay?.(e),
         // the end of the facet, e.g. of a new draw of the chart: a hover
         // shown ends for the page (`hover` null), nothing is drawn anymore
         end() {

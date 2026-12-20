@@ -9,6 +9,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { createGenVis } from '@/index.js';
 import { clearCache } from '@/utils/load';
 import { targetOf } from '@/utils/dom';
+import { loadHover } from '@/comp/lazy-hover';
 import { root, examples } from './helpers/fixtures.js';
 
 export { root, examples };
@@ -47,8 +48,12 @@ export const projectFiles = async url => {
 
 // `strict`: a test which ends with errors or warnings in `errors` fails, a
 // test which expects some empties `errors`
-export const useDom = ({ strict = false } = {}) => {
-    beforeAll(() => {
+// `hover`: the hover is loaded before the tests, as after the first draw
+// of a page (see comp/lazy-hover.js), so a facet has it at once
+export const useDom = ({ strict = false, hover = true } = {}) => {
+    beforeAll(async () => {
+        if (hover)
+            await loadHover();
         // jsdom has no layout
         Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width: 800, height: 400, right: 800, bottom: 400 });
         // the SVG of the images (see utils/export-svg.js) reads the rectangles of

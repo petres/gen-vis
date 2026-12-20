@@ -1,7 +1,7 @@
 {
     "firstLoad": {
-        "gzip": 115.2,
-        "brotli": 101.2,
+        "gzip": 109.9,
+        "brotli": 96.8,
         "files": 1
     },
     "parts": {
@@ -16,6 +16,7 @@
         "more": 4.5,
         "export": 3,
         "panels": 2.4,
+        "facet-hover": 7,
         "export.js": 2.4,
         "color-legend": 2.3,
         "raster": 1.5,

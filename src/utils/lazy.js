@@ -1,8 +1,8 @@
 // the parts which are loaded when a chart needs them, so a bundler of an
 // application puts them into chunks of their own: the check of the
 // definitions, the colors of d3, the layout of panels,
-// the parts of maps, the parquet reader, the SVG of the images and their PNG and the table of
-// the rows shown.
+// the parts of maps, the parquet reader, the SVG of the images and their PNG, the table of
+// the rows shown and the hover (after the first draw, see comp/lazy-hover.js).
 export const lazy = {
     validate: () => import('@/utils/validate.js'),
     transform: () => import('@/utils/transform-types.js'),
@@ -20,4 +20,5 @@ export const lazy = {
     raster: () => import('@/utils/raster.js'),
     table: () => import('@/utils/table.js'),
     panels: () => import('@/utils/panels.js'),
+    hover: () => import('@/comp/facet-hover.js'),
 };

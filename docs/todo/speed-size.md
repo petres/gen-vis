@@ -10,9 +10,6 @@ The bar: a change must not make the first load bigger or the mount slower, unles
 
 ## Size
 
-- **The hover loaded with the first pointer or key event** (`comp/facet-hover.js`, `comp/hover.js`,
-  `coords/hover.js`). Measured with a stub: −4.9 kB gzip, −3.1 % of the cold mount. A real version
-  keeps a small proxy which takes the first event. (Medium.)
 - About a quarter of the base is d3. The size of 4.1 (79.8 kB) is not in reach without dropping
   features.
 
