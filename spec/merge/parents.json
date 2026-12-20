@@ -19,7 +19,7 @@
       }
     },
     "def": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "parent": "../shared/base.json",
       "width": 3,
       "marks": [
@@ -29,7 +29,7 @@
       ]
     },
     "result": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "width": 3,
       "title": "root",
       "height": 2,
@@ -68,7 +68,7 @@
       }
     },
     "def": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "parent": [
         "../lines.json",
         "../facets.json"
@@ -76,7 +76,7 @@
       "title": "def"
     },
     "result": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "title": "def",
       "height": 2,
       "width": 3,
@@ -121,7 +121,7 @@
       }
     },
     "def": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "parent": [
         "a.json",
         "b.json"
@@ -134,7 +134,7 @@
       ]
     },
     "result": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "marks": [
         {
           "id": "l",
@@ -170,11 +170,11 @@
     "error": "Cyclic parent definition 'http://h/b.json'"
   },
   {
-    "name": "a definition of a url declares gen-vis 5 by its $schema, it may be the one of a parent",
+    "name": "a definition of a url declares gen-vis 6 by its $schema, it may be the one of a parent",
     "url": "http://h/def.json",
     "files": {
       "http://h/base.json": {
-        "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+        "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
         "width": 1
       }
     },
@@ -183,7 +183,7 @@
       "height": 2
     },
     "result": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "width": 1,
       "height": 2,
       "parent": "base.json"
@@ -202,14 +202,14 @@
       "parent": "base.json",
       "height": 2
     },
-    "error": "'http://h/base.json' is no definition of gen-vis 5: its $schema is the one of gen-vis 4"
+    "error": "'http://h/base.json' is no definition of gen-vis 6: its $schema is the one of gen-vis 4"
   },
   {
     "name": "a part with keys of the language of gen-vis 4 is an error which names them, also a parent of a definition of 5",
     "url": "http://h/def.json",
     "files": {
       "http://h/base.json": {
-        "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+        "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
         "options": {
           "width": 1
         },
@@ -217,13 +217,13 @@
       }
     },
     "def": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "parent": "base.json",
       "dims": {
         "x": "year"
       }
     },
-    "error": "'http://h/base.json' is a definition of gen-vis 4 (its \"formElements\", \"options\"): gen-vis 5 reads \"dims\", \"marks\", \"controls\" and the options at the top level"
+    "error": "'http://h/base.json' is a definition of gen-vis 4 (its \"formElements\", \"options\"): gen-vis reads \"dims\", \"marks\", \"controls\" and the options at the top level since 5"
   },
   {
     "name": "a definition without a url (inline) may have no $schema",
@@ -242,7 +242,7 @@
     "def": {
       "height": 2
     },
-    "error": "'http://h/def.json' is no definition of gen-vis 5: its $schema is missing"
+    "error": "'http://h/def.json' is no definition of gen-vis 6: its $schema is missing"
   },
   {
     "name": "a part with the $schema of another version of gen-vis is an error, also a parent",
@@ -254,9 +254,9 @@
       }
     },
     "def": {
-      "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+      "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
       "parent": "base.json"
     },
-    "error": "'http://h/base.json' is no definition of gen-vis 5: its $schema is the one of gen-vis 3"
+    "error": "'http://h/base.json' is no definition of gen-vis 6: its $schema is the one of gen-vis 3"
   }
 ]

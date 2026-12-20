@@ -23,7 +23,7 @@ const def: Definition = { data: 'data.csv', dims: { x: 'Jahr', y: 'Einwohner', l
 const year: Dim = { column: 'Jahr', type: 'date', format: '%Y' };
 const control: Control = { type: 'radio', global: 'scale', values: ['linear', 'log'] };
 const withParts: Definition = {
-    $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json',
+    $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
     globals: { scale: 'linear' },
     controls: [control],
     dims: { x: year, y: { column: 'value', scale: { type: '=@scale' }, zero: true } },

@@ -12,7 +12,7 @@ vi.mock('@/utils/raster.js', () => import('./helpers/raster.js'));
 useDom();
 
 const defOf = (title, extra = {}) => ({
-    $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json',
+    $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
     data: 'd.csv',
     width: 600,
     height: 300,

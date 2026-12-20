@@ -85,19 +85,24 @@ describe('layout', () => {
 
     describe('domainIgnores: the domain of the rows of the other conditions of the filter', () => {
         const months = 'month,zone,price,fuel\n7,AT,100,gas\n7,DE,160,gas\n10,AT,240,gas\n10,DE,120,gas\n7,AT,30,coal\n10,DE,50,coal';
-        const def = (scale, extra = {}) => ({
-            globals: { month: '7', fuel: 'gas' },
-            filter: { month: '@globals.month', fuel: '@globals.fuel' },
-            dims: {
-                month: { column: 'month', type: 'categorical' },
-                fuel: { column: 'fuel', type: 'categorical', fromData: true },
-                x: { column: 'zone', type: 'categorical' },
-                y: { column: 'price', scale: { pad: 0, ...scale } },
-                color: { column: 'price', scale: { type: 'sequential', interpolator: 'Reds', ...scale } },
-            },
-            marks: { type: 'bar' },
-            ...extra,
-        });
+        // the keys of the domain are the ones of the dim, the others the ones of its scale
+        const def = (keys, extra = {}) => {
+            const own = Object.fromEntries(Object.entries(keys).filter(([k]) => ['domain', 'zero', 'nice', 'include', 'pad'].includes(k)));
+            const scale = Object.fromEntries(Object.entries(keys).filter(([k]) => !Object.hasOwn(own, k)));
+            return {
+                globals: { month: '7', fuel: 'gas' },
+                filter: { month: '@globals.month', fuel: '@globals.fuel' },
+                dims: {
+                    month: { column: 'month', type: 'categorical' },
+                    fuel: { column: 'fuel', type: 'categorical', fromData: true },
+                    x: { column: 'zone', type: 'categorical' },
+                    y: { column: 'price', pad: 0, ...own, scale },
+                    color: { column: 'price', ...own, scale: { type: 'sequential', interpolator: 'Reds', ...scale } },
+                },
+                marks: { type: 'bar' },
+                ...extra,
+            };
+        };
         const views = async (scale, extra) => {
             const store = createStore();
             await store.init({ def: { height: 200, ...def(scale, extra) }, data: months });
@@ -306,7 +311,7 @@ describe('stacks at the positions of another dim (stackBy)', () => {
             dims: {
                 x: { column: 'v', type: 'numeric' },
                 lo: { column: 'lo', type: 'numeric' },
-                y: { column: 'count', stacked: true, stackBy: 'lo', zero: true, scale: { pad: 0 } },
+                y: { column: 'count', stacked: true, stackBy: 'lo', zero: true, pad: 0 },
                 g: { column: 'g', categories: { a: {}, b: {} } },
             },
             marks: { type: 'bar', by: 'g', x0: 'lo', x1: 'lo', y0: '@y:start:scaled', y1: '@y:end:scaled' },
@@ -326,7 +331,7 @@ describe('grids of facets', () => {
         height: 200,
         dims: {
             x: { column: 'year', type: 'numeric' },
-            y: { column: 'value', zero: true, scale: { pad: 0 } },
+            y: { column: 'value', zero: true, pad: 0 },
             group: { column: 'group', categories: { Bau: { name: 'Bauaufträge' }, DL: {} } },
             band: { column: 'band', categories: { low: { name: '50–100k' }, high: {} } },
         },

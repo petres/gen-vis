@@ -41,7 +41,7 @@ describe.skipIf(!browser)('gen-vis export', () => {
     }, 60000);
 
     test('the message of an error of gen-vis', async () => {
-        writeFileSync(path.join(dir, 'broken.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json',
+        writeFileSync(path.join(dir, 'broken.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
             data: bevData(dir), dims: { x: 'Jahr' }, marks: { type: 'nope' } }));
         const r = await run(['export', path.join(dir, 'broken.json'), path.join(dir, 'broken.svg'), 'data/bev/missing.json', path.join(dir, 'missing.svg')]);
         expect(r.code).toBe(1);

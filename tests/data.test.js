@@ -860,8 +860,8 @@ describe('filters of a dim with the scale of another one', () => {
         expect(data[0].x2).toBe(Date.UTC(2020, 0, 1));
         expect(filter(data, rowFilter({ x2: '2020-01-01' }, d.dims))).toEqual([data[0]]);
         expect(filter(data, rowFilter({ x2: ['2020-01-03'] }, d.dims))).toEqual([data[1]]);
-        expect(filter(data, rowFilter({ x2: { range: ['2020-01-02', null] } }, d.dims))).toEqual([data[1]]);
-        expect(filter(data, rowFilter({ x2: { not: '2020-01-01' } }, d.dims))).toEqual([data[1]]);
+        // the conditions { "range" } and { "not" } of 5 are expressions in 6
+        expect(() => rowFilter({ x2: { range: ['2020-01-02', null] } }, d.dims)).toThrow(/^filter\.x2: expected a value, a list of values or null; other conditions are an expression of the rows/);
     });
 });
 

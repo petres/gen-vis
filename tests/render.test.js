@@ -684,7 +684,7 @@ describe('annotations', () => {
             { type: 'line', y: 2, props: { stroke: 'red' } },
             { type: 'line', x: '2021', label: 'Lockdown' },
             { type: 'text', x: 2021, y: 3, text: 'Hinweis' },
-            { type: 'circle', x: 2022, y: 1, above: true },
+            { type: 'circle', x: 2022, y: 1, layer: 'above' },
         ]), data: lineData });
         const band = el.querySelector('g.vis-annotations.vis-below rect.vis-band');
         expect(band.parentNode.getAttribute('data-mark')).toBe('annotation-0');
@@ -786,7 +786,7 @@ describe('annotations', () => {
         expect(near.b[1]).toBeCloseTo(125 - 2.5 - 4 - 13);
         expect(near.Bruch[1]).toBe(near.Prognose[1] + 13);
         // outside: above the plot area, centered, rows up; of y right of it, in the middle
-        const el = await mount({ def: annotated([...lines.map(l => ({ ...l, labelPosition: 'outside' })), { type: 'line', y: 2, label: 'Ziel', labelPosition: 'outside' }]), data: lineData });
+        const el = await mount({ def: annotated([...lines.map(l => ({ ...l, label: { text: l.label, position: 'outside' } })), { type: 'line', y: 2, label: { text: 'Ziel', position: 'outside' } }]), data: lineData });
         const outside = at(el);
         expect(outside['Grenze 2021']).toEqual([expect.closeTo(x(2021)), -4, 'middle', 'auto']);
         expect(outside['Grenze 2022'][1]).toBe(-17);
@@ -966,7 +966,7 @@ describe('the selection of the rows of a mark', () => {
 
     test('texts of several groups moved apart', async () => {
         const def = labelDef('last');
-        def.marks[1].dodge = 20;
+        def.marks[1].spread = 20;
         const el = await mount({ def, data: lineData.replace('2023,4,40,Wien', '2023,2.1,40,Wien') });
         const ys = [...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => parseFloat(t.getAttribute('y')));
         expect(Math.abs(ys[0] - ys[1])).toBeCloseTo(20);
@@ -2270,7 +2270,7 @@ describe('rules', () => {
         const def = lineDef();
         Object.assign(def.dims.x, { domain: [2020, 2023], pad: 0 });
         def.marks = [{ type: 'rule', by: 'c', filter: { x: 2021 }, 'stroke-dasharray': '2 2' },
-            { type: 'rule', id: 'h', filter: { x: 2020, c: 'Wien' }, y: 'y', x2: '=literal(100)' }];
+            { type: 'rule', id: 'h', filter: { x: 2020, c: 'Wien' }, y: 'y', x1: '=literal(100)' }];
         const el = await mount({ def, data: lineData });
         const lines = [...el.querySelectorAll('[data-mark="mark-0"] line')];
         expect(lines.map(l => ['y1', 'y2', 'stroke'].map(a => l.getAttribute(a)))).toEqual([['0', '250', 'red'], ['0', '250', 'blue']]);
@@ -2286,7 +2286,7 @@ describe('rules', () => {
         def.globals = { show: true, target: 3 };
         def.marks = [
             { type: 'rule', id: 'at', y: 2, 'stroke-opacity': 0.2, highlight: { 'stroke-width': 3 } },
-            { type: 'rule', id: 'global', y: '=@innerHeight / 2', x2: '@innerWidth' },
+            { type: 'rule', id: 'global', y: '=@innerHeight / 2', x1: '@innerWidth' },
             { type: 'text', id: 'label', x: '@plot:right', y: '@plot:top', text: "=cat('Ziel ', @target)" },
             { type: 'rule', id: 'shown', y: 1, filter: '@show' },
             { type: 'rule', id: 'none', y: 1, filter: '@value > 100' },
@@ -2437,7 +2437,7 @@ describe('grids of facets', () => {
         expect(validateDef(def)).toEqual([]);
         expect(validateDef({ ...def, facets: { by: { rows: 'c', cols: 'nope' }, scales: { y: 'rows' } } })).toEqual([
             `marks[1].facet.half: expected the dim of the rows or the columns of the grid, 'c', 'nope'`,
-            `facets.by.cols: unknown dim 'nope', expected one of 'x', 'y', 'c', 'half'`, `facets.scales.y: expected 'all', 'row' or 'col'`]);
+            `facets.by.cols: unknown dim 'nope', expected one of 'x', 'y', 'c', 'half'`, `facets.scales.y: expected 'shared', 'row' or 'col'`]);
         expect(errors).toEqual([]);
     });
 });
@@ -2470,7 +2470,7 @@ describe('grids of facets: edge cases', () => {
 
     test('an empty cell at the edge: the facet beyond it has the labels and the title', async () => {
         // Tirol has no row in a: the bottom left cell is empty
-        const def = gridDef({ by: { rows: 'c', cols: 'half' }, scales: { x: 'all', y: 'all' }, axisTitles: 'outer' });
+        const def = gridDef({ by: { rows: 'c', cols: 'half' }, scales: { x: 'shared', y: 'shared' }, axisTitles: 'outer' });
         const el = await mount({ def, data: data.replace('2020,1,Tirol,a\n', '') });
         expect(labels(el, 'bottom').map(Boolean)).toEqual([true, false, false, true]);
         // the row of Tirol has its labels of y in its first facet, the second column
@@ -3225,7 +3225,7 @@ describe('domainIgnores in an or, an if and a match (review of 5.2)', () => {
         const rows = [{ m: 1, v: 100 }, { m: 1, v: 5 }, { m: 2, v: 50 }, { m: 2, v: 1 }];
         // in month 1 the large values, in the others the small ones
         const def = { globals: { month: 2 }, filter: '=if(@month == @globals.month, @v > 10, @v < 10)',
-            dims: { month: 'm', x: 'm', y: { column: 'v', scale: { domainIgnores: ['month'], zero: false, nice: false } } }, marks: [{ type: 'point' }] };
+            dims: { month: 'm', x: 'm', y: { column: 'v', zero: false, nice: false, scale: { domainIgnores: ['month'] } } }, marks: [{ type: 'point' }] };
         const el = await mount({ def, data: rows });
         const labels = [...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent);
         // the domain of 1 to 100, not of the first branch only (50 and 100)

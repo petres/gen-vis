@@ -187,7 +187,7 @@ describe('the axes of the facets', () => {
                 kind: { column: 'kind', categories: { price: {}, volume: {} } },
                 vol: { column: 'value', scale: { orientation: 'vertical' }, axis: { position: 'left' } },
             },
-            facets: { by: { rows: 'kind' }, scales: { x: 'all', y: 'row', vol: 'row' } },
+            facets: { by: { rows: 'kind' }, scales: { x: 'shared', y: 'row', vol: 'row' } },
             marks: [{ type: 'line', facet: { kind: 'price' } }, { type: 'bar', y: 'vol', facet: { kind: 'volume' } }],
         };
         const { view: v } = await view(def, long);
@@ -258,13 +258,13 @@ describe('the panels after a review', () => {
 
     test('a vertical scale of a column or of all facets is one per panel, of its height', async () => {
         for (const [def, data, n] of [[pricesAndVolumes({ facets: { scales: { volume: 'col' } } }), wide, 'volume'],
-            [longDef({ facets: { scales: { y: 'col' } } }), long2, 'y'], [longDef({ facets: { scales: { y: 'all' } } }), long2, 'y'], [longDef({ facets: { scales: ['y'] } }), long2, 'y']]) {
+            [longDef({ facets: { scales: { y: 'col' } } }), long2, 'y'], [longDef({ facets: { scales: { y: 'shared' } } }), long2, 'y'], [longDef({ facets: { scales: ['y'] } }), long2, 'y']]) {
             const { view: v } = await view(def, data);
             expect(v.facets.map(f => f.scales[n].range())).toEqual(n == 'volume' ? [[180, 0], [90, 0]] : [[160, 0], [80, 0]]);
             expect(v.facets[1].scales[n].domain()[0]).toBe(0);
         }
         // with columns of facets: "all" is a scale of the row, "col" one per cell
-        const { view: rows } = await view(pricesAndVolumes({ facets: { by: 'country', scales: { volume: 'all' } } }), wide, 600);
+        const { view: rows } = await view(pricesAndVolumes({ facets: { by: 'country', scales: { volume: 'shared' } } }), wide, 600);
         expect(rows.facets[2].scales.volume).toBe(rows.facets[3].scales.volume);
         const { view: cells } = await view(pricesAndVolumes({ facets: { by: 'country', scales: { volume: 'col' } } }), wide, 600);
         expect(cells.facets[2].scales.volume).not.toBe(cells.facets[3].scales.volume);
@@ -408,9 +408,9 @@ describe('the panels after a review', () => {
                 expect.stringMatching(/^facets\.cols: the columns of the panels are the categories/), expect.stringMatching(/^facets\.minWidth: the columns of the panels/)]);
             expect(warnings({ dims: { ...dims(), y: { column: 'country', scale: { type: 'band', step: 20 } } }, panels: [a, b] }))
                 .toEqual([expect.stringMatching(/^dims\.y\.scale\.step: the heights of the panels/)]);
-            expect(warnings({ panels: [a, b], facets: { scales: { volume: 'col', price: 'all', x: 'all' } } })).toEqual([
+            expect(warnings({ panels: [a, b], facets: { scales: { volume: 'col', price: 'shared', x: 'shared' } } })).toEqual([
                 expect.stringMatching(/^facets\.scales\.volume: with panels a vertical scale is one per panel .*'col' is a scale per cell/),
-                expect.stringMatching(/^facets\.scales\.price: .*'all' is a scale of the row/)]);
+                expect.stringMatching(/^facets\.scales\.price: .*'shared' is a scale of the row/)]);
             expect(warnings({ panels: [a, b], facets: { scales: ['x', 'price'] } })).toEqual([expect.stringMatching(/^facets\.scales\[1\]: with panels/)]);
             expect(warnings({ panels: [a, b], facets: { scales: { price: 'row', x: 'col' } } })).toEqual([]);
         });
@@ -459,7 +459,7 @@ describe('panels in rows and columns', () => {
         expect(translate({ ...marginal(), panels: [{ marks: { type: 'line', y: 'py', x: 'px' } }] }).facets.panels.map(p => [p.v, p.h])).toEqual([['y', undefined]]);
         // a vertical bar of y0 and y1 at a category of x (or with orient) stays one
         expect(translate({ dims: { c: { column: 'c', type: 'categorical' } }, marks: { type: 'bar', x: 'c', y0: 'lo', y1: 'hi' } }).marks[0].props).toEqual({ x: '@c:scaled', y0: '@lo:scaled', y1: '@hi:scaled' });
-        expect(translate({ marks: { type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orient: 'vertical', width: 4 } }).marks[0].props.x1).toBeUndefined();
+        expect(translate({ marks: { type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orientation: 'vertical', width: 4 } }).marks[0].props.x1).toBeUndefined();
     });
 
     test('the cells of the grid: a row per row, a column per column, the cell without a panel empty, the sizes of the weights', async () => {
@@ -626,7 +626,7 @@ describe('panels in rows and columns', () => {
             expect(errors).toEqual([expect.stringMatching(/need a 'width'/)]);
             errors.length = 0;
             // horizontal ones with orient, of the horizontal value dim of a panel in a column
-            expect(translate(floating({ orient: 'horizontal' })).marks[0].props).toMatchObject({ y0: '@lo:scaled', y1: '@hi:scaled', x1: '@year:scaled' });
+            expect(translate(floating({ orientation: 'horizontal' })).marks[0].props).toMatchObject({ y0: '@lo:scaled', y1: '@hi:scaled', x1: '@year:scaled' });
             expect(translate(marginal()).marks[2].props.x1).toBe('@yn:scaled');
         });
 
@@ -681,7 +681,7 @@ describe('panels in rows and columns', () => {
             expect(validateDef(marginal({ panels: marginal().panels.map((p, i) => i == 2 ? { ...p, marks: { ...p.marks, stack: true } } : p) })))
                 .toEqual([expect.stringMatching(/^panels\[2\]\.marks\.stack: the bars over a range of y/)]);
             expect(validateDef({ dims: { y: { column: 'lo' }, c: { column: 'c' } },
-                marks: [{ type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orient: 'horizontal', by: 'c', dodge: true }] }))
+                marks: [{ type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orientation: 'horizontal', by: 'c', dodge: true }] }))
                 .toEqual([expect.stringMatching(/^marks\[0\]\.dodge: the bars over a range of y/)]);
         });
 

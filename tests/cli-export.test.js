@@ -102,7 +102,7 @@ describe.skipIf(!browser)('gen-vis export', () => {
     }, 60000);
 
     test('the width of the export wins over the one of the definition, which is the default', async () => {
-        writeFileSync(path.join(dir, 'narrow.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', width: 300, height: 200, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' },
+        writeFileSync(path.join(dir, 'narrow.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', width: 300, height: 200, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' },
             marks: { type: 'line' }, data: 'narrow.csv' }));
         writeFileSync(path.join(dir, 'narrow.csv'), 'year,value\n2020,1\n2021,2\n');
         const url = JSON.stringify(fileUrl(path.join(dir, 'narrow.json')));
@@ -118,7 +118,7 @@ describe.skipIf(!browser)('gen-vis export', () => {
     }, 60000);
 
     test('a rule of the page for svg elements does not move the headers of the rows of a grid or the symbols of a legend', async () => {
-        writeFileSync(path.join(dir, 'grid.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', width: 600, height: 160,
+        writeFileSync(path.join(dir, 'grid.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', width: 600, height: 160,
             dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: 'c', r: 'r', k: { column: 'k', legend: {} } },
             marks: { type: 'line', by: 'k' }, data: 'grid.csv',
             facets: { by: { rows: 'r', cols: 'c' }, rowHeaders: { side: 'left', vertical: true } } }));
@@ -164,7 +164,7 @@ describe.skipIf(!browser)('gen-vis export', () => {
     test('the symbols of units in Inter of the package, e.g. CO₂, m³, ≤, →', async () => {
         writeFileSync(path.join(dir, 'units.csv'), 'year,value\n2020,1\n2021,2\n');
         writeFileSync(path.join(dir, 'units.json'), JSON.stringify({
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: 'units.csv',
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: 'units.csv',
             title: 'CO₂ in m³ ≤ 2 → ½ ℃ ●', subtitle: 'Mt CO₂-Äquivalente ≥ 0', height: 200,
             dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'value', type: 'numeric' } },
             marks: { type: 'line' },
@@ -199,7 +199,7 @@ describe.skipIf(!browser)('gen-vis export', () => {
         expect(colors).not.toMatch(/\s(dx|dy|x|y)="[^"]*em"/);
         // the arrowheads in the color of their marker, not context-stroke
         writeFileSync(path.join(dir, 'arrow.csv'), 'x,y\n1,1\n2,3\n3,2\n');
-        writeFileSync(path.join(dir, 'arrow.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: 'arrow.csv',
+        writeFileSync(path.join(dir, 'arrow.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: 'arrow.csv',
             width: 300, height: 200, dims: { x: 'x', y: 'y' }, marks: { type: 'line', stroke: '#C3423F', 'marker-end': 'arrow', highlight: { stroke: '#000000' } } }));
         const arrow = await svgOf(path.join(dir, 'arrow.json'));
         expect(arrow).toMatch(/<marker [^>]*>\s*<path [^>]*fill="#C3423F"/);

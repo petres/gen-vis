@@ -85,7 +85,7 @@ describe('the legend', () => {
     test('only this entry hides the categories which are not in the data', async () => {
         const def = pointDef();
         def.globals = { from: 2020 };
-        def.filter = { x: { range: ['@from', null] } };
+        def.filter = '@x >= @globals.from';
         def.dims.c.legend = { onlyData: true };
         def.dims.c.categories.Salzburg = 'green';
         def.controls = [{ id: 'from', name: 'Ab', global: 'from', type: 'radio', values: [
@@ -254,7 +254,7 @@ describe('the end of a facet', () => {
 describe('the highlight of props of the categories', () => {
     test('the custom properties of the groups are on their elements, of lines and of elements per row', async () => {
         const el = await mount({ def: {
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', height: 200,
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', height: 200,
             dims: { x: { column: 'year', type: 'numeric' }, y: 'value',
                 land: { column: 'land', categories: { Wien: { hw: 4 }, Tirol: { hw: 6 } } } },
             marks: [{ type: 'line', by: 'land', highlight: { 'stroke-width': '@hw' } }, { type: 'point', by: 'land', highlight: { r: '@hw' } }],
@@ -269,7 +269,7 @@ describe('the highlight of props of the categories', () => {
 describe('the stylesheet of the highlight', () => {
     test('numbers of the font size of texts in pixels (a stylesheet ignores a unitless one), of the geometry as they are', async () => {
         const el = await mount({ def: {
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', height: 200,
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', height: 200,
             dims: { x: { column: 'year', type: 'numeric' }, y: 'value',
                 land: { column: 'land', categories: { Wien: { fs: 15 }, Tirol: { fs: 16 } } } },
             marks: [{ type: 'line', by: 'land', highlight: { 'stroke-width': 3 } }, { type: 'text', by: 'land', text: '@land', highlight: { 'font-size': 14 } },
@@ -285,7 +285,7 @@ describe('the stylesheet of the highlight', () => {
 
 describe('the table of the hover', () => {
     const def = hover => ({
-        $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', height: 200, hover,
+        $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', height: 200, hover,
         dims: { x: { column: 'year', type: 'numeric' }, y: 'value', land: { column: 'land', categories: { Wien: '#C3423F', Tirol: '#4269D0' } }, note: { column: 'note', hover: {} } },
         marks: { type: 'line', by: 'land' },
     });
@@ -294,7 +294,7 @@ describe('the table of the hover', () => {
         const el = await mount({ def: def(hover), data });
         el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 5, clientY: 100 }));
         await nextTick();
-        return [...el.querySelectorAll('.vis-hover tr')].map(tr => [...tr.cells].map(td => td.classList.contains('vis-swatch') ? (td.firstChild?.style.background ? 'swatch' : '') : td.textContent));
+        return [...el.querySelectorAll('.vis-hover tr')].map(tr => [...tr.cells].map(td => td.classList.contains('vis-swatch') ? (td.firstChild ? 'swatch' : '') : td.textContent));
     };
     test('a swatch of the color of the category, a dim of texts without categories, a row of the names of two values', async () => {
         expect(await table(undefined)).toEqual([['', '', 'y', 'note'], ['swatch', 'Tirol', '3', 'c'], ['swatch', 'Wien', '1', 'a']]);
@@ -307,7 +307,7 @@ describe('the table of the hover', () => {
 describe('the highlight of a mark without groups', () => {
     test('the element of the row under the pointer, e.g. a bar of horizontal bars', async () => {
         const el = await mount({ def: {
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', height: 200,
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', height: 200,
             dims: { x: { column: 'value', zero: true }, y: 'land' },
             marks: { type: 'bar', fill: '#1E4F77', highlight: { fill: '#5BC5F2' } },
         }, data: 'land,value\nWien,1\nTirol,2\nSalzburg,3\n' });

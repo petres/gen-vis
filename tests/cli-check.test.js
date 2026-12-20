@@ -31,7 +31,7 @@ describe('gen-vis check', () => {
     });
 
     test('remote data is not checked (a note), a remote parent is not read, also with --root', async () => {
-        const schema = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
+        const schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
         const dims = { x: { column: 'year', type: 'numeric' }, y: 'value' };
         // a local file of the path of the url, which is not the data
         file('data.csv', 'other\n1\n');
@@ -111,25 +111,25 @@ describe('gen-vis check', () => {
 
     test('errors: a missing file or parent, invalid JSON, no $schema, a definition of gen-vis 4 by its keys or its $schema, also a parent', async () => {
         const broken = file('broken.json', '{ "dims": ');
-        const orphan = file('orphan.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', parent: 'nothing.json' });
+        const orphan = file('orphan.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', parent: 'nothing.json' });
         const none = file('none.json', { dims: {} });
         // the keys of gen-vis 4: one error of the load, no warnings of unknown keys
-        const old = file('old.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: bevData(dir),
+        const old = file('old.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: bevData(dir),
             mapping: { x: { column: 'Jahr', type: 'numeric' }, y: { column: 'Wert', type: 'numeric' } }, plot: { type: 'line' } });
         const schema4 = file('schema4.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@4/schema.json', data: bevData(dir),
             dims: { x: 'Jahr', y: 'Wert' }, marks: { type: 'line' } });
         file('old-parent.json', { options: { title: 'T' }, formElements: [] });
-        const child = file('child.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', parent: 'old-parent.json', data: bevData(dir),
+        const child = file('child.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', parent: 'old-parent.json', data: bevData(dir),
             dims: { x: 'Jahr', y: 'Wert' }, marks: { type: 'line' } });
         const r = await run(['check', broken, orphan, none, path.join(dir, 'missing.json'), old, schema4, child]);
         expect(r.code).toBe(1);
         expect(r.stderr).toContain(`gen-vis: ${broken}: invalid JSON:`);
         expect(r.stderr).toContain(`gen-vis: ${orphan}: the file ${path.join(dir, 'nothing.json')} does not exist`);
-        expect(r.stderr).toMatch(new RegExp(`gen-vis: ${none}: '${none}' is no definition of gen-vis 5: its \\$schema is missing`));
+        expect(r.stderr).toMatch(new RegExp(`gen-vis: ${none}: '${none}' is no definition of gen-vis 6: its \\$schema is missing`));
         expect(r.stderr).toContain(`gen-vis: ${path.join(dir, 'missing.json')}: the definition ${path.join(dir, 'missing.json')} does not exist`);
-        const reads = 'gen-vis 5 reads "dims", "marks", "controls" and the options at the top level, see "Upgrading from 4.x" of the changelog of gen-vis 5.0.0';
+        const reads = 'gen-vis reads "dims", "marks", "controls" and the options at the top level since 5, see "Upgrading from 4.x" of the changelog of gen-vis 5.0.0';
         expect(r.stderr).toContain(`gen-vis: ${old}: '${old}' is a definition of gen-vis 4 (its "mapping", "plot"): ${reads}\n`);
-        expect(r.stderr).toContain(`gen-vis: ${schema4}: '${schema4}' is no definition of gen-vis 5: its $schema is the one of gen-vis 4, e.g. "$schema"`);
+        expect(r.stderr).toContain(`gen-vis: ${schema4}: '${schema4}' is no definition of gen-vis 6: its $schema is the one of gen-vis 4, e.g. "$schema"`);
         expect(r.stderr).toContain(`gen-vis: ${child}: '${path.join(dir, 'old-parent.json')}' is a definition of gen-vis 4 (its "formElements", "options"): ${reads}\n`);
         expect(r.stdout).toBe('');
         expect(r.stderr).toMatch(/gen-vis: 7 definitions, 0 warnings, 7 not read\n$/);
@@ -141,7 +141,7 @@ describe('gen-vis check', () => {
         spawnSync('mkdir', ['-p', inner]);
         writeFileSync(path.join(sub, 'secret.csv'), 'SECRET-abc,def\n1,2\n');
         writeFileSync(path.join(sub, 'cfg.json'), '{}');
-        const def = { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', dims: { y: 'nope' }, marks: { type: 'point' } };
+        const def = { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', dims: { y: 'nope' }, marks: { type: 'point' } };
         for (const changed of [{ data: '../secret.csv' }, { parent: '../cfg.json', data: '../secret.csv' }, { parent: '../secret.csv', data: 'x.csv' }]) {
             writeFileSync(path.join(inner, 'leak.json'), JSON.stringify({ ...def, ...changed }));
             const r = await run(['check', path.join(inner, 'leak.json')]);
@@ -156,7 +156,7 @@ describe('gen-vis check', () => {
 
     test('the schemes of --scheme are known to the check, a name alone or with its colors', async () => {
         file('house.csv', 'land,wert\nWien,1\n');
-        const def = file('house-scheme.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: 'house.csv',
+        const def = file('house-scheme.json', { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: 'house.csv',
             dims: { x: 'wert', y: { column: 'land', type: 'categorical', scheme: 'house' } }, marks: { type: 'bar' } });
         expect((await run(['check', def])).stdout).toContain("dims.y.scheme: unknown scheme 'house'");
         for (const scheme of ['house', 'house=#123456,#654321']) {
