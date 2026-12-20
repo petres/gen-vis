@@ -1,9 +1,9 @@
 // the rules of the definitions for scripts outside the browser, see docs/extensions.md
 import type { Definition, MarkType } from './index.js';
 
-/** The definition merged with its parents, `load(url)` reads a file, by default with fetch; it rejects of a part which is none of gen-vis 5 (the keys of 4.x, e.g. `mapping`, or a `$schema` of another version). */
+/** The definition merged with its parents, `load(url)` reads a file, by default with fetch; it rejects of a part which is none of gen-vis 6 or 5 (the keys of 4.x, e.g. `mapping`, or a `$schema` of another version); a part of 5 is read as one of 6. */
 export declare function resolveParents(def: Definition, url: string, load?: (url: string) => string | Promise<string>): Promise<Definition>;
-/** The warnings of common mistakes of a merged definition: the schema, the semantic checks, also of every value of its controls, and of its `rows` if given, e.g. a dim of dates whose values are no dates; the paths are the ones of the definition, e.g. `dims.y.scale`, `marks[1].fill`. A definition which is none of gen-vis 5 (the keys of 4.x or a `$schema` of another version) has that one message and is not checked. */
+/** The warnings of common mistakes of a merged definition: the schema, the semantic checks, also of every value of its controls, and of its `rows` if given, e.g. a dim of dates whose values are no dates; the paths are the ones of the definition, e.g. `dims.y.scale`, `marks[1].fill`. A definition which is none of gen-vis 6 or 5 (the keys of 4.x or a `$schema` of another version) has that one message and is not checked; one of 5 has a message of its `$schema` and of each name of 5 and is checked as one of 6, a name of 5 in one of 6 (e.g. `orient` of a mark) is answered with its name of 6. */
 export declare function validateDef(def: Definition, rows?: Record<string, unknown>[] | null): string[];
 /** The definition with the expressions of its globals evaluated, `names` are the globals and the fields of the selected entries (`year:name`, `globals.year`), the other expressions stay. */
 export declare function resolve(def: Definition, names: Record<string, unknown>): Definition;
@@ -24,3 +24,9 @@ export declare function parseData(data: string | ArrayBuffer | ArrayBufferView |
 export declare function dataFormat(url: string, format?: string): 'csv' | 'tsv' | 'json' | 'parquet' | undefined;
 /** Loads the transforms, so validateDef infers the types of their columns. */
 export declare function loadTransforms(): Promise<unknown>;
+/** A change or a note of `migrateDef`: the path of the definition of 5, e.g. `marks[0].orient`, and what changed or what to check. */
+export interface MigrationMessage { path: string, message: string }
+/** The definition of gen-vis 5 `def` as one of 6 (a new object, see docs/migration-6.md), the rules of `gen-vis migrate`: `changes` the names and forms which changed, `notes` what it does not decide, e.g. a `scale.order` beside an `order` of the dim. `kind` "defaults": the defaults of a house style (see registerDefaults). `unambiguous`: only the names and forms which 6 reads as nothing else (not the ends `x1`, `y1` of rules, not the `$schema`), so a definition of 6 stays as it is; so is one whose `$schema` is the one of 6. The legends of 6 by default need the chain of a chart, see chainLegends. */
+export declare function migrateDef(def: Record<string, unknown>, options?: { kind?: 'definition' | 'defaults', unambiguous?: boolean }): { def: Definition, changes: MigrationMessage[], notes: MigrationMessage[] };
+/** The legends a chart of 5 had not and 6 draws by default (a dim written in `dims` whose categories or scale color a mark): of the definitions of its chain as the ones of 6 (of migrateDef), root-most first, the dims and the indexes of the definitions which declare them; `"legend": false` in one of them keeps the chart of 5. */
+export declare function chainLegends(parts: Record<string, unknown>[]): { dim: string, parts: number[] }[];

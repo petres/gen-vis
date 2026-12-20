@@ -55,9 +55,10 @@ engine reads; `tests/language.test.js` has cases of step 3.
   is `polar:arc`, `base`, `region` and `mesh` are `geo:<kind>`, `circle`
   and `rect` are `svg:<kind>`; a name with a `:` stays.
 - The keys of a mark which are no options (`type`, `id`, `by`, `filter`,
-  `curve`, `stack`, `dodge`, `orient`, `select`, `layer`, `facet`, `data`,
-  `dataFormat`, `once`, `place`, `halo`, `ends`, `fit`, `overlap`,
-  `object`, `borders`, `highlight`, `others`, `anchor`, `before`) are its
+  `curve`, `stack`, `dodge`, `spread`, `orientation`, `select`, `layer`,
+  `facet`, `data`, `dataFormat`, `once`, `place`, `halo`, `ends`, `gaps`,
+  `fit`, `overlap`, `object`, `borders`, `highlight`, `others`, `anchor`,
+  `before`, `order`, `clip`) are its
   `props`, the channels become props of positions:
   - a channel naming a dim is `@<dim>:scaled` (of points, texts and polar
     angles of a categorical dim `@<dim>:scaled:center`), a column of no dim
@@ -77,7 +78,7 @@ engine reads; `tests/language.test.js` has cases of step 3.
     `@y:start:scaled` and `@y:end:scaled`; polar `d.angle` and `d.radius`
     (`d.innerRadius`, `d.outerRadius` of areas);
   - `bar`: with `x0` and `x1` the props `x0`, `x1`, `y1` (and `y0`);
-    horizontal (`orient`, or a categorical `y` and a not categorical `x`)
+    horizontal (`orientation`, or a categorical `y` and a not categorical `x`)
     `y` and `x1` (`x0`); otherwise `x` and `y1` (`y0`); of a stacked bar the
     start and the end of the stacked dim (`@y:start:scaled`,
     `@y:end:scaled`); `dodge` (`true` the first dim of `by`, or a dim `g`)

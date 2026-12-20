@@ -1,0 +1,653 @@
+<div class="vis" data-vis="N">
+<style>.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g) { opacity: 1; stroke-width: 3; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"] { opacity: 1; stroke-width: 3; }
+.vis[data-vis="N"] [data-mark="mark-1"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="mark-1"] .vis-highlight *:not(g) { r: 5; opacity: 1; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-1"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-1"] { opacity: 1; }</style>
+<div class="vis-header">
+<div class="vis-title">Bevölkerung</div>
+<div class="vis-subtitle">nach Bundesland</div>
+</div>
+<div class="vis-controls">
+</div>
+<div class="vis-legends">
+<div class="vis-legend" data-dim="land">
+<div class="vis-legend-title">
+</div>
+<div class="vis-legend-entries" role="group">
+<div aria-checked="false" class="vis-legend-entry bold" data-key="ÖSTERREICH" data-visible="false" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#1E4F77" stroke-width="4" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#1E4F77" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 53px;">Gesamt</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Wien" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#f28e2c" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 36px;">Wien</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Niederösterreich" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#e15759" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#e15759" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 141px;">Niederösterreich</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Burgenland" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#76b7b2" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 88px;">Burgenland</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Oberösterreich" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#59a14f" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 124px;">Oberösterreich</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Salzburg" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#edc949" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#edc949" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 71px;">Salzburg</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Steiermark" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#af7aa1" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 88px;">Steiermark</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Kärnten" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#ff9da7" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 62px;">Kärnten</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Tirol" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#9c755f" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 44px;">Tirol</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="Vorarlberg" data-visible="true" role="checkbox" tabindex="0">
+<svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
+<line data-symbol-of="mark-0" opacity="0.7" stroke="#bab0ab" stroke-width="2.5" x1="0" x2="16" y1="8" y2="8">
+</line>
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+</svg>
+<span style="min-width: 88px;">Vorarlberg</span>
+</div>
+</div>
+</div>
+</div>
+<div class="vis-body">
+<div class="vis-facet" style="width: 800px;">
+<svg aria-describedby="gen-vis-facet-N-subtitle gen-vis-facet-N-keys" aria-label="Bevölkerung" aria-roledescription="Diagramm" class="vis-svg" height="300" role="application" tabindex="0" width="800">
+<g transform="translate(69 8)">
+<g class="vis-hover-marker" visibility="hidden">
+<line>
+</line>
+</g>
+<g class="vis-axis vis-axis-bottom" data-dim="x" fill="none" font-family="sans-serif" font-size="10" text-anchor="middle" transform="translate(0, 270)">
+<path class="domain" d="M0.5,0.5H723.5" stroke="currentColor">
+</path>
+<g class="tick" opacity="1" transform="translate(14.404,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2002</text>
+</g>
+<g class="tick" opacity="1" transform="translate(83.923,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2004</text>
+</g>
+<g class="tick" opacity="1" transform="translate(153.442,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2006</text>
+</g>
+<g class="tick" opacity="1" transform="translate(222.962,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2008</text>
+</g>
+<g class="tick" opacity="1" transform="translate(292.481,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2010</text>
+</g>
+<g class="tick" opacity="1" transform="translate(362,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2012</text>
+</g>
+<g class="tick" opacity="1" transform="translate(431.519,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2014</text>
+</g>
+<g class="tick" opacity="1" transform="translate(501.038,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2016</text>
+</g>
+<g class="tick" opacity="1" transform="translate(570.558,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2018</text>
+</g>
+<g class="tick" opacity="1" transform="translate(640.077,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2020</text>
+</g>
+<g class="tick" opacity="1" transform="translate(709.596,0)">
+<line stroke="currentColor" y2="9">
+</line>
+<text dy="0.71em" fill="currentColor" y="8">2022</text>
+</g>
+</g>
+<g class="vis-grid">
+<line x1="0" x2="723" y1="270.5" y2="270.5">
+</line>
+<line x1="0" x2="723" y1="212.258" y2="212.258">
+</line>
+<line x1="0" x2="723" y1="154.016" y2="154.016">
+</line>
+<line x1="0" x2="723" y1="95.774" y2="95.774">
+</line>
+<line x1="0" x2="723" y1="37.532" y2="37.532">
+</line>
+</g>
+<g class="vis-axis vis-axis-left" data-dim="y" fill="none" font-family="sans-serif" font-size="10" text-anchor="end">
+<path class="domain" d="M0.5,270.5V0.5" stroke="currentColor">
+</path>
+<g class="tick" opacity="1" transform="translate(0,270.5)">
+<line stroke="currentColor" x2="-9">
+</line>
+<text dy="0.32em" fill="currentColor" x="-7">0</text>
+</g>
+<g class="tick" opacity="1" transform="translate(0,212.258)">
+<line stroke="currentColor" x2="-9">
+</line>
+<text dy="0.32em" fill="currentColor" x="-7">500.000</text>
+</g>
+<g class="tick" opacity="1" transform="translate(0,154.016)">
+<line stroke="currentColor" x2="-9">
+</line>
+<text dy="0.32em" fill="currentColor" x="-7">1.000.000</text>
+</g>
+<g class="tick" opacity="1" transform="translate(0,95.774)">
+<line stroke="currentColor" x2="-9">
+</line>
+<text dy="0.32em" fill="currentColor" x="-7">1.500.000</text>
+</g>
+<g class="tick" opacity="1" transform="translate(0,37.532)">
+<line stroke="currentColor" x2="-9">
+</line>
+<text dy="0.32em" fill="currentColor" x="-7">2.000.000</text>
+</g>
+</g>
+<g class="vis-mark vis-mark-line mark-0" data-mark="mark-0">
+<path d="M13.904,237.772L48.663,237.787L83.423,237.758L118.183,237.614L152.942,237.486L187.702,237.377L222.462,237.271L257.221,237.061L291.981,236.954L326.74,236.851L361.5,236.711L396.26,236.605L431.019,236.521L465.779,236.411L500.538,236.102L535.298,235.993L570.058,235.908L604.817,235.82L639.577,235.703L674.337,235.52L709.096,235.336" data-group-land="Burgenland" fill="none" opacity="0.7" stroke="#76b7b2" stroke-width="2.5">
+</path>
+<path d="M13.904,204.777L48.663,204.929L83.423,204.999L118.183,204.894L152.942,204.853L187.702,204.84L222.462,204.802L257.221,204.832L291.981,205.002L326.74,205.151L361.5,205.232L396.26,205.296L431.019,205.249L465.779,205.044L500.538,204.713L535.298,204.643L570.058,204.664L604.817,204.659L639.577,204.618L674.337,204.526L709.096,204.243" data-group-land="Kärnten" fill="none" opacity="0.7" stroke="#ff9da7" stroke-width="2.5">
+</path>
+<path d="M13.904,90.071L48.663,89.535L83.423,88.6L118.183,87.242L152.942,85.897L187.702,84.957L222.462,84.149L257.221,83.281L291.981,82.938L326.74,82.522L361.5,81.942L396.26,81.46L431.019,80.657L465.779,79.341L500.538,77.371L535.298,75.966L570.058,75.394L604.817,74.593L639.577,73.807L674.337,73.039L709.096,72.117" data-group-land="Niederösterreich" fill="none" opacity="0.7" stroke="#e15759" stroke-width="2.5">
+</path>
+<path d="M13.904,109.508L48.663,108.957L83.423,108.38L118.183,107.537L152.942,106.889L187.702,106.495L222.462,106.251L257.221,105.918L291.981,105.844L326.74,105.731L361.5,105.307L396.26,104.767L431.019,103.961L465.779,102.583L500.538,100.638L535.298,99.345L570.058,98.352L604.817,97.359L639.577,96.406L674.337,95.785L709.096,94.675" data-group-land="Oberösterreich" fill="none" opacity="0.7" stroke="#59a14f" stroke-width="2.5">
+</path>
+<path d="M13.904,209.772L48.663,209.768L83.423,209.464L118.183,209.152L152.942,208.855L187.702,208.724L222.462,208.736L257.221,208.648L291.981,208.644L326.74,208.51L361.5,208.298L396.26,208.042L431.019,207.766L465.779,207.265L500.538,206.421L535.298,206.02L570.058,205.633L604.817,205.326L639.577,204.954L674.337,204.686L709.096,204.465" data-group-land="Salzburg" fill="none" opacity="0.7" stroke="#edc949" stroke-width="2.5">
+</path>
+<path d="M13.904,131.603L48.663,131.464L83.423,131.131L118.183,130.594L152.942,130.12L187.702,129.93L222.462,129.788L257.221,129.66L291.981,129.631L326.74,129.449L361.5,129.206L396.26,128.941L431.019,128.443L465.779,127.706L500.538,126.49L535.298,125.874L570.058,125.535L604.817,125.204L639.577,124.815L674.337,124.735L709.096,124.054" data-group-land="Steiermark" fill="none" opacity="0.7" stroke="#af7aa1" stroke-width="2.5">
+</path>
+<path d="M13.904,191.292L48.663,190.854L83.423,190.367L118.183,189.748L152.942,189.131L187.702,188.781L222.462,188.509L257.221,188.17L291.981,187.918L326.74,187.585L361.5,187.112L396.26,186.61L431.019,185.894L465.779,185.103L500.538,183.902L535.298,183.085L570.058,182.504L604.817,182.089L639.577,181.748L674.337,181.46L709.096,180.994" data-group-land="Tirol" fill="none" opacity="0.7" stroke="#9c755f" stroke-width="2.5">
+</path>
+<path d="M13.904,228.931L48.663,228.694L83.423,228.407L118.183,228.059L152.942,227.759L187.702,227.568L222.462,227.416L257.221,227.244L291.981,227.091L326.74,226.982L361.5,226.793L396.26,226.598L431.019,226.286L465.779,225.9L500.538,225.253L535.298,224.717L570.058,224.368L604.817,224.071L639.577,223.74L674.337,223.495L709.096,223.211" data-group-land="Vorarlberg" fill="none" opacity="0.7" stroke="#bab0ab" stroke-width="2.5">
+</path>
+<path d="M13.904,86.989L48.663,84.459L83.423,82.413L118.183,79.832L152.942,77.516L187.702,76.491L222.462,75.329L257.221,74.291L291.981,73.142L326.74,71.644L361.5,69.987L396.26,67.172L431.019,64.202L465.779,60.639L500.538,55.643L535.298,52.456L570.058,49.988L604.817,48.972L639.577,47.377L674.337,46.24L709.096,45" data-group-land="Wien" fill="none" opacity="0.7" stroke="#f28e2c" stroke-width="2.5">
+</path>
+</g>
+<g class="vis-mark vis-mark-circle mark-1" data-mark="mark-1">
+<g class="vis-group" data-group-land="Burgenland">
+<circle cx="13.904" cy="237.772" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="237.787" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="237.758" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="237.614" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="237.486" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="237.377" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="237.271" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="237.061" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="236.954" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="236.851" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="236.711" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="236.605" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="236.521" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="236.411" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="236.102" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="235.993" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="235.908" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="235.82" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="235.703" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="235.52" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="235.336" fill="#76b7b2" opacity="0.7" r="4">
+</circle>
+</g>
+<g class="vis-group" data-group-land="Kärnten">
+<circle cx="13.904" cy="204.777" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="204.929" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="204.999" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="204.894" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="204.853" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="204.84" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="204.802" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="204.832" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="205.002" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="205.151" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="205.232" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="205.296" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="205.249" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="205.044" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="204.713" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="204.643" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="204.664" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="204.659" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="204.618" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="204.526" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="204.243" fill="#ff9da7" opacity="0.7" r="4">
+</circle>
+</g>
+<g class="vis-group" data-group-land="Niederösterreich">
+<circle cx="13.904" cy="90.071" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="89.535" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="88.6" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="87.242" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="85.897" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="84.957" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="84.149" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="83.281" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="82.938" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="82.522" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="81.942" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="81.46" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="80.657" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="79.341" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="77.371" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="75.966" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="75.394" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="74.593" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="73.807" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="73.039" fill="#e15759" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="72.117" fill="#e15759" opacity="0.7" r="4">
+</circle>
+</g>
+<g class="vis-group" data-group-land="Oberösterreich">
+<circle cx="13.904" cy="109.508" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="108.957" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="108.38" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="107.537" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="106.889" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="106.495" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="106.251" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="105.918" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="105.844" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="105.731" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="105.307" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="104.767" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="103.961" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="102.583" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="100.638" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="99.345" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="98.352" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="97.359" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="96.406" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="95.785" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="94.675" fill="#59a14f" opacity="0.7" r="4">
+</circle>
+</g>
+<g class="vis-group" data-group-land="Salzburg">
+<circle cx="13.904" cy="209.772" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="209.768" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="209.464" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="209.152" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="208.855" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="208.724" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="208.736" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="208.648" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="208.644" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="208.51" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="208.298" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="208.042" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="207.766" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="207.265" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="206.421" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="206.02" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="205.633" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="205.326" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="204.954" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="204.686" fill="#edc949" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="204.465" fill="#edc949" opacity="0.7" r="4">
+</circle>
+</g>
+<g class="vis-group" data-group-land="Steiermark">
+<circle cx="13.904" cy="131.603" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="131.464" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="131.131" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="130.594" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="130.12" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="129.93" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="129.788" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="129.66" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="129.631" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="129.449" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="129.206" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="128.941" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="128.443" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="127.706" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="126.49" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="125.874" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="125.535" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="125.204" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="124.815" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="124.735" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="124.054" fill="#af7aa1" opacity="0.7" r="4">
+</circle>
+</g>
+<g class="vis-group" data-group-land="Tirol">
+<circle cx="13.904" cy="191.292" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="190.854" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="190.367" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="189.748" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="189.131" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="188.781" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="188.509" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="188.17" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="187.918" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="187.585" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="187.112" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="186.61" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="185.894" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="185.103" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="183.902" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="183.085" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="182.504" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="182.089" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="181.748" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="181.46" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="180.994" fill="#9c755f" opacity="0.7" r="4">
+</circle>
+</g>
+<g class="vis-group" data-group-land="Vorarlberg">
+<circle cx="13.904" cy="228.931" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="228.694" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="228.407" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="228.059" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="227.759" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="227.568" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="227.416" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="227.244" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="227.091" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="226.982" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="226.793" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="226.598" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="226.286" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="225.9" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="225.253" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="224.717" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="224.368" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="224.071" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="223.74" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="223.495" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="223.211" fill="#bab0ab" opacity="0.7" r="4">
+</circle>
+</g>
+<g class="vis-group" data-group-land="Wien">
+<circle cx="13.904" cy="86.989" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="48.663" cy="84.459" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="83.423" cy="82.413" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="118.183" cy="79.832" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="152.942" cy="77.516" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="187.702" cy="76.491" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="222.462" cy="75.329" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="257.221" cy="74.291" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="291.981" cy="73.142" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="326.74" cy="71.644" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="361.5" cy="69.987" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="396.26" cy="67.172" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="431.019" cy="64.202" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="465.779" cy="60.639" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="500.538" cy="55.643" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="535.298" cy="52.456" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="570.058" cy="49.988" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="604.817" cy="48.972" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="639.577" cy="47.377" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="674.337" cy="46.24" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+<circle cx="709.096" cy="45" fill="#f28e2c" opacity="0.7" r="4">
+</circle>
+</g>
+</g>
+<rect class="vis-events" height="270" opacity="0" style="touch-action: pan-y;" width="723">
+</rect>
+</g>
+</svg>
+<span hidden="" id="gen-vis-facet-N-subtitle">nach Bundesland</span>
+<span hidden="" id="gen-vis-facet-N-keys">Die Pfeiltasten zeigen die Werte der Positionen und Zeilen, die Eingabetaste wählt sie aus, Escape schließt sie.</span>
+<div aria-live="off" style="transform: translate(69px, 8px); position: absolute; top: 0px; left: 0px; z-index: 1;">
+</div>
+</div>
+</div>
+<div class="vis-footer">
+<div class="vis-footer-content">
+<span>Q: Statistik Austria</span>
+</div>
+</div>
+<span aria-hidden="true" style="position: absolute; visibility: hidden; width: 0px; height: 0px; overflow: hidden;">
+</span>
+</div>

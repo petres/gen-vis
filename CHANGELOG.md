@@ -12,6 +12,58 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Definitions
 
+How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
+
+- `$schema` of 6: `https://unpkg.com/@preschen/gen-vis@6/schema.json` (also `@6.x`, jsDelivr and
+  `node_modules/@preschen/gen-vis/schema.json`). A definition object of a page without `$schema` is
+  one of 6. gen-vis 6 does not read the names and forms of 5 below; the check answers each with
+  its name in 6, also in a definition of 6 (`marks[0].orient: 'orient' is 'orientation' in gen-vis
+  6, see \`gen-vis migrate\``).
+- Files of 5 still draw: a file whose `$schema` is the one of 5 is read through the part `v5`
+  (`src/v5/`, 3.5 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
+  file of a chain by its own `$schema` (a parent without one by the file which names it), with one
+  warning in the console which names `gen-vis migrate`. A chart whose file is of 5 keeps the
+  legends of 5. `validateDef` of a definition of 5 names its `$schema` and every change, then
+  checks it as one of 6. The corpus of 5.4.0 (`tests/v5/`, 84 charts of `data/` as released) draws
+  the HTML of 5 through it (`tests/v5.test.js`), and migrated it passes the check of 6 without a
+  warning (`tests/cli-migrate.test.js`).
+- E5, one word per concept: `orient` of a mark is `orientation` (as of scales and legends); the
+  ends of a rule are `x0`, `x1`, `y0`, `y1` (were `x1`, `x2`, `y1`, `y2`; as of bars and areas);
+  `axis.domain` (the line of the axis) is `axis.line`; a number of `dodge` of texts is `spread`
+  (`dodge` of bars stays); annotations `"above": true` is `"layer": "above"` and `labelPosition`
+  is the `position` of the part `label: { text, position }` (as `axis.title`); `facets.scales`
+  `"all"` is `"shared"`; the domain of a dim is its own: `domain`, `zero`, `nice`, `pad`,
+  `include`, `reverse` and `order` (with `{ "by": dim }` for the `scale.order` of 5) are keys of the
+  dim, not of `scale` (which keeps `type`, `range`, `padding`, `orientation`, `of`, …); the
+  conditions `{ "not" }` and `{ "range" }` of a filter are an expression of the rows. The stack
+  keys (`stacked`, `stackBy`) move with D11.
+- E6, expressions are texts: an object in a definition is always a part or a value, never an
+  operator (5 read `{ "*": ["@innerWidth", 0.5] }` as an expression at some places, decided by a
+  table of keys, `expressionKeys`, which is gone). The schema, the types and the docs have one
+  syntax, `"=…"` and `"@name"`; the engine keeps the object form inside, `spec/expressions.md`
+  says a definition writes the text. A switch the merge makes of a global (a `match` of a mixin
+  onto the value of another part) is a text too.
+- The legend by default: a dim of `dims` whose categories or scale color a mark (the `by` of a mark
+  in the colors of its categories, a dim of `fill` or `stroke`) has a legend unless
+  `"legend": false` (5: only with `legend`; 2 of the failed first attempts of the review, E11).
+- `gen-vis migrate <files or dirs> [--write] [--check] [--root <dir>] [--json]` (`bin/migrate.js`)
+  rewrites definitions of 5 as ones of 6 in the look of their files (it edits the text at the
+  changed keys, `bin/json-text.js`), writes `"legend": false` where 6 would add a legend into the
+  root-most file of the chain which declares the dim, notes what it does not decide, and is a
+  no-op the second time; `gen-vis migrate -` reads a definition of stdin (for the editor). The 109
+  definitions of `data/` all changed (their `$schema`), besides it: 24 `legend: false`, 21
+  `scale.pad`, 8 `scale.order`, 3 `scale.domain`, 2 `scale.include`, 1 `scale.reverse`, 7
+  `dodge` of texts, 7 `above`, 5 `labelPosition`, 5 `axis.domain`, the ends of 4 horizontal and
+  3 vertical rules, 4 object expressions (`expr` of transforms), 2 `facets.scales` and 1
+  `orient`; the snapshots and PNGs of `data/` are the same. `data/` and `site/` are migrated.
+- `migrateDef(def, { kind, unambiguous })` and `chainLegends(parts)` of `@preschen/gen-vis/check`
+  (with types): the rules for build scripts, also of the defaults of a page (`kind: 'defaults'`).
+- The first load is 0.52 kB gzip / 0.39 kB brotli larger (114.92 / 100.99 kB on its own; with the
+  hover as a part of its own 110.39 / 97.18 kB, budget 110.4 / 97.2): the legend by default, the label part of annotations, the test of the
+  version which loads the part `v5` and its warning, the messages which name `gen-vis migrate`.
+  The check part is 0.62 kB smaller (the rules are in the part `v5`, which it loads; budget 48.3 →
+  47.7).
+
 ### Package and loading
 
 - The size budget: `scripts/size-budget.js` measures the first load of the browser module (its entry

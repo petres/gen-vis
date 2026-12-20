@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "vienna-months.csv",
     "title": "106 of the 120 months of 2016–2025 in Vienna were warmer than in 1961–1990",
     "subtitle": "monthly mean temperature at Hohe Warte, the difference to the mean of the month of 1961–1990 in °C",
@@ -12,13 +12,14 @@
     ],
     "dims": {
         "x": {"column": "year", "type": "categorical", "axis": {"values": ["1900", "1920", "1940", "1960", "1980", "2000", "2020"], "tickMarks": false}},
-        "y": {"column": "m", "type": "categorical", "order": "ascending", "axis": {"tickMarks": false, "domain": {"props": {"stroke": "none"}}}, "categories": {
+        "y": {"column": "m", "type": "categorical", "order": "ascending", "axis": {"tickMarks": false, "line": {"props": {"stroke": "none"}}}, "categories": {
             "01": {"name": "Jan"}, "02": {"name": "Feb"}, "03": {"name": "Mar"}, "04": {"name": "Apr"}, "05": {"name": "May"}, "06": {"name": "Jun"},
             "07": {"name": "Jul"}, "08": {"name": "Aug"}, "09": {"name": "Sep"}, "10": {"name": "Oct"}, "11": {"name": "Nov"}, "12": {"name": "Dec"}}},
         "temp": {"column": "temp", "name": "Mean temperature, °C", "format": ".1f"},
         "anomaly": {
             "column": "anomaly", "name": "Difference to 1961–1990, °C", "format": "+.1f", "domain": [-6, 0, 6],
-            "scale": {"type": "diverging", "interpolator": "RdBu", "reverse": true},
+            "reverse": true,
+            "scale": {"type": "diverging", "interpolator": "RdBu"},
             "legend": {"format": "+.0f", "values": [-6, -3, 0, 3, 6]}
         },
         "date": {"column": "month", "parse": "%Y-%m", "format": "%B %Y", "hover": {"cell": false}}

@@ -65,12 +65,16 @@ describe('the schema', () => {
         expect(controlTypes).toEqual(['radio', 'select', 'slider', 'hidden']);
     });
 
-    test('expressions as strings or objects of numbers, domains and ranges', () => {
+    test('expressions as strings of numbers, domains and ranges, no objects of operators (6)', () => {
         expect(errors({ height: '@height', transition: 300, facets: { cols: '@cols', scales: '@shared' } })).toEqual([]);
         expect(errors({ height: '=steps(@totalWidth, {0: 220, 550: 250})', margins: { left: '=@totalWidth * 0.1' } })).toEqual([]);
-        expect(errors({ dims: { x: { scale: { domain: [0, '@max'], range: [0, '@radius'], inset: '@inset' }, axis: { ticks: '@ticks', tickSpacing: 80 } } } })).toEqual([]);
+        expect(errors({ dims: { x: { domain: [0, '@max'], scale: { range: [0, '@radius'], inset: '@inset' }, axis: { ticks: '@ticks', tickSpacing: 80 } } } })).toEqual([]);
         expect(errors({ dims: { x: { domain: '=match(@values, {share: literal([0, 1])}, null)', pad: 0.1, zero: true, grid: true } } })).toEqual([]);
-        expect(errors({ dims: { c: { scale: { type: 'band', domain: ['a'] } } } })).toEqual([]);
+        expect(errors({ dims: { c: { domain: ['a'], scale: { type: 'band' } } } })).toEqual([]);
+        // the keys of the domain are keys of the dim (6)
+        expect(errors({ dims: { c: { scale: { type: 'band', domain: ['a'] } } } })).not.toEqual([]);
+        expect(errors({ dims: { x: { scale: { pad: 0.1 } } } })).not.toEqual([]);
+        expect(errors({ height: { '*': ['@totalWidth', 0.5] } })).not.toEqual([]);
         expect(errors({ height: 'tall' })).not.toEqual([]);
         expect(errors({ transition: -1 })).not.toEqual([]);
         expect(errors({ margins: 'auto' })).toEqual([]);
@@ -94,9 +98,11 @@ describe('the schema', () => {
 
     test('the marks: a mark or a list, their channels and attributes, the names of 5.0 and the full names', () => {
         expect(errors({ marks: { type: 'line', by: 'c', 'stroke-width': 2, opacity: '=@value > 1 ? 1 : 0.5', highlight: { 'stroke-width': 3 }, others: { opacity: 0.3 } } })).toEqual([]);
-        expect(errors({ marks: [{ type: 'bar', by: ['c', 'd'], stack: true, dodge: 'c', orient: 'horizontal', x0: 0, y1: 'hi' }, { type: 'label', text: '@x:formatted', anchor: 'end' }] })).toEqual([]);
+        expect(errors({ marks: [{ type: 'bar', by: ['c', 'd'], stack: true, dodge: 'c', orientation: 'horizontal', x0: 0, y1: 'hi' }, { type: 'label', text: '@x:formatted', anchor: 'end' }] })).toEqual([]);
         expect(errors({ marks: { type: 'svg:circle', cx: '@x:scaled', d: { x: '@x:scaled' } } })).toEqual([]);
         expect(errors({ marks: { type: 'rule', y: 100, 'stroke-dasharray': '2 2' } })).toEqual([]);
+        expect(errors({ marks: { type: 'text', spread: 12 } })).toEqual([]);
+        expect(errors({ marks: { type: 'text', dodge: 12 } })).not.toEqual([]);
         expect(errors({ marks: { type: 'cell', fill: 'v' } })).toEqual([]);
         expect(errors({ marks: { type: 'point', filter: '@year == @globals.year' } })).toEqual([]);
         expect(errors({ marks: { type: 'point', filter: { year: '@globals.year', land: ['Wien', 'Tirol'] } } })).toEqual([]);
@@ -120,16 +126,16 @@ describe('the schema', () => {
 
     test('the filter, the hover, the facets, the geometry and the locale', () => {
         expect(errors({ filter: '@year == @globals.year and @value > 0' })).toEqual([]);
-        expect(errors({ filter: { '==': ['@year', '@globals.year'] } })).toEqual([]);
         expect(errors({ filter: { year: '@globals.year', land: ['Wien', 'Tirol'] }, parent: 'a.json', geo: null })).toEqual([]);
-        expect(errors({ filter: { year: { not: 2020 }, d: { range: [1, 2] } } })).toEqual([]);
+        expect(errors({ filter: { year: { not: 2020 } } })).not.toEqual([]);
+        expect(errors({ filter: { d: { range: [1, 2] } } })).not.toEqual([]);
         expect(errors({ hover: { columns: ['c', 'y'], total: true, position: 'pointer', offset: [null, -10], filter: '@level != "header"' } })).toEqual([]);
         expect(errors({ hover: { offset: [0] } })).not.toEqual([]);
         expect(errors({ dims: { c: { hover: { row: { props: { 'font-style': '@hoverStyle', opacity: 0.6 } } } } } })).toEqual([]);
         expect(errors({ dims: { c: { hover: { row: { style: {} } } } } })).not.toEqual([]);
         expect(errors({ facets: { by: 'c', cols: 2, scales: 'own' } })).toEqual([]);
         expect(errors({ facets: { by: { rows: 'c', cols: 'g' }, scales: { y: 'row' }, rowHeaders: 'left', title: { props: { color: '@color' } } } })).toEqual([]);
-        expect(errors({ facets: { cols: { steps: ['@totalWidth', { 0: 1, 550: 2 }] } } })).toEqual([]);
+        expect(errors({ facets: { cols: '=steps(@totalWidth, {0: 1, 550: 2})' } })).toEqual([]);
         expect(errors({ facets: { dim: 'c' } })).not.toEqual([]);
         expect(errors({ geo: { include: ['AT', 40], fit: [40], projection: { type: 'conicConformal', parallels: [46, 49] } } })).toEqual([]);
         expect(errors({ geo: { projection: { type: 'round' } } })).not.toEqual([]);
@@ -137,7 +143,12 @@ describe('the schema', () => {
         expect(errors({ locale: { texts: { downlaod: 'x' } } })).not.toEqual([]);
         expect(errors({ locale: 'fr' })).toEqual([]);
         expect(errors({ locale: 'not a locale' })).not.toEqual([]);
-        expect(errors({ annotations: { type: 'line', y: { '*': ['@target', 1.1] }, label: 'Ziel' } })).toEqual([]);
+        expect(errors({ annotations: { type: 'line', y: '=@target * 1.1', label: 'Ziel' } })).toEqual([]);
+        expect(errors({ annotations: { type: 'line', y: 1, label: { text: 'Ziel', position: 'outside' }, layer: 'above' } })).toEqual([]);
+        expect(errors({ annotations: { type: 'line', y: 1, label: { de: 'Ziel', en: 'Target' } } })).toEqual([]);
+        // (labelPosition and above of 5 are keys of dims to the schema, the check names them, see tests/validate.test.js)
+        expect(errors({ facets: { by: { rows: 'c', cols: 'g' }, scales: { y: 'shared' } } })).toEqual([]);
+        expect(errors({ facets: { by: { rows: 'c', cols: 'g' }, scales: { y: 'all' } } })).not.toEqual([]);
     });
 
     test('false or null removes a part of a dim, the keys of a parent, true is an axis, a legend or a hover of the defaults', () => {
@@ -167,12 +178,13 @@ describe('the schema', () => {
 
     test('expressions of the globals at the names of fixed lists, as the engine resolves them before it reads them', () => {
         const g = "=match(@g, {a: 'log'}, 'linear')";
-        expect(errors({ coord: g, marks: { type: g, curve: g, orient: g, anchor: g, layer: g }, hover: { mode: g, position: g },
+        expect(errors({ coord: g, marks: { type: g, curve: g, orientation: g, anchor: g, layer: g }, hover: { mode: g, position: g },
             dims: { x: { type: g, order: g, scale: { type: g, orientation: g, closed: g }, axis: { position: g, gridShape: g },
                 legend: { position: g, orientation: g, labels: g, symbol: { type: g } } } },
             facets: { by: 'x', axisTitles: g, scales: g, rowHeaders: g }, geo: { fit: g, projection: { type: g } } })).toEqual([]);
         // the positions and orientations of the sizes too, e.g. steps of totalWidth
-        expect(errors({ dims: { c: { legend: { position: { steps: ['@totalWidth', { 0: 'bottom', 600: 'right' }] }, orientation: '@o' } } } })).toEqual([]);
+        expect(errors({ dims: { c: { legend: { position: "=steps(@totalWidth, {0: 'bottom', 600: 'right'})", orientation: '@o' } } } })).toEqual([]);
+        expect(errors({ dims: { c: { legend: { position: { steps: ['@totalWidth', { 0: 'bottom', 600: 'right' }] } } } } })).not.toEqual([]);
         // not a text which is no expression, the types of TypeScript keep the names
         expect(errors({ dims: { x: { scale: { type: 'lin' } } } })).not.toEqual([]);
         expect(errors({ coord: 'Polar' })).not.toEqual([]);
@@ -222,7 +234,7 @@ describe('the Default column of docs/reference.md (review of 5.2)', () => {
         'The axis of a dim': { angle: 0 },
         'The legend of a dim': { symbol: 'auto' },
         'A mark': { size: 1 },
-        'An annotation': { labelPosition: 'inside', above: false, layer: 'below' },
+        'An annotation': { layer: 'below' },
         'The hover': { value: true, mode: 'position', radius: 30 },
         'The facets': { scales: 'own' },
         'A map': { key: 'id', name: 'name', fit: 'all' },

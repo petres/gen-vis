@@ -97,7 +97,7 @@ describe('auto margins', () => {
         const store = createStore();
         await store.init({ def: { height: 120, dims: { x: { column: 'year', type: 'numeric', axis: { values: [2020, 2021] } }, y: { column: 'value', type: 'numeric' },
             a: { column: 'land' }, b: { column: 'land' } },
-        facets: { by: { rows: 'a', cols: 'b' }, scales: { x: 'all', y: 'all' } }, marks: { type: 'line' } }, data });
+        facets: { by: { rows: 'a', cols: 'b' }, scales: { x: 'shared', y: 'shared' } }, marks: { type: 'line' } }, data });
         const facets = layout(store, 600).facets;
         expect(facets.length).toBe(4);
         facets.forEach(f => {
@@ -291,10 +291,10 @@ describe('the plot area keeps half of the size', () => {
     test('labels outside of the plot area make the margins: two rows above it, right of it', async () => {
         const def = annotations => ({ width: 640, height: 400, dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }], annotations });
         const plain = await of(def([]), months);
-        const above = await of(def([{ type: 'line', x: '2024-02-01', label: 'Grenze alt', labelPosition: 'outside' },
-            { type: 'line', x: '2024-02-03', label: 'Grenze neu', labelPosition: 'outside' }]), months);
+        const above = await of(def([{ type: 'line', x: '2024-02-01', label: { text: 'Grenze alt', position: 'outside' } },
+            { type: 'line', x: '2024-02-03', label: { text: 'Grenze neu', position: 'outside' } }]), months);
         expect(above.margins.top).toBeGreaterThanOrEqual(4 + 13 + 11);
-        const right = await of(def([{ type: 'line', y: 2, label: 'Ziel', labelPosition: 'outside' }]), months);
+        const right = await of(def([{ type: 'line', y: 2, label: { text: 'Ziel', position: 'outside' } }]), months);
         expect(right.margins.right).toBeGreaterThanOrEqual(4 + 24);
         expect(plain.margins.right).toBeLessThan(20);
     });
@@ -520,7 +520,7 @@ describe('the axis of the periods of bars: labels in the middle of their period 
     const data = 'd,v\n2018,1\n2019,2\n2020,3\n2021,4';
     const def = (axis, marks = [{ type: 'bar' }], horizontal = false) => ({ width: 400, height: 240, margins: { top: 10, right: 10, bottom: 30, left: 40 },
         dims: horizontal ? { y: { column: 'd', interval: 'year', axis }, x: { column: 'v', zero: true } } : { x: { column: 'd', interval: 'year', axis }, y: { column: 'v', zero: true } },
-        marks: marks.map(m => horizontal && m.type == 'bar' ? { ...m, orient: 'horizontal' } : m) });
+        marks: marks.map(m => horizontal && m.type == 'bar' ? { ...m, orientation: 'horizontal' } : m) });
     const along = (node, vertical) => {
         const m = /translate\(([-\d.e]+),\s*([-\d.e]+)\)/.exec(node.getAttribute('transform'));
         const text = node.querySelector('text');
@@ -588,7 +588,7 @@ describe('the labels of vertical axes and rotated labels which overlap are thinn
         .map(t => +/translate\(([-\d.e]+),\s*([-\d.e]+)\)/.exec(t.getAttribute('transform'))[position == 'left' ? 2 : 1]);
     const gaps = ps => ps.slice(1).map((p, i) => Math.abs(p - ps[i]));
     const horizontal = (n, height) => ({ width: 400, height, margins: { top: 10, right: 10, bottom: 30, left: 90 },
-        dims: { y: { column: 'k', type: 'categorical' }, x: { column: 'v', zero: true } }, marks: [{ type: 'bar', orient: 'horizontal' }] });
+        dims: { y: { column: 'k', type: 'categorical' }, x: { column: 'v', zero: true } }, marks: [{ type: 'bar', orientation: 'horizontal' }] });
     const vertical = (n, rotate) => ({ width: 400, height: 300, margins: { top: 10, right: 10, bottom: 90, left: 40 },
         dims: { x: { column: 'k', type: 'categorical', axis: { rotate } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar' }] });
 
@@ -632,7 +632,7 @@ describe('the labels of a vertical band axis as close as the lines of a text (re
     test('are all shown', async () => {
         const n = 30;
         const def = { width: 400, height: 410, margins: { top: 5, right: 10, bottom: 5, left: 90 },
-            dims: { y: { column: 'k', type: 'categorical', scale: { padding: 0.2 } }, x: { column: 'v', zero: true } }, marks: [{ type: 'bar', orient: 'horizontal' }] };
+            dims: { y: { column: 'k', type: 'categorical', scale: { padding: 0.2 } }, x: { column: 'v', zero: true } }, marks: [{ type: 'bar', orientation: 'horizontal' }] };
         const data = Array.from({ length: n }, (_, i) => ({ k: `Kategorie ${String(i + 1).padStart(2, '0')}`, v: i + 1 }));
         const el = await mount({ def, data });
         const texts = [...el.querySelectorAll('.vis-axis-left .tick text')].filter(t => t.textContent);
@@ -978,7 +978,7 @@ describe('"labels": {"at": "axis"}: the label of a category of negative bars on 
     test('horizontal bars: the labels of negative bars right of the line', async () => {
         const def = { width: 400, height: 240, margins,
             dims: { y: { column: 'k', type: 'categorical', axis: { at: 0, labels: { at: 'axis' } } }, x: { column: 'v', zero: true } },
-            marks: [{ type: 'bar', orient: 'horizontal' }] };
+            marks: [{ type: 'bar', orientation: 'horizontal' }] };
         const el = await mount({ def, data });
         const t = texts(el, 'left');
         expect(+t.A.getAttribute('x')).toBeLessThan(0);

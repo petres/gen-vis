@@ -319,10 +319,10 @@ const absentColumn = (store, column) => {
 // facet, e.g. a rule at a value, `{ "type": "rule", "y": 5 }`) and which
 // has no `by` draws one element, of the rows of its filter if there are any,
 // as with `once` ("once": false keeps one per row); not of rows of its own
-// (`data`) or of texts which `dodge` or `place` by their rows
+// (`data`) or of texts which `spread` or `place` by their rows
 const perRowTypes = new Set(['cartesian:rule', 'cartesian:bar', 'svg:circle', 'svg:line', 'svg:rect', 'svg:text', 'polar:circle', 'polar:text', 'geo:circle', 'geo:text']);
 const sameForAll = mark => perRowTypes.has(mark.type) && mark.once === undefined && mark.by.length == 0
-    && mark.data === undefined && !mark.dodge && mark.place === undefined;
+    && mark.data === undefined && !mark.dodge && !mark.spread && mark.place === undefined;
 
 /**
  * The groups of the rows of a mark by its categories, see marks/index.js:

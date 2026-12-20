@@ -36,7 +36,8 @@ const steps = [
         title: 'Categories and their props',
         text: `A dim with <code>categories</code> has props of every category, e.g. a name and a color, any
             other prop as well. <code>by</code> of a mark groups its rows by them, the color of the category of
-            the row is the default color of a point: the earlier year is muted, the later one stands out.`,
+            the row is the default color of a point: the earlier year is muted, the later one stands out. A dim
+            whose categories color a mark has a legend of them, without <code>"legend": false</code>.`,
         add: {
             dims: {
                 year: { categories: {
@@ -77,7 +78,7 @@ const steps = [
                 x: { axis: { position: 'top', format: '.0%', ticks: 5 }, grid: true },
                 y: {
                     column: 'name',
-                    scale: { order: { by: 'latest', descending: true } },
+                    order: { by: 'latest', descending: true },
                     axis: { tickMarks: false },
                 },
             },

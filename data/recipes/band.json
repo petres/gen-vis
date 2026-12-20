@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "population.csv",
     "title": "How much Austria grows depends on migration",
     "subtitle": "population on 1 January in millions, the projection of 2022 with its band from lower to higher migration",

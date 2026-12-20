@@ -158,7 +158,7 @@ describe('data without rows and data which is no data', () => {
 
     test('a page of HTML of the url of the data is an error', async () => {
         vi.stubGlobal('fetch', async () => new Response('<!doctype html><html><body>App</body></html>', { status: 200 }));
-        const el = await mount({ def: { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: 'missing.csv', ...def } });
+        const el = await mount({ def: { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: 'missing.csv', ...def } });
         expect(el.textContent).toContain('it is a page of HTML, not CSV, e.g. the page a server answers for a wrong url');
     });
 

@@ -1,4 +1,4 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "dims": { "facet": { "legend": { "symbol": null }, "hover": {} } }
 }

@@ -45,7 +45,7 @@ describe('the filter transform', () => {
 describe('the names of a filter expression', () => {
     test('a column of the data before a global of the same name, @globals.<name> is the global', async () => {
         const el = await mount({ def: {
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json',
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
             height: 200,
             globals: { country: 'AT' },
             controls: [{ type: 'select', global: 'country', values: ['AT', 'DE'] }],
@@ -74,7 +74,7 @@ describe('filters of dates compare dates', () => {
     });
     const drawn = el => el.querySelectorAll('g.vis-mark circle').length;
 
-    test('of dates of every format: ISO, day first, JSON timestamps, as the object form', async () => {
+    test('of dates of every format: ISO, day first, JSON timestamps', async () => {
         const iso = 'day,value\n2020-01-01,1\n2020-06-01,2\n2021-01-01,3';
         const dayFirst = 'day,value\n01.01.2020,1\n01.06.2020,2\n01.01.2021,3';
         // the timestamps of the local midnights, as the dates without a time zone
@@ -84,7 +84,6 @@ describe('filters of dates compare dates', () => {
             expect(drawn(await mount({ def: dateDef("@x == '2020-06-01'"), data }))).toBe(1);
             expect(drawn(await mount({ def: dateDef("@x == @sel", { globals: { sel: '2021-01-01' } }), data }))).toBe(1);
             expect(drawn(await mount({ def: dateDef("=match(@x, {'2020-01-01': true}, false)"), data }))).toBe(1);
-            expect(drawn(await mount({ def: dateDef({ x: { range: ['2020-06-01', null] } }), data }))).toBe(2);
         }
     });
 
@@ -98,7 +97,7 @@ describe('filters of dates compare dates', () => {
 describe('names of the prototype of objects are no columns (review of 5.0)', () => {
     const filtered = async filter => {
         const el = await mount({ def: {
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json',
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
             height: 200,
             filter,
             dims: { x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
@@ -117,7 +116,7 @@ describe('names of the prototype of objects are no columns (review of 5.0)', () 
 
     test('a column of such a name is one', async () => {
         const el = await mount({ def: {
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json',
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
             height: 200,
             filter: "@constructor == 'a'",
             dims: { x: { column: 'value', zero: true }, y: { column: 'constructor', type: 'categorical' } },
@@ -131,7 +130,7 @@ describe('the flags of a column of csv (review of 5.0)', () => {
     const flags = 'year,value,keep\n2020,1,1\n2021,2,0\n2022,3,false\n2023,4,TRUE\n2024,5,\n2025,6,0.0\n';
     const shown = async more => {
         const el = await mount({ def: {
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json',
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
             height: 200,
             dims: { x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
             marks: { type: 'bar', 'data-c': '@x' },
@@ -177,7 +176,7 @@ describe('a filter of a text which starts with "(" or "not" is an expression (a 
         const merged = mergeAll([parent, { filter: "=match(@m, {only: @kind == 'b'})" }]);
         expect(await drawn(merged)).toEqual(['1', '4']);
         expect(await drawn({ ...merged, globals: { m: 'only' } })).toEqual(['2']);
-        expect(await drawn({ globals: { m: 'b' }, filter: { match: ['@m', { b: "(@kind == 'b')" }, 'not @keep'] } })).toEqual(['2']);
+        expect(await drawn({ globals: { m: 'b' }, filter: `=match(@m, {b: "(@kind == 'b')"}, 'not @keep')` })).toEqual(['2']);
         expect(await drawn({ globals: { m: 'x' }, filter: { if: [{ '==': ['@m', 'b'] }, "@kind == 'b'", 'not @keep'] } })).toEqual(['2', '3']);
         // an operand stays a text
         expect(await drawn({ globals: { m: 'b' }, filter: { '==': ['@kind', '@m'] } })).toEqual(['2']);

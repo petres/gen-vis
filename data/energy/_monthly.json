@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "dims": {"x": {"hover": {"format": "%b"}}},
     "marks": {"curve": "monotoneX"}
 }

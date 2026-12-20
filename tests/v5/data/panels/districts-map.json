@@ -1,0 +1,35 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "districts.csv",
+    "title": "In Wien-Neubau hat fast jede:r Zweite einen Hochschulabschluss",
+    "subtitle": "Anteil der Personen ab 15 Jahren mit tertiärem Abschluss nach politischem Bezirk, Wien nach Gemeindebezirk, 2024, in %",
+    "source": "Q: Statistik Austria, Abgestimmte Erwerbsstatistik 2024 (CC BY 4.0); Grenzen: Statistik Austria",
+    "height": 300,
+    "locale": { "base": "de" },
+    "coord": "geo",
+    "geo": {
+        "data": "../geo/austria-districts-wien.json",
+        "object": "districts",
+        "join": "district",
+        "name": "NAME",
+        "projection": { "type": "conicConformal", "parallels": [46, 49] }
+    },
+    "dims": {
+        "district": { "column": "district", "type": "categorical" },
+        "land": "land",
+        "name": "name",
+        "share": { "column": "share", "name": "Tertiärer Abschluss", "format": ",.1f", "hover": {},
+                   "scale": { "type": "sequential", "interpolator": "YlGnBu", "domain": [0, 50] },
+                   "legend": { "format": ",.0f" } }
+    },
+    "marks": [
+        { "type": "region", "by": "district", "fill": "share", "stroke": "white", "stroke-width": 0.4, "highlight": { "stroke": "#222", "stroke-width": 1.2 } },
+        { "type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.4 }
+    ],
+    "panels": [
+        { "id": "austria", "title": "Österreich", "width": 2 },
+        { "id": "wien", "title": "Wien", "row": 0, "col": 1, "filter": { "land": "Wien" }, "geo": { "fit": "data" },
+          "frame": true, "marks": { "type": "text", "by": "district", "text": "@name", "font-size": 9, "fill": "#222", "halo": true, "fit": true, "overlap": false } }
+    ],
+    "hover": { "columns": [] }
+}

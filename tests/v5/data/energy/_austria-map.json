@@ -1,0 +1,53 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "height": "=steps(@totalWidth, {0: 260, 450: 320, 550: 380})",
+    "margins": {"top": 10, "right": 10, "bottom": 10, "left": 10},
+    "coord": "geo",
+    "globals": {"year": "2025"},
+    "controls": [
+        {
+            "type": "slider",
+            "global": "year",
+            "name": "Jahr",
+            "id": "year",
+            "values": {"column": "year"}
+        }
+    ],
+    "filter": {"indicator": "@globals.indicator", "year": "@globals.year"},
+    "dims": {
+        "district": {"column": "district", "type": "categorical"},
+        "indicator": "indicator",
+        "year": {"column": "year", "type": "categorical"},
+        "value": {
+            "column": "value",
+            "legend": {"missing": {"name": "keine Daten", "color": "#DADADA"}, "symbol": null}
+        }
+    },
+    "marks": [
+        {"type": "base", "fill": "#DADADA", "stroke": "white", "stroke-width": 0.5},
+        {
+            "type": "region",
+            "by": "district",
+            "fill": "@value:scaled",
+            "stroke": "white",
+            "stroke-width": 0.5,
+            "highlight": {"fill-opacity": 0.75}
+        },
+        {
+            "type": "mesh",
+            "object": "states",
+            "borders": "inner",
+            "stroke": "white",
+            "stroke-width": 1.4
+        }
+    ],
+    "geo": {
+        "data": "../../geo/austria-districts.json",
+        "object": "districts",
+        "key": "id",
+        "join": "district",
+        "name": "NAME",
+        "projection": {"type": "conicEquidistant", "rotate": [-13.3, 0], "parallels": [46, 49]}
+    },
+    "hover": {"columns": []}
+}

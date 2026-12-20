@@ -2,18 +2,21 @@
 // the command line of gen-vis, see docs/export.md:
 //   gen-vis export <def.json> <out.svg|out.png|out.pdf>... [<def.json> <out>...]... [options]
 //   gen-vis check <def.json>... [--data <file>] [--root <dir>] [--strict]
+//   gen-vis migrate <files or dirs>... [--write] [--check] [--root <dir>] [--json]
 import { parseArgs } from 'node:util';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createExporter, formats } from './export.js';
 import { createChecker } from './check.js';
+import { migrateCommand } from './migrate.js';
 import { stopBrowsers } from './cdp.js';
 
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 const usage = `Usage: gen-vis export <def.json> <out.svg|out.png|out.pdf>... [<def.json> <out>...]... [options]
        gen-vis check <def.json>... [--data <file>] [--root <dir>] [--strict] [--json]
+       gen-vis migrate <files or dirs>... [--write] [--check] [--root <dir>] [--json]
        gen-vis --version
 
 export draws gen-vis definitions in a headless Chromium (Chrome, Edge) of
@@ -69,6 +72,9 @@ could not be read, with --strict also of a warning (not of a note).
                           "pointer": "/marks/2/y", "message", "allowed": [...] }] } or { "file",
                           "error" }], "warnings", "notRead" }; "allowed" of an unknown key or value:
                           the keys or values the schema has at that place
+
+migrate rewrites definitions of gen-vis 5 as the ones of 6, see gen-vis migrate --help
+and docs/migration-6.md.
 `;
 
 // the urls of the files of the export page in a message as their paths,
@@ -329,6 +335,8 @@ if (command == 'export')
     process.exitCode = await exportCommand(rest);
 else if (command == 'check')
     process.exitCode = await checkCommand(rest);
+else if (command == 'migrate')
+    process.exitCode = await migrateCommand(rest, parseArgs, rootOf, fail);
 else if (command == '-v' || command == '--version' || command == 'version')
     process.stdout.write(`gen-vis ${version}\n`);
 else if (command == '-h' || command == '--help')

@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "ind-full.csv",
     "title": "Mietpreis",
     "subtitle": "Preis in €/m²",
@@ -62,7 +62,7 @@
             "zero": true,
             "grid": true
         },
-        "quali": {"column": "quali", "categories": {"A": {}, "B": {}, "C": {}, "D": {}, "NA": {}}},
+        "quali": {"column": "quali", "categories": {"A": {}, "B": {}, "C": {}, "D": {}, "NA": {}}, "legend": false},
         "werr": {
             "column": "werr.label",
             "categories": {
@@ -76,7 +76,8 @@
                 "2001 - 2010": {},
                 "2011 - 2020": {},
                 "NA": {}
-            }
+            },
+            "legend": false
         },
         "wrecht": {
             "column": "wrecht.miete",
@@ -85,7 +86,8 @@
                 "pub": {"name": "öffentlich", "stroke-dasharray": 2},
                 "priv": {"name": "privat", "stroke-dasharray": 4},
                 "NA": {"stroke-dasharray": "2 4"}
-            }
+            },
+            "legend": false
         },
         "bundesland": {
             "column": "xnuts2.label",

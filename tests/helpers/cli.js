@@ -7,10 +7,12 @@ import path from 'node:path';
 import { root } from './fixtures.js';
 
 // the CLI of `args`, `env` added to the environment, `started(child)` gets
-// its process at once, e.g. of a signal
-export const run = (args, { env = {}, started = () => {} } = {}) => new Promise(resolve => {
+// its process at once, e.g. of a signal, `input` the text of its stdin
+export const run = (args, { env = {}, started = () => {}, input = null } = {}) => new Promise(resolve => {
     const child = spawn(process.execPath, [path.join(root, 'bin/gen-vis.js'), ...args], { cwd: root, env: { ...process.env, ...env } });
     started(child);
+    if (input !== null)
+        child.stdin.end(input);
     let stdout = '', stderr = '';
     child.stdout.on('data', d => stdout += d);
     child.stderr.on('data', d => stderr += d);

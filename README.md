@@ -20,7 +20,7 @@ longer version is `data/bev/def.json`):
 
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
     "transform": [{ "type": "filter", "expr": "@Bundesland != 'ÖSTERREICH'" }],
     "title": "Bevölkerung nach Bundesland",
@@ -49,7 +49,7 @@ A page which draws it:
 <div class="genVis" data-def-file="def.json" data-check data-download></div>
 
 <script type="module">
-import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/dist-lib/esm/gen-vis.js';
+import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
 mountGenVisByClass('genVis');
 </script>
 ```
@@ -109,7 +109,7 @@ dependency). All three take the same props, events and methods (see
   ```html
   <div class="genVis" data-def-file="/data/bev/def.json" data-lazy></div>
   <script type="module">
-  import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/dist-lib/esm/gen-vis.js';
+  import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
   const charts = mountGenVisByClass('genVis');
   </script>
   ```
@@ -207,7 +207,8 @@ npx gen-vis check data/*/def*.json --strict   # the schema, the checks and the d
   snapshots, builds, publishing, the examples site, `spec/`; the design of
   the [definition language](docs/design-5.0.md).
 
-Changes by version are in the [changelog](CHANGELOG.md).
+Changes by version are in the [changelog](CHANGELOG.md); definitions of
+gen-vis 5 move to 6 with `gen-vis migrate`, see [migration-6.md](docs/migration-6.md).
 
 ## License
 

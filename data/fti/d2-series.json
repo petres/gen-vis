@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "_group.json",
     "data": "d2-series.csv",
     "title": "Efficiency",
@@ -13,14 +13,15 @@
     "dims": {
         "x": {
             "column": "year",
-            "scale": {"inset": [10, 30], "pad": [0, 0]},
+            "pad": [0, 0],
+            "scale": {"inset": [10, 30]},
             "hover": {"format": "d"},
             "axis": false
         },
         "y": {
             "column": "{group}",
             "format": "$.0f",
-            "scale": {"include": 100},
+            "include": 100,
             "axis": {"ticks": 3},
             "grid": true
         },

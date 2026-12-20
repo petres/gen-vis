@@ -27,7 +27,7 @@ describe('the messages of the draw', () => {
     test('an error of a mark type names the mark, also by its id', async () => {
         const bars = { type: 'bar', id: 'bars', by: 'land' };
         expect(await errorOf(def({ marks: [{ type: 'line' }, bars] })))
-            .toBe(`marks[1] ('bars'): the bars of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orient": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
+            .toBe(`marks[1] ('bars'): the bars of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orientation": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
     });
 
     test('the errors of the load and of the scales name the parts of the definition, not the engine', async () => {
@@ -103,8 +103,8 @@ describe('the messages of the draw', () => {
 });
 
 describe('a definition of gen-vis 4 is not read, the chart shows the one error', () => {
-    const reads = 'gen-vis 5 reads "dims", "marks", "controls" and the options at the top level, see "Upgrading from 4.x" of the changelog of gen-vis 5.0.0';
-    const schema5 = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
+    const reads = 'gen-vis reads "dims", "marks", "controls" and the options at the top level since 5, see "Upgrading from 4.x" of the changelog of gen-vis 5.0.0';
+    const schema6 = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
     // the keys of 4.x
     const old = (more = {}) => ({
         options: { height: 200 },
@@ -136,8 +136,8 @@ describe('a definition of gen-vis 4 is not read, the chart shows the one error',
 
     test('a file, and a parent of 4.x of a definition of 5.0: the error names the url of the part', async () => {
         serve({
-            'http://h/old.json': old({ $schema: schema5, data: 'data.csv' }),
-            'http://h/child.json': def({ $schema: schema5, data: 'data.csv', parent: 'theme/old-parent.json' }),
+            'http://h/old.json': old({ $schema: schema6, data: 'data.csv' }),
+            'http://h/child.json': def({ $schema: schema6, data: 'data.csv', parent: 'theme/old-parent.json' }),
             'http://h/theme/old-parent.json': { options: { title: 'T' } },
             'http://h/data.csv': data,
         });
@@ -152,11 +152,11 @@ describe('a definition of gen-vis 4 is not read, the chart shows the one error',
 
     test('a $schema of gen-vis 4, also of a definition written in the keys of 5.0', async () => {
         const schema4 = 'https://unpkg.com/@preschen/gen-vis@4/schema.json';
-        const hint = `e.g. "$schema": "${schema5}", see the changelog of gen-vis 5.0.0 of the changes of the definitions`;
-        expect(await errorOf(def({ $schema: schema4 }))).toBe(`the inline definition is no definition of gen-vis 5: its $schema is the one of gen-vis 4, ${hint}`);
+        const hint = `e.g. "$schema": "${schema6}"; \`gen-vis migrate\` rewrites a definition of gen-vis 5 as one of 6, see docs/migration-6.md`;
+        expect(await errorOf(def({ $schema: schema4 }))).toBe(`the inline definition is no definition of gen-vis 6: its $schema is the one of gen-vis 4, ${hint}`);
         serve({ 'http://h/def.json': def({ $schema: 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@4.1.0/schema.json', data: 'data.csv' }), 'http://h/data.csv': data });
         expect((await mount({ defFile: 'http://h/def.json' })).querySelector('.vis-error').textContent)
-            .toBe(`'http://h/def.json' is no definition of gen-vis 5: its $schema is the one of gen-vis 4, ${hint}`);
+            .toBe(`'http://h/def.json' is no definition of gen-vis 6: its $schema is the one of gen-vis 4, ${hint}`);
         // the keys of 4.x with their $schema: the error of the keys
         expect(await errorOf(old({ $schema: schema4 }))).toBe(`the inline definition is a definition of gen-vis 4 (its "mapping", "plot", "options"): ${reads}`);
     });

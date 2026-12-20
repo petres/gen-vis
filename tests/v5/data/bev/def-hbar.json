@@ -1,0 +1,20 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "data.csv",
+    "title": "Bevölkerung {year}",
+    "subtitle": "nach Bundesland, nach der Einwohnerzahl sortiert",
+    "source": "Q: Statistik Austria",
+    "height": 320,
+    "globals": { "year": "2022" },
+    "controls": [{ "type": "slider", "global": "year", "name": "Jahr", "values": { "column": "Jahr" }, "inImage": false }],
+    "filter": "@year == @globals.year and @y != 'ÖSTERREICH'",
+    "dims": {
+        "year": "Jahr",
+        "x": { "column": "Einwohner", "format": ",.0f", "zero": true, "grid": true, "tickSpacing": 110 },
+        "y": { "column": "Bundesland", "type": "categorical", "scale": { "padding": 0.25, "order": { "by": "x", "descending": true } } }
+    },
+    "marks": [
+        { "type": "bar", "by": "y", "fill": "#1E4F77", "highlight": { "fill": "#5BC5F2" } },
+        { "type": "label", "text": "@x:formatted", "anchor": "end", "font-size": 11 }
+    ]
+}

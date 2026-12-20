@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "_year.json",
     "data": "16-tg-y.csv",
     "title": "Wien Hohe Warte: the mean temperature of the years",

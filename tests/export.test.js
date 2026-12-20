@@ -316,7 +316,7 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
     // which colors the categories with the scheme house
     const parent = () => {
         const d = def();
-        d.$schema = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
+        d.$schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
         d.dims.c = { column: 'land', fromData: true, legend: { symbol: null } };
         return d;
     };
@@ -411,7 +411,7 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
 describe('each call of the export page loads its files anew', () => {
     // a definition file with its data file, of the responses of `files`,
     // a response of `slow` is answered once `release` is called
-    const file = { ...def(), $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: 'data.csv' };
+    const file = { ...def(), $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: 'data.csv' };
     const files = {};
     const slow = new Set();
     let fetched;

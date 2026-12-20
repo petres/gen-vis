@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "_group.json",
     "data": "d2-map.csv",
     "transform": { "type": "rank", "column": "{group}", "descending": true, "as": "rank" },
@@ -17,7 +17,7 @@
         "name": "name",
         "x": { "column": "{group}", "domain": [0, 1], "axis": false, "hover": { "format": ".0f" } },
         "y": { "column": "rank", "type": "categorical", "domain": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "scale": { "padding": 0.5 }, "axis": false },
-        "color": { "column": "{group}", "domain": [74.5, 89.5, 99.5, 109.5], "scale": { "type": "threshold", "closed": "right", "range": ["#EA4B55", "#F59036", "#F9EB00", "#AFD24B", "#3CAF55"] } }
+        "color": { "column": "{group}", "domain": [74.5, 89.5, 99.5, 109.5], "scale": { "type": "threshold", "closed": "right", "range": ["#EA4B55", "#F59036", "#F9EB00", "#AFD24B", "#3CAF55"] }, "legend": false }
     },
     "marks": [
         { "type": "label", "by": "country", "x": "=literal(34)", "anchor": "start", "dx": -12, "text": "@y", "font-size": 14, "highlight": { "mode": "row", "font-weight": "bold" } },

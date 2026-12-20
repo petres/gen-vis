@@ -95,7 +95,7 @@ describe('a new width keeps the rows', () => {
 
     test('not of a filter of the width', async () => {
         const def = lineDef();
-        def.filter = { x: { range: [{ steps: ['@totalWidth', { 0: 2022, 700: 2020 }] }, null] } };
+        def.filter = '@x >= steps(@totalWidth, {0: 2022, 700: 2020})';
         const s = await store(def);
         const before = layout(s, 800);
         expect(before.rows).toHaveLength(8);
@@ -165,7 +165,7 @@ describe('a resize after a change draws the new rows', () => {
     });
 
     test('of globals of the page', async () => {
-        const def = () => ({ ...lineDef(), globals: { year: 2020 }, filter: { x: { range: ['@year', null] } } });
+        const def = () => ({ ...lineDef(), globals: { year: 2020 }, filter: '@x >= @globals.year' });
         await resizedAfter({ def: def(), data: lineData },
             (el, vis) => vis.update({ globals: { year: 2022 } }),
             { def: def(), data: lineData, globals: { year: 2022 } });
@@ -193,7 +193,7 @@ describe('the rows of the filter of a mark', () => {
 
     test('of the width are new ones of a new width', async () => {
         const d = lineDef();
-        d.marks[1] = { ...d.marks[1], filter: { x: { range: [{ steps: ['@totalWidth', { 0: 2022, 700: 2020 }] }, null] } } };
+        d.marks[1] = { ...d.marks[1], filter: '@x >= steps(@totalWidth, {0: 2022, 700: 2020})' };
         const el = await mount({ def: d, data: lineData });
         expect(cys(el)).toHaveLength(8);
         await resizeTo(600);

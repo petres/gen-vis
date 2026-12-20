@@ -1,0 +1,23 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "population.csv",
+    "title": "How much Austria grows depends on migration",
+    "subtitle": "population on 1 January in millions, the projection of 2022 with its band from lower to higher migration",
+    "source": "Eurostat (demo_pjan; EUROPOP2023, proj_23np)",
+    "locale": "en",
+    "height": 320,
+    "dims": {
+        "x": {"column": "date", "type": "date", "format": "%Y", "axis": {"format": "%Y"}},
+        "y": {"column": "value", "name": "Population", "format": ".2f", "grid": true, "include": 8, "axis": {"format": ".1f"}},
+        "forecast": {"column": "forecast", "name": "Projection", "format": ".2f"},
+        "lo": {"column": "lo", "name": "Lower migration", "format": ".2f"},
+        "hi": {"column": "hi", "name": "Higher migration", "format": ".2f"}
+    },
+    "hover": {"columns": ["forecast", "lo", "hi"]},
+    "annotations": {"type": "band", "x": ["2022-01-01", null], "label": "Projection"},
+    "marks": [
+        {"type": "area", "y": "hi", "y0": "lo", "fill": "#1E4F77", "fill-opacity": 0.18},
+        {"type": "line", "y": "forecast", "stroke": "#1E4F77", "stroke-width": 2, "stroke-dasharray": "5 3"},
+        {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5}
+    ]
+}

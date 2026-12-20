@@ -1,0 +1,29 @@
+/* The look of the FTI Monitor (fti-monitor.forwit.at), its charts have the
+   class fti (options.class) and the one of their kind, e.g. fti-map */
+.vis.fti {
+    --gen-vis-font-family: "TT Norms Pro", "TTNormsPro", "Outfit", "Segoe UI", system-ui, sans-serif;
+    --gen-vis-grid-color: #DDD;
+    background: #F5F6FA;
+    padding: 16px 16px 12px;
+    color: #222;
+}
+.vis.fti .vis-legends-bottom { text-align: center; }
+.vis.fti .vis-legend-title { display: none; }
+.vis.fti .vis-title { font-size: 18px; }
+
+/* the axes without lines */
+.vis.fti .vis-axis path.domain, .vis.fti .vis-axis .tick line { display: none; }
+
+/* the hover of the map: bold text above the country, without a box */
+.vis.fti-map .vis-hover {
+    width: 200px;
+    background: none;
+    text-align: center;
+    font-size: 14px;
+    font-weight: bold;
+    color: #222;
+}
+.vis.fti-map .vis-hover .vis-hover-title { display: inline; border: none; padding: 0; }
+.vis.fti-map .vis-hover .vis-hover-title small { display: block; font-size: 10px; line-height: 12px; }
+.vis.fti-map .vis-hover .vis-hover-entries { display: inline-table; }
+.vis.fti-map .vis-hover .vis-hover-entries td { padding: 0; }

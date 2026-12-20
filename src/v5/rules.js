@@ -1,0 +1,407 @@
+// The definitions of gen-vis 5 as the ones of gen-vis 6: one table of the
+// rules of the names and forms which changed (docs/migration-6.md), pure,
+// an object to an object and notes. Its users: `gen-vis migrate` (bin/migrate.js,
+// which writes the changes into the text of a file), the part `v5` which
+// reads the files of 5 in memory (src/v5/index.js) and `migrateDef` of
+// @preschen/gen-vis/check; the check of 6 answers an old name with its new one
+// of the same table (`unambiguous`, see oldNames).
+export { migrate, oldNames, schema6, schemaVersion, legendDims, withoutLegends, chainLegends };
+
+import { isObject } from '@/utils/values';
+import { operators } from '@/utils/expr';
+import { formatExpression, isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
+import { translated } from '@/utils/language';
+import { variants } from '@/utils/resolve';
+import { mergeAll } from '@/utils/def';
+
+// the $schema of the definitions of 6, see utils/version.js
+const schema6 = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
+
+// the major version of a $schema of gen-vis, of a url or path which ends in
+// @preschen/gen-vis@<version>/schema.json, null of others
+const schemaVersion = schema => {
+    const m = typeof schema == 'string' ? /@preschen\/gen-vis@(\d+)(?:[.-][\w.+-]*)?\/schema\.json$/.exec(schema) : null;
+    return m ? Number(m[1]) : null;
+};
+
+// the keys of the scale which are the ones of the dim in 6
+const scaleKeys = ['pad', 'domain', 'zero', 'nice', 'include', 'reverse'];
+// the mark types whose ends are x0, x1, y0 and y1 in 6 (x1, x2, y1, y2 in 5)
+const ruleTypes = ['rule', 'cartesian:rule'];
+// the keys whose values are names or data, not expressions, or maps of names
+const skipped = new Set(['$schema', 'parent', 'data', 'dataFormat', 'globals', 'controls', 'locale', 'geo', 'base', 'column', 'columns', 'key', 'as']);
+// the keys of maps of names, e.g. of the dims, their keys are no keys of the language
+const maps = new Set(['dims', 'categories', 'texts']);
+const operatorNames = new Set(operators);
+
+const at = (path, key) => typeof key == 'number' ? `${path}[${key}]` : path ? `${path}.${key}` : key;
+
+// a list or a single part of a definition, e.g. the marks, with the path of each
+const partsOf = (value, path) => Array.isArray(value) ? value.map((v, i) => [v, at(path, i)]).filter(([v]) => isObject(v))
+    : isObject(value) ? [[value, path]] : [];
+
+// renames `from` of the object `o` into `to` in place, keeping the order of
+// its keys (`value` a new value)
+const renamed = (o, from, to, value = o[from]) => {
+    const entries = Object.entries(o).map(([k, v]) => k == from ? [to, value] : [k, v]);
+    Object.keys(o).forEach(k => delete o[k]);
+    entries.forEach(([k, v]) => o[k] = v);
+};
+
+/**
+ * The definition of 5 `input` as the one of 6, `{ def, changes, notes }`:
+ * `changes` are the names and forms changed, `{ path, message }` (the path
+ * of the definition of 5, e.g. "marks[0].orient"), `notes` the ones it does
+ * not decide, e.g. a `scale.order` and an `order` of the same dim. `kind`:
+ * "definition" or "defaults" (the defaults of the parts of a page, e.g. of a
+ * house style, see registerDefaults). `unambiguous` changes only the names
+ * and forms which 6 reads as nothing else, so a definition of 6 is not
+ * changed (not the ends of rules x1 and y1 or the $schema), see oldNames;
+ * so are the ones of a definition whose $schema is the one of 6.
+ * The input is not changed; the legend of 6 by default needs the merged
+ * definition, see legendDims.
+ */
+const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
+    const changes = [];
+    const notes = [];
+    const change = (path, message) => changes.push({ path, message });
+    const note = (path, message) => notes.push({ path, message });
+    if (!isObject(input))
+        return { def: input, changes, notes };
+    const def = structuredClone(input);
+    // (a definition of 6 has only the names of 5 which 6 reads as nothing else)
+    const ctx = { change, note, unambiguous: unambiguous || schemaVersion(def.$schema) === 6 };
+    if (kind == 'defaults') {
+        Object.entries(def).filter(([k, v]) => (k == 'axis' || k.endsWith('Axis')) && isObject(v)).forEach(([k, v]) => axisRules(v, k, ctx));
+        objectExpressions(def, '', ctx);
+        return { def, changes, notes };
+    }
+    if (!unambiguous && schemaVersion(def.$schema) === 5) {
+        def.$schema = def.$schema.replace(/@\d+(?:[.-][\w.+-]*)?\/schema\.json$/, '@6/schema.json');
+        change('$schema', 'the schema of gen-vis 6');
+    }
+    filterRule(def, 'filter', 'filter', ctx);
+    if (isObject(def.hover))
+        filterRule(def.hover, 'filter', 'hover.filter', ctx);
+    if (isObject(def.dims))
+        Object.entries(def.dims).filter(([, d]) => isObject(d)).forEach(([n, d]) => dimRules(d, at('dims', n), ctx));
+    if (isObject(def.facets) && isObject(def.facets.scales))
+        Object.entries(def.facets.scales).filter(([, v]) => v == 'all').forEach(([n]) => {
+            def.facets.scales[n] = 'shared';
+            change(`facets.scales.${n}`, `'all' is 'shared' in gen-vis 6`);
+        });
+    eachPart(def, 'marks', 'marks', markRules, ctx);
+    eachPart(def, 'annotations', 'annotations', annotationRules, ctx);
+    partsOf(def.panels, 'panels').forEach(([p, path]) => {
+        filterRule(p, 'filter', at(path, 'filter'), ctx);
+        eachPart(p, 'marks', at(path, 'marks'), markRules, ctx);
+        eachPart(p, 'annotations', at(path, 'annotations'), annotationRules, ctx);
+    });
+    objectExpressions(def, '', ctx);
+    return { def, changes, notes };
+};
+
+/**
+ * The names and forms of 5 in a definition of 6, [path, message], e.g.
+ * ["marks[0].orient", "'orient' is 'orientation' in gen-vis 6, see gen-vis
+ * migrate"], and the definition with the names of 6 (`def`), which the
+ * check checks, see validateDef of utils/validate.js.
+ */
+const oldNames = def => {
+    const { def: migrated, changes } = migrate(def, { unambiguous: true });
+    return { def: migrated, names: changes.map(c => [c.path, `${c.message}, see gen-vis migrate`]) };
+};
+
+// the rules of the parts of a key which is a part or a list of them, also
+// of an expression of a global whose literals are such parts, e.g. "=match(@kind,
+// {a: literal([...])}, literal([...]))" of the marks
+const eachPart = (owner, key, path, rules, ctx) => {
+    const value = owner[key];
+    if (typeof value == 'string' && isExpressionText(value) && /literal\s*\(/.test(value)) {
+        let ast;
+        try {
+            ast = parseExpression(value);
+        } catch {
+            return;
+        }
+        let changed = false;
+        const own = { ...ctx, change: (p, m) => {
+            changed = true;
+            ctx.change(`${path} (expression)${p.slice(path.length)}`, m);
+        }, note: (p, m) => ctx.note(`${path} (expression)${p.slice(path.length)}`, m) };
+        const walk = node => {
+            if (Array.isArray(node))
+                return node.forEach(walk);
+            if (!isObject(node))
+                return;
+            if (Object.keys(node).length == 1 && 'literal' in node)
+                return partsOf(node.literal, path).forEach(([p, at]) => rules(p, at, own));
+            Object.values(node).forEach(walk);
+        };
+        walk(ast);
+        if (changed)
+            owner[key] = `=${formatExpression(ast)}`;
+        return;
+    }
+    partsOf(value, path).forEach(([p, at]) => rules(p, at, ctx));
+};
+
+const markRules = (m, path, ctx) => {
+    const { change, note } = ctx;
+    if (m.orient !== undefined) {
+        if (m.orientation !== undefined)
+            note(at(path, 'orient'), `'orient' and 'orientation' both given, 'orient' is left as it is`);
+        else {
+            renamed(m, 'orient', 'orientation');
+            change(at(path, 'orient'), `'orient' is 'orientation' in gen-vis 6`);
+        }
+    }
+    if (ruleTypes.includes(m.type) && ['x1', 'x2', 'y1', 'y2'].some(k => m[k] !== undefined) && (!ctx.unambiguous || m.x2 !== undefined || m.y2 !== undefined)) {
+        // the ends of a rule: x1 is x0, x2 is x1 (5 read no x0 and y0 of a rule)
+        [['x0', 'x1', 'x2'], ['y0', 'y1', 'y2']].forEach(([k0, k1, k2]) => {
+            const [v1, v2] = [m[k1], m[k2]];
+            if (v1 === undefined && v2 === undefined)
+                return;
+            if (m[k0] !== undefined) {
+                note(at(path, k0), `'${k0}' of a rule was not read by gen-vis 5, it is left out`);
+                delete m[k0];
+            }
+            const entries = Object.entries(m).flatMap(([k, v]) => k == k1 ? (v1 === undefined ? [] : [[k0, v1]]) : k == k2 ? [[k1, v2]] : [[k, v]]);
+            Object.keys(m).forEach(k => delete m[k]);
+            entries.forEach(([k, v]) => m[k] = v);
+            if (v1 !== undefined)
+                change(at(path, k1), `the ends of a rule are '${k0}' and '${k1}' in gen-vis 6, '${k1}' is '${k0}'`);
+            if (v2 !== undefined)
+                change(at(path, k2), `the ends of a rule are '${k0}' and '${k1}' in gen-vis 6, '${k2}' is '${k1}'`);
+        });
+    } else if (m.type === undefined && (m.x2 !== undefined || m.y2 !== undefined))
+        note(path, `a mark without a type with x2 or y2: of a rule of a parent its ends are x0 and x1 (y0 and y1) in gen-vis 6`);
+    if (typeof m.dodge == 'number') {
+        if (m.spread !== undefined)
+            note(at(path, 'dodge'), `'dodge' and 'spread' both given, 'dodge' is left as it is`);
+        else {
+            renamed(m, 'dodge', 'spread');
+            change(at(path, 'dodge'), `'dodge' of texts (a number) is 'spread' in gen-vis 6`);
+        }
+    }
+    filterRule(m, 'filter', at(path, 'filter'), ctx);
+    filterRule(m, 'stack', at(path, 'stack'), ctx);
+};
+
+const annotationRules = (a, path, { change, note }) => {
+    if (a.above !== undefined) {
+        if (a.above === true && a.layer === undefined)
+            renamed(a, 'above', 'layer', 'above');
+        else
+            delete a.above;
+        change(at(path, 'above'), a.layer == 'above' ? `'above' is 'layer': "above" in gen-vis 6` : `'above' is 'layer' in gen-vis 6, it is left out`);
+    }
+    if (a.labelPosition !== undefined) {
+        const label = a.label;
+        const position = a.labelPosition;
+        if (label === undefined) {
+            note(at(path, 'labelPosition'), `a labelPosition without a label: the label of a parent is replaced by { "position": ... }`);
+            renamed(a, 'labelPosition', 'label', { position });
+        } else {
+            a.label = isObject(label) && (label.text !== undefined || label.position !== undefined) ? { ...label, position } : { text: label, position };
+            delete a.labelPosition;
+        }
+        change(at(path, 'labelPosition'), `'labelPosition' is 'label': { "text", "position" } in gen-vis 6`);
+    }
+};
+
+const dimRules = (d, path, ctx) => {
+    const { change, note } = ctx;
+    if (isObject(d.scale)) {
+        const scale = d.scale;
+        const given = Object.keys(scale).length;
+        // the keys of the dim, in the place of the scale (before it)
+        const moved = {};
+        scaleKeys.filter(k => scale[k] !== undefined).forEach(k => {
+            if (d[k] !== undefined)
+                note(at(path, `scale.${k}`), `'${k}' of the dim and of its scale, the one of the dim is kept (as by gen-vis 5)`);
+            else
+                moved[k] = scale[k];
+            delete scale[k];
+            change(at(path, `scale.${k}`), `'scale.${k}' is '${k}' of the dim in gen-vis 6`);
+        });
+        if (scale.order !== undefined) {
+            if (d.order !== undefined)
+                note(at(path, 'scale.order'), `'order' of the dim and of its scale: 'scale.order' is left as it is, the order of the dim decides in gen-vis 6`);
+            else {
+                moved.order = scale.order;
+                delete scale.order;
+                change(at(path, 'scale.order'), `'scale.order' is 'order' of the dim in gen-vis 6`);
+                if (!isObject(moved.order))
+                    note(at(path, 'scale.order'), `'order': ${JSON.stringify(moved.order)} of the dim orders its categories, also their colors and the legend`);
+            }
+        }
+        const emptied = given > 0 && Object.keys(scale).length == 0;
+        const entries = Object.entries(d).flatMap(([k, v]) => k != 'scale' ? [[k, v]] : [...Object.entries(moved), ...emptied ? [] : [[k, v]]]);
+        Object.keys(d).forEach(k => delete d[k]);
+        entries.forEach(([k, v]) => d[k] = v);
+    }
+    if (isObject(d.axis))
+        axisRules(d.axis, at(path, 'axis'), ctx);
+    filterRule(d, 'stacked', at(path, 'stacked'), ctx);
+};
+
+const axisRules = (axis, path, { change, note }) => {
+    if (axis.domain === undefined)
+        return;
+    if (axis.line !== undefined)
+        note(at(path, 'domain'), `'domain' and 'line' both given, 'domain' is left as it is`);
+    else {
+        renamed(axis, 'domain', 'line');
+        change(at(path, 'domain'), `'axis.domain' is 'axis.line' in gen-vis 6`);
+    }
+};
+
+// a value of an expression text
+const literalText = v => v === null || typeof v == 'number' || typeof v == 'boolean' ? String(v) : formatExpression(isExpressionText(v) ? { literal: v } : v);
+
+/**
+ * The conditions `{ "not": … }` and `{ "range": [from, to] }` of an object
+ * of the values of dims (a filter, `stack` of a mark, `stacked` of a dim) as
+ * an expression of the rows, of the whole object, e.g. { "year": { "range":
+ * [2000, 2010] }, "land": "Wien" } as "=@year >= 2000 and @year <= 2010 and
+ * @land == 'Wien'"; the other objects stay as they are.
+ */
+const filterRule = (owner, key, path, { change, note }) => {
+    const f = owner[key];
+    if (!isObject(f) || operatorNames.has(Object.keys(f)[0]) && Object.keys(f).length == 1)
+        return;
+    const special = c => isObject(c) && ((Object.keys(c).length == 1 && 'not' in c) || Array.isArray(c.range));
+    if (!Object.values(f).some(special))
+        return;
+    const ref = n => /^[\p{L}_][\p{L}\d_]*$/u.test(n) ? `@${n}` : `var(${formatExpression(n)})`;
+    const condition = (n, c) => {
+        if (isObject(c) && Object.keys(c).length == 1 && 'not' in c)
+            return `not (${condition(n, c.not)})`;
+        if (isObject(c) && Array.isArray(c.range)) {
+            const [from, to] = c.range;
+            const parts = [from === null || from === undefined ? null : `${ref(n)} >= ${literalText(from)}`, to === null || to === undefined ? null : `${ref(n)} <= ${literalText(to)}`].filter(Boolean);
+            return parts.length ? parts.join(' and ') : `${ref(n)} != null`;
+        }
+        if (Array.isArray(c))
+            return c.length ? `(${c.map(v => `${ref(n)} == ${literalText(v)}`).join(' or ')})` : 'false';
+        return `${ref(n)} == ${literalText(c)}`;
+    };
+    owner[key] = `=${Object.entries(f).map(([n, c]) => condition(n, c)).join(' and ')}`;
+    change(path, `the conditions { "not" } and { "range" } are expressions in gen-vis 6`);
+    note(path, `the filter is an expression: values of dates are compared as written (e.g. '2024-01-01'), check it`);
+};
+
+// an object of an operator of 5, e.g. { "+": ["@a", 1] }: an object of one
+// key which is an operator of a list of arguments (`not`, `var` and
+// `literal` also of one), not a part of the name of an operator, e.g. {
+// "format": ".1f" } of a hover or { "max": "y" } of select
+const isObjectExpression = v => {
+    if (!isObject(v))
+        return false;
+    const keys = Object.keys(v);
+    return keys.length == 1 && operatorNames.has(keys[0]) && (Array.isArray(v[keys[0]]) || ['not', 'var', 'literal'].includes(keys[0]));
+};
+
+// the arithmetic operators, whose operands are numbers anyway
+const arithmetic = new Set(['+', '-', '*', '/', 'min', 'max', 'round']);
+// the expression of an object of 5 as the AST of its text: the strings of
+// the syntax in it as their expressions (a text of "=" or an expression of
+// "@" which is no reference), an operator of one operand as one of two of
+// the same value, e.g. { "+": ["@a"] } (a number) as "@a + 0", in another
+// arithmetic operator as its operand
+const asText = (v, parent) => {
+    if (typeof v == 'string')
+        return isExpressionText(v) && !(v.startsWith('@') && isReference(v)) ? parseExpression(v) : v;
+    if (Array.isArray(v))
+        return v.map(e => asText(e, parent));
+    if (!isObject(v))
+        return v;
+    const keys = Object.keys(v);
+    if (keys.length == 1 && keys[0] == 'literal')
+        return v;
+    if (keys.length == 1 && operatorNames.has(keys[0])) {
+        const op = keys[0];
+        const args = [v[op]].flat().map(a => asText(a, op));
+        if (args.length == 1 && ['+', '*', '/'].includes(op))
+            return arithmetic.has(parent) ? args[0] : { [op]: [args[0], op == '+' ? 0 : 1] };
+        return { [op]: args };
+    }
+    return Object.fromEntries(Object.entries(v).map(([k, e]) => [k, asText(e, undefined)]));
+};
+
+// the objects of operators of the definition as texts of the string syntax,
+// "=…", of the parts which are no names or data (see skipped) and no maps
+// of names, e.g. the categories
+const objectExpressions = (value, path, ctx, key = undefined) => {
+    if (Array.isArray(value))
+        return value.forEach((v, i) => replaceExpression(value, i, at(path, i), ctx, key));
+    if (!isObject(value))
+        return;
+    Object.keys(value).filter(k => maps.has(key) || !skipped.has(k)).forEach(k => replaceExpression(value, k, at(path, k), ctx, maps.has(key) ? undefined : k));
+};
+const replaceExpression = (owner, k, path, ctx, key) => {
+    const v = owner[k];
+    if (isObjectExpression(v)) {
+        let text;
+        try {
+            text = `=${formatExpression(asText(v))}`;
+        } catch (error) {
+            ctx.note(path, `an object of an operator, no text of it: ${error.message}`);
+            return;
+        }
+        owner[k] = text;
+        ctx.change(path, `an object is a part in gen-vis 6, the expression is ${JSON.stringify(text)}`);
+        return;
+    }
+    objectExpressions(v, path, ctx, key);
+};
+
+/**
+ * The dims of the merged definition `def` (of 6, resolved with every value
+ * of its controls) which have a legend by default in 6 and none written,
+ * see legendsOf of utils/language.js; the ones of 5 had none.
+ */
+const legendDims = def => {
+    const names = new Set();
+    let all;
+    try {
+        all = variants(def);
+    } catch {
+        all = [def];
+    }
+    all.forEach(v => {
+        try {
+            translated(v).legends.forEach(n => names.add(n));
+        } catch {
+            // a definition the engine does not read, e.g. a part
+        }
+    });
+    return [...names].filter(n => isObject(def.dims) && Object.hasOwn(def.dims, n) && (isObject(def.dims[n]) || typeof def.dims[n] == 'string')
+        && (typeof def.dims[n] == 'string' || def.dims[n].legend === undefined));
+};
+
+/**
+ * The merged definition of a chart of 5 with `"legend": false` of the dims
+ * which have a legend by default in 6 (see legendDims), so it is drawn as by
+ * 5, a new object.
+ */
+const withoutLegends = def => {
+    const names = legendDims(def);
+    if (names.length == 0)
+        return def;
+    const dims = { ...def.dims };
+    names.forEach(n => dims[n] = typeof dims[n] == 'string' ? { column: dims[n], legend: false } : { ...dims[n], legend: false });
+    return { ...def, dims };
+};
+
+/**
+ * The legends which a chart of 5 had not and 6 draws by default (see
+ * legendDims): of the definitions of its chain as the ones of 6, root-most
+ * first (the order in which they are merged), the dims and the indexes of the
+ * definitions which declare them (`{ dim, parts }`); `gen-vis migrate` writes
+ * "legend": false into the root-most one it rewrites.
+ */
+const chainLegends = parts => legendDims(mergeAll(parts)).map(dim => ({
+    dim, parts: parts.map((p, i) => isObject(p?.dims) && Object.hasOwn(p.dims, dim) ? i : -1).filter(i => i >= 0),
+}));

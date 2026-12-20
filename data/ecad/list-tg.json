@@ -1,8 +1,8 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "16-tg-y.csv",
     "transform": [
-        {"type": "calc", "as": "v", "expr": {"*": [{"+": ["@value"]}, 0.1]}},
+        {"type": "calc", "as": "v", "expr": "=@value * 0.1"},
         {"type": "mean", "column": "v", "base": {"date": [1959, null]}, "as": "avg"},
         {"type": "mean", "column": "v", "base": {"date": [1961, 1990]}, "min": 22, "as": "p1"},
         {"type": "mean", "column": "v", "base": {"date": [1991, 2020]}, "min": 22, "as": "p2"}
@@ -19,7 +19,7 @@
             "column": "date",
             "domain": [1959, null],
             "format": "d",
-            "scale": {"pad": [0, 0]},
+            "pad": [0, 0],
             "axis": {"position": "top", "ticks": 7, "padding": 5},
             "hover": {},
             "grid": true
@@ -27,7 +27,7 @@
         "y": {
             "column": "v",
             "format": "$.1f",
-            "scale": {"pad": [0, 0]},
+            "pad": [0, 0],
             "axis": {"ticks": 2},
             "hover": {},
             "grid": true

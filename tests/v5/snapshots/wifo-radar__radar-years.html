@@ -1,0 +1,475 @@
+<div class="vis" data-global-country="Österreich" data-global-set="H" data-vis="N">
+<style>.vis[data-vis="N"] [data-mark="areas"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="areas"] .vis-highlight *:not(g) { fill-opacity: 0.2; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="areas"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="areas"] { fill-opacity: 0.2; }
+.vis[data-vis="N"] [data-mark="lines"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="lines"] .vis-highlight *:not(g) { stroke-width: 4; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="lines"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="lines"] { stroke-width: 4; }
+.vis[data-vis="N"] [data-mark="points"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="points"] .vis-highlight *:not(g) { r: 6; }</style>
+<div class="vis-header">
+<div class="vis-title">Radar der Wettbewerbsfähigkeit: Zeitvergleich</div>
+<div class="vis-subtitle">Die Prozentränge von Österreich in den Jahren, unter den Ländern der EU, Norwegen, Island, der Schweiz und dem Vereinigten Königreich</div>
+</div>
+<div class="vis-controls">
+<div class="vis-control" data-id="set">
+<div class="vis-control-title" id="gen-vis-control-N-set-title">Indikatoren:</div>
+<div aria-labelledby="gen-vis-control-N-set-title" class="vis-radio" role="radiogroup">
+<div data-id="H">
+<input checked="" id="gen-vis-control-N-set-H" name="gen-vis-control-N-set" type="radio" value="H">
+<label for="gen-vis-control-N-set-H">Hauptindikatoren</label>
+</div>
+<div data-id="E">
+<input id="gen-vis-control-N-set-E" name="gen-vis-control-N-set" type="radio" value="E">
+<label for="gen-vis-control-N-set-E">Ergänzende Indikatoren</label>
+</div>
+</div>
+</div>
+<div class="vis-control" data-id="country">
+<label class="vis-control-title" for="gen-vis-control-N-country">Land:</label>
+<select id="gen-vis-control-N-country">
+<option value="Belgien">Belgien</option>
+<option value="Bulgarien">Bulgarien</option>
+<option value="Dänemark">Dänemark</option>
+<option value="Deutschland">Deutschland</option>
+<option value="Estland">Estland</option>
+<option value="Finnland">Finnland</option>
+<option value="Frankreich">Frankreich</option>
+<option value="Griechenland">Griechenland</option>
+<option value="Irland">Irland</option>
+<option value="Island">Island</option>
+<option value="Italien">Italien</option>
+<option value="Kroatien">Kroatien</option>
+<option value="Lettland">Lettland</option>
+<option value="Litauen">Litauen</option>
+<option value="Luxemburg">Luxemburg</option>
+<option value="Malta">Malta</option>
+<option value="Niederlande">Niederlande</option>
+<option value="Norwegen">Norwegen</option>
+<option selected="" value="Österreich">Österreich</option>
+<option value="Polen">Polen</option>
+<option value="Portugal">Portugal</option>
+<option value="Rumänien">Rumänien</option>
+<option value="Schweden">Schweden</option>
+<option value="Schweiz">Schweiz</option>
+<option value="Slowakei">Slowakei</option>
+<option value="Slowenien">Slowenien</option>
+<option value="Spanien">Spanien</option>
+<option value="Tschechien">Tschechien</option>
+<option value="Ungarn">Ungarn</option>
+<option value="Vereinigtes Königreich">Vereinigtes Königreich</option>
+<option value="Zypern">Zypern</option>
+</select>
+</div>
+</div>
+<div class="vis-legends">
+</div>
+<div class="vis-body">
+<div class="vis-facet" style="width: 800px;">
+<svg aria-describedby="gen-vis-facet-N-subtitle gen-vis-facet-N-keys" aria-label="Radar der Wettbewerbsfähigkeit: Zeitvergleich" aria-roledescription="Diagramm" class="vis-svg" height="600" role="application" tabindex="0" width="800">
+<g transform="translate(400 300)">
+<g class="vis-hover-marker" visibility="hidden">
+<line>
+</line>
+</g>
+<g class="vis-grid">
+<line x1="0" x2="0" y1="0" y2="-244">
+</line>
+<line x1="0" x2="122" y1="0" y2="-211.31">
+</line>
+<line x1="0" x2="211.31" y1="0" y2="-122">
+</line>
+<line x1="0" x2="244" y1="0" y2="0">
+</line>
+<line x1="0" x2="211.31" y1="0" y2="122">
+</line>
+<line x1="0" x2="122" y1="0" y2="211.31">
+</line>
+<line x1="0" x2="0" y1="0" y2="244">
+</line>
+<line x1="0" x2="-122" y1="0" y2="211.31">
+</line>
+<line x1="0" x2="-211.31" y1="0" y2="122">
+</line>
+<line x1="0" x2="-244" y1="0" y2="0">
+</line>
+<line x1="0" x2="-211.31" y1="0" y2="-122">
+</line>
+<line x1="0" x2="-122" y1="0" y2="-211.31">
+</line>
+</g>
+<g class="vis-axis vis-axis-angular" data-dim="x" font-family="sans-serif" font-size="10">
+<circle class="domain" fill="none" r="244" style="stroke: var(--gen-vis-grid-color, #CCC);">
+</circle>
+<g class="tick">
+<text dominant-baseline="auto" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="middle" text-overflow="wrap" x="0" y="-258">Wirtschaftsleistung</text>
+</g>
+<g class="tick">
+<text dominant-baseline="auto" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="start" text-overflow="wrap" x="129" y="-223.435">Arbeitsproduktivität</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="start" text-overflow="wrap" x="223.435" y="-129">
+<tspan dy="0em" x="223.435">Multifaktorproduktivität</tspan>
+</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="start" text-overflow="wrap" x="258" y="0">Energieintensität</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="start" text-overflow="wrap" x="223.435" y="129">CO2-Intensität </text>
+</g>
+<g class="tick">
+<text dominant-baseline="hanging" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="start" text-overflow="wrap" x="129" y="223.435">
+<tspan dy="0em" x="129">Anteil erneuerbarer</tspan>
+<tspan dy="1.2em" x="129">Energieträger</tspan>
+</text>
+</g>
+<g class="tick">
+<text dominant-baseline="hanging" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="middle" text-overflow="wrap" x="0" y="258">Armutsgefährdung</text>
+</g>
+<g class="tick">
+<text dominant-baseline="hanging" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="end" text-overflow="wrap" x="-129" y="223.435">Arbeitslosenquote</text>
+</g>
+<g class="tick">
+<text dominant-baseline="hanging" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="end" text-overflow="wrap" x="-223.435" y="129">Beschäftigungsquote</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="end" text-overflow="wrap" x="-258" y="0">Einkommensverteilung</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="end" text-overflow="wrap" x="-223.435" y="-129">Regionale Kohäsion</text>
+</g>
+<g class="tick">
+<text dominant-baseline="auto" fill="currentColor" font-size="12" font-weight="bold" max-width="140" text-anchor="end" text-overflow="wrap" x="-129" y="-223.435">Leistungsbilanzsaldo</text>
+</g>
+</g>
+<g class="vis-grid" fill="none">
+<circle r="48.8">
+</circle>
+<circle r="97.6">
+</circle>
+<circle r="146.4">
+</circle>
+<circle r="195.2">
+</circle>
+<circle r="244">
+</circle>
+</g>
+<g class="vis-mark vis-mark-area areas" data-mark="areas">
+<path d="M0,-173.167L90.365,-156.517L40.889,-23.607L133.81,0L149.967,86.583L96.758,167.59L0,176.68L-73.2,126.786L-147.917,85.4L-168.287,0L-180.015,-103.932L-73.2,-126.786ZM0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0Z" data-group-year="2019" fill="#C3423F" fill-opacity="0.08">
+</path>
+<path d="M0,-173.167L90.365,-156.517L109.057,-62.964L133.81,0L143.142,82.643L100.967,174.88L0,168.287L-77.263,133.823L-147.917,85.4L-168.287,0L-180.015,-103.932L-85.4,-147.917ZM0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0L0,0Z" data-group-year="2020" fill="#559BD5" fill-opacity="0.08">
+</path>
+</g>
+<g class="vis-mark vis-mark-line lines" data-mark="lines">
+<path d="M0,-173.167L90.365,-156.517L40.889,-23.607L133.81,0L149.967,86.583L96.758,167.59L0,176.68L-73.2,126.786L-147.917,85.4L-168.287,0L-180.015,-103.932L-73.2,-126.786Z" data-group-year="2019" fill="none" stroke="#C3423F" stroke-width="2.5">
+</path>
+<path d="M0,-173.167L90.365,-156.517L109.057,-62.964L133.81,0L143.142,82.643L100.967,174.88L0,168.287L-77.263,133.823L-147.917,85.4L-168.287,0L-180.015,-103.932L-85.4,-147.917Z" data-group-year="2020" fill="none" stroke="#559BD5" stroke-width="2.5">
+</path>
+</g>
+<g class="vis-mark vis-mark-circle points" data-mark="points">
+<g class="vis-group" data-group-year="2019">
+<circle cx="0" cy="-173.167" fill="#C3423F" r="5">
+</circle>
+<circle cx="90.365" cy="-156.517" fill="#C3423F" r="5">
+</circle>
+<circle cx="40.889" cy="-23.607" fill="#C3423F" r="5">
+</circle>
+<circle cx="133.81" cy="0" fill="#C3423F" r="5">
+</circle>
+<circle cx="149.967" cy="86.583" fill="#C3423F" r="5">
+</circle>
+<circle cx="96.758" cy="167.59" fill="#C3423F" r="5">
+</circle>
+<circle cx="0" cy="176.68" fill="#C3423F" r="5">
+</circle>
+<circle cx="-73.2" cy="126.786" fill="#C3423F" r="5">
+</circle>
+<circle cx="-147.917" cy="85.4" fill="#C3423F" r="5">
+</circle>
+<circle cx="-168.287" cy="0" fill="#C3423F" r="5">
+</circle>
+<circle cx="-180.015" cy="-103.932" fill="#C3423F" r="5">
+</circle>
+<circle cx="-73.2" cy="-126.786" fill="#C3423F" r="5">
+</circle>
+</g>
+<g class="vis-group" data-group-year="2020">
+<circle cx="0" cy="-173.167" fill="#559BD5" r="5">
+</circle>
+<circle cx="90.365" cy="-156.517" fill="#559BD5" r="5">
+</circle>
+<circle cx="109.057" cy="-62.964" fill="#559BD5" r="5">
+</circle>
+<circle cx="133.81" cy="0" fill="#559BD5" r="5">
+</circle>
+<circle cx="143.142" cy="82.643" fill="#559BD5" r="5">
+</circle>
+<circle cx="100.967" cy="174.88" fill="#559BD5" r="5">
+</circle>
+<circle cx="0" cy="168.287" fill="#559BD5" r="5">
+</circle>
+<circle cx="-77.263" cy="133.823" fill="#559BD5" r="5">
+</circle>
+<circle cx="-147.917" cy="85.4" fill="#559BD5" r="5">
+</circle>
+<circle cx="-168.287" cy="0" fill="#559BD5" r="5">
+</circle>
+<circle cx="-180.015" cy="-103.932" fill="#559BD5" r="5">
+</circle>
+<circle cx="-85.4" cy="-147.917" fill="#559BD5" r="5">
+</circle>
+</g>
+</g>
+<g class="vis-axis vis-axis-radial" data-dim="y" font-family="sans-serif" font-size="10">
+<line class="domain" stroke="currentColor" stroke-opacity="0" x1="0" x2="63.152" y1="0" y2="-235.686">
+</line>
+<g class="tick">
+<text dominant-baseline="middle" fill="#777" font-size="10" text-anchor="end" x="9.63" y="-47.137">20</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="#777" font-size="10" text-anchor="end" x="22.261" y="-94.274">40</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="#777" font-size="10" text-anchor="end" x="34.891" y="-141.412">60</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="#777" font-size="10" text-anchor="end" x="47.521" y="-188.549">80</text>
+</g>
+<g class="tick">
+<text dominant-baseline="middle" fill="#777" font-size="10" text-anchor="end" x="60.152" y="-235.686">100</text>
+</g>
+</g>
+<rect class="vis-events" height="500" opacity="0" style="touch-action: pan-y;" width="488" x="-244" y="-250">
+</rect>
+</g>
+</svg>
+<span hidden="" id="gen-vis-facet-N-subtitle">Die Prozentränge von Österreich in den Jahren, unter den Ländern der EU, Norwegen, Island, der Schweiz und dem Vereinigten Königreich</span>
+<span hidden="" id="gen-vis-facet-N-keys">Die Pfeiltasten zeigen die Werte der Positionen und Zeilen, die Eingabetaste wählt sie aus, Escape schließt sie.</span>
+<div aria-live="off" style="transform: translate(400px, 300px); position: absolute; top: 0px; left: 0px; z-index: 1;">
+</div>
+</div>
+</div>
+<div class="vis-legends vis-legends-bottom">
+<div class="vis-legend" data-dim="year">
+<div class="vis-legend-title">
+</div>
+<div class="vis-legend-entries" role="group">
+<div aria-checked="false" class="vis-legend-entry" data-key="1995" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#4e79a7" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">1995</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="1996" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#f28e2c" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">1996</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="1997" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#e15759" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">1997</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="1998" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#76b7b2" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">1998</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="1999" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#59a14f" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">1999</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2000" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#edc949" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2000</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2001" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#af7aa1" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2001</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2002" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#ff9da7" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2002</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2003" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#9c755f" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2003</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2004" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#bab0ab" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2004</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2005" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#4e79a7" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2005</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2006" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#f28e2c" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2006</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2007" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#e15759" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2007</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2008" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#76b7b2" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2008</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2009" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#59a14f" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2009</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2010" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#edc949" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2010</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2011" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#af7aa1" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2011</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2012" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#ff9da7" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2012</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2013" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#9c755f" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2013</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2014" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#bab0ab" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2014</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2015" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#4e79a7" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2015</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2016" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#f28e2c" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2016</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2017" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#e15759" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2017</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2018" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#76b7b2" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2018</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="2019" data-visible="true" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#C3423F" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2019</span>
+</div>
+<div aria-checked="true" class="vis-legend-entry" data-key="2020" data-visible="true" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#559BD5" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2020</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2021" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#af7aa1" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2021</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2022" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#ff9da7" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2022</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2023" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#9c755f" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2023</span>
+</div>
+<div aria-checked="false" class="vis-legend-entry" data-key="2024" data-visible="false" role="checkbox" tabindex="0">
+<svg height="14" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 7px);" width="14">
+<rect fill="#bab0ab" height="12" width="12" x="1" y="1">
+</rect>
+</svg>
+<span style="min-width: 36px;">2024</span>
+</div>
+</div>
+</div>
+</div>
+<div class="vis-footer">
+<div class="vis-footer-content">
+<span>Q: WIFO, <a href="https://www.wifo.ac.at/forschung/themenplattformen/wettbewerbsfaehigkeit/radar-der-wettbewerbsfaehigkeit/">Radar der Wettbewerbsfähigkeit</a>; Prozentränge, der Anteil der Länder mit gleichen oder ungünstigeren Werten, ein höherer Prozentrang ist eine höhere Wettbewerbsfähigkeit</span>
+</div>
+</div>
+<span aria-hidden="true" style="position: absolute; visibility: hidden; width: 0px; height: 0px; overflow: hidden;">
+</span>
+</div>

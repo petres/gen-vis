@@ -1,0 +1,16 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "globals": {"unit": "twh"},
+    "controls": [
+        {
+            "type": "radio",
+            "global": "unit",
+            "name": "Einheit",
+            "id": "unit",
+            "values": [
+                {"id": "unitTwh", "value": "twh", "name": "TWh"},
+                {"id": "unitCo2", "value": "mt.co2", "name": "Mt CO₂"}
+            ]
+        }
+    ]
+}

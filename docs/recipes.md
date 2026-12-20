@@ -9,7 +9,7 @@ examples. The keys are in the [reference](reference.md), the language in
 ## Sorted horizontal bars with their values
 
 The countries are the categories of `y`, from the top down (the default of a
-vertical axis of categories), in the order of their value (`scale.order` by
+vertical axis of categories), in the order of their value (`order` of the dim by
 `x`, descending). A `label` beside the end of each bar (`anchor: "end"`) writes
 its formatted value; the margins are measured, also of the labels beyond the
 plot area, so the definition gives none. The `fill` is an expression of the
@@ -18,7 +18,7 @@ value: the bars the title names are dark, the others light.
 <!-- data/recipes/bars.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "unemp.csv",
     "title": "Spain and Finland have the highest unemployment in the EU",
     "subtitle": "unemployment rate 2025, in % of the labour force aged 15–74",
@@ -27,7 +27,7 @@ value: the bars the title names are dark, the others light.
     "height": 520,
     "dims": {
         "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true, "axis": {"format": "d"}},
-        "y": {"column": "country", "scale": {"order": {"by": "x", "descending": true}}}
+        "y": {"column": "country", "order": {"by": "x", "descending": true}}
     },
     "marks": [
         {"type": "bar", "fill": "=@x > 9 ? '#1E4F77' : '#9DB4C8'"},
@@ -48,7 +48,7 @@ of the position (`"value": false`).
 <!-- data/recipes/pyramid.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "pyramid.csv",
     "title": "Austria's largest age group is 55 to 59",
     "subtitle": "population on 1 January 2025 by age and sex, in thousands",
@@ -78,7 +78,7 @@ in the hover by `columns` (the ends of ranges are not by default).
 <!-- data/recipes/errorbars.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "temperature.csv",
     "title": "Vienna is warmer in every month than it used to be",
     "subtitle": "mean temperature at Hohe Warte in °C, the means of 30 years with their 95% confidence intervals",
@@ -95,7 +95,7 @@ in the hover by `columns` (the ends of ranges are not by default).
     "hover": {"columns": ["period", "lo", "hi"]},
     "marks": [
         {"type": "bar", "by": "period", "dodge": true},
-        {"type": "rule", "by": "period", "dodge": true, "y1": "lo", "y2": "hi", "stroke": "#333", "stroke-width": 1.5}
+        {"type": "rule", "by": "period", "dodge": true, "y0": "lo", "y1": "hi", "stroke": "#333", "stroke-width": 1.5}
     ]
 }
 ```
@@ -115,7 +115,7 @@ two rich outliers do not squeeze the others.
 <!-- data/recipes/bubbles.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "scatter.csv",
     "title": "The poorer EU countries grew faster",
     "subtitle": "GDP per capita 2015 (log scale) and the average growth of real GDP per capita 2015–2025, circle area: population 2025",
@@ -128,7 +128,7 @@ two rich outliers do not squeeze the others.
             "axis": {"values": [50, 75, 100, 150, 200, 300], "title": {"name": "GDP per capita 2015, in PPS, EU = 100"}}},
         "y": {"column": "growth", "name": "Growth", "format": ".1f", "grid": true, "pad": 0.08, "axis": {"title": {"name": "Real GDP per capita, growth per year, %"}}},
         "pop": {"column": "pop", "name": "Population, m", "format": ",.1f", "zero": true, "hover": {}, "scale": {"type": "sqrt", "range": [0, 26]}},
-        "country": {"column": "country", "fromData": false, "hover": {}},
+        "country": {"column": "country", "fromData": false, "hover": {}, "legend": false},
         "group": {"column": "group", "legend": {}, "categories": {
             "below": {"name": "below the EU average of 2015", "color": "#C3423F"}, "above": {"name": "above it", "color": "#1E4F77"}}}
     },
@@ -155,7 +155,7 @@ else beside it (`text-overflow: "outside"`).
 <!-- data/recipes/donut.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "energy.csv",
     "title": "Electricity generation of {country}, 2024",
     "subtitle": "shares by source: half of Austria's from hydro, two thirds of France's from nuclear, half of Poland's from coal",
@@ -189,7 +189,7 @@ legend of a dim of a continuous scale of colors is its color bar.
 <!-- data/recipes/map.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "states.csv",
     "title": "Unemployment in Vienna is more than twice as high as in the west",
     "subtitle": "unemployment rate by state 2025, in % of the labour force aged 15–74",
@@ -225,7 +225,7 @@ value of the other entry leaves it out).
 <!-- data/recipes/lines.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "gdp.csv",
     "title": "Poland's economy grew by 43% since 2015, Germany's by 9%",
     "subtitle": "real GDP, {values:name}",
@@ -240,12 +240,13 @@ value of the other entry leaves it out).
         "x": "year",
         "y": {"column": "=match(@values, {index: 'index'}, 'gdp')", "format": ",.0f", "grid": true},
         "country": {"column": "country", "fromData": true, "common": {"color": "#B8BDC4", "width": 1.5},
-            "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}}}
+            "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}},
+        "legend": false}
     },
     "annotations": {"type": "line", "y": "=match(@values, {index: 100})"},
     "marks": [
         {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
-        {"type": "text", "by": "country", "select": "last", "dodge": 13, "dx": 6, "dominant-baseline": "middle", "text": "@name", "font-size": 12,
+        {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6, "dominant-baseline": "middle", "text": "@name", "font-size": 12,
             "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"}
     ]
 }
@@ -262,14 +263,14 @@ values outside are the outliers. Every mark but the
 outliers draws one row per sector (`by` the dim `x`, `select: "first"`):
 the whisker a `rule` from `lo` to `hi`, its caps and the median `tick`s
 across the band (`size` a share of it), the box a `bar` from `q1` (`y0`) to
-`q3`. The sectors are in the order of their medians (`scale.order`); the
+`q3`. The sectors are in the order of their medians (`order` by them); the
 hover of the nearest point (`"mode": "point"`) shows its country as its
 title (a dim of a hover), its value and the quartiles of its sector.
 
 <!-- data/recipes/boxplot.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "wages.csv",
     "title": "An hour in finance pays more than twice as much as one in hospitality",
     "subtitle": "wages and salaries per hour worked 2024 in the EU countries, in EUR; box: quartiles, whiskers: 1.5 times the interquartile range",
@@ -282,7 +283,7 @@ title (a dim of a hover), its value and the quartiles of its sector.
         {"type": "aggregate", "column": "inner", "by": "sector", "op": ["min", "max"], "as": ["lo", "hi"]}
     ],
     "dims": {
-        "x": {"column": "sector", "type": "categorical", "scale": {"order": {"by": "median"}, "padding": 0.4}},
+        "x": {"column": "sector", "type": "categorical", "order": {"by": "median"}, "scale": {"padding": 0.4}},
         "y": {"column": "wage", "name": "Per hour", "format": ",.1f", "zero": true, "grid": true, "axis": {"format": ",.0f"}},
         "q1": {"column": "q1", "name": "Lower quartile", "format": ",.1f"},
         "median": {"column": "median", "name": "Median", "format": ",.1f"},
@@ -291,7 +292,7 @@ title (a dim of a hover), its value and the quartiles of its sector.
     },
     "hover": {"mode": "point", "columns": ["q1", "median", "q3"]},
     "marks": [
-        {"type": "rule", "by": "x", "select": "first", "y1": "lo", "y2": "hi", "stroke": "#5F6670"},
+        {"type": "rule", "by": "x", "select": "first", "y0": "lo", "y1": "hi", "stroke": "#5F6670"},
         {"type": "tick", "by": "x", "select": "first", "y": "lo", "size": 0.4, "stroke": "#5F6670"},
         {"type": "tick", "by": "x", "select": "first", "y": "hi", "size": 0.4, "stroke": "#5F6670"},
         {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "#1E4F77"},
@@ -314,7 +315,7 @@ country of the point.
 <!-- data/recipes/trend.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "okun.csv",
     "title": "Unemployment in Spain follows growth the most",
     "subtitle": "change of the unemployment rate against real GDP growth, 2010–2025, with linear trends",
@@ -351,7 +352,7 @@ rows.
 <!-- data/recipes/band.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "population.csv",
     "title": "How much Austria grows depends on migration",
     "subtitle": "population on 1 January in millions, the projection of 2022 with its band from lower to higher migration",
@@ -389,7 +390,7 @@ with its sign.
 <!-- data/recipes/waterfall.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "contributions.csv",
     "title": "Why Austria's economy shrank in 2024",
     "subtitle": "contributions to the real GDP growth of Austria 2024, in percentage points (the total differs from their sum by rounding)",
@@ -415,7 +416,7 @@ with its sign.
     "annotations": {"type": "line", "y": 0},
     "marks": [
         {"type": "bar", "y0": "from", "fill": "sign"},
-        {"type": "rule", "filter": "@total != 'yes'", "y": "end", "x1": "=@x:scaled + @x:bandwidth", "x2": "=@x:scaled + @x:step",
+        {"type": "rule", "filter": "@total != 'yes'", "y": "end", "x0": "=@x:scaled + @x:bandwidth", "x1": "=@x:scaled + @x:step",
          "stroke": "#5F6670", "stroke-dasharray": "2 2"},
         {"type": "label", "y": "top", "anchor": "top", "text": "=format(@value, '+.1f')", "font-size": 11}
     ]
@@ -433,7 +434,7 @@ countries are in the order of their values, the labels after the points
 <!-- data/recipes/lollipop.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "rd.csv",
     "title": "Austria spends the second most on research in the EU",
     "subtitle": "gross domestic expenditure on research and development 2024, in % of GDP",
@@ -442,10 +443,10 @@ countries are in the order of their values, the labels after the points
     "height": 560,
     "dims": {
         "x": {"column": "rd", "name": "R&D", "format": ".2f", "zero": true, "grid": true, "axis": {"format": ".1f"}},
-        "y": {"column": "country", "scale": {"order": {"by": "x", "descending": true}}}
+        "y": {"column": "country", "order": {"by": "x", "descending": true}}
     },
     "marks": [
-        {"type": "rule", "y": "y", "x1": 0, "x2": "x", "stroke": "#9AA0A8", "stroke-width": 1.5},
+        {"type": "rule", "y": "y", "x0": 0, "x1": "x", "stroke": "#9AA0A8", "stroke-width": 1.5},
         {"type": "point", "r": 5, "fill": "=@y == 'Austria' ? '#C3423F' : '#1E4F77'"},
         {"type": "label", "text": "@x:formatted", "anchor": "end", "dx": 9, "font-size": 11}
     ]
@@ -459,12 +460,12 @@ and largest one are columns of every row of the country (`aggregate` with
 `min` and `max`), so a `rule` of one row per country (`select: "first"`)
 connects them; the points are the rows in the colors of their category, a
 label after the larger one writes the gap. The countries are in the order
-of the gap (`scale.order` by a dim of it).
+of the gap (`order` by a dim of it).
 
 <!-- data/recipes/dumbbell.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "employment.csv",
     "title": "The gap between the employment of women and men is largest in Italy",
     "subtitle": "employment rate 2025, in % of the population aged 20–64, sorted by the gap",
@@ -478,13 +479,13 @@ of the gap (`scale.order` by a dim of it).
     ],
     "dims": {
         "x": {"column": "rate", "name": "Employment rate", "format": ".1f", "grid": true, "pad": 0.05, "axis": {"format": ".0f"}},
-        "y": {"column": "country", "scale": {"order": {"by": "gap"}}},
+        "y": {"column": "country", "order": {"by": "gap"}},
         "sex": {"column": "sex", "legend": {"symbol": "circle"}, "categories": {"Women": "#C3423F", "Men": "#1E4F77"}},
         "gap": {"column": "gap", "name": "Gap, pp", "format": ".1f"}
     },
     "hover": {"columns": ["sex", "gap"]},
     "marks": [
-        {"type": "rule", "by": "y", "select": "first", "y": "y", "x1": "lo", "x2": "hi", "stroke": "#BFC4CA", "stroke-width": 3},
+        {"type": "rule", "by": "y", "select": "first", "y": "y", "x0": "lo", "x1": "hi", "stroke": "#BFC4CA", "stroke-width": 3},
         {"type": "point", "by": "sex", "r": 5.5, "stroke": "white", "stroke-width": 1},
         {"type": "label", "by": "y", "select": "first", "x": "hi", "anchor": "end", "dx": 10, "text": "=format(@gap, '+.1f')", "font-size": 11, "fill": "#5F6670"}
     ]
@@ -504,7 +505,7 @@ left out, the labels are the values.
 <!-- data/recipes/slope.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "slope.csv",
     "title": "Unemployment fell steeply in the south of the EU",
     "subtitle": "unemployment rate 2015 and 2025 in %: the five largest falls, every rise (in red) and Austria",
@@ -520,15 +521,15 @@ left out, the labels are the values.
     "dims": {
         "x": {"column": "year", "type": "categorical", "scale": {"padding": 0}, "axis": {"position": "top", "tickMarks": false}},
         "y": {"column": "rate", "name": "Unemployment rate", "format": ".1f", "axis": false},
-        "country": "country",
-        "trend": {"column": "trend", "categories": {"falling": "#1E4F77", "rising": "#C3423F"}}
+        "country": {"column": "country", "legend": false},
+        "trend": {"column": "trend", "categories": {"falling": "#1E4F77", "rising": "#C3423F"}, "legend": false}
     },
     "hover": {"columns": ["country"]},
     "marks": [
         {"type": "line", "by": ["country", "trend"], "stroke-width": 2, "stroke-opacity": 0.85, "highlight": {"stroke-width": 3.5}, "others": {"opacity": 0.25}},
         {"type": "point", "by": ["country", "trend"], "r": 4, "stroke": "white", "stroke-width": 1.5, "others": {"opacity": 0.25}},
-        {"type": "text", "by": ["country", "trend"], "select": "last", "dodge": 13, "dx": 8, "dominant-baseline": "middle", "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
-        {"type": "text", "by": ["country", "trend"], "select": "first", "dodge": 13, "dx": -8, "dominant-baseline": "middle", "text-anchor": "end", "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
+        {"type": "text", "by": ["country", "trend"], "select": "last", "spread": 13, "dx": 8, "dominant-baseline": "middle", "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
+        {"type": "text", "by": ["country", "trend"], "select": "first", "spread": 13, "dx": -8, "dominant-baseline": "middle", "text-anchor": "end", "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
     ]
 }
 ```
@@ -544,7 +545,7 @@ columns of a row per indicator, the dims of the bars on the scale of x.
 <!-- data/recipes/bullet.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "targets.csv",
     "title": "Austria and the EU targets for 2030",
     "subtitle": "in %, 2025 (renewables 2024); bands: the least, the average and the largest value of the EU countries, line: the EU-wide target",
@@ -583,7 +584,7 @@ of the nearest row, the date without a cell of its own).
 <!-- data/recipes/calendar.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "prices.csv",
     "title": "Electricity is cheapest on spring and summer weekends",
     "subtitle": "day-ahead price in Austria per day of 2025, EUR/MWh",
@@ -595,9 +596,9 @@ of the nearest row, the date without a cell of its own).
         {"type": "format", "column": "date", "format": "%u", "as": "weekday"}
     ],
     "dims": {
-        "x": {"column": "week", "type": "categorical", "axis": {"tickMarks": false, "domain": {"props": {"stroke": "none"}}, "values": ["00", "04", "08", "13", "17", "21", "26", "30", "35", "39", "43", "48"],
+        "x": {"column": "week", "type": "categorical", "axis": {"tickMarks": false, "line": {"props": {"stroke": "none"}}, "values": ["00", "04", "08", "13", "17", "21", "26", "30", "35", "39", "43", "48"],
             "labels": {"props": {"text": "=match(@x, {'00': 'Jan', '04': 'Feb', '08': 'Mar', '13': 'Apr', '17': 'May', '21': 'Jun', '26': 'Jul', '30': 'Aug', '35': 'Sep', '39': 'Oct', '43': 'Nov', '48': 'Dec'})", "text-anchor": "start"}}}},
-        "y": {"column": "weekday", "type": "categorical", "axis": {"tickMarks": false, "domain": {"props": {"stroke": "none"}}}, "categories": {
+        "y": {"column": "weekday", "type": "categorical", "axis": {"tickMarks": false, "line": {"props": {"stroke": "none"}}}, "categories": {
             "1": {"name": "Mon"}, "2": {"name": "Tue"}, "3": {"name": "Wed"}, "4": {"name": "Thu"}, "5": {"name": "Fri"}, "6": {"name": "Sat"}, "7": {"name": "Sun"}}},
         "price": {"column": "price", "name": "Price", "format": ",.0f", "legend": {}, "scale": {"type": "sequential", "interpolator": "YlOrRd"}},
         "date": {"column": "date", "type": "date", "format": "%a, %-d %b %Y", "hover": {"cell": false}}
@@ -626,7 +627,7 @@ middle (a text at `"x": 0` of the rows of the right side).
 <!-- data/recipes/likert.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "likert.csv",
     "title": "In Austria, the poorer report worse health",
     "subtitle": "self-perceived health by household income, people aged 16 and over, 2025; the answers 'fair' split around the middle",
@@ -676,7 +677,7 @@ years (`"format": "%Y"`) once, at their first tick.
 <!-- data/recipes/arrows.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "power.csv",
     "title": "Electricity prices are rising again",
     "subtitle": "Austria, monthly average of the day-ahead market until November 2026, EUR per MWh",
@@ -690,11 +691,11 @@ years (`"format": "%Y"`) once, at their first tick.
     "annotations": {"type": "line", "x": "2022-02-24", "label": "Invasion of Ukraine", "props": {"stroke": "#888", "stroke-dasharray": "3 3"}},
     "marks": [
         {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
-        {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x1": "start", "x2": "end",
+        {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x0": "start", "x1": "end",
             "stroke": "#C3423F", "stroke-width": 1.5, "marker-start": "arrow", "marker-end": "arrow"},
         {"type": "text", "data": [{"x": "2022-06-01", "y": 30, "note": "Energy crisis"}], "text": "@note", "anchor": "top",
             "fill": "#C3423F", "font-size": 12, "font-weight": "bold"},
-        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y1": "from", "y2": "to", "stroke": "#333", "marker-end": "arrow"},
+        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "marker-end": "arrow"},
         {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11}
     ]
 }
@@ -703,11 +704,11 @@ years (`"format": "%Y"`) once, at their first tick.
 ## Boundary lines with labels above the plot
 
 Limits, thresholds or breaks of a series as vertical lines, each
-with its label above the plot area: annotation `line`s with a `label` and
-`"labelPosition": "outside"`. The labels are centered on their lines, the
+with its label above the plot area: annotation `line`s with a `label` of
+`"position": "outside"`. The labels are centered on their lines, the
 margin at the top grows to fit them; labels which would overlap (lines close
 together, e.g. 30 and 35 in a narrow chart) stack in rows, so no pixel
-expressions are needed. The lines are below the marks; `"above": true`
+expressions are needed. The lines are below the marks; `"layer": "above"`
 draws one above them, `facet` limits one to some facets. The bins of the
 values are a `bin` transform, a line from `lo` to `hi` per class draws
 their steps, a `calc` divides the counts of 30 years by 30.
@@ -715,7 +716,7 @@ their steps, a `calc` divides the counts of 30 years by 30.
 <!-- data/recipes/limits.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "hot-days.csv",
     "title": "Vienna has more than twice as many hot days as it used to",
     "subtitle": "days per year by their highest temperature at Hohe Warte, in classes of 1 °C",
@@ -733,9 +734,9 @@ their steps, a `calc` divides the counts of 30 years by 30.
             "before": {"name": "1961–1990", "color": "#5BA3D0"}, "after": {"name": "1996–2025", "color": "#C3423F"}}}
     },
     "annotations": [
-        {"type": "line", "x": 25, "label": "summer day", "labelPosition": "outside", "props": {"stroke": "#999", "stroke-dasharray": "4 2"}},
-        {"type": "line", "x": 30, "label": "hot day", "labelPosition": "outside", "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
-        {"type": "line", "x": 35, "label": "35 °C", "labelPosition": "outside", "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}}
+        {"type": "line", "x": 25, "label": {"text": "summer day", "position": "outside"}, "props": {"stroke": "#999", "stroke-dasharray": "4 2"}},
+        {"type": "line", "x": 30, "label": {"text": "hot day", "position": "outside"}, "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
+        {"type": "line", "x": 35, "label": {"text": "35 °C", "position": "outside"}, "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}}
     ],
     "marks": {"type": "line", "by": "period", "x0": "lo", "x1": "hi", "stroke-width": 2}
 }
@@ -760,7 +761,7 @@ the histograms of x and y beside it, in
 <!-- data/recipes/panels.json -->
 ```json
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "gdp.csv",
     "title": "Austria's economy has stalled since 2022, Poland's keeps growing",
     "subtitle": "bn EUR of 2020 (a scale per country) and growth in %",
@@ -774,7 +775,7 @@ the histograms of x and y beside it, in
         "growth": {"column": "growth", "type": "numeric", "name": "Growth", "format": "+.1f", "grid": true, "ticks": 3},
         "country": {"column": "country", "categories": {"Austria": {}, "Germany": {}, "Poland": {}}}
     },
-    "facets": {"by": "country", "scales": {"x": "all", "growth": "row"}},
+    "facets": {"by": "country", "scales": {"x": "shared", "growth": "row"}},
     "panels": [
         {"title": "GDP", "height": 2, "marks": {"type": "line", "y": "gdp", "stroke": "#1E4F77", "stroke-width": 2}},
         {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#5BA3D0'"}}

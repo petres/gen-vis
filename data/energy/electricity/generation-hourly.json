@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "_sources.json",
     "data": "generation-hourly.csv",
     "title": "Stromproduktion im Tagesverlauf",
@@ -14,7 +14,7 @@
             "column": "hour",
             "domain": [0, 23],
             "format": "$d",
-            "scale": {"pad": [0, 0]},
+            "pad": [0, 0],
             "axis": {
                 "values": "=steps(@totalWidth, {0: literal([0, 6, 12, 18]), 600: literal([0, 3, 6, 9, 12, 15, 18, 21])})"
             }
@@ -22,7 +22,7 @@
         "y": {
             "column": "value",
             "nice": true,
-            "scale": {"pad": [0, 0.1]},
+            "pad": [0, 0.1],
             "axis": {"ticks": 6, "format": ".1f"},
             "hover": {"format": ".2f"},
             "zero": true,
@@ -80,7 +80,7 @@
             "type": "line",
             "x": 12,
             "label": "Mittag",
-            "above": true,
+            "layer": "above",
             "props": {"stroke": "#333", "stroke-dasharray": "3 3"}
         }
     ]

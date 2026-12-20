@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data/electricity.csv",
     "transform": [
         {
@@ -44,7 +44,7 @@
             "column": "share",
             "domain": [0, 1],
             "format": ".0%",
-            "scale": {"pad": 0},
+            "pad": 0,
             "axis": {"position": "top", "values": [0, 0.25, 0.5, 0.75, 1], "padding": 8},
             "hover": {},
             "grid": true
@@ -52,10 +52,10 @@
         "y": {
             "column": "country",
             "type": "categorical",
+            "order": {"by": "x", "descending": true},
             "scale": {
                 "range": [0, "@height"],
                 "padding": 0.25,
-                "order": {"by": "x", "descending": true},
                 "groups": {"by": "region", "padding": 1.6}
             },
             "axis": {
@@ -73,7 +73,7 @@
             "type": "bar",
             "id": "bars",
             "by": "y",
-            "orient": "horizontal",
+            "orientation": "horizontal",
             "fill": "#5BAE9F",
             "rx": 2,
             "highlight": {"fill": "#0F766E"},

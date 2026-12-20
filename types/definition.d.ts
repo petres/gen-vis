@@ -1,18 +1,13 @@
 // the types of the definitions, generated of src/schema/definition.js by `npm run types`, see scripts/types.js
 
-export type PropEntry =
-    | Value
-    | {
-          [k: string]: PropEntry;
-      };
-/**
- * A value, a reference "@name", an expression in its string syntax ("=...") or an object of an operator.
- */
-export type Value = string | number | boolean | null | Expression;
 /**
  * The rows of the chart: an expression of the values of the rows (`@dim`) and the globals, e.g. "@year == @globals.year and @value > 0", or the values of dims, e.g. { "year": "@globals.year" }, null removes the one of a parent.
  */
-export type Filter = boolean | string | Expression | Conditions | None;
+export type Filter = boolean | string | Conditions | None;
+/**
+ * A value, a reference "@name" or an expression in its string syntax ("=...").
+ */
+export type Value = string | number | boolean | null;
 /**
  * Removes the part of a parent.
  */
@@ -31,7 +26,7 @@ export type Margins =
 /**
  * A number, a reference "@name", e.g. to a global, or an expression, e.g. of totalWidth.
  */
-export type NumberValue = number | `=${string}` | `@${string}` | Expression;
+export type NumberValue = number | `=${string}` | `@${string}`;
 /**
  * Number and date formats, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one.
  */
@@ -130,16 +125,17 @@ export type Pair = [number | null, number | null];
  */
 export type Removed = null | false;
 /**
- * A value of a dim, e.g. a date of a string, a reference "@name", e.g. to a global, or an expression, null is taken from the data.
- */
-export type DomainValue = number | string | null | Expression;
-/**
  * Extends the domain by absolute values, [start, end], the values are added.
  *
  * @minItems 2
  * @maxItems 2
  */
 export type Pair1 = [number | null, number | null];
+export type PropEntry =
+    | Value
+    | {
+          [k: string]: PropEntry;
+      };
 /**
  * true is the part of the defaults ({}), null or false removes the part, e.g. the one of a parent.
  */
@@ -176,16 +172,20 @@ export type Elements = {
     props?: Props;
 }[];
 /**
+ * A value of a dim, e.g. a date of a string, a reference "@name", e.g. to a global, or an expression, null is taken from the data.
+ */
+export type DomainValue = number | string | null;
+/**
  * A key of a feature of a map or of a category, compared as a string.
  */
 export type Key = string | number;
 
 /**
- * A chart of gen-vis 5, see https://github.com/petres/gen-vis: its data, the dims of its columns, the marks drawn of them, the controls of its globals and its texts and sizes. A definition can be a part which is merged into its parent, so no entry is required.
+ * A chart of gen-vis 6, see https://github.com/petres/gen-vis: its data, the dims of its columns, the marks drawn of them, the controls of its globals and its texts and sizes. A definition can be a part which is merged into its parent, so no entry is required.
  */
 export interface GenVisDefinition {
     /**
-     * The version of the definition language, the schema of gen-vis 5 (https://unpkg.com/@preschen/gen-vis@5/schema.json, also of jsdelivr, a full version, e.g. @5.0.0, or node_modules/@preschen/gen-vis/schema.json of the installed package), a definition file needs it, in itself or in a parent; a definition of gen-vis 4 is not read.
+     * The version of the definition language, the schema of gen-vis 6 (https://unpkg.com/@preschen/gen-vis@6/schema.json, also of jsdelivr, a full version, e.g. @6.0.0, or node_modules/@preschen/gen-vis/schema.json of the installed package), a definition file needs it, in itself or in a parent; a file of gen-vis 5 (its $schema) is read as one of 6 (gen-vis migrate rewrites it), a definition of gen-vis 4 is not read.
      */
     $schema?: string;
     /**
@@ -249,7 +249,7 @@ export interface GenVisDefinition {
     /**
      * The height of a facet in pixels (of the panels together), 400 by default, e.g. steps of totalWidth.
      */
-    height?: number | `=${string}` | `@${string}` | Expression;
+    height?: number | `=${string}` | `@${string}`;
     /**
      * The width of the image of the export without one given, the one of the container otherwise.
      */
@@ -275,11 +275,11 @@ export interface GenVisDefinition {
     /**
      * A text instead of the marks and the legends, a template and an expression of the globals and totalWidth, e.g. steps of a narrow screen, null or an empty text for the marks.
      */
-    message?: string | null | `=${string}` | `@${string}` | Expression;
+    message?: string | null | `=${string}` | `@${string}`;
     /**
      * A text instead of the marks if there are no rows, e.g. of a filter, a template of the globals.
      */
-    empty?: string | InLanguages | Expression;
+    empty?: string | InLanguages;
     /**
      * The hover, false (or null) switches it off.
      */
@@ -298,11 +298,11 @@ export interface GenVisDefinition {
     /**
      * A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. "=match(@kind, {map: literal([...])}, literal([...]))".
      */
-    marks?: Mark[] | `=${string}` | `@${string}` | Expression | Mark;
+    marks?: Mark[] | `=${string}` | `@${string}` | Mark;
     /**
      * An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }; also an expression of a global.
      */
-    annotations?: Annotation[] | `=${string}` | `@${string}` | Expression | Annotation;
+    annotations?: Annotation[] | `=${string}` | `@${string}` | Annotation;
     /**
      * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).
      */
@@ -346,7 +346,7 @@ export interface Transform {
     /**
      * calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".
      */
-    expr?: string | number | boolean | null | Expression;
+    expr?: string | number | boolean | null;
     /**
      * mean: the least number of values, without as many values the mean is missing, 1 by default.
      */
@@ -530,109 +530,10 @@ export interface Transform {
     degree?: number;
 }
 /**
- * An operator, an object of one key, the operator, and its arguments, e.g. { "*": ["@innerWidth", 0.5] } or { "steps": ["@totalWidth", { "0": 220, "550": 250 }] }; the string syntax writes it as "=@innerWidth * 0.5", see spec/expressions.md of the package.
- */
-export interface Expression {
-    /**
-     * The sum of the values.
-     */
-    '+'?: PropEntry[] | PropEntry;
-    /**
-     * The first value minus the others, of one value its negation.
-     */
-    '-'?: PropEntry[] | PropEntry;
-    /**
-     * The product of the values.
-     */
-    '*'?: PropEntry[] | PropEntry;
-    /**
-     * The first value divided by the others, no value of a division by 0.
-     */
-    '/'?: PropEntry[] | PropEntry;
-    /**
-     * The least value.
-     */
-    min?: PropEntry[] | PropEntry;
-    /**
-     * The largest value.
-     */
-    max?: PropEntry[] | PropEntry;
-    /**
-     * [value, digits]: the value rounded to digits (0 by default), halves up.
-     */
-    round?: PropEntry[] | PropEntry;
-    /**
-     * The same values, as texts, e.g. 2024 and "2024", more values are a chain of every pair of neighbours.
-     */
-    '=='?: PropEntry[] | PropEntry;
-    /**
-     * Not the same values, more values are a chain of every pair of neighbours.
-     */
-    '!='?: PropEntry[] | PropEntry;
-    /**
-     * Numbers by their value, otherwise texts, false of a missing value, more values are a chain, e.g. [0, "@x", 10].
-     */
-    '<'?: PropEntry[] | PropEntry;
-    /**
-     * See <.
-     */
-    '<='?: PropEntry[] | PropEntry;
-    /**
-     * See <.
-     */
-    '>'?: PropEntry[] | PropEntry;
-    /**
-     * See <.
-     */
-    '>='?: PropEntry[] | PropEntry;
-    /**
-     * True of a false value (false, 0, "", null, an empty list).
-     */
-    not?: PropEntry[] | PropEntry;
-    /**
-     * The values as texts, joined.
-     */
-    cat?: PropEntry[] | PropEntry;
-    /**
-     * [condition, value, condition, value, ..., otherwise]: the value of the first true condition.
-     */
-    if?: PropEntry[] | PropEntry;
-    /**
-     * The first false value, otherwise the last one.
-     */
-    and?: PropEntry[] | PropEntry;
-    /**
-     * The first true value, otherwise the last one, e.g. a default ["@color", "black"].
-     */
-    or?: PropEntry[] | PropEntry;
-    /**
-     * [value, { "cut": value, ... }]: the value of the largest cut below the value, e.g. ["@totalWidth", { "0": 220, "550": 250 }].
-     */
-    steps?: PropEntry[] | PropEntry;
-    /**
-     * [value, { "case": value, ... }, default]: the value of the case of the value (as a text), otherwise the default.
-     */
-    match?: PropEntry[] | PropEntry;
-    /**
-     * [value, format]: the value as a text of a d3 format in the locale, e.g. ["@y", ",.1f"] or of dates ["@x", "%b %Y"].
-     */
-    format?: PropEntry[] | PropEntry;
-    /**
-     * A value which is not evaluated, e.g. a text starting with @.
-     */
-    literal?: {
-        [k: string]: unknown;
-    };
-    /**
-     * A reference, a name or [name, default], the default of an unknown name.
-     */
-    var?: string | [unknown] | [unknown, unknown];
-}
-/**
- * The rows of the values of dims, e.g. { "year": "@globals.year", "land": ["Wien", "Tirol"] }: a value, a reference to a global or a list of values (also null, { "not": ... } or { "range": [from, to] }), every condition holds.
+ * The rows of the values of dims, e.g. { "year": "@globals.year", "land": ["Wien", "Tirol"] }: a value, a reference to a global, null (the rows without a value) or a list of values, every condition holds; other conditions are an expression, e.g. "@year >= 2000 and @land != 'Wien'".
  */
 export interface Conditions {
-    [k: string]: unknown;
+    [k: string]: Value | Value[];
 }
 /**
  * A control of a global, e.g. { "type": "radio", "global": "scale", "values": ["linear", "log"] }: its value is the one of the global, the parts of the definition are expressions of it.
@@ -746,7 +647,7 @@ export interface Hover {
     /**
      * The rows with a hover, e.g. not the ones of headers, an expression of the row or the values of dims.
      */
-    filter?: boolean | string | Expression | Conditions;
+    filter?: boolean | string | Conditions;
     /**
      * false: no box of the hover, its highlight and the events stay, e.g. a hover of the highlight only.
      */
@@ -795,7 +696,7 @@ export interface Highlight {
     transition?: number;
 }
 /**
- * A dim of a column of the data, the marks and all other parts of the definition refer to its name; x and y (polar also angle and radius) have a scale of their orientation and an axis, false removes them. The shorthands zero, grid, pad, include, reverse, range, ticks and tickSpacing are parts of the scale and the axis.
+ * A dim of a column of the data, the marks and all other parts of the definition refer to its name; x and y (polar also angle and radius) have a scale of their orientation and an axis, false removes them. A dim whose categories or scale color a mark has a legend, "legend": false none. The shorthands range, grid, ticks and tickSpacing are parts of the scale and the axis.
  */
 export interface Dim {
     /**
@@ -824,36 +725,39 @@ export interface Dim {
     interval?: string;
     scale?: Scale | Removed;
     axis?: Axis | Switch;
+    /**
+     * The legend, by default of a dim whose categories or scale color a mark (a dim of `by` of a mark in the colors of its categories, of a fill or a stroke), false (or null) none.
+     */
     legend?: Legend | Switch;
     hover?: DimHover | Switch;
     /**
-     * The domain of the scale, see scale.domain, e.g. [0, null].
+     * Fixes the domain of the scale, e.g. [0, null]; a null first or last entry is taken from the data, the values are converted as the ones of the data, e.g. dates, and can be references, e.g. to a global. A diverging scale has a middle entry, a threshold scale the values between its classes, a point or band scale its categories in their order.
      */
-    domain?: [DomainValue, ...DomainValue[]] | `=${string}` | `@${string}` | Expression;
+    domain?: [DomainValue, ...DomainValue[]] | `=${string}` | `@${string}`;
     /**
-     * The domain includes 0 and an end at 0 is not extended, e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default, false keeps the domain of the data; also `scale.zero`.
+     * The domain taken from the data includes 0; an end at 0 is not extended (by pad), e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default (false: not, the domain of the data), not of a log scale.
      */
     zero?: boolean;
     /**
-     * Rounds the ends of the domain of the scale, of dates also to an interval, e.g. "year", see scale.nice.
+     * Rounds the ends of the domain taken from the data, e.g. 0.951 to 1; true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. "year" (also "2 years", "quarter", "month"), without the 2% the domain is extended by otherwise.
      */
     nice?: boolean | number | string;
     /**
-     * Extends the ends of the domain taken from the data relative to its size, see scale.pad, e.g. 0.1.
+     * Extends the ends of the domain taken from the data (not fixed ones, e.g. 0 of bars) relative to its size, both (a number) or at the start and the end ([start, end]), positive values extend, e.g. 0.1 of 10% below and above.
      */
-    pad?: (number | [number, number]) | `=${string}` | `@${string}` | Expression;
+    pad?: (number | [number, number]) | `=${string}` | `@${string}`;
     /**
-     * Values the domain includes, see scale.include, e.g. 0.
+     * Values the domain taken from the data includes, e.g. 0 or 100, a value or a list, also references.
      */
-    include?: (DomainValue | DomainValue[]) | `=${string}` | `@${string}` | Expression;
+    include?: (DomainValue | DomainValue[]) | `=${string}` | `@${string}`;
     /**
-     * The range in the other direction, see scale.reverse.
+     * The range of the scale in the other direction, e.g. the largest value at the bottom.
      */
     reverse?: boolean;
     /**
      * The range of the scale, see scale.range, e.g. [0, "@height"] of a vertical band from the top.
      */
-    range?: (number | string | Expression)[] | `=${string}` | `@${string}` | Expression;
+    range?: (number | string)[] | `=${string}` | `@${string}`;
     /**
      * Lines at the ticks of the axis, see axis.grid.
      */
@@ -865,7 +769,7 @@ export interface Dim {
     /**
      * A number, a reference "@name", e.g. to a global, or an expression, e.g. of totalWidth.
      */
-    tickSpacing?: number | `=${string}` | `@${string}` | Expression;
+    tickSpacing?: number | `=${string}` | `@${string}`;
     /**
      * The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color; listed categories are all of them (`fromData` adds the others), without listed ones the ones of the data.
      */
@@ -882,9 +786,18 @@ export interface Dim {
      */
     fromData?: boolean | 'rows';
     /**
-     * The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first.
+     * The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first, also of their colors, the legend, the stacks and the facets; or the order of the positions of a band, point or ordinal scale by the value of a dim of their first row ({ "by": "x", "descending": true }), e.g. bars by their length, the colors of the categories stay.
      */
-    order?: (`=${string}` | ('ascending' | 'descending' | 'rows')) | Key[];
+    order?:
+        | (`=${string}` | ('ascending' | 'descending' | 'rows'))
+        | Key[]
+        | {
+              /**
+               * The dim of the values, e.g. x of bars by their length.
+               */
+              by: string;
+              descending?: boolean;
+          };
     /**
      * The props of the categories by their rank in the order: of the first one, the second one, ..., the last entry is the one of all others, e.g. the newest year red; or the name of such a list of the defaults (ranks), e.g. the dashes of the lines of a house style.
      */
@@ -892,14 +805,14 @@ export interface Dim {
     /**
      * Of a dim of values which no mark stacks (`stack` of a mark stacks its values): the values are stacked, true all rows or the condition of the rows which are stacked, the others have their own value as start and end.
      */
-    stacked?: boolean | `=${string}` | `@${string}` | Expression | Conditions;
+    stacked?: boolean | `=${string}` | `@${string}` | Conditions;
     /**
      * Of a stacked dim: the dim of the positions of the stacks, by default the one of the positions of the coordinate system (x of vertical bars), e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked.
      */
     stackBy?: string;
 }
 /**
- * The scale of a dim, by default of its type and its position (x and y, polar angle and radius, have a scale of the orientation of their name).
+ * The scale of a dim, by default of its type and its position (x and y, polar angle and radius, have a scale of the orientation of their name); its domain is the one of the dim (domain, zero, nice, pad, include, reverse, order).
  */
 export interface Scale {
     /**
@@ -942,48 +855,24 @@ export interface Scale {
     /**
      * null: no position, e.g. a y dim of the sizes of points. Places the scale on the plot, horizontal and vertical in the cartesian coordinate system, angular and radial in the polar one.
      */
-    orientation?: `=${string}` | `@${string}` | Expression | ('horizontal' | 'vertical' | 'angular' | 'radial' | null);
+    orientation?: `=${string}` | `@${string}` | ('horizontal' | 'vertical' | 'angular' | 'radial' | null);
     /**
-     * Fixes the domain, a null first or last entry is taken from the data, the values are converted as the ones of the data, e.g. dates, and can be references, e.g. to a global. A diverging scale has a middle entry, a threshold scale the values between its classes, a point or band scale its categories in their order; also `domain` of the dim.
+     * The domain taken from the data is symmetric around this value, e.g. 0 of changes; the middle of a diverging scale.
      */
-    domain?: [DomainValue, ...DomainValue[]] | `=${string}` | `@${string}` | Expression;
-    /**
-     * Values the domain taken from the data includes, e.g. 0 or 100, a value or a list, also references; also `include` of the dim.
-     */
-    include?: (DomainValue | DomainValue[]) | `=${string}` | `@${string}` | Expression;
-    /**
-     * A value of a dim, e.g. a date of a string, a reference "@name", e.g. to a global, or an expression, null is taken from the data.
-     */
-    center?: number | string | null | Expression;
-    /**
-     * The domain taken from the data includes 0 and an end at 0 is not extended (by pad), e.g. of the base of bars, which include it by default (false: not), as the radius of points (r), not of a log scale; also `zero` of the dim.
-     */
-    zero?: boolean;
+    center?: number | string | null;
     /**
      * The end of the classes of a threshold scale they include, the lower one (left, value >= limit) or the upper one (right, value > limit).
      */
     closed?: `=${string}` | ('left' | 'right');
     domainAbs?: Pair1;
     /**
-     * Extends the ends of the domain taken from the data (not fixed ones, e.g. 0 of bars) relative to its size, both (a number) or at the start and the end ([start, end]), positive values extend, e.g. 0.1 of 10% below and above; also `pad` of the dim.
-     */
-    pad?: (number | [number, number]) | `=${string}` | `@${string}` | Expression;
-    /**
      * The conditions of the filter of the definition (their dims, true all) the domain taken from the data ignores, e.g. ["month"] of a slider over months: the scale is the same for all months, the marks draw the rows of the month.
      */
     domainIgnores?: boolean | string[];
     /**
-     * Rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. "year" (also "2 years", "quarter", "month"), without the 2% the domain is extended by otherwise; also `nice` of the dim.
-     */
-    nice?: boolean | number | string;
-    /**
-     * The range in the other direction, e.g. the largest value at the bottom; also `reverse` of the dim.
-     */
-    reverse?: boolean;
-    /**
      * By default the width or height of the plot, e.g. colors, references to the sizes of the coordinate system, e.g. "@radius"; also `range` of the dim.
      */
-    range?: (number | string | Expression)[] | `=${string}` | `@${string}` | Expression;
+    range?: (number | string)[] | `=${string}` | `@${string}`;
     /**
      * Band and point scales: the space between the categories and at the ends in steps, 0.4 by default; of a point scale of angles the place of the first category in steps, half a step after the top (0.5) by default, 0 at the top, e.g. of a radar chart.
      */
@@ -991,16 +880,7 @@ export interface Scale {
     /**
      * A number, a reference "@name", e.g. to a global, or an expression, e.g. of totalWidth.
      */
-    step?: number | `=${string}` | `@${string}` | Expression;
-    /**
-     * The order of the categories of the data of a band, point or ordinal scale: of the rows (default), ascending, descending or by the value of a dim of their first row, e.g. bars by their length.
-     */
-    order?:
-        | (`=${string}` | ('ascending' | 'descending'))
-        | {
-              by: string;
-              descending?: boolean;
-          };
+    step?: number | `=${string}` | `@${string}`;
     /**
      * The categories of a band or point scale in groups of the values of a dim of their rows, with a space between the groups.
      */
@@ -1017,7 +897,7 @@ export interface Scale {
     /**
      * The space at the start and the end of the range in pixels (of positions), a number for both or [start, end], e.g. so the first and the last point are not at the edges of the plot area.
      */
-    inset?: (NumberValue | [NumberValue, NumberValue]) | `=${string}` | `@${string}` | Expression;
+    inset?: (NumberValue | [NumberValue, NumberValue]) | `=${string}` | `@${string}`;
     /**
      * The colors of a sequential or diverging scale, a d3 interpolator, e.g. Blues, Viridis or RdYlGn.
      */
@@ -1040,9 +920,9 @@ export interface Axis {
      */
     position?: `=${string}` | ('top' | 'bottom' | 'left' | 'right' | 'angular' | 'radial');
     /**
-     * A value of a dim, e.g. a date of a string, a reference "@name", e.g. to a global, or an expression, null is taken from the data.
+     * Cartesian axes: the line of the axis at this value of the dim of the other axis, e.g. 0 of an axis of x at y = 0 or a date of an axis of y, converted as the values of the data, also a reference to a global (e.g. "@base"), null at the edge, by default the one of the defaults (e.g. "bandAxis": { "at": 0 }); a value outside of the domain of the other scale leaves it at its edge (`position`, also the side of its labels and tick marks).
      */
-    at?: number | string | null | Expression;
+    at?: number | string | null;
     /**
      * The angle of a radial axis in degrees, clockwise from the top, 0 by default.
      */
@@ -1058,11 +938,11 @@ export interface Axis {
     /**
      * A number, a reference "@name", e.g. to a global, or an expression, e.g. of totalWidth.
      */
-    tickSpacing?: number | `=${string}` | `@${string}` | Expression;
+    tickSpacing?: number | `=${string}` | `@${string}`;
     /**
      * Fixed ticks, converted as the values of the data, categories as strings, e.g. [2004, 2008] or ["2004", "2008"] of the years of any format of the data, the ones outside of the domain or which are no category of a band or point scale are left out, also an expression, e.g. steps of totalWidth; all of them are labelled (other labels which overlap show every n-th one).
      */
-    values?: unknown[] | `=${string}` | `@${string}` | Expression;
+    values?: unknown[] | `=${string}` | `@${string}`;
     /**
      * A d3 number or time format, or an expression of the value (the name of the dim), e.g. "=format(@y / 1000, ',.0f')" of an axis in thousands.
      */
@@ -1100,15 +980,15 @@ export interface Axis {
               props?: Props;
           };
     /**
-     * The props of the line of the axis (svg attributes, its class is domain, a circle of an angular axis) of the names of the facet, e.g. { "props": { "stroke-opacity": 0.4 } }.
+     * The props of the line of the axis (svg attributes, its class is domain, a circle of an angular axis) of the names of the facet, e.g. { "props": { "stroke-opacity": 0.4 } } or { "props": { "stroke": "none" } } of none.
      */
-    domain?: {
+    line?: {
         props?: Props;
     };
     /**
      * A number, a reference "@name", e.g. to a global, or an expression, e.g. of totalWidth.
      */
-    rotate?: number | `=${string}` | `@${string}` | Expression;
+    rotate?: number | `=${string}` | `@${string}`;
     /**
      * Lines at the ticks; also `grid` of the dim.
      */
@@ -1151,11 +1031,11 @@ export interface Legend {
     /**
      * The place of the legend, above or below the plots or beside them, the plots have the rest of the width, an expression of totalWidth (the width of the visualisation), e.g. below the plots of a phone.
      */
-    position?: `=${string}` | `@${string}` | Expression | ('top' | 'bottom' | 'left' | 'right');
+    position?: `=${string}` | `@${string}` | ('top' | 'bottom' | 'left' | 'right');
     /**
      * The direction of the scale of the colors, a vertical one has the high values at the top, an expression of totalWidth (the width of the visualisation).
      */
-    orientation?: `=${string}` | `@${string}` | Expression | ('horizontal' | 'vertical');
+    orientation?: `=${string}` | `@${string}` | ('horizontal' | 'vertical');
     /**
      * Of a legend of the colors of a threshold, quantize or quantile scale: a label per class in its middle, e.g. < 50, 50–100, ≥ 300, instead of ticks at the limits.
      */
@@ -1435,51 +1315,47 @@ export interface Mark {
     /**
      * The dim of the horizontal position (x by default); a number is a value on the scale of x of a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels).
      */
-    x?: string | number | Expression;
+    x?: string | number;
     /**
      * The dim of the vertical position (y by default); a number is a value on the scale of y of a bar, a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels).
      */
-    y?: string | number | Expression;
+    y?: string | number;
     /**
-     * The start of a bar or an area (a dim, a number on the scale of x), e.g. the start of a class of a bin, 0 by default.
+     * The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default.
      */
-    x0?: string | number | Expression;
+    x0?: string | number;
     /**
-     * The end of a bar of a class of a bin, or of an area; of a rule its start (a number on the scale of x).
+     * The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x).
      */
-    x1?: string | number | Expression;
+    x1?: string | number;
     /**
-     * The other end of a rule (a number on the scale of x).
+     * The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. "lo" of an error bar.
      */
-    x2?: string | number | Expression;
+    y0?: string | number;
     /**
-     * The start of a bar or an area (a dim, a number on the scale of y), 0 by default.
+     * The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar.
      */
-    y0?: string | number | Expression;
-    /**
-     * The end of a bar or an area, e.g. the upper edge of a band of a range, by default the value of y; of a rule its start (its other end is y2, a number on the scale of y).
-     */
-    y1?: string | number | Expression;
-    /**
-     * The other end of a rule, e.g. "hi" of an error bar (a number on the scale of y).
-     */
-    y2?: string | number | Expression;
+    y1?: string | number;
     /**
      * Of a map: the dim of the longitude of a point or a text, or an expression of the row.
      */
-    lon?: string | number | Expression;
+    lon?: string | number;
     /**
      * Of a map: the dim of the latitude, or an expression of the row.
      */
-    lat?: string | number | Expression;
+    lat?: string | number;
     /**
      * Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves.
      */
-    stack?: boolean | 'diverging' | `=${string}` | `@${string}` | Expression | Conditions;
+    stack?: boolean | 'diverging' | `=${string}` | `@${string}` | Conditions;
     /**
-     * Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars; texts (a number): the texts are moved apart vertically to at least this distance, e.g. labels at the ends of lines.
+     * Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars.
      */
-    dodge?: boolean | string | number;
+    dodge?: boolean | string;
+    /**
+     * Texts: the texts are moved apart to at least this distance in pixels (vertically, of polar charts along the radius), e.g. labels at the ends of lines.
+     */
+    spread?: number;
     /**
      * tick: its length, the share of the band of its category (or of the slot of a dodged one), 1 by default, e.g. 0.5 of a target narrower than its bar.
      */
@@ -1487,7 +1363,7 @@ export interface Mark {
     /**
      * Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.
      */
-    orient?: `=${string}` | ('horizontal' | 'vertical');
+    orientation?: `=${string}` | ('horizontal' | 'vertical');
     /**
      * Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.
      */
@@ -1508,7 +1384,7 @@ export interface Mark {
     /**
      * The rows of the mark, an expression of the row or the values of dims, see filter of the definition.
      */
-    filter?: boolean | string | Expression | Conditions;
+    filter?: boolean | string | Conditions;
     /**
      * The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.
      */
@@ -1693,7 +1569,6 @@ export interface Mark {
         | string
         | string[]
         | number
-        | Expression
         | boolean
         | 'diverging'
         | (`=${string}` | `@${string}`)
@@ -1798,21 +1673,25 @@ export interface Annotation {
     id?: string;
     props?: Props;
     /**
-     * A label of a band or a line, a template of the globals; the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up).
+     * A label of a band or a line, a text (a template of the globals) or its text and its position ({ "text", "position" }); the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up).
      */
-    label?: string | InLanguages;
-    /**
-     * Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.
-     */
-    labelPosition?: 'inside' | 'outside';
+    label?:
+        | {
+              /**
+               * The text of the label, a template of the globals.
+               */
+              text?: string | InLanguages;
+              /**
+               * Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.
+               */
+              position?: 'inside' | 'outside';
+          }
+        | InLanguages
+        | string;
     /**
      * The text of a text, a template of the globals.
      */
     text?: string | InLanguages;
-    /**
-     * Above the marks, below them by default, as layer above.
-     */
-    above?: boolean;
     /**
      * Below the marks and the axes (default) or above all marks.
      */
@@ -1852,10 +1731,17 @@ export interface Annotation {
         | 'circle'
         | string
         | Props
+        | {
+              /**
+               * The text of the label, a template of the globals.
+               */
+              text?: string | InLanguages;
+              /**
+               * Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.
+               */
+              position?: 'inside' | 'outside';
+          }
         | InLanguages
-        | 'inside'
-        | 'outside'
-        | boolean
         | 'below'
         | 'above'
         | {
@@ -1887,11 +1773,11 @@ export interface Panel {
     /**
      * The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1.
      */
-    height?: number | `=${string}` | `@${string}` | Expression;
+    height?: number | `=${string}` | `@${string}`;
     /**
      * The share of the column of the panel of the width of the plots, a weight; 1 by default, as height.
      */
-    width?: number | `=${string}` | `@${string}` | Expression;
+    width?: number | `=${string}` | `@${string}`;
     /**
      * A mark or a list of marks drawn only in this panel; the vertical value dim of the panel is the dim of y of its first mark with one, of a panel of its row or y, the horizontal one the dim of x of one, of a panel of its column or x; the marks without y or x are on them too.
      */
@@ -1903,7 +1789,7 @@ export interface Panel {
     /**
      * The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default.
      */
-    filter?: boolean | string | Expression | Conditions;
+    filter?: boolean | string | Conditions;
     /**
      * Maps: the projection and the fit of the panel instead of the ones of geo of the chart, e.g. a zoom of a part of the map: "fit": "data" and a filter of the panel.
      */
@@ -1970,11 +1856,11 @@ export interface Facets {
     /**
      * The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth; with `minWidth` the most columns.
      */
-    cols?: number | `=${string}` | `@${string}` | Expression;
+    cols?: number | `=${string}` | `@${string}`;
     /**
      * The least width of a facet of `by` in pixels (its plot area with its axes): with less room fewer columns, `cols` is then the most (without `cols` as many as fit), e.g. 280 for 2 columns in print and 1 in a narrow pane. Not of a grid, its columns are the categories of a dim.
      */
-    minWidth?: number | `=${string}` | `@${string}` | Expression;
+    minWidth?: number | `=${string}` | `@${string}`;
     /**
      * The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { "side": "left", "vertical": true }, e.g. as a title of an axis.
      */
@@ -2001,17 +1887,16 @@ export interface Facets {
         props?: Props1;
     };
     /**
-     * The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and all, row or col, or an expression of a global.
+     * The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and shared, row or col, or an expression of a global.
      */
     scales?:
         | (`=${string}` | ('own' | 'shared'))
         | string[]
         | {
-              [k: string]: 'all' | 'row' | 'col';
+              [k: string]: 'shared' | 'row' | 'col';
           }
         | `=${string}`
-        | `@${string}`
-        | Expression;
+        | `@${string}`;
 }
 /**
  * Svg attributes (and text), values, references "@name", expressions or nested props, e.g. d of a path.

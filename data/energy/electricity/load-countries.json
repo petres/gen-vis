@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": ["../_years.json", "../_facets.json", "../_scale-switch.json"],
     "data": "load-countries.csv",
     "transform": [
@@ -12,7 +12,7 @@
     "height": 190,
     "margins": {"top": 5, "right": 15, "bottom": 35, "left": 45},
     "dims": {
-        "y": {"scale": {"pad": [0, 0.15]}, "axis": {"ticks": 4}, "hover": {"format": ".1f"}},
+        "y": {"pad": [0, 0.15], "axis": {"ticks": 4}, "hover": {"format": ".1f"}},
         "facet": {
             "column": "country",
             "categories": {

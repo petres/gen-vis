@@ -166,15 +166,15 @@ describe('the stacks of a mark of a filter', () => {
     // the filter leaves out were stacked too (9)
     test.each([
         ['an expression', "@t != 'load'", true],
-        ['an object', { t: { not: 'load' } }, true],
-        ['an object and a condition of the stack', { t: { not: 'load' } }, "@t != 'solar' or @x > 0"],
+        ['the values of a dim', { t: ['solar', 'wind'] }, true],
+        ['the values of a dim and a condition of the stack', { t: ['solar', 'wind'] }, "@t != 'solar' or @x > 0"],
         ['an expression and a condition of the stack of the object form', "@t != 'load'", { t: ['solar', 'wind'] }],
     ])('only the rows the filter keeps are stacked: %s', async (_, filter, stack) => {
         expect(await top([{ type: 'area', by: 't', stack, filter }, { type: 'line', filter: { t: 'load' } }])).toBe(5);
     });
     test('the stacks of marks of other filters are the ones of the rows of all of them', async () => {
         expect(await top([{ type: 'bar', width: 5, by: 't', stack: true, filter: { t: 'solar' } }, { type: 'bar', width: 5, by: 't', stack: true, filter: { t: 'wind' } }])).toBe(5);
-        expect(await top([{ type: 'bar', width: 5, by: 't', stack: true, filter: { t: { not: 'solar' } } }, { type: 'text', text: '@y', y: '@y:end:scaled', stack: true, filter: { t: { not: 'solar' } } }])).toBe(8);
+        expect(await top([{ type: 'bar', width: 5, by: 't', stack: true, filter: "@t != 'solar'" }, { type: 'text', text: '@y', y: '@y:end:scaled', stack: true, filter: "@t != 'solar'" }])).toBe(8);
     });
 });
 
@@ -323,7 +323,7 @@ describe('rules', () => {
         const def = {
             dims: { x: { column: 'year', type: 'categorical' }, y: { column: 'value', domain: [0, 10] }, lo: 'lo', hi: 'hi' },
             marks: [
-                { type: 'rule', y1: 'lo', y2: 'hi', stroke: '#333' },
+                { type: 'rule', y0: 'lo', y1: 'hi', stroke: '#333' },
                 { type: 'rule', y: 5, 'stroke-dasharray': '2 2' },
             ],
         };
@@ -410,7 +410,7 @@ describe('arrows', () => {
             dims: { x: { column: 'year', type: 'categorical' }, y: { column: 'value', domain: [0, 10] }, lo: 'lo', hi: 'hi' },
             annotations: { type: 'line', y: 5, props: { 'marker-end': 'arrow' } },
             marks: [
-                { type: 'rule', y1: 'lo', y2: 'hi', stroke: '#C3423F', 'marker-end': 'arrow', 'marker-start': 'arrow' },
+                { type: 'rule', y0: 'lo', y1: 'hi', stroke: '#C3423F', 'marker-end': 'arrow', 'marker-start': 'arrow' },
                 { type: 'line', stroke: '#1E4F77', 'marker-end': 'arrow' },
                 { type: 'rule', y: 9, 'marker-end': 'url(#own)' },
             ],
@@ -444,7 +444,7 @@ describe('dodged rules and points', () => {
             dims: { x: { column: 'year', type: 'categorical' }, y: { column: 'value', domain: [0, 10] }, c: { column: 'type', categories: { a: {}, b: {} } }, lo: 'lo', hi: 'hi' },
             marks: [
                 { type: 'bar', by: 'c', dodge: true },
-                { type: 'rule', by: 'c', dodge: true, y1: 'lo', y2: 'hi', stroke: '#333' },
+                { type: 'rule', by: 'c', dodge: true, y0: 'lo', y1: 'hi', stroke: '#333' },
                 { type: 'point', by: 'c', dodge: true, r: 2 },
             ],
         };
@@ -469,7 +469,7 @@ describe('dodged rules and points', () => {
         const rows = 'land,value,type,lo,hi\nW,2,a,1,3\nW,5,b,4,6';
         const def = {
             dims: { y: { column: 'land', type: 'categorical' }, x: { column: 'value', domain: [0, 10] }, c: { column: 'type', categories: { a: {}, b: {} } }, lo: 'lo', hi: 'hi' },
-            marks: [{ type: 'bar', by: 'c', dodge: true }, { type: 'rule', by: 'c', dodge: true, y: 'y', x1: 'lo', x2: 'hi' }],
+            marks: [{ type: 'bar', by: 'c', dodge: true }, { type: 'rule', by: 'c', dodge: true, y: 'y', x0: 'lo', x1: 'hi' }],
         };
         const el = await mount({ def, data: rows });
         rects(el).forEach(b => {
@@ -498,7 +498,7 @@ describe('fixes of the review of the docs', () => {
     test('a rule at a categorical position is at the center of its band, as the bars', async () => {
         const def = {
             dims: { x: { column: 'year', type: 'categorical' }, y: { column: 'value', domain: [0, 10] }, lo: 'lo', hi: 'hi' },
-            marks: [{ type: 'bar' }, { type: 'rule', y1: 'lo', y2: 'hi', stroke: '#333' }],
+            marks: [{ type: 'bar' }, { type: 'rule', y0: 'lo', y1: 'hi', stroke: '#333' }],
         };
         const el = await mount({ def, data: 'year,value,lo,hi\n2020,2,1,3\n2021,6,4,8' });
         const bar = rects(el)[0];
@@ -525,7 +525,7 @@ describe('fixes of the review of the docs', () => {
 describe('the orientation of bars of a dim without a type', () => {
     const rows = 'land,value\nWien,1\nTirol,3';
     test('horizontal bars of a column of names beside a continuous x, also with the shorthands of its scale', async () => {
-        for (const y of ['land', { column: 'land', reverse: true }, { column: 'land', range: [0, 100] }, { column: 'land', scale: { order: 'ascending' } },
+        for (const y of ['land', { column: 'land', reverse: true }, { column: 'land', range: [0, 100] }, { column: 'land', order: 'ascending' },
             { column: 'land', scale: { padding: 0.1 } }]) {
             const def = { dims: { y, x: { column: 'value', zero: true } }, marks: [{ type: 'bar' }, { type: 'label', text: '@x', anchor: 'end' }] };
             const el = await mount({ def, data: rows });
@@ -694,8 +694,8 @@ describe('arrows of rows of a mark of their own (final review of 5.0)', () => {
     test('a rule of the ends of x of its rows is horizontal, the ends are dates as the ones of x, no warning of their columns', async () => {
         const def = { width: 600, height: 300, dims: { x: { column: 'date', type: 'date', axis: { format: '%Y' } }, y: { column: 'price', zero: true } },
             marks: [{ type: 'line' },
-                { type: 'rule', data: [{ y: 30, start: '2021-07-01', end: '2023-01-01' }], x1: 'start', x2: 'end', 'marker-start': 'arrow', 'marker-end': 'arrow' },
-                { type: 'rule', data: [{ x: '2022-07-01', from: 520, to: 470 }], y1: 'from', y2: 'to', 'marker-end': 'arrow' }] };
+                { type: 'rule', data: [{ y: 30, start: '2021-07-01', end: '2023-01-01' }], x0: 'start', x1: 'end', 'marker-start': 'arrow', 'marker-end': 'arrow' },
+                { type: 'rule', data: [{ x: '2022-07-01', from: 520, to: 470 }], y0: 'from', y1: 'to', 'marker-end': 'arrow' }] };
         const el = await mount({ def, data });
         const [span, down] = lines(el);
         expect(num(span, 'y1')).toBeCloseTo(num(span, 'y2'));
@@ -707,7 +707,7 @@ describe('arrows of rows of a mark of their own (final review of 5.0)', () => {
         expect(errors).toEqual([]);
         const { validateDef } = await import('@/check.js');
         const { parseData } = await import('@/check.js');
-        expect(validateDef({ $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', ...def }, await parseData(data, 'csv'))).toEqual([]);
+        expect(validateDef({ $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', ...def }, await parseData(data, 'csv'))).toEqual([]);
     });
 
     test('the labels of an axis of dates in a format of a larger unit are at its first tick only, the tick marks stay', async () => {
@@ -793,7 +793,7 @@ describe('marks without a position are not drawn', () => {
     });
 
     test('a category which is not in a fixed domain of a band scale', async () => {
-        const def = { dims: { x: { column: 'k', type: 'categorical', scale: { domain: ['a', 'b'] } }, y: 'v' },
+        const def = { dims: { x: { column: 'k', type: 'categorical', domain: ['a', 'b'] }, y: 'v' },
             marks: [{ type: 'bar' }, { type: 'point' }, { type: 'label', text: '@y' }, { type: 'rule' }] };
         const el = await mount({ def, data: 'k,v\na,1\nb,2\nc,3' });
         expect(rects(el).map(r => r[itemOf][rowOf].x)).toEqual(['a', 'b']);
@@ -936,7 +936,7 @@ const view = async (def, data, width = 400, setup = () => {}) => {
 describe('bars (review of 5.1)', () => {
     test('horizontal bars of the periods of dates (interval of y)', async () => {
         const def = { width: 400, height: 240, margins, dims: { y: { column: 'd', interval: 'year', orientation: 'vertical' }, x: { column: 'v', zero: true, orientation: 'horizontal' } },
-            marks: { type: 'bar', orient: 'horizontal' } };
+            marks: { type: 'bar', orientation: 'horizontal' } };
         const el = await mount({ def, data: 'd,v\n2020,80\n2021,60' });
         expect(el.querySelector('.vis-error')).toBeNull();
         const rects = [...el.querySelectorAll('g.vis-mark rect')].map(r => ['y', 'height'].map(a => +r.getAttribute(a)));
@@ -1138,7 +1138,7 @@ describe('the stacks of a second value dim (review of 5.2)', () => {
 
     test('one stacked dim, also of horizontal bars and of a pie: no warning', () => {
         expect(stackWarnings({ dims, marks: [{ type: 'bar', by: 't', stack: true }, { type: 'label', by: 't', stack: true, text: '@y' }] })).toEqual([]);
-        expect(stackWarnings({ dims: { y: 'c', x: 'v', t: 't' }, marks: [{ type: 'bar', by: 't', stack: true, orient: 'horizontal' }] })).toEqual([]);
+        expect(stackWarnings({ dims: { y: 'c', x: 'v', t: 't' }, marks: [{ type: 'bar', by: 't', stack: true, orientation: 'horizontal' }] })).toEqual([]);
         expect(stackWarnings({ coord: 'polar', dims: { x: 'v', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] })).toEqual([]);
     });
 });

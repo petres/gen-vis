@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data/fuel-prices.csv",
     "title": "Fuel prices in Austria nearly doubled in 18 months",
     "subtitle": "Average pump price, weekly, in euros per litre",
@@ -16,7 +16,7 @@
         "y": {
             "column": "price",
             "nice": true,
-            "scale": {"include": 2},
+            "include": 2,
             "axis": {"ticks": 7, "format": "$.2f"},
             "hover": {"format": "$.3f"},
             "grid": true
@@ -72,7 +72,7 @@
             "type": "text",
             "by": "fuel",
             "select": "last",
-            "dodge": 16,
+            "spread": 16,
             "layer": "above",
             "dx": 9,
             "dominant-baseline": "middle",

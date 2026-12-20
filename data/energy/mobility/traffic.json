@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "../_timeline.json",
     "data": "traffic.csv",
     "title": "Verkehrsaufkommen",
@@ -8,7 +8,7 @@
     "height": "=steps(@totalWidth, {0: 220, 550: 250, 600: 280})",
     "margins": {"top": 5, "right": 30, "bottom": 45, "left": 50},
     "dims": {
-        "road": {"column": "road", "categories": {"total": {"name": "Österreich"}}},
+        "road": {"column": "road", "categories": {"total": {"name": "Österreich"}}, "legend": false},
         "vehicle": {
             "column": "vehicle",
             "legend": {

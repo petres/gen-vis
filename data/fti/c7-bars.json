@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "_bars.json",
     "data": "c7-bars.csv",
     "title": "Austria uses AI more than the EU, less than the innovation leaders",

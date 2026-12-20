@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "employment.csv",
     "title": "The gap between the employment of women and men is largest in Italy",
     "subtitle": "employment rate 2025, in % of the population aged 20–64, sorted by the gap",
@@ -13,13 +13,13 @@
     ],
     "dims": {
         "x": {"column": "rate", "name": "Employment rate", "format": ".1f", "grid": true, "pad": 0.05, "axis": {"format": ".0f"}},
-        "y": {"column": "country", "scale": {"order": {"by": "gap"}}},
+        "y": {"column": "country", "order": {"by": "gap"}},
         "sex": {"column": "sex", "legend": {"symbol": "circle"}, "categories": {"Women": "#C3423F", "Men": "#1E4F77"}},
         "gap": {"column": "gap", "name": "Gap, pp", "format": ".1f"}
     },
     "hover": {"columns": ["sex", "gap"]},
     "marks": [
-        {"type": "rule", "by": "y", "select": "first", "y": "y", "x1": "lo", "x2": "hi", "stroke": "#BFC4CA", "stroke-width": 3},
+        {"type": "rule", "by": "y", "select": "first", "y": "y", "x0": "lo", "x1": "hi", "stroke": "#BFC4CA", "stroke-width": 3},
         {"type": "point", "by": "sex", "r": 5.5, "stroke": "white", "stroke-width": 1},
         {"type": "label", "by": "y", "select": "first", "x": "hi", "anchor": "end", "dx": 10, "text": "=format(@gap, '+.1f')", "font-size": 11, "fill": "#5F6670"}
     ]

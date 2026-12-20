@@ -25,25 +25,16 @@ version, or need an alias for a while.
 
 ## One way to say it
 
-- `dim.order` and `scale.order` take different values, and `scale.order` of a dim of colors breaks
-  its colors.
-- `above` and `layer` of annotations.
 - Annotations with `props`, `annotation:*` marks and `rule` or `text` marks draw the same things.
 - `stack` of a mark and `stacked`, `stackBy` of a dim.
-- `"shared"` and `"all"` of `facets.scales`.
-- The forms `not` and `range` of a filter.
-- Four spellings of an expression plus templates: the string syntax should be the one which is
-  documented, with quoted names for columns of spaces (`var('name')` is only in
-  `spec/expressions.md`), the object form internal.
+- Two spellings of a text with values: an expression (`"=cat(@name, ': ', @y)"`) and a template
+  (`"{name}: {y}"`), see D2 of [review-6.0.md](review-6.0.md).
 
 ## Names
 
-- `axis.domain` is the line of the axis, not the domain of the scale.
-- `orient` and `orientation`.
-- The keys of "where" (2026-12-13): `position` (axis, legend, hover), `at` (axis, `labels.at`),
-  `labelPosition` (annotations), `anchor` and `place` (marks), `side` (hover), `layer` and `above`.
-  One decision for 6.0, aliases until then.
-- `dodge: 12` of texts is another thing than `dodge: true` of bars.
+- The keys of "where" (2026-12-13): `position` (axis, legend, hover, the label of an annotation),
+  `at` (axis, `labels.at`), `anchor` and `place` (marks), `side` (hover), `layer`. (`labelPosition`
+  and `above` are gone in 6.0.)
 - `fit`, `overlap` and `place` have opposite defaults for maps and for labels of areas
   (`docs/reference.md`).
 
@@ -68,6 +59,5 @@ chains of mixed comparisons of 5.0: the cases are in `spec/expressions/syntax.js
 
 ## Docs
 
-- `docs/reference.md`: the Default column is filled for 142 of 204 keys; a type of `marks` reads
-  "expression | expression" (two branches of the same name).
+- `docs/reference.md`: the Default column is filled for 142 of 204 keys.
 - `docs/usage.md` "the rest is ~68 kB gzipped" (the build of a bundler) is not measured again.

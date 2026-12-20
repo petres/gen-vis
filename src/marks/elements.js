@@ -364,7 +364,7 @@ export default {
     'svg:circle': element("circle"),
     'svg:line': element("line"),
     'svg:rect': { ...element("rect"), filled: true },
-    // `dodge` of the mark moves the texts apart vertically, to at least this
+    // `spread` of the mark moves the texts apart vertically, to at least this
     // distance, e.g. labels at the ends of lines, `halo` draws a halo
     // `max-width` of the props cuts or wraps the texts, see fitText
     'svg:text': {
@@ -377,11 +377,11 @@ export default {
                 return { ...perRow(placed, "text", (v, row) => ({ ...props, ...v, ...centered, x: spots.get(row).x, y: spots.get(row).y })), fit: true };
             }
             // in the middle of its bar, if it fits (`"anchor": "inside"`)
-            if (!mark.dodge)
+            if (!mark.spread)
                 return { ...perRow(groups, "text", v => v.inside ? insideBar({ ...props, ...v }, ctx, mark) : { ...props, ...v }), fit: true };
             // the positions of the texts of all groups, moved apart
             const rows = groups.flatMap(g => g.rows.filter(g.complete).map(row => [row, parseFloat(g.at(row).y)]));
-            const moved = dodge(rows.map(([, y]) => y), mark.dodge);
+            const moved = dodge(rows.map(([, y]) => y), mark.spread);
             const ys = new Map(rows.map(([row], i) => [row, moved[i]]));
             return { ...perRow(groups, "text", (v, row) => ({ ...props, ...v, y: ys.get(row) })), fit: true };
         },

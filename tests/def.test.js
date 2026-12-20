@@ -7,6 +7,10 @@ import { normalize } from '@/utils/normalize';
 import { evaluate } from '@/utils/expr';
 import { sameValue, applyResolved, variantsOf, formatOf, mergeAll, prepareDef, selectedEntry, variants } from '@/utils/def';
 import { fillTemplate, templateRefs } from '@/utils/templates';
+import { parseExpression } from '@/utils/expr-parse';
+
+// the AST of a switch of the merge, which writes it as a text ("=match(...)")
+const ast = v => typeof v == 'string' && v.startsWith('=') ? parseExpression(v) : v;
 
 // the colors of d3 are loaded by the store, see loadColors
 beforeAll(loadColors);
@@ -479,9 +483,9 @@ describe('the merge of switches and their resolution (review of 5.0)', () => {
             { dims: { land: { legend: { props: { fill: "=match(@mode, {b: 'blue'})" } } } } },
         ]);
         const props = resolve(merged, names(merged)).dims.land.legend.props;
-        expect(props.fill).toEqual({ match: ['@mode', { b: 'blue' }, { match: ['@land', { W: 'red' }, 'gray'] }] });
-        expect(evaluate(props.fill, { mode: 'a', land: 'W' })).toBe('red');
-        expect(evaluate(props.fill, { mode: 'b', land: 'W' })).toBe('blue');
+        expect(ast(props.fill)).toEqual({ match: ['@mode', { b: 'blue' }, { match: ['@land', { W: 'red' }, 'gray'] }] });
+        expect(evaluate(ast(props.fill), { mode: 'a', land: 'W' })).toBe('red');
+        expect(evaluate(ast(props.fill), { mode: 'b', land: 'W' })).toBe('blue');
     });
 });
 
@@ -506,28 +510,28 @@ describe('parents and mixins (review of 5.2)', () => {
 
     test('a switch of a global with spaces in its text', () => {
         const merged = mergeAll([{ globals: { v: 'a' }, dims: { y: { column: 'x' } } }, { dims: { y: { column: "= match (@v, {b: 'B'})" } } }]);
-        expect(merged.dims.y.column).toEqual({ match: ['@v', { b: 'B' }, 'x'] });
+        expect(merged.dims.y.column).toBe("=match(@v, {b: 'B'}, 'x')");
     });
 });
 
 describe('a switch of the merge of var() (review of 5.2)', () => {
     test("=match(var('v'), …) of a global is a switch over the value below it, as of @v", () => {
         expect(mergeAll([{ globals: { v: 'a' }, dims: { y: { column: 'value' } } }, { dims: { y: { column: "=match(var('v'), {b: 'other'})" } } }]).dims.y.column)
-            .toEqual({ match: [{ var: ['v'] }, { b: 'other' }, 'value'] });
-        // a global of a space in its name, the object form
-        expect(mergeAll([{ globals: { 'the v': 'a' }, dims: { y: { column: 'value' } } }, { dims: { y: { column: { match: [{ var: 'the v' }, { b: 'other' }] } } } }]).dims.y.column)
-            .toEqual({ match: [{ var: 'the v' }, { b: 'other' }, 'value'] });
+            .toBe("=match(var('v'), {b: 'other'}, 'value')");
+        // a global of a space in its name
+        expect(mergeAll([{ globals: { 'the v': 'a' }, dims: { y: { column: 'value' } } }, { dims: { y: { column: "=match(var('the v'), {b: 'other'})" } } }]).dims.y.column)
+            .toBe("=match(var('the v'), {b: 'other'}, 'value')");
     });
 
     test('two matches of the same global, of @v, @globals.v and var(), merge their cases', () => {
         const parts = [{ globals: { v: 'a' }, dims: { y: { format: "=match(@v, {a: '.1f'})" } } }, { dims: { y: { format: "=match(var('v'), {b: '.0%'})" } } },
             { dims: { y: { format: "=match(@globals.v, {c: ','})" } } }];
-        expect(mergeAll(parts).dims.y.format).toEqual({ match: ['@globals.v', { a: '.1f', b: '.0%', c: ',' }] });
+        expect(ast(mergeAll(parts).dims.y.format)).toEqual({ match: ['@globals.v', { a: '.1f', b: '.0%', c: ',' }] });
         // a field is another value than the global: no merge of the cases
-        expect(mergeAll([parts[0], { dims: { y: { format: "=match(@v:name, {b: '.0%'})" } } }]).dims.y.format)
+        expect(ast(mergeAll([parts[0], { dims: { y: { format: "=match(@v:name, {b: '.0%'})" } } }]).dims.y.format))
             .toEqual({ match: ['@v:name', { b: '.0%' }, { match: ['@v', { a: '.1f' }] }] });
         // var() of a fallback is no switch, a value: the default of the switch below it
-        const fallback = mergeAll([parts[0], { dims: { y: { format: "=match(var('v', 'x'), {b: '.0%'})" } } }]).dims.y.format;
+        const fallback = ast(mergeAll([parts[0], { dims: { y: { format: "=match(var('v', 'x'), {b: '.0%'})" } } }]).dims.y.format);
         expect(fallback.match.slice(0, 2)).toEqual(['@v', { a: '.1f' }]);
         expect(fallback.match[2].match[0]).toEqual({ var: ['v', 'x'] });
     });

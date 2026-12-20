@@ -3,12 +3,13 @@ export { resolve, variants, namesOf, resolvedWith };
 import { escapeHtml, isObject, sameValue } from '@/utils/values';
 import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
 import { isExpressionText, parsedOr } from '@/utils/expr-parse';
-import { entriesOf, expressionKeys, nameKeys, markKeys } from '@/utils/language';
+import { entriesOf, nameKeys, markKeys } from '@/utils/language';
 
 /**
  * A definition with the expressions of its globals evaluated: every
- * expression (an object of an operator or the string syntax, see
- * utils/expr-parse.js) whose references are all names of `names` (the
+ * expression (the string syntax, see utils/expr-parse.js; an object of a
+ * definition is a part, the objects of operators are the ones of the merge
+ * of a switch, see leafMerge of utils/def.js) whose references are all names of `names` (the
  * globals and the fields of the selected entries of the controls, e.g.
  * `year:name`) is replaced by its value, e.g. `"=match(@scale, {log:
  * 'log', lin: 'linear'})"` of `scale.type` by `"log"`. Other expressions,
@@ -17,9 +18,10 @@ import { entriesOf, expressionKeys, nameKeys, markKeys } from '@/utils/language'
  * definition again, see applyResolved of utils/def.js.
  */
 
-// `inside` a part of expressions (a mark, an annotation, props, a key of
-// expressions), objects of one key which is an operator are expressions,
-// elsewhere they are parts, e.g. { "format": ".1f" }, see utils/language.js
+// `inside` a part of expressions (a mark, an annotation, props), objects of
+// one key which is an operator are expressions (of the merge of a switch,
+// see leafMerge of utils/def.js), elsewhere they are parts, e.g. { "format":
+// ".1f" }
 const resolve = (value, names, key = undefined, inside = false) => resolveIn(value, names, key, inside);
 
 // the parts whose expressions are the ones of the rows or the categories,
@@ -63,7 +65,7 @@ const resolveIn = (value, names, key, inside) => {
         const r = resolved(ast, key == 'source' ? escapedNames(names) : names);
         return r === unresolved ? value : chosen(r, names, key, inside);
     }
-    const expression = inside || (key !== undefined && expressionKeys.has(key));
+    const expression = inside;
     // a `match` object at any key, e.g. of the merge of a switch of a global
     // with the value of another part (see leafMerge of utils/def.js), as
     // the text of one

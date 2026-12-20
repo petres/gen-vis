@@ -110,7 +110,7 @@ describe('polar plots', () => {
 
     test('dodged texts of the same angle, also 0 and 2π, are not inside the circle', async () => {
         const def = polarDef();
-        def.marks = [{ type: 'text', dodge: 20, text: '@c' }];
+        def.marks = [{ type: 'text', spread: 20, text: '@c' }];
         const el = await mount({ def, data: 'month,value,land\n3,0,Wien\n3,0,Tirol\n0,6,Wien\n12,6,Tirol' });
         const texts = [...el.querySelectorAll('g.vis-mark text')].map(t => [+t.getAttribute('x'), +t.getAttribute('y')]);
         // month 3 on the right, from the center outward
@@ -242,7 +242,7 @@ describe('polar', () => {
 
     test('texts of the same angle moved apart along the radius', async () => {
         const def = polarLines();
-        def.marks[1] = { type: 'text', by: 'c', dodge: 20, filter: { x: [2, 3] }, text: '@name' };
+        def.marks[1] = { type: 'text', by: 'c', spread: 20, filter: { x: [2, 3] }, text: '@name' };
         // month 2: Wien 3, Tirol 2 (radii 37.5 and 25), month 3: Wien 4 (50), Tirol 2 (25)
         const el = await mount({ def, data: polarData });
         const at = month => [...el.querySelectorAll('g.vis-mark.mark-1 text')].filter(t => t[itemOf][rowOf].x == month)

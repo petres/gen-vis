@@ -7,7 +7,7 @@ import { applyTransforms, dateColumns, transformColumns } from "@/utils/transfor
 import { lazy } from "@/utils/lazy";
 import { getLocale } from "@/utils/locale";
 import { bind, constant, evaluate, isOperator, refNames } from "@/utils/expr";
-import { comparison, compareCategories, inherited, isObject, missing, ownValue, sameValue, toNumber, truthy } from "@/utils/values";
+import { comparison, inherited, isObject, missing, ownValue, sameValue, toNumber, truthy } from "@/utils/values";
 import { numberSpecifier, thousandsOf, timeFormat, wholeNumber } from "@/utils/formats";
 import { scaleDef } from "@/utils/normalize";
 import { pieDims } from "@/utils/language";
@@ -962,8 +962,8 @@ const filter = (data, conditions) => {
 
 // a condition of the values of a dim `m` of a filter: a value or a list
 // of values, compared as the ones of the rows, e.g. dates, `null` the rows
-// without a value, `{ "not": condition }` and `{ "range": [from, to] }`
-// (`null` is open), the values are evaluated already, e.g. of globals, the
+// without a value (other conditions are expressions of the rows, e.g.
+// "@year >= 2000"), the values are evaluated already, e.g. of globals, the
 // `dims` of the definition are the ones of a scale of another dim
 const missingValue = v => v === null || v === undefined;
 const condition = (m, c, path, dims) => {
@@ -973,26 +973,15 @@ const condition = (m, c, path, dims) => {
         const keys = new Set(c.map(k => String(convert(m, k, dims))));
         return v => !missingValue(v) && keys.has(String(v));
     }
-    if (typeof c == 'object') {
-        if ('not' in c) {
-            const test = condition(m, c.not, path, dims);
-            return v => !test(v);
-        }
-        if (Array.isArray(c.range)) {
-            // categories as numbers if they are numbers, e.g. "9" is below "10"
-            const [from, to] = c.range.map(e => missingValue(e) ? null : convert(m, e, dims));
-            const compare = continuous(m) ? (a, b) => a - b : compareCategories;
-            return v => !missingValue(v) && (from === null || compare(v, from) >= 0) && (to === null || compare(v, to) <= 0);
-        }
-        throw new Error(`${path}: expected a value, a list of values, null, { "not": ... } or { "range": [from, to] }`);
-    }
+    if (typeof c == 'object')
+        throw new Error(`${path}: expected a value, a list of values or null; other conditions are an expression of the rows, e.g. "=@${path.split('.').pop()} >= 2000"`);
     const key = String(convert(m, c, dims));
     return v => !missingValue(v) && String(v) === key;
 };
 
 /**
- * The test of the rows of a filter, e.g. { "year": "@year", "value": { "not":
- * null } }, the conditions of the values of dims, see `condition`, as
+ * The test of the rows of a filter, e.g. { "year": "@year", "land": ["Wien",
+ * "Tirol"] }, the conditions of the values of dims, see `condition`, as
  * props of the `scope`, e.g. the globals, `dims` are the dims of the
  * definition, `path` names it in errors, a list of { dim, key } of `filter`.
  */
@@ -1004,15 +993,8 @@ const rowFilter = (conditions, dims, scope = {}, path = 'filter', unknown = null
     return { dim, key: condition(Object.hasOwn(dims, dim) ? dims[dim] : undefined, conditionValues(c, scope), `${path}.${dim}`, dims) };
 });
 
-// the values of a condition evaluated, `not` and `range` are parts of the
-// condition, not operators of expressions, e.g. { "not": "@type" }
-const conditionValues = (c, scope) => {
-    if (isObject(c) && Object.keys(c).length == 1 && 'not' in c)
-        return { not: conditionValues(c.not, scope) };
-    if (isObject(c) && Array.isArray(c.range))
-        return { ...c, range: evaluate(c.range, scope) };
-    return evaluate(c, scope);
-};
+// the values of a condition evaluated, e.g. a reference to a global
+const conditionValues = (c, scope) => evaluate(c, scope);
 
 /**
  * The columns of the data a definition can use, null if they are not known:

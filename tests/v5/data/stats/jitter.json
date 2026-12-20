@@ -1,0 +1,51 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "gemeinden.csv",
+    "transform": [
+        { "type": "filter", "expr": "@year == 2024" },
+        { "type": "random", "as": "jitter", "range": [0.04, 0.96], "seed": 2026 },
+        { "type": "bin", "column": "tertiary", "by": "trend", "edges": [{ "from": 2, "to": 38, "step": 1 }], "start": "lo", "end": "hi", "per": 1, "as": "y" },
+        { "type": "bin", "column": "tertiary", "by": "trend", "edges": [2, 38], "as": "n", "start": "nStart", "end": "nEnd" }
+    ],
+    "title": "Wachsende Gemeinden haben mehr Akademiker:innen",
+    "subtitle": "Anteil der Personen ab 15 Jahren mit tertiärem Abschluss 2024: Gemeinden je Prozentpunkt nach ihrer Entwicklung seit 2015, darunter jede Gemeinde als Punkt; Linie: Österreich",
+    "source": "Q: Statistik Austria, Abgestimmte Erwerbsstatistik (CC BY 4.0); Gemeinden ohne Wien mit dem Gebiet von 2015",
+    "height": 330,
+    "locale": { "base": "de" },
+    "hover": { "total": "Gesamt", "title": "ab {title} %"},
+    "dims": {
+        "x": {
+            "column": "tertiary", "domain": [1, 39],
+            "axis": { "values": [5, 10, 15, 20, 25, 30, 35], "format": ",.0f", "title": { "name": "Anteil mit tertiärem Abschluss in %" } }
+        },
+        "lo": { "column": "lo", "hover": { "format": ",.0f" } },
+        "y": {
+            "column": "y", "format": ",.0f", "zero": true, "nice": true, "range": ["@height * 0.6", 0], "ticks": 5, "grid": true,
+            "axis": { "title": { "name": "Gemeinden je Prozentpunkt", "position": "top" } },
+            "hover": { "format": ",.0f" }
+        },
+        "trend": {
+            "column": "trend",
+            "categories": {
+                "w": { "name": "wachsende Gemeinden", "color": "#559BD5", "dots": 0.35 },
+                "s": { "name": "schrumpfende Gemeinden", "color": "#C3423F", "dots": 0.35 }
+            },
+            "scale": { "type": "band", "orientation": "vertical", "range": ["@height * 0.66", "@height"], "padding": 0.5 },
+            "axis": false,
+            "legend": { "symbol": "rect" },
+            "hover": {}
+        },
+        "jitter": { "column": "jitter", "type": "numeric" },
+        "n": { "column": "n", "type": "numeric" }
+    },
+    "marks": [
+        { "type": "bar", "by": "trend", "stack": true, "x0": "lo", "x1": "hi", "stroke": "#FFFFFF", "stroke-width": 0.4 },
+        { "type": "point", "by": "trend", "y": "@trend:scaled + @jitter * @trend:bandwidth", "r": 0.8, "opacity": "@dots" },
+        { "type": "text", "id": "labels", "by": "trend", "x": "@x:scaled:2", "y": "@trend:scaled - 2", "halo": true,
+          "text": "=cat(@name, ' (n = ', format(@n, ',.0f'), ')')", "fill": "#121B21", "font-size": 9.33 }
+    ],
+    "annotations": [
+        { "type": "line", "y": 0, "above": true, "props": { "stroke": "#121B21", "stroke-width": 0.33 } },
+        { "type": "line", "x": 17.6, "before": "labels", "props": { "stroke": "#404040", "stroke-width": 0.9, "stroke-dasharray": "1.5 2" } }
+    ]
+}

@@ -1,0 +1,29 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "pendler.csv",
+    "transform": [
+        { "type": "bin", "column": "jobs", "edges": [{ "from": 0, "to": 220, "step": 10 }], "start": "xlo", "end": "xhi", "as": "xcount" },
+        { "type": "bin", "column": "commuters", "edges": [{ "from": 10, "to": 100, "step": 5 }], "start": "ylo", "end": "yhi", "as": "ycount" },
+        { "type": "calc", "as": "klasse", "expr": "=if(@xlo != null, cat(@xlo, '–', @xhi, ' Arbeitsplätze je 100 Einwohner'), @ylo != null, cat(@ylo, '–', @yhi, ' % Auspendler'), @name)" },
+        { "type": "calc", "as": "detail", "expr": "=if(@xlo != null, cat(@xcount, ' Gemeinden'), @ylo != null, cat(@ycount, ' Gemeinden'), cat(format(@jobs, ',.0f'), ' Arbeitsplätze je 100 Einwohner, ', format(@commuters, ',.0f'), ' % Auspendler'))" }
+    ],
+    "title": "Wo es Arbeitsplätze gibt, pendeln weniger aus",
+    "subtitle": "2.092 Gemeinden (ohne Wien) 2024, darüber und rechts die Zahl der Gemeinden je Klasse",
+    "source": "Q: Statistik Austria, Abgestimmte Erwerbsstatistik 2024 (CC BY 4.0)",
+    "height": 460,
+    "locale": { "base": "de" },
+    "hover": { "title": "{klasse}", "row": "{detail}" },
+    "dims": {
+        "x": { "column": "jobs", "name": "Arbeitsplätze", "domain": [0, 220], "ticks": 4, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Beschäftigte am Arbeitsort je 100 Einwohner" } } },
+        "y": { "column": "commuters", "name": "Auspendler", "domain": [10, 100], "grid": true, "ticks": 6, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Auspendler, % der Erwerbstätigen" } } },
+        "xcount": { "column": "xcount", "name": "Gemeinden", "ticks": 2, "format": ",.0f", "grid": true },
+        "ycount": { "column": "ycount", "name": "Gemeinden", "ticks": 2, "format": ",.0f", "grid": true },
+        "klasse": { "column": "klasse", "hover": { "cell": false } },
+        "detail": { "column": "detail", "hover": { "cell": false } }
+    },
+    "panels": [
+        { "id": "top", "row": 0, "col": 0, "height": 1, "marks": { "type": "bar", "x0": "xlo", "x1": "xhi", "y": "xcount", "fill": "#9BB5D6", "stroke": "#fff" } },
+        { "id": "main", "row": 1, "col": 0, "height": 3, "width": 4, "marks": { "type": "point", "r": 2, "fill": "#1E4F77", "opacity": 0.35 } },
+        { "id": "right", "row": 1, "col": 1, "width": 1, "marks": { "type": "bar", "y0": "ylo", "y1": "yhi", "x": "ycount", "fill": "#9BB5D6", "stroke": "#fff" } }
+    ]
+}

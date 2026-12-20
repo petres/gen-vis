@@ -1,0 +1,211 @@
+// the rules of the definitions of gen-vis 5 as the ones of 6 (src/v5/rules.js),
+// one by one, of parts too, and of the corpus of 5 (tests/v5/)
+import { describe, test, expect } from 'vitest';
+import { migrate, oldNames, legendDims, withoutLegends, schemaVersion } from '@/v5/rules';
+import { formatExpression, isExpressionText, parseExpression } from '@/utils/expr-parse';
+import { evaluate, formatter } from '@/utils/expr';
+import { definitions } from '@/dev/definitions.js';
+import { compileStrings } from '@/utils/language';
+
+const v5 = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
+const v6 = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
+const migrated = def => migrate({ $schema: v5, ...def }).def;
+const changed = def => migrate({ $schema: v5, ...def }).changes.map(c => c.path);
+const noted = def => migrate({ $schema: v5, ...def }).notes.map(n => n.path);
+
+const corpusFiles = import.meta.glob('./v5/data/**/*.json', { eager: true, import: 'default' });
+const corpus = definitions(corpusFiles, true);
+
+describe('the names', () => {
+    test('$schema of 5 is the one of 6, of any form of a version of 5', () => {
+        expect(migrated({}).$schema).toBe(v6);
+        expect(migrate({ $schema: 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5.0.2/schema.json' }).def.$schema)
+            .toBe('https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/schema.json');
+        expect(migrate({ $schema: v6 }).changes).toEqual([]);
+        expect(schemaVersion(v5)).toBe(5);
+    });
+
+    test('annotations: above, labelPosition', () => {
+        const def = migrated({ annotations: [
+            { type: 'line', y: 0, above: true },
+            { type: 'line', y: 1, above: false },
+            { type: 'band', x: [1, 2], label: 'A', labelPosition: 'outside' },
+            { type: 'band', x: [1, 2], label: { de: 'A', en: 'B' }, labelPosition: 'outside' },
+        ] });
+        expect(def.annotations).toEqual([
+            { type: 'line', y: 0, layer: 'above' },
+            { type: 'line', y: 1 },
+            { type: 'band', x: [1, 2], label: { text: 'A', position: 'outside' } },
+            { type: 'band', x: [1, 2], label: { text: { de: 'A', en: 'B' }, position: 'outside' } },
+        ]);
+        // a layer given wins, as in 5
+        expect(migrated({ annotations: { type: 'line', y: 0, above: true, layer: 'below' } }).annotations).toEqual({ type: 'line', y: 0, layer: 'below' });
+        // of a panel
+        expect(migrated({ panels: [{ annotations: { type: 'line', y: 0, above: true } }] }).panels[0].annotations).toEqual({ type: 'line', y: 0, layer: 'above' });
+        // a labelPosition without a label, e.g. of a label of a parent: a note
+        expect(noted({ annotations: [{ type: 'line', y: 0, labelPosition: 'outside' }] })).toEqual(['annotations[0].labelPosition']);
+    });
+
+    test('marks: orient, the ends of rules, the spread of texts', () => {
+        const def = migrated({ marks: [
+            { type: 'bar', orient: 'horizontal', fill: 'red' },
+            { type: 'rule', y: 'y', x1: 0, x2: 'x', stroke: 'gray' },
+            { type: 'cartesian:rule', x: 'x', y1: 'lo', y2: 'hi' },
+            { type: 'svg:line', x1: 0, x2: 10, y1: 0, y2: 10 },
+            { type: 'tick', x: 'x', y: 'y' },
+            { type: 'text', dodge: 12 },
+            { type: 'bar', dodge: true },
+            { type: 'label', dodge: 'group' },
+        ] });
+        expect(def.marks).toEqual([
+            { type: 'bar', orientation: 'horizontal', fill: 'red' },
+            { type: 'rule', y: 'y', x0: 0, x1: 'x', stroke: 'gray' },
+            { type: 'cartesian:rule', x: 'x', y0: 'lo', y1: 'hi' },
+            { type: 'svg:line', x1: 0, x2: 10, y1: 0, y2: 10 },
+            { type: 'tick', x: 'x', y: 'y' },
+            { type: 'text', spread: 12 },
+            { type: 'bar', dodge: true },
+            { type: 'label', dodge: 'group' },
+        ]);
+        // the keys keep their order
+        expect(Object.keys(def.marks[1])).toEqual(['type', 'y', 'x0', 'x1', 'stroke']);
+        // a rule of only the end x2, and an x0 of 5, which 5 did not read
+        expect(migrated({ marks: { type: 'rule', x0: 3, x2: 5 } }).marks).toEqual({ type: 'rule', x1: 5 });
+        // of panels, a single mark
+        expect(migrated({ panels: [{ marks: { type: 'rule', x1: 1, x2: 2 } }] }).panels[0].marks).toEqual({ type: 'rule', x0: 1, x1: 2 });
+        // a mark without a type with x2 (of a rule of a parent?): a note
+        expect(noted({ marks: [{ id: 'r', x2: 3 }] })).toEqual(['marks[0]']);
+    });
+
+    test('marks of an expression of a global', () => {
+        const def = migrated({ annotations: "=match(@g, {a: literal([])}, literal([{type: 'line', y: 0, above: true}]))" });
+        expect(def.annotations).toBe("=match(@g, {a: literal([])}, literal([{type: 'line', y: 0, layer: 'above'}]))");
+        expect(changed({ marks: "=match(@g, {a: literal({type: 'bar', orient: 'horizontal'})})" })).toEqual(['$schema', 'marks (expression).orient']);
+    });
+
+    test('axis.domain, of dims and of defaults', () => {
+        expect(migrated({ dims: { x: { axis: { domain: { props: { stroke: 'none' } } } } } }).dims.x.axis).toEqual({ line: { props: { stroke: 'none' } } });
+        const { def, changes } = migrate({ axis: { domain: { props: { stroke: 'red' } } }, bandAxis: { domain: null }, marks: { line: { 'stroke-width': 2 } } }, { kind: 'defaults' });
+        expect(def).toEqual({ axis: { line: { props: { stroke: 'red' } } }, bandAxis: { line: null }, marks: { line: { 'stroke-width': 2 } } });
+        expect(changes.map(c => c.path)).toEqual(['axis.domain', 'bandAxis.domain']);
+    });
+
+    test('the keys of the scale which are keys of the dim', () => {
+        const def = migrated({ dims: {
+            x: { column: 'a', scale: { type: 'log', pad: 0.1, domain: [1, null], zero: false, nice: true, include: 0, reverse: true } },
+            y: { column: 'b', scale: { padding: 0.3, order: { by: 'x', descending: true } } },
+            z: { column: 'c', pad: 0.2, scale: { pad: 0.1 } },
+            w: { column: 'd', order: 'rows', scale: { order: { by: 'x' } } },
+            v: { column: 'e', scale: { order: 'descending' } },
+        } });
+        expect(def.dims).toEqual({
+            x: { column: 'a', scale: { type: 'log' }, pad: 0.1, domain: [1, null], zero: false, nice: true, include: 0, reverse: true },
+            y: { column: 'b', scale: { padding: 0.3 }, order: { by: 'x', descending: true } },
+            // the one of the dim wins, as in 5
+            z: { column: 'c', pad: 0.2 },
+            // both orders: the one of the scale stays, a note
+            w: { column: 'd', order: 'rows', scale: { order: { by: 'x' } } },
+            v: { column: 'e', order: 'descending' },
+        });
+        expect(noted({ dims: { z: { pad: 0.2, scale: { pad: 0.1 } }, w: { order: 'rows', scale: { order: { by: 'x' } } }, v: { scale: { order: 'descending' } } } }))
+            .toEqual(['dims.z.scale.pad', 'dims.w.scale.order', 'dims.v.scale.order']);
+    });
+
+    test('facets.scales: all is shared', () => {
+        expect(migrated({ facets: { by: { rows: 'a', cols: 'b' }, scales: { y: 'all', x: 'col' } } }).facets.scales).toEqual({ y: 'shared', x: 'col' });
+        expect(migrated({ facets: { by: 'a', scales: 'shared' } }).facets.scales).toBe('shared');
+    });
+});
+
+describe('the forms', () => {
+    // the rows of a filter, of an object of conditions of 5 and of its expression
+    const rows = [{ year: 1999, land: 'Wien', v: null }, { year: 2000, land: 'Wien', v: 1 }, { year: 2005, land: 'Tirol', v: 2 },
+        { year: 2010, land: 'Wien', v: 3 }, { year: 2011, land: 'Salzburg', v: null }];
+    const kept = text => rows.filter(r => evaluate(parseExpression(text), r)).map(r => r.year);
+
+    test('the conditions not and range are expressions', () => {
+        const def = migrated({ filter: { year: { range: [2000, 2010] }, land: 'Wien' }, marks: [{ type: 'line', filter: { v: { not: null } } }],
+            hover: { filter: { land: { not: ['Wien', 'Tirol'] } } } });
+        expect(def.filter).toBe("=@year >= 2000 and @year <= 2010 and @land == 'Wien'");
+        expect(kept(def.filter)).toEqual([2000, 2010]);
+        expect(kept(def.marks[0].filter)).toEqual([2000, 2005, 2010]);
+        expect(kept(def.hover.filter)).toEqual([2011]);
+        expect(kept(migrated({ filter: { year: { range: [null, 2005] } } }).filter)).toEqual([1999, 2000, 2005]);
+        // other objects of conditions stay
+        expect(migrated({ filter: { land: ['Wien'], year: '@globals.year' } }).filter).toEqual({ land: ['Wien'], year: '@globals.year' });
+    });
+
+    test('objects of operators are texts of the string syntax', () => {
+        const def = migrated({
+            transform: [{ type: 'calc', as: 'v', expr: { '*': [{ '+': ['@value'] }, 0.1] } }, { type: 'calc', as: 't', expr: { '*': [{ '+': ['@{smooth}'] }, 0.1] } }],
+            height: { steps: ['@totalWidth', { 0: 300, 600: 400 }] },
+            dims: { x: { column: 'x', hover: { format: '.1f' } }, y: { axis: { labels: { props: { text: { cat: ['@y', ' %'] } } } } } },
+            marks: [{ type: 'point', r: { '*': ['@r:scaled', 2] }, x: { literal: 10 }, select: { max: 'y' }, place: { in: 'areas' } }],
+        });
+        expect(def.transform[0].expr).toBe('=@value * 0.1');
+        // a reference of a template is a var of its name
+        expect(def.transform[1].expr).toBe("=var('{smooth}') * 0.1");
+        expect(def.height).toBe('=steps(@totalWidth, {0: 300, 600: 400})');
+        expect(def.dims.x.hover).toEqual({ format: '.1f' });
+        expect(def.dims.y.axis.labels.props.text).toBe("=cat(@y, ' %')");
+        expect(def.marks[0]).toEqual({ type: 'point', r: '=@r:scaled * 2', x: '=literal(10)', select: { max: 'y' }, place: { in: 'areas' } });
+        // an operator of one operand of +
+        expect(migrated({ height: { '+': ['@a'] } }).height).toBe('=@a + 0');
+    });
+
+    test('the text of an object of 5 has its value', () => {
+        const scope = { value: '12.5', a: 3, totalWidth: 700, [formatter]: () => String };
+        [{ '*': [{ '+': ['@value'] }, 0.1] }, { '+': ['@a'] }, { steps: ['@totalWidth', { 0: 300, 600: 400 }] }, { if: [{ '>': ['@a', 2] }, 'big', 'small'] },
+            { match: ['@a', { 3: { literal: [1, 2] } }, null] }, { '-': ['@a'] }, { cat: ['@a', '=@a + 1'] }].forEach(expr => {
+            const text = migrated({ height: expr }).height;
+            expect(evaluate(parseExpression(text), scope)).toEqual(evaluate(compileStrings(expr), scope));
+        });
+    });
+});
+
+describe('the corpus of 5', () => {
+    test.each(corpus.map(d => [d.path, d.def]))('%s: migrated once', (path, def) => {
+        const { def: out } = migrate(def);
+        expect(migrate(out).changes).toEqual([]);
+        expect(oldNames(out).names).toEqual([]);
+    });
+
+    // every expression of the string syntax of the corpus: its text is its AST again
+    const texts = [];
+    const collect = v => typeof v == 'string' ? isExpressionText(v) && v.startsWith('=') && texts.push(v)
+        : Array.isArray(v) ? v.forEach(collect) : v !== null && typeof v == 'object' && Object.values(v).forEach(collect);
+    corpus.forEach(d => collect(migrate(d.def).def));
+    test('print of parse is the AST again, of every expression', () => {
+        expect(texts.length).toBeGreaterThan(100);
+        texts.forEach(t => expect(parseExpression(formatExpression(parseExpression(t)))).toEqual(parseExpression(t)));
+    });
+});
+
+describe('the legend by default', () => {
+    const def = {
+        dims: { x: 'year', y: 'value', land: 'land', type: { column: 'type', legend: {} }, kind: { column: 'kind' }, v: { column: 'v', scale: { range: ['#fff', '#000'] } } },
+        marks: [{ type: 'line', by: 'land' }, { type: 'bar', by: 'type' }, { type: 'point', by: 'kind', fill: 'black', stroke: 'none' }, { type: 'cell', fill: 'v' }],
+    };
+    test('the dims whose categories or scale color a mark, without a legend', () => {
+        expect(legendDims(def).sort()).toEqual(['land', 'v']);
+    });
+    test('withoutLegends: legend false of those', () => {
+        const out = withoutLegends(def);
+        expect(out.dims.land).toEqual({ column: 'land', legend: false });
+        expect(out.dims.v).toEqual({ column: 'v', scale: { range: ['#fff', '#000'] }, legend: false });
+        expect(out.dims.type).toEqual(def.dims.type);
+        expect(def.dims.land).toBe('land');
+    });
+});
+
+describe('oldNames, the names of 5 in a definition of 6', () => {
+    test('the ones 6 reads as nothing else', () => {
+        const { names } = oldNames({ marks: [{ type: 'rule', x1: 0, x2: 5 }, { type: 'rule', x0: 0, x1: 5 }, { type: 'bar', orient: 'horizontal' }],
+            dims: { y: { scale: { pad: 0.1 } } } });
+        expect(names.map(([p]) => p)).toEqual(['dims.y.scale.pad', 'marks[0].x1', 'marks[0].x2', 'marks[2].orient']);
+        expect(names[3][1]).toBe(`'orient' is 'orientation' in gen-vis 6, see gen-vis migrate`);
+        // a rule of 6 (x0, x1) is no rule of 5
+        expect(oldNames({ marks: [{ type: 'rule', x0: 0, x1: 5 }] }).names).toEqual([]);
+        expect(oldNames({ $schema: v5 }).names).toEqual([]);
+    });
+});

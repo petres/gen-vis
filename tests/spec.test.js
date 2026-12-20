@@ -4,8 +4,8 @@ import { describe, test, expect, beforeAll } from 'vitest';
 import { applyTransforms, loadTransforms } from '@/utils/transform';
 import { mergeAll } from '@/utils/def';
 import { resolveParents } from '@/utils/load';
-import { evaluate, bind, formatter } from '@/utils/expr';
-import { parseExpression } from '@/utils/expr-parse';
+import { evaluate, bind, formatter, isOperator } from '@/utils/expr';
+import { formatExpression, parseExpression } from '@/utils/expr-parse';
 import { format } from 'd3-format';
 import { normalize } from '@/utils/normalize';
 import { markTypes } from '@/marks';
@@ -68,10 +68,17 @@ describe('spec/transforms', () => {
     });
 });
 
+// the expressions of a value as their ASTs, of a text ("=match(...)", a
+// switch of the merge is one) and of an object of an operator, so the
+// results of the merge are compared as expressions, not as their texts
+const asts = v => typeof v == 'string' && v.startsWith('=') ? parseExpression(v)
+    : isOperator(v) ? parseExpression(formatExpression(v))
+        : Array.isArray(v) ? v.map(asts) : v !== null && typeof v == 'object' ? Object.fromEntries(Object.entries(v).map(([k, e]) => [k, asts(e)])) : v;
+
 describe('spec/merge', () => {
     test.each(import.meta.glob('../spec/merge/merge.json', { eager: true, import: 'default' })['../spec/merge/merge.json'].map(c => [c.name, c]))('merge: %s', (name, c) => {
         const parts = clone(c.parts);
-        expect(mergeAll(parts)).toEqual(c.result);
+        expect(asts(mergeAll(parts))).toEqual(asts(c.result));
         // the parts are not changed
         expect(parts).toEqual(c.parts);
     });

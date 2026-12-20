@@ -142,12 +142,10 @@ describe('filters of rows', () => {
         expect(keep({ x: '2' })).toEqual(['b']);
         expect(keep({ c: ['a', 'c'] })).toEqual(['a', 'c']);
         expect(keep({ x: null })).toEqual(['c']);
-        expect(keep({ x: { not: null } })).toEqual(['a', 'b']);
-        expect(keep({ c: { not: ['a'] } })).toEqual(['b', 'c']);
-        expect(keep({ d: { range: ['2020-06-01', null] } })).toEqual(['b']);
-        expect(keep({ x: { range: [null, '@max'] } }, { max: 1 })).toEqual(['a']);
-        expect(keep({ c: '@c', x: { not: null } }, { c: 'b' })).toEqual(['b']);
+        expect(keep({ c: '@c', x: [1, 2] }, { c: 'b' })).toEqual(['b']);
         expect(() => rowFilter({ x: { from: 1 } }, dims)).toThrow('filter.x: expected');
+        // the conditions { "not" } and { "range" } of 5 are expressions in 6
+        expect(() => rowFilter({ d: { range: ['2020-06-01', null] } }, dims)).toThrow('filter.d: expected a value, a list of values or null; other conditions are an expression');
     });
 
     test('of a mark and of the hover', async () => {
@@ -248,7 +246,7 @@ describe('groups of band scales', () => {
                 g: { column: 'g', type: 'categorical' },
             },
             marks: [
-                { id: 'bars', type: 'bar', orient: 'horizontal' },
+                { id: 'bars', type: 'bar', orientation: 'horizontal' },
                 { id: 'zero', type: 'svg:line', x1: 0, x2: 0, y1: '@y:group:start', y2: '@y:group:end', stroke: 'black' },
             ],
         };
@@ -474,8 +472,8 @@ describe('legends', () => {
     });
 
     test('the labels of a color legend without a format: the precision and the separators of the domain of the values', async () => {
-        const heat = (v, scale = { type: 'sequential', interpolator: 'Blues' }) => ({ def: { width: 600, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 't', type: 'categorical' },
-            val: { column: 'v', scale, legend: {} } }, marks: [{ type: 'cell', fill: 'val' }] }, data: `k,t,v\na,p,${v[0]}\nb,p,${v[1]}` });
+        const heat = (v, { domain, ...scale } = { type: 'sequential', interpolator: 'Blues' }) => ({ def: { width: 600, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 't', type: 'categorical' },
+            val: { column: 'v', domain, scale, legend: {} } }, marks: [{ type: 'cell', fill: 'val' }] }, data: `k,t,v\na,p,${v[0]}\nb,p,${v[1]}` });
         const texts = async (...args) => [...(await mount(heat(...args))).querySelectorAll('.vis-legends text')].map(t => t.textContent.trim());
         expect(await texts([0.001, 0.005])).toEqual(['0,001', '0,002', '0,003', '0,004', '0,005']);
         expect(await texts([10000, 50000])).toContain('10.000');
@@ -555,7 +553,7 @@ describe('transforms', () => {
         mkdirSync(`${root}/tests/tmp-lookup`, { recursive: true });
         writeFileSync(`${root}/tests/tmp-lookup/names.csv`, 'code,de,en\nWien,Wien,Vienna\nTirol,Tirol,Tyrol\n');
         writeFileSync(`${root}/tests/tmp-lookup/def.json`, JSON.stringify({
-            $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json',
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
             ...lineDef(),
             globals: { lang: 'de' },
             controls: [{ id: 'lang', global: 'lang', type: 'hidden', values: [{ id: 'de', value: 'de' }, { id: 'en', value: 'en' }] }],
@@ -753,7 +751,7 @@ describe('the order of the categories of a scale', () => {
     });
 
     test('by a date dim: by the dates (timestamps), not by their texts', async () => {
-        const ticks = async d => [...(await mount({ def: { width: 400, dims: { x: { column: 'k', scale: { order: { by: 'd' } } }, d, y: 'v' }, marks: [{ type: 'bar' }] },
+        const ticks = async d => [...(await mount({ def: { width: 400, dims: { x: { column: 'k', order: { by: 'd' } }, d, y: 'v' }, marks: [{ type: 'bar' }] },
             data: 'k,d,v\nA,01.04.2024,3\nB,30.03.2024,1\nC,5.12.2023,2\nD,10.01.2025,3' })).querySelectorAll('[data-dim="x"] .tick text')].map(t => t.textContent);
         expect(await ticks('d')).toEqual(['C', 'B', 'A', 'D']);
         expect(await ticks({ column: 'd', type: 'date' })).toEqual(['C', 'B', 'A', 'D']);
@@ -926,9 +924,9 @@ describe('the props of the labels and of the line of an axis, the titles of face
         const def = lineDef({ coord: 'polar', width: 400, height: 400, margins: { top: 50, right: 50, bottom: 50, left: 50 } });
         def.dims.x = { column: 'year', type: 'numeric', domain: [2020, 2024], axis: {
             values: [2020, 2021, 2022, 2023], labels: { props: { fill: '#777', 'font-size': 10, text: '@x', 'max-width': 15 } },
-            domain: { props: { 'stroke-opacity': 0.4 } } } };
+            line: { props: { 'stroke-opacity': 0.4 } } } };
         def.dims.y = { column: 'value', type: 'numeric', domain: [0, 4], ticks: 2, axis: { angle: 90,
-            labels: { props: { fill: '#777', 'stroke-width': 2, 'stroke-opacity': 0.5 } }, domain: { props: { 'stroke-opacity': '@opacity' } } }, hover: {} };
+            labels: { props: { fill: '#777', 'stroke-width': 2, 'stroke-opacity': 0.5 } }, line: { props: { 'stroke-opacity': '@opacity' } } }, hover: {} };
         def.globals = { opacity: 0.4 };
         def.marks = { type: 'line', by: 'c' };
         return def;
@@ -955,17 +953,17 @@ describe('the props of the labels and of the line of an axis, the titles of face
 
     test('the line of a cartesian axis and the size of its labels', async () => {
         const def = lineDef();
-        def.dims.y.axis = { labels: { props: { 'font-size': 9 } }, domain: { props: { 'stroke-opacity': 0.4 } } };
+        def.dims.y.axis = { labels: { props: { 'font-size': 9 } }, line: { props: { 'stroke-opacity': 0.4 } } };
         const el = await mount({ def, data: lineData });
         expect(el.querySelector('.vis-axis-left path.domain').getAttribute('stroke-opacity')).toBe('0.4');
         expect([...el.querySelectorAll('.vis-axis-left .tick text')].every(t => t.getAttribute('font-size') == '9')).toBe(true);
 
         const { validateDef } = await import('@/utils/validate');
-        def.dims.y.axis.domain = { props: { stroke: '@colour' } };
-        def.dims.x.axis = { domain: 'none' };
+        def.dims.y.axis.line = { props: { stroke: '@colour' } };
+        def.dims.x.axis = { line: 'none' };
         expect(validateDef(def)).toEqual([
-            `dims.x.axis.domain: expected the props of the line of the axis, e.g. { "props": { "stroke-opacity": 0.4 } }`,
-            "dims.y.axis.domain.props.stroke: unknown reference 'colour', expected one of 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
+            `dims.x.axis.line: expected the props of the line of the axis, e.g. { "props": { "stroke-opacity": 0.4 } }`,
+            "dims.y.axis.line.props.stroke: unknown reference 'colour', expected one of 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
         ]);
     });
 
@@ -1074,7 +1072,6 @@ describe('the categories of every format of the data', () => {
         const { compareCategories } = await import('@/utils/values');
         const dims = { m: { column: 'month', type: 'categorical' } };
         const months = ['8', '9', '10', '11'].map(m => ({ m }));
-        expect(filter(months, rowFilter({ m: { range: [9, 10] } }, dims)).map(r => r.m)).toEqual(['9', '10']);
         expect(['10', '9', 'b', 'a'].sort(compareCategories)).toEqual(['9', '10', 'a', 'b']);
 
         // labels at the last month, "10" after "9"
@@ -1440,7 +1437,7 @@ describe('css variables in props', () => {
         def.marks[1] = { ...def.marks[1], highlight: { stroke: 'black', fill: 'var(--highlight-color)' }, stroke: '@lineColor' };
         def.dims.c.categories.Wien = 'var(--wien-color)';
         def.dims.c.legend = { symbol: { size: 16, elements: [{ type: 'rect', props: { width: 12, height: 12, fill: '@color' } }] } };
-        def.dims.y.axis = { domain: { props: { stroke: 'var(--gen-vis-grid-color)' } } };
+        def.dims.y.axis = { line: { props: { stroke: 'var(--gen-vis-grid-color)' } } };
         def.annotations = [{ type: 'band', x: [2021, 2022], props: { fill: 'var(--band-color)' } }];
         const el = await mount({ def, data: lineData });
         const style = (e, k) => e.style.getPropertyValue(k);
@@ -1558,7 +1555,7 @@ describe('rows which are not stacked', () => {
         wrong.dims.y.stacked = { kind: 'load' };
         wrong.dims.x.stacked = 'yes';
         expect(validateDef(wrong)).toEqual([
-            `dims.x.stacked: expected true or the conditions of the rows which are stacked, e.g. { "type": { "not": "load" } }`,
+            `dims.x.stacked: expected true or the conditions of the rows which are stacked, e.g. { "type": "load" } or "=@type != 'load'"`,
         ]);
     });
 });

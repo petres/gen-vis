@@ -28,8 +28,8 @@ describe('the language of 5.0', () => {
         expect(def.options).toBeUndefined();
         // the dims the marks use are in the hover
         expect(def.dims.y).toEqual({ column: 'Einwohner', format: ',.0f', scale: { zero: true }, axis: { grid: true }, hover: {} });
-        // listed categories are all of them, the hover has the dims of `by`
-        expect(def.dims.land).toEqual({ column: 'Bundesland', scheme: 'Tableau10', 'stroke-width': 2.5, hover: {},
+        // listed categories are all of them, the hover has the dims of `by`, a dim of the colors of a mark has a legend (6)
+        expect(def.dims.land).toEqual({ column: 'Bundesland', scheme: 'Tableau10', 'stroke-width': 2.5, hover: {}, legend: {},
             categories: { Wien: { color: '#123' }, Tirol: { name: 'T' } } });
         expect(def.marks).toEqual([
             { type: 'cartesian:line', by: ['land'], highlight: { opacity: 1 }, props: { opacity: 0.7, d: { x: '@x:scaled', y: '@y:scaled' } } },
@@ -52,7 +52,7 @@ describe('the language of 5.0', () => {
         // the categories of dims without listed ones are the ones of the data, in their order
         // the dims of the facets have the categories of the data, in their order, the `by` of a mark groups rows of any type
         // a dim of the groups of a mark in the colors of its categories (the bars) has the categories of the data
-        expect(def.dims.type).toEqual({ column: 'Type', hover: {}, fromData: 'rows' });
+        expect(def.dims.type).toEqual({ column: 'Type', hover: {}, legend: {}, fromData: 'rows' });
         expect(def.dims.geo).toEqual({ column: 'Geo', fromData: 'rows' });
         expect(def.facets).toEqual({ by: 'geo', cols: 2, scales: [] });
         expect(def.hover).toEqual({ total: true });
@@ -136,7 +136,7 @@ describe('the language of 5.0', () => {
             dims: { x: { column: 'year', type: 'categorical' }, y: 'value', lo: 'lo', hi: 'hi', c: { column: 'c' }, v: { column: 'v', scale: { type: 'sequential', interpolator: 'Blues' } } },
             marks: [
                 { type: 'bar', by: 'c', dodge: true },
-                { type: 'rule', y1: 'lo', y2: 'hi', stroke: '#333' },
+                { type: 'rule', y0: 'lo', y1: 'hi', stroke: '#333' },
                 { type: 'cell', fill: 'v' },
                 { type: 'rule', y: 100, 'stroke-dasharray': '2 2' },
                 { type: 'point', x: 'lo', fill: 'c' },
@@ -265,7 +265,7 @@ describe('the dims of the channels (review of 5.0)', () => {
         expect(t.dims).toEqual({ x: { column: 'year', hover: {} }, y: { column: 'value', hover: {} } });
         expect(t.marks[0].props).toMatchObject({ cx: '@x:scaled:center', cy: '@y:scaled:center' });
         // another column on the axis of x without a dim x: its own scale
-        const r = translate({ dims: { y: 'v' }, marks: { type: 'rule', y: 'v', x1: 'lo', x2: 'hi' } });
+        const r = translate({ dims: { y: 'v' }, marks: { type: 'rule', y: 'v', x0: 'lo', x1: 'hi' } });
         expect(r.dims.lo.scale).toBeUndefined();
         expect(r.dims.hi.scale).toBeUndefined();
         expect(translate({ dims: { x: 'year', y: 'v' }, marks: { type: 'rule', y: 'v', x1: 'lo' } }).dims.lo.scale).toEqual({ of: 'x' });
@@ -282,7 +282,7 @@ describe('the dims of the channels (review of 5.0)', () => {
         expect(t.marks[0].props.d.x).toBe('@x:scaled');
         expect(implicitDims({ dims: { x: 'year', y: 'value' }, marks: { type: 'point', x: 'year', y: 'value' } })).toEqual([]);
         // the column of another axis stays a dim of its own on the scale of the axis, e.g. y2 of the column of y
-        expect(translate({ dims: { x: 'year', y: 'v' }, marks: { type: 'rule', y1: 'v', y2: 'hi' } }).dims.hi.scale).toEqual({ of: 'y' });
+        expect(translate({ dims: { x: 'year', y: 'v' }, marks: { type: 'rule', y0: 'v', y1: 'hi' } }).dims.hi.scale).toEqual({ of: 'y' });
     });
     test('a dim of a channel with an axis of its own is a second axis, of a scale of its own', () => {
         const dims = (temp, channel = 'y') => translate({ dims: { x: 'year', y: 'rain', temp }, marks: [{ type: 'bar' }, { type: 'line', [channel]: 'temp' }] }).dims.temp;

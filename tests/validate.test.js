@@ -8,6 +8,7 @@ import { markTypes, registerMarkType } from '@/marks';
 import { coords, registerCoord } from '@/coords';
 import { resolveParents } from '@/utils/load';
 import { translate } from '@/utils/language';
+import { formatExpression } from '@/utils/expr-parse';
 
 // the colors of d3 are loaded by the store, see loadColors
 beforeAll(loadColors);
@@ -29,19 +30,22 @@ test('the facets need a known dim', () => {
     expect(validateDef({ ...base(), facets: { by: ['c'] } })).toEqual([`facets.by: expected the name of a dim`]);
 });
 
-test('the conditions of a filter: values, not, range and expressions, not other objects', () => {
+test('the conditions of a filter: values, lists, null and references, other conditions are an expression', () => {
     const def = { ...base(), globals: { lo: 2020 } };
-    def.filter = { x: { var: 'lo' }, y: { max: ['@lo', 1] }, c: { not: { range: ['@lo', null] } } };
+    def.filter = { x: '@lo', y: '=max(@lo, 1)', c: [2020, null] };
     expect(validateDef(def)).toEqual([]);
     // the renderer reads them, see rowFilter
-    const tests = rowFilter(def.filter, translate(def).dims, def.globals);
-    expect(tests.map(t => t.key(2020))).toEqual([true, true, false]);
-    def.filter = { x: { prop: 'lo' }, y: { var: 'hi' }, c: { a: 1, b: 2 } };
+    const tests = rowFilter(translate(def).filter, translate(def).dims, def.globals);
+    expect(tests.map(t => t.key(2020))).toEqual([true, true, true]);
+    def.filter = { x: { prop: 'lo' }, y: '@hi', c: { a: 1, b: 2 } };
     expect(validateDef(def)).toEqual([
-        `filter.x: expected a value, a list of values, null, { "not": ... }, { "range": [from, to] } or an expression`,
-        "filter.y.var: unknown reference 'hi', expected one of 'lo', 'totalWidth'",
-        `filter.c: expected a value, a list of values, null, { "not": ... }, { "range": [from, to] } or an expression`,
+        `filter.x: expected a value, a list of values, null or a reference; other conditions are an expression of the rows, e.g. "=@x >= 2000"`,
+        "filter.y: unknown reference 'hi', expected one of 'lo', 'totalWidth'",
+        `filter.c: expected a value, a list of values, null or a reference; other conditions are an expression of the rows, e.g. "=@c >= 2000"`,
     ]);
+    // the conditions { "not" } and { "range" } of 5 are expressions in 6
+    def.filter = { c: { not: { range: ['@lo', null] } } };
+    expect(validateDef(def)).toEqual([`filter: the conditions { "not" } and { "range" } are expressions in gen-vis 6, see \`gen-vis migrate\``]);
     // an expression of the rows and the globals
     expect(validateDef({ ...base(), globals: { lo: 2020 }, filter: '@x >= @globals.lo and @c != "Wien"' })).toEqual([]);
     // a plain name may be a column of the data, of the rows given the columns are known
@@ -61,7 +65,7 @@ test('the symbols of legends, the order and the ranks of categories', () => {
     def.dims.c.order = 'down';
     def.dims.c.ranks = { color: 'red' };
     expect(validateDef(def)).toEqual([
-        "dims.c.order: expected 'ascending', 'descending', 'rows' or a list of keys",
+        `dims.c.order: expected 'ascending', 'descending', 'rows', a list of keys or the dim of the values, e.g. { "by": "x", "descending": true }`,
         "dims.c.ranks: expected a list of props, of the first category, the second one, ..., or the name of a list of the defaults (ranks)",
         "dims.c.legend.onlyData: only the entries of the categories of the rows, true or false, of a legend of categories",
         expect.stringMatching(/^dims.c.legend.symbol.props.fill: unknown reference 'nope'/),
@@ -101,20 +105,48 @@ describe('validateDef', () => {
         expect(validateDef(base())).toEqual([]);
     });
 
-    test('a $schema of gen-vis 5, an object may have none; one of another version is the one message', () => {
-        expect(validateDef({ ...base(), $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json' })).toEqual([]);
-        const hint = 'e.g. "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json", see the changelog of gen-vis 5.0.0 of the changes of the definitions';
+    test('a $schema of gen-vis 6, an object may have none; one of 5 is read and named, one of another version is the one message', () => {
+        expect(validateDef({ ...base(), $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json' })).toEqual([]);
+        // one of 5: a message of it and of each name of 5, checked as one of 6
+        const five = 'its $schema is the one of gen-vis 5: gen-vis 6 reads it through its part of gen-vis 5, `gen-vis migrate` rewrites it as one of 6';
+        expect(validateDef({ ...base(), $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json' })).toEqual([`$schema: ${five}`]);
+        const def = { ...base(), $schema: 'https://unpkg.com/@preschen/gen-vis@5.4.0/schema.json' };
+        def.marks = { ...def.marks, orient: 'vertical', curve: 'nope' };
+        expect(validateDef(def)).toEqual([
+            `$schema: ${five}`,
+            "marks[0].orient: 'orient' is 'orientation' in gen-vis 6, see `gen-vis migrate`",
+            expect.stringMatching(/^marks\[0\]\.curve: unknown curve 'nope'/),
+        ]);
+        const hint = 'e.g. "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json"; `gen-vis migrate` rewrites a definition of gen-vis 5 as one of 6, see docs/migration-6.md';
         expect(validateDef({ ...base(), $schema: 'https://unpkg.com/@preschen/gen-vis@3/schema.json' }))
-            .toEqual([`$schema: no definition of gen-vis 5, its $schema is the one of gen-vis 3, ${hint}`]);
+            .toEqual([`$schema: no definition of gen-vis 6, its $schema is the one of gen-vis 3, ${hint}`]);
         // not checked further, as it is not loaded
         expect(validateDef({ ...base(), marks: { type: 'nope' }, $schema: 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@4.2.1/schema.json' }))
-            .toEqual([`$schema: no definition of gen-vis 5, its $schema is the one of gen-vis 4, ${hint}`]);
+            .toEqual([`$schema: no definition of gen-vis 6, its $schema is the one of gen-vis 4, ${hint}`]);
         expect(validateDef({ ...base(), $schema: 'http://json-schema.org/draft-07/schema#' }))
-            .toEqual([`$schema: no definition of gen-vis 5, its $schema "http://json-schema.org/draft-07/schema#" is none of gen-vis, ${hint}`]);
+            .toEqual([`$schema: no definition of gen-vis 6, its $schema "http://json-schema.org/draft-07/schema#" is none of gen-vis, ${hint}`]);
+    });
+
+    test('a name or a form of 5 in a definition of 6 is answered with the one of 6', () => {
+        const def = base();
+        def.dims.y.scale = { pad: 0.1 };
+        def.dims.y.axis = { domain: { props: { stroke: 'red' } } };
+        def.marks = [{ ...def.marks, 'stroke-width': { '*': ['@totalWidth', 0.005] } }, { type: 'text', text: '@y', dodge: 12 }];
+        def.annotations = { type: 'line', y: 1, label: 'Ziel', labelPosition: 'outside', above: true };
+        def.facets = { by: { rows: 'c', cols: 'x' }, scales: { y: 'all' } };
+        expect(validateDef(def)).toEqual([
+            "dims.y.scale.pad: 'scale.pad' is 'pad' of the dim in gen-vis 6, see `gen-vis migrate`",
+            "dims.y.axis.domain: 'axis.domain' is 'axis.line' in gen-vis 6, see `gen-vis migrate`",
+            "facets.scales.y: 'all' is 'shared' in gen-vis 6, see `gen-vis migrate`",
+            "marks[1].dodge: 'dodge' of texts (a number) is 'spread' in gen-vis 6, see `gen-vis migrate`",
+            `annotations[0].above: 'above' is 'layer': "above" in gen-vis 6, see \`gen-vis migrate\``,
+            `annotations[0].labelPosition: 'labelPosition' is 'label': { "text", "position" } in gen-vis 6, see \`gen-vis migrate\``,
+            `marks[0].stroke-width: an object is a part in gen-vis 6, the expression is "=@totalWidth * 0.005", see \`gen-vis migrate\``,
+        ]);
     });
 
     test('a definition of the keys of gen-vis 4 is not read, as by the load: the one message, no warnings of its keys', () => {
-        const reads = 'gen-vis 5 reads "dims", "marks", "controls" and the options at the top level, see "Upgrading from 4.x" of the changelog of gen-vis 5.0.0';
+        const reads = 'gen-vis reads "dims", "marks", "controls" and the options at the top level since 5, see "Upgrading from 4.x" of the changelog of gen-vis 5.0.0';
         const def = {
             mapping: { x: { column: 'year', type: 'numeric' }, y: { column: 'value', type: 'numeric', nice: 5 } },
             plot: { type: 'cartesian:line', by: ['z'], props: { d: { x: '@x:scaled', y: '@y:scaled' } } },
@@ -227,37 +259,37 @@ describe('validateDef', () => {
 
     test('operators which are not evaluated as they are meant', () => {
         const def = base();
-        def.dims.x.axis = { ticks: { steps: ['@innerWidth'] } };
+        def.dims.x.axis = { ticks: '=steps(@innerWidth)' };
         // (of the dim of the lines, one value per line)
-        def.marks['stroke-width'] = { format: ['@c'] };
+        def.marks['stroke-width'] = '=format(@c)';
         def.marks.fill = { fromat: ['@c', ',.1f'] };
-        def.marks.opacity = { steps: ['@innerWidth', { small: 0.5, 500: 1 }] };
-        def.marks.title = { if: ['@c'] };
-        def.marks['data-v'] = { var: 1 };
+        def.marks.opacity = "=steps(@innerWidth, {small: 0.5, 500: 1})";
+        def.marks.title = '=if(@c)';
+        def.marks['data-v'] = '=var(1)';
         expect(validateDef(def)).toEqual([
-            `dims.x.axis.ticks.steps: expected a value and its steps, e.g. ["@totalWidth", { "0": 220, "550": 250 }]`,
-            `marks[0].stroke-width.format: expected a value and a d3 format, e.g. ["@y", ",.1f"]`,
+            `dims.x.axis.ticks: expression "=steps(@innerWidth)": expected a value and its steps, e.g. steps(@totalWidth, {0: 220, 550: 250})`,
+            `marks[0].stroke-width: expression "=format(@c)": expected a value and a d3 format, e.g. format(@y, ',.1f')`,
             // an object of one key close to an operator is a nested prop
-            "marks[0].fill.fromat: a nested prop, not an operator, did you mean 'format'?",
-            "marks[0].opacity.steps[1].small: the cut of a step is a number",
-            `marks[0].title.if: expected a condition, its value and the value otherwise, e.g. [{ ">": ["@y", 0] }, "green", "red"]`,
-            `marks[0].data-v.var: expected a name or a name and its default, e.g. ["year", 2024]`,
+            `marks[0].fill.fromat: a nested prop, not an expression, did you mean "=format(…)"?`,
+            `marks[0].opacity: expression "=steps(@innerWidth, {small: 0.5, 500: 1})": the cut of a step is a number`,
+            `marks[0].title: expression "=if(@c)": expected a condition, its value and the value otherwise, e.g. if(@y > 0, 'green', 'red')`,
+            `marks[0].data-v: expression "=var(1)": expected a name or a name and its default, e.g. var('year', 2024)`,
         ]);
     });
 
     test('match props and props of props, also in the string syntax', () => {
         const def = base();
         def.marks = { ...def.marks, type: 'svg:circle', d: undefined };
-        def.marks.r = { match: ['@c', { Wien: '@nope' }, '@x:scaled'] };
+        def.marks.r = "=match(@c, {Wien: @nope}, @x:scaled)";
         def.marks.cx = '=(@unknown * 2) + 2';
-        def.marks.cy = { match: ['@c'] };
-        def.margins = { left: { steps: ['@innerWidth', {}] } };
+        def.marks.cy = '=match(@c)';
+        def.margins = { left: '=steps(@innerWidth, {})' };
         expect(validateDef(def)).toEqual([
-            "marks[0].r.match[1].Wien: unknown reference 'nope'",
+            `marks[0].r: expression "=match(@c, {Wien: @nope}, @x:scaled)": unknown reference 'nope'`,
             // a part of an expression of the string syntax at its key, with its text
             `marks[0].cx: expression "=(@unknown * 2) + 2": unknown reference 'unknown'`,
-            `marks[0].cy.match: expected a value, its cases and a default, e.g. ["@level", { "header": 4.5 }, 0]`,
-            "margins.left.steps[0]: unknown reference 'innerWidth', expected one of 'totalWidth'",
+            `marks[0].cy: expression "=match(@c)": expected a value, its cases and a default, e.g. match(@level, {header: 4.5}, 0)`,
+            `margins.left: expression "=steps(@innerWidth, {})": unknown reference 'innerWidth', expected one of 'totalWidth'`,
         ]);
     });
 
@@ -278,7 +310,8 @@ describe('validateDef', () => {
         def.legend = { position: 'bottom' };
         def.dims.c.scheme = 'TABLEAU10';
         def.dims.y.scale = { type: 'sequential', interpolator: 'VIRIDIS' };
-        def.dims.x.scale = { type: 'threshold', domain: [1], scheme: 'rdylgn' };
+        def.dims.x.domain = [1];
+        def.dims.x.scale = { type: 'threshold', scheme: 'rdylgn' };
         expect(validateDef(def)).toEqual([
             "dims.x.scale.scheme: unknown scheme 'rdylgn', use 'RdYlGn'",
             "dims.y.scale.interpolator: unknown interpolator 'VIRIDIS', use 'Viridis'",
@@ -415,7 +448,7 @@ describe('validateDef', () => {
         expect(validateDef(def)).toEqual([
             "dims.x.scale.interpolator: a linear scale has no interpolator, e.g. a sequential one has",
             "dims.y.scale.scheme: unknown scheme 'Unknown', e.g. 'Blues'",
-            "dims.y.scale.domain: a threshold scale needs the values between its classes",
+            "dims.y.domain: a threshold scale needs the values between its classes",
             "geo.data: a map needs its geometry, GeoJSON or TopoJSON or their url",
             "geo.join: unknown dim 'region'",
             expect.stringMatching(/^geo.projection.type: unknown projection 'flat', expected one of 'albers', .*'mercator'/),
@@ -502,17 +535,17 @@ describe('validateDef', () => {
         expect(validateDef(def)).toEqual([]);
         def.marks[1] = { ...def.marks[1], data: [{ y: '@unknown' }], select: { top: 'y' }, layer: 'front', text: '@label' };
         def.marks[0].halo = 2;
-        def.marks[0].dodge = 12;
+        def.marks[0].spread = 12;
         expect(validateDef(def)).toEqual([
-            "marks[0].dodge: the distance of the texts of a mark of 'svg:text' or 'polar:text', a number",
             "marks[0].halo: a halo behind the texts of a text or label mark (also of polar charts and maps), true or its width",
             "marks[1].data[0].y: unknown reference 'unknown', expected one of 'target', 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
             `marks[1].select: expected 'first', 'last' or the min or max of a dim, e.g. { "max": "x" }`,
             "marks[1].text: unknown reference 'label'",
+            "marks[0].spread: no effect on a cartesian:line mark, it moves the texts of cartesian and polar charts apart",
             "marks[1].layer: unknown layer 'front', expected one of 'below', 'above'",
         ]);
         delete def.marks[0].halo;
-        delete def.marks[0].dodge;
+        delete def.marks[0].spread;
         // the names of the rows of a url are not known
         def.marks[1] = { type: 'svg:text', data: 'events.csv', select: { max: 'z' }, text: '@label' };
         expect(validateDef(def)).toEqual(["marks[1].select.max: unknown dim 'z'"]);
@@ -596,10 +629,11 @@ describe('validateDef', () => {
         ]);
         def.dims.y.domain = [0, '@z'];
         expect(validateDef(def)).toContainEqual(expect.stringMatching(/^dims.y.domain\[1\]: unknown reference 'z'/));
-        // the domain of the scale
+        // the domain of the scale of 5 is the one of the dim
         delete def.dims.y.domain;
         def.dims.y.scale = { domain: [0, '@z'] };
-        expect(validateDef(def)).toContainEqual(expect.stringMatching(/^dims.y.scale.domain\[1\]: unknown reference 'z'/));
+        expect(validateDef(def)).toContain("dims.y.scale.domain: 'scale.domain' is 'domain' of the dim in gen-vis 6, see `gen-vis migrate`");
+        expect(validateDef(def)).toContainEqual(expect.stringMatching(/^dims.y.domain\[1\]: unknown reference 'z'/));
     });
 
     test('templates of the title and the subtitle need the globals', () => {
@@ -617,7 +651,7 @@ describe('validateDef and the schema', () => {
     test('unknown keys everywhere the schema has none, typos with the key they probably are', () => {
         const def = base();
         def.dims.x.axis = { positon: 'bottom' };
-        def.dims.y.scale = { domian: [0, null] };
+        def.dims.y.scale = { rnage: [0, 1] };
         def.dims.y.nicee = true;
         def.hover = { sid: 'left' };
         def.titel = 'A';
@@ -625,7 +659,7 @@ describe('validateDef and the schema', () => {
         // in the order of the keys of the definition
         expect(validateDef(def)).toEqual([
             "dims.x.axis.positon: unknown key, did you mean 'position'?",
-            "dims.y.scale.domian: unknown key, did you mean 'domain'?",
+            "dims.y.scale.rnage: unknown key, did you mean 'range'?",
             "dims.y.nicee: unknown key, did you mean 'nice'?",
             "hover.sid: unknown key, did you mean 'side'?",
             "titel: unknown key, did you mean 'title'?",
@@ -684,7 +718,7 @@ describe('validateDef and the schema', () => {
         def.dims.y.scale = { type: 'Linear' };
         def.dims.y.type = "=match(@g, {b: 'date'}, 'numeric')";
         def.coord = "=match(@g, {c: 'geo'}, 'cartesian')";
-        def.marks = { match: ['@g', { c: { literal: [{ type: 'geo:region', by: ['z'] }] } }, { literal: [def.marks] }] };
+        def.marks = `=match(@g, {c: literal([{type: 'geo:region', by: ['z']}])}, literal([${formatExpression(def.marks)}]))`;
         def.controls = [{ global: 'g', type: 'radio', values: ['a', 'b', 'c'] }];
         expect(validateDef(def)).toEqual([
             "dims.y.scale.type: use 'linear'",
@@ -826,12 +860,12 @@ describe('validateDef of the types of the rows', () => {
         // y a column of names, x of numbers: vertical bars (nothing declares y categorical) on the continuous x
         const def = { dims: { x: 'wert', y: 'land' }, marks: { type: 'bar' } };
         expect(validateDef(def, rows)).toEqual([
-            `marks[0]: the bars are vertical on the continuous scale of the dim 'x', they need a 'width' in pixels; horizontal bars along 'x' need "orient": "horizontal" or "type": "categorical" of the dim 'y' (the orientation follows from the dims as the definition declares them, not from the types of the data)`,
+            `marks[0]: the bars are vertical on the continuous scale of the dim 'x', they need a 'width' in pixels; horizontal bars along 'x' need "orientation": "horizontal" or "type": "categorical" of the dim 'y' (the orientation follows from the dims as the definition declares them, not from the types of the data)`,
         ]);
         // declared: horizontal bars, no warning
         expect(validateDef({ ...def, dims: { x: 'wert', y: { column: 'land', type: 'categorical' } } }, rows)).toEqual([]);
         expect(validateDef({ ...def, dims: { x: { column: 'wert', zero: true }, y: 'land' } }, rows)).toEqual([]);
-        expect(validateDef({ ...def, marks: { type: 'bar', orient: 'horizontal' } }, rows)).toEqual([]);
+        expect(validateDef({ ...def, marks: { type: 'bar', orientation: 'horizontal' } }, rows)).toEqual([]);
         // a width, the classes of a bin, bars of categories: no warning
         expect(validateDef({ ...def, marks: { type: 'bar', width: 8 } }, rows)).toEqual([]);
         expect(validateDef({ dims: { x: 'land', y: 'wert' }, marks: { type: 'bar' } }, rows)).toEqual([]);
@@ -1097,7 +1131,7 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         expect(validateDef({ ...listed, dims: { ...listed.dims, region: { ...listed.dims.region, fromData: 'rows' } } }, rows)).toEqual([]);
         // the categories of a parent, e.g. names of all regions, are of other data as well
         const parent = { dims: { region: { column: 'region', categories: { Nord: { name: 'N' }, North: {}, South: {}, East: {} } } } };
-        const merged = await resolveParents({ ...def(), $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', parent: 'parent.json' },
+        const merged = await resolveParents({ ...def(), $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', parent: 'parent.json' },
             'http://x/def.json', () => JSON.stringify(parent));
         expect(validateDef(merged, rows)).toEqual([]);
     });
@@ -1276,8 +1310,7 @@ describe('the messages of the check in the words of the definition', () => {
         expect(validateDef({ ...base(), marks: { type: 'line', 'stroke-width': '=@y *' } })).toEqual(['marks[0].stroke-width: expression "=@y *": unexpected end at 5']);
         expect(validateDef({ ...base(), filter: '@yaer > 2000' }, [{ year: 2020, value: 1, land: 'Wien' }])).toEqual([
             `filter: expression "@yaer > 2000": unknown reference 'yaer', did you mean 'year'?`]);
-        // an operator object as written keeps its path
-        expect(validateDef({ ...base(), filter: { '>': ['@x:nope', 1] } })).toEqual([expect.stringMatching(/^filter\.>\[0\]: unknown reference 'x:nope'/)]);
+        expect(validateDef({ ...base(), filter: '=@x:nope > 1' })).toEqual([expect.stringMatching(/^filter: expression "=@x:nope > 1": unknown reference 'x:nope'/)]);
         expect(validateDef({ marks: { type: 'point', x: 'yaer', y: 'value' } }, [{ year: 2020, value: 1 }])).toEqual([
             "marks[0].x: 'yaer' is neither a dim nor a column of the data, did you mean 'year'?"]);
     });
@@ -1289,13 +1322,13 @@ test('a dim named like a CSS color or a size of fonts: both readings of a bare v
         `marks[0].stroke: 'gold' is the dim gold (the colors of its categories), not the color gold of CSS: "stroke": "@color" with "by": "gold" for the dim, e.g. "#ffd700" for the color`,
     ]);
     expect(validateDef(def({ type: 'text', text: 'a', 'font-size': 'large' }))).toEqual([
-        `marks[0].font-size: 'large' is the dim large (its values as the size), not the size large of CSS: "@large:scaled" for the dim, { "literal": "large" } for the size`,
+        `marks[0].font-size: 'large' is the dim large (its values as the size), not the size large of CSS: "@large:scaled" for the dim, "=literal('large')" for the size`,
     ]);
     // each reading written out, and a dim of no CSS name
     expect(validateDef(def({ type: 'line', by: 'gold', stroke: '@color' }))).toEqual([]);
     expect(validateDef(def({ type: 'line', stroke: '#ffd700' }))).toEqual([]);
     expect(validateDef(def({ type: 'text', text: 'a', 'font-size': '@large:scaled' }))).toEqual([]);
-    expect(validateDef(def({ type: 'text', text: 'a', 'font-size': { literal: 'large' } }))).toEqual([]);
+    expect(validateDef(def({ type: 'text', text: 'a', 'font-size': "=literal('large')" }))).toEqual([]);
     expect(validateDef({ ...def({ type: 'point', fill: 'land' }), dims: { x: 'a', y: 'b', land: 'c' } })).toEqual([]);
 });
 
@@ -1352,9 +1385,9 @@ describe('the check (review of 5.1)', () => {
         expect(validateDef({ dims, marks: { type: 'text', text: '=format(@y, @nope)' } }))
             .toEqual([`marks[0].text: expression "=format(@y, @nope)": unknown reference 'nope'`]);
         expect(validateDef({ dims, marks: { type: 'text', text: '=format(@y)' } }))
-            .toEqual([`marks[0].text: expression "=format(@y)": expected a value and a d3 format, e.g. ["@y", ",.1f"]`]);
+            .toEqual([`marks[0].text: expression "=format(@y)": expected a value and a d3 format, e.g. format(@y, ',.1f')`]);
         expect(validateDef({ dims, marks: { type: 'text', text: '=format(@y, 2)' } }))
-            .toEqual([`marks[0].text: expression "=format(@y, 2)": expected a value and a d3 format, e.g. ["@y", ",.1f"]`]);
+            .toEqual([`marks[0].text: expression "=format(@y, 2)": expected a value and a d3 format, e.g. format(@y, ',.1f')`]);
     });
 
     test('the width of a reference, the globals of the text of a mark, the bounds of numbers of the schema', () => {

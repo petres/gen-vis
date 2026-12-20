@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "_polar.json",
     "data": "16-tg-d.parquet",
     "title": "Vienna's warmest year, 2023: warmer than usual on four days of five",

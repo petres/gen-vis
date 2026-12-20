@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "inflation.csv",
     "title": "In Österreich blieb die Inflation länger hoch als im Euroraum",
     "subtitle": "Veränderung der Verbraucherpreise (HVPI) gegenüber dem Vorjahresmonat in %",

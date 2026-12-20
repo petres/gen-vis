@@ -25,7 +25,7 @@ next to it when a chart needs them:
 <div class="genVis" data-def-file="/data/bev/def.json"></div>
 
 <script type="module">
-import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/dist-lib/esm/gen-vis.js';
+import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
 mountGenVisByClass('genVis');
 </script>
 ```
@@ -616,7 +616,7 @@ also a stylesheet next to them, `inter.css`, e.g. of the font for texts of
 the page: an application imports it from the package
 (`import '@preschen/gen-vis/inter.css'`, its bundler copies the woff2 files), a
 page without a bundler links it of a CDN (`<link rel="stylesheet"
-href="https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/dist-lib/esm/chunks/fonts/inter.css">`).
+href="https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/chunks/fonts/inter.css">`).
 A page with a font of its
 own (`--gen-vis-font-family` or `fontFamily`) loads none of them. Charts
 measure their texts again when a font of the page is loaded after their

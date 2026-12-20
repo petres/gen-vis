@@ -117,10 +117,10 @@ const labelProps = (ctx, n, labels) => {
     };
 };
 
-// the props of the line of an axis (`axis.domain.props`, its class is
+// the props of the line of an axis (`axis.line.props`, its class is
 // `domain`), e.g. its stroke-opacity, of the names of the facet, null
 // without props
-const domainProps = (ctx, axis) => axis.domain?.props ? evaluate(axis.domain.props, ctx.scope) : null;
+const domainProps = (ctx, axis) => axis.line?.props ? evaluate(axis.line.props, ctx.scope) : null;
 
 // the tick marks of an axis (`axis.tickMarks`): false without them, the
 // labels stay at their places, otherwise their length (`size`), the part of

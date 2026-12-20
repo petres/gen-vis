@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "unemp.csv",
     "title": "Spain and Finland have the highest unemployment in the EU",
     "subtitle": "unemployment rate 2025, in % of the labour force aged 15–74",
@@ -8,7 +8,7 @@
     "height": 520,
     "dims": {
         "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true, "axis": {"format": "d"}},
-        "y": {"column": "country", "scale": {"order": {"by": "x", "descending": true}}}
+        "y": {"column": "country", "order": {"by": "x", "descending": true}}
     },
     "marks": [
         {"type": "bar", "fill": "=@x > 9 ? '#1E4F77' : '#9DB4C8'"},

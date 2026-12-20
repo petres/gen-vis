@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": ["../_stacked.json", "_unit-switch.json"],
     "data": "supply-stacked.csv",
     "title": "Absatz von fossilen Energieträgern",
@@ -23,7 +23,7 @@
             "column": "{unit}{share}",
             "hover": {"format": "=match(@share, {'.share': '.1%'}, ',.2f')"},
             "domain": "=match(@share, {'.share': literal([0, 1])})",
-            "scale": {"pad": "=match(@share, {'.share': literal([0, 0])})"},
+            "pad": "=match(@share, {'.share': literal([0, 0])})",
             "axis": {"format": "=match(@share, {'.share': '.0%'})"}
         },
         "type": {

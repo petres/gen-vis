@@ -166,7 +166,7 @@ const fitsSlice = (x, y, width, height, a0, a1, inner, outer) => {
 
 // an element of `type` per row at the `angle` and `radius` of the props, as
 // `x` and `y`, texts with a `halo` and the ones of the same angle moved apart
-// along the radius (`dodge`)
+// along the radius (`spread`)
 const positioned = (name, type, x, y) => ({
     coords: ['polar'],
     update: true,
@@ -188,7 +188,7 @@ const positioned = (name, type, x, y) => ({
             const placed = insideSlices(groups, mark, ctx, ...radiusRange(ctx));
             return { ...perRow(groups, type, (v, row) => placed.has(row) ? { ...below, ...placed.get(row) } : null), fit: true };
         }
-        const radii = text && mark.dodge ? dodgedRadii(groups, mark.dodge, r0) : null;
+        const radii = text && mark.spread ? dodgedRadii(groups, mark.spread, r0) : null;
         return perRow(groups, type, (v, row) => {
             if (!('angle' in v && 'radius' in v))
                 throw new Error(`a ${kindOf(name)} of a polar chart needs an angle and a radius, the channels x and y (or the attributes angle and radius)`);
@@ -284,7 +284,7 @@ const types = {
     },
 
     'polar:circle': positioned('polar:circle', 'circle', 'cx', 'cy'),
-    // `halo` of the mark draws a halo behind the texts, `dodge` moves the
+    // `halo` of the mark draws a halo behind the texts, `spread` moves the
     // texts of the same angle apart along the radius, to at least this distance
     'polar:text': positioned('polar:text', 'text', 'x', 'y'),
 };

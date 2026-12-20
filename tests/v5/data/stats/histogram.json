@@ -1,0 +1,45 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "gemeinden.csv",
+    "transform": [
+        { "type": "filter", "expr": "@year == 2024" },
+        { "type": "random", "as": "jitter", "range": [0.06, 0.94], "seed": 1 },
+        { "type": "bin", "column": "old", "edges": [10, { "from": 14, "to": 34, "step": 1 }, 42], "start": "lo", "end": "hi", "per": 1, "as": "perPoint" },
+        { "type": "bin", "column": "old", "by": "trend", "edges": [10, 42], "as": "n", "start": "nStart", "end": "nEnd" }
+    ],
+    "title": "Schrumpfende Gemeinden sind älter",
+    "subtitle": "Anteil der Personen ab 65 Jahren 2024: Gemeinden je Prozentpunkt (an den Rändern breitere Klassen), darunter jede Gemeinde nach ihrer Entwicklung seit 2015; Linie: Österreich",
+    "source": "Q: Statistik Austria, Abgestimmte Erwerbsstatistik (CC BY 4.0); Gemeinden ohne Wien mit dem Gebiet von 2015",
+    "height": 330,
+    "locale": { "base": "de" },
+    "hover": { "title": "{title}–{hi} %", "filter": "@lo != null" },
+    "dims": {
+        "x": {
+            "column": "old", "name": "Anteil ab 65 Jahren (%)", "domain": [9, 43],
+            "axis": { "values": [10, 15, 20, 25, 30, 35, 40], "labels": { "props": { "text": "=cat(format(@x, ',.0f'), ' %')" } } }
+        },
+        "lo": { "column": "lo", "hover": { "format": ",.0f" } },
+        "hi": { "column": "hi", "hover": { "format": ",.0f", "cell": false } },
+        "y": {
+            "column": "perPoint", "format": ",.0f", "zero": true, "nice": true, "ticks": 5, "grid": true,
+            "stacked": true, "stackBy": "lo", "hover": { "format": ",.1f" }
+        },
+        "trend": {
+            "column": "trend",
+            "categories": { "w": { "name": "wachsend", "color": "#4269D0" }, "s": { "name": "schrumpfend", "color": "#C3423F" } },
+            "scale": { "type": "band", "padding": 0.08 }
+        },
+        "jitter": { "column": "jitter", "type": "numeric" },
+        "n": { "column": "n", "type": "numeric" }
+    },
+    "panels": [
+        { "height": 2, "marks": { "type": "bar", "x0": "lo", "x1": "hi", "fill": "#4269D0" } },
+        { "marks": [
+            { "type": "point", "by": "trend", "y": "trend", "cy": "@trend:scaled + @jitter * @trend:bandwidth", "r": 1.5, "opacity": 0.4 },
+            { "type": "label", "by": "trend", "x": 42, "y": "trend", "anchor": "end", "dx": 6, "text": "=cat('n=', format(@n, ',.0f'))", "fill": "#333", "font-size": 11 }
+        ] }
+    ],
+    "annotations": [
+        { "type": "line", "x": 20.2, "above": true, "props": { "stroke": "#888", "stroke-dasharray": "2 2" } }
+    ]
+}

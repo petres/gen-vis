@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 // the version of the definition language, see utils/version.js
-const schema = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
+const schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
 
 const def = {
     $schema: schema,
@@ -95,18 +95,18 @@ describe('resolveParents', () => {
             .rejects.toThrow("Cyclic parent definition 'http://h/b.json'");
     });
 
-    test('a file of a definition declares gen-vis 5 by its $schema, in itself or in a parent, an inline one may omit it', async () => {
+    test('a file of a definition declares gen-vis 6 (or 5) by its $schema, in itself or in a parent, an inline one may omit it', async () => {
         const load = files => url => files[url];
         const of = s => JSON.stringify({ $schema: s, title: 'p' });
-        // the major version of unpkg or jsdelivr, a full one or the schema of the installed package
-        for (const s of [schema, 'https://unpkg.com/@preschen/gen-vis@5.1.0/schema.json', 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5.0.0-alpha.1/schema.json',
-            '../../node_modules/@preschen/gen-vis/schema.json'])
+        // the major version of unpkg or jsdelivr, a full one or the schema of the installed package; one of 5 is read as one of 6
+        for (const s of [schema, 'https://unpkg.com/@preschen/gen-vis@6.1.0/schema.json', 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6.0.0-alpha.1/schema.json',
+            '../../node_modules/@preschen/gen-vis/schema.json', 'https://unpkg.com/@preschen/gen-vis@5.4.0/schema.json'])
             expect((await resolveParents({ $schema: s }, 'http://h/a.json')).$schema).toBe(s);
         // in a parent
         expect((await resolveParents({ parent: 'p.json' }, 'http://h/a.json', load({ 'http://h/p.json': of(schema) }))).$schema).toBe(schema);
         // an inline definition without one, its parents need none
         expect(await resolveParents({ parent: 'p.json', title: 'a' }, undefined, () => '{}')).toEqual({ parent: 'p.json', title: 'a' });
-        const error = what => `'http://h/a.json' is no definition of gen-vis 5: ${what}, e.g. "$schema": "${schema}", see the changelog of gen-vis 5.0.0 of the changes of the definitions`;
+        const error = what => `'http://h/a.json' is no definition of gen-vis 6: ${what}, e.g. "$schema": "${schema}"; \`gen-vis migrate\` rewrites a definition of gen-vis 5 as one of 6, see docs/migration-6.md`;
         await expect(resolveParents({ title: 'a' }, 'http://h/a.json')).rejects.toThrow(error('its $schema is missing'));
         await expect(resolveParents({ $schema: 'https://unpkg.com/@preschen/gen-vis@3/schema.json' }, 'http://h/a.json')).rejects.toThrow(error('its $schema is the one of gen-vis 3'));
         await expect(resolveParents({ $schema: 'https://unpkg.com/@preschen/gen-vis/schema.json' }, 'http://h/a.json'))
@@ -117,16 +117,16 @@ describe('resolveParents', () => {
             await expect(resolveParents({ $schema: s }, 'http://h/a.json')).rejects.toThrow(error('its $schema is the one of gen-vis 4'));
         // every part with one, also a parent of a file and an inline definition
         await expect(resolveParents({ $schema: schema, parent: 'p.json' }, 'http://h/a.json', load({ 'http://h/p.json': of('https://unpkg.com/@preschen/gen-vis@3/schema.json') })))
-            .rejects.toThrow("'http://h/p.json' is no definition of gen-vis 5: its $schema is the one of gen-vis 3");
+            .rejects.toThrow("'http://h/p.json' is no definition of gen-vis 6: its $schema is the one of gen-vis 3");
         await expect(resolveParents({ $schema: 'https://unpkg.com/@preschen/gen-vis@3.1.0/schema.json' }, undefined))
-            .rejects.toThrow('the inline definition is no definition of gen-vis 5: its $schema is the one of gen-vis 3');
+            .rejects.toThrow('the inline definition is no definition of gen-vis 6: its $schema is the one of gen-vis 3');
         // the load of a file
         serve({ 'http://h/data/def.json': JSON.stringify({ ...def, $schema: undefined }), 'http://h/data/data.csv': csv });
-        await expect(createStore().init({ defUrl: 'http://h/data/def.json' })).rejects.toThrow("'http://h/data/def.json' is no definition of gen-vis 5: its $schema is missing");
+        await expect(createStore().init({ defUrl: 'http://h/data/def.json' })).rejects.toThrow("'http://h/data/def.json' is no definition of gen-vis 6: its $schema is missing");
     });
 
     test('a definition of the keys of gen-vis 4 is not read: inline, a file, a parent of a definition of 5, one error which names the keys', async () => {
-        const reads = 'gen-vis 5 reads "dims", "marks", "controls" and the options at the top level, see "Upgrading from 4.x" of the changelog of gen-vis 5.0.0';
+        const reads = 'gen-vis reads "dims", "marks", "controls" and the options at the top level since 5, see "Upgrading from 4.x" of the changelog of gen-vis 5.0.0';
         const old = { mapping: { x: { column: 'year' }, y: { column: 'value' } }, plot: { type: 'line' } };
         await expect(resolveParents({ ...old }, undefined)).rejects.toThrow(`the inline definition is a definition of gen-vis 4 (its "mapping", "plot"): ${reads}`);
         // also with the $schema of 5, and one key beside the ones of 5

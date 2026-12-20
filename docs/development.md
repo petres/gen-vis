@@ -152,12 +152,12 @@ the files it imports statically), of every part loaded later and, with
 its line. A change which needs more bytes moves its line and says so in the
 CHANGELOG; the budget only goes down.
 
-A prerelease (e.g. `5.0.0-alpha.1`) must be published with a tag, `npm
+A prerelease (e.g. `6.0.0-alpha.1`) must be published with a tag, `npm
 publish --tag alpha`; without one it becomes `latest`, the version that
-`npm install @preschen/gen-vis` installs. The `@5` URLs in the docs and in
+`npm install @preschen/gen-vis` installs. The `@6` URLs in the docs and in
 every `$schema` (unpkg and jsDelivr, e.g.
-`https://unpkg.com/@preschen/gen-vis@5/schema.json`) resolve only to
-non-prerelease versions, so they work once a 5.x release, e.g. 5.0.0, is on
+`https://unpkg.com/@preschen/gen-vis@6/schema.json`) resolve only to
+non-prerelease versions, so they work once a 6.x release, e.g. 6.0.0, is on
 npm. Until then editors can not load the schema from that URL, but gen-vis
 itself accepts it: it only checks the URL, it does not fetch it.
 

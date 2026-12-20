@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "electricity.csv",
     "title": "Wind and solar now generate more of the EU's electricity than coal and gas",
     "subtitle": "gross electricity production of the EU-27 by source, in TWh",

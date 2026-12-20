@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": [
         "../_years.json",
         "../_facets.json",
@@ -19,7 +19,7 @@
         "y": {
             "hover": {"format": ",.0f"},
             "domain": "=match(@values, {share: literal([0, null])})",
-            "scale": {"pad": "=match(@values, {share: literal([0, 0.1])})"}
+            "pad": "=match(@values, {share: literal([0, 0.1])})"
         },
         "facet": {
             "column": "type",

@@ -89,7 +89,7 @@ describe('the names of an expression as written', () => {
         vi.stubGlobal('fetch', async u => u == url ? new Response(buffer) : new Response('', { status: 404 }));
         try {
             const store = createStore();
-            await store.init({ def: { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: url,
+            await store.init({ def: { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: url,
                 transform: [{ type: 'calc', expr: '@j * @count', as: 'c' }],
                 dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'c', type: 'numeric' } }, marks: { type: 'line' } } });
             expect(Object.keys(store.rows[0])).toEqual(['year', 'j', 'count']);

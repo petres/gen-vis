@@ -2,7 +2,8 @@
 // application puts them into chunks of their own: the check of the
 // definitions, the colors of d3, the layout of panels,
 // the parts of maps, the parquet reader, the SVG of the images and their PNG, the table of
-// the rows shown and the hover (after the first draw, see comp/lazy-hover.js).
+// the rows shown, the hover (after the first draw, see comp/lazy-hover.js) and the reader of
+// the definitions of gen-vis 5.
 export const lazy = {
     validate: () => import('@/utils/validate.js'),
     transform: () => import('@/utils/transform-types.js'),
@@ -21,4 +22,5 @@ export const lazy = {
     table: () => import('@/utils/table.js'),
     panels: () => import('@/utils/panels.js'),
     hover: () => import('@/comp/facet-hover.js'),
+    v5: () => import('@/v5/index.js'),
 };

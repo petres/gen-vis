@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
     "transform": {"type": "share", "column": "Anzahl", "as": "share", "by": ["Geo", "Jahr"]},
     "title": "In Wien sank der Anteil der privaten Mieten von 50 % auf 32 %",
@@ -15,7 +15,7 @@
             "column": "share",
             "domain": [0, 1],
             "stacked": true,
-            "scale": {"pad": [0, 0]},
+            "pad": [0, 0],
             "axis": {"values": [0, 0.25, 0.5, 0.75, 1], "format": ".0%"},
             "hover": {"format": ".1%"},
             "grid": true

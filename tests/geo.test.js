@@ -422,7 +422,8 @@ describe('maps', () => {
 
     test('the legend of a sqrt scale at the positions of its colors', async () => {
         const def = mapDef();
-        def.dims.value.scale = { type: 'sequentialSqrt', interpolator: 'Blues', domain: [0, 1] };
+        def.dims.value.domain = [0, 1];
+        def.dims.value.scale = { type: 'sequentialSqrt', interpolator: 'Blues' };
         def.dims.value.legend = { format: '.0%' };
         const el = await mount({ def, data: 'region,year,value\nA,2020,0.04\nB,2020,1' });
         // A is at 20% of the colors
@@ -444,16 +445,16 @@ describe('maps', () => {
 
     test('the ends of a domain of the data rounded by nice', async () => {
         const def = mapDef();
-        def.dims.value.scale = { type: 'sequentialSqrt', interpolator: 'Blues', domain: [0, null], nice: true };
+        Object.assign(def.dims.value, { domain: [0, null], nice: true, scale: { type: 'sequentialSqrt', interpolator: 'Blues' } });
         def.dims.value.legend = { format: '.0%' };
         const data = 'region,year,value\nA,2020,0.04\nB,2020,0.951';
         const el = await mount({ def, data });
         expect(fills(el)).toEqual([['A', d3.interpolateBlues(0.2)], ['B', d3.interpolateBlues(Math.sqrt(0.951))]]);
         expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent).at(-1)).toBe('100%');
         // without it the end is the one of the data, a fixed end is kept
-        def.dims.value.scale.nice = false;
+        def.dims.value.nice = false;
         expect([...(await mount({ def, data })).querySelectorAll('.vis-color-legend text')].map(t => t.textContent).at(-1)).toBe('50%');
-        def.dims.value.scale = { type: 'sequential', interpolator: 'Blues', domain: [0.03, null], nice: 5 };
+        Object.assign(def.dims.value, { domain: [0.03, null], nice: 5, scale: { type: 'sequential', interpolator: 'Blues' } });
         // 0.03 is kept, 0.951 is 1
         expect(fills(await mount({ def, data })).map(f => f[1])).toEqual([d3.interpolateBlues(0.01/0.97), d3.interpolateBlues(0.921/0.97)]);
         expect(errors).toEqual([]);
@@ -461,7 +462,7 @@ describe('maps', () => {
 
     test('the legend of a diverging scale, its middle is in the center', async () => {
         const def = mapDef();
-        def.dims.value.scale = { type: 'diverging', interpolator: 'RdBu', domain: [-1, 0, 3] };
+        Object.assign(def.dims.value, { domain: [-1, 0, 3], scale: { type: 'diverging', interpolator: 'RdBu' } });
         const el = await mount({ def, data: mapData });
         const ticks = [...el.querySelectorAll('.vis-color-legend line')].map(l => [Math.round(num(l, 'x1')), l.nextSibling.textContent]);
         expect(ticks).toEqual([[0, '−1,0'], [60, '−0,5'], [120, '0,0'], [160, '1,0'], [200, '2,0']]);
@@ -470,7 +471,7 @@ describe('maps', () => {
 
     test('a diverging scale with only a middle of 0 and positive values: colors, the legend of the upper half', async () => {
         const def = mapDef();
-        def.dims.value.scale = { type: 'diverging', interpolator: 'RdBu', domain: [null, 0, null] };
+        Object.assign(def.dims.value, { domain: [null, 0, null], scale: { type: 'diverging', interpolator: 'RdBu' } });
         const el = await mount({ def, data: mapData });
         expect(fills(el)).toEqual([['A', d3.interpolateRdBu(0.5 + 0.5/3)], ['B', d3.interpolateRdBu(1)]]);
         // the gradient of the colors of the domain, 0 at the start
@@ -484,7 +485,7 @@ describe('maps', () => {
 
     test('classes of a threshold scale and their legend', async () => {
         const def = mapDef();
-        def.dims.value.scale = { type: 'threshold', domain: [2, 3.5], scheme: 'Greens' };
+        Object.assign(def.dims.value, { domain: [2, 3.5], scale: { type: 'threshold', scheme: 'Greens' } });
         const el = await mount({ def, data: mapData });
         expect(fills(el)).toEqual([['A', d3.schemeGreens[3][0]], ['B', d3.schemeGreens[3][1]]]);
         expect(el.querySelectorAll('.vis-color-legend rect')).toHaveLength(3);
@@ -492,9 +493,9 @@ describe('maps', () => {
     });
 
     test('the limits of a threshold scale as given, with the digits to tell them apart (0,25 was 0,3)', async () => {
-        const labels = async (scale, legend = {}) => {
+        const labels = async ({ domain, ...scale }, legend = {}) => {
             const def = mapDef();
-            def.dims.value.scale = scale;
+            Object.assign(def.dims.value, { domain, scale });
             def.dims.value.legend = { ...def.dims.value.legend, ...legend };
             // (no format of the hover, which is the one of the legend then)
             delete def.dims.value.hover;
@@ -510,7 +511,7 @@ describe('maps', () => {
 
     test('a label per class of a threshold scale, open ends', async () => {
         const def = mapDef();
-        def.dims.value.scale = { type: 'threshold', domain: [2, 3.5], scheme: 'Greens' };
+        Object.assign(def.dims.value, { domain: [2, 3.5], scale: { type: 'threshold', scheme: 'Greens' } });
         def.dims.value.legend = { ...def.dims.value.legend, classes: true };
         const el = await mount({ def, data: mapData });
         expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['< 2,0', '2,0–3,5', '≥ 3,5']);
@@ -519,7 +520,7 @@ describe('maps', () => {
         const right = await mount({ def, data: mapData });
         expect([...right.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['≤ 2,0', '2,0–3,5', '> 3,5']);
         // a vertical legend as wide as the labels, after or before the scale
-        def.dims.value.scale.domain = [2000, 3500];
+        def.dims.value.domain = [2000, 3500];
         def.dims.value.legend = { ...def.dims.value.legend, orientation: 'vertical' };
         const vertical = await mount({ def, data: mapData });
         const breadth = el => +el.querySelector('.vis-color-legend svg').getAttribute('width');
@@ -555,7 +556,7 @@ describe('maps', () => {
         const def = mapDef();
         def.geo.include = ['A', 'B'];
         def.geo.exclude = ['B'];
-        def.annotations = [{ type: 'text', lon: 0.5, lat: 0.5, text: 'A' }, { type: 'circle', lon: 0.5, lat: 0.5, above: true }];
+        def.annotations = [{ type: 'text', lon: 0.5, lat: 0.5, text: 'A' }, { type: 'circle', lon: 0.5, lat: 0.5, layer: 'above' }];
         const el = await mount({ def, data: mapData });
         expect([...el.querySelectorAll('g.vis-mark.mark-0 path')].map(p => p.getAttribute('data-geo-key'))).toEqual(['A']);
         // A fills the facet, B has no feature, it is not drawn

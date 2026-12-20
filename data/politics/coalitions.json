@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "title": "Without the FPÖ, only ÖVP and SPÖ had a majority of two parties, by one seat",
     "subtitle": "seats of possible coalitions in the Nationalrat elected in 2024, 92 of 183 are a majority; the government of 2025 is ÖVP, SPÖ and NEOS",
     "source": "Federal Ministry of the Interior, final distribution of the seats of 24 October 2024",
@@ -21,7 +21,7 @@
             "NEOS": {"color": "#E84188", "text": "#FFFFFF"}, "Grüne": {"color": "#7FAE2A", "text": "#18250A"}}}
     },
     "hover": {"total": true},
-    "annotations": {"type": "line", "x": 92, "label": "majority: 92", "labelPosition": "outside", "above": true, "props": {"stroke": "#222", "stroke-width": 1.5}},
+    "annotations": {"type": "line", "x": 92, "label": {"text": "majority: 92", "position": "outside"}, "layer": "above", "props": {"stroke": "#222", "stroke-width": 1.5}},
     "marks": [
         {"type": "bar", "by": "party", "stack": true, "stroke": "white", "stroke-width": 2},
         {"type": "text", "by": "party", "stack": true, "anchor": "inside", "text": "@x", "fill": "@text", "font-size": 12, "font-weight": 600}

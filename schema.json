@@ -1,14 +1,14 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
-    "$id": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$id": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "title": "gen-vis definition",
-    "description": "A chart of gen-vis 5, see https://github.com/petres/gen-vis: its data, the dims of its columns, the marks drawn of them, the controls of its globals and its texts and sizes. A definition can be a part which is merged into its parent, so no entry is required.",
+    "description": "A chart of gen-vis 6, see https://github.com/petres/gen-vis: its data, the dims of its columns, the marks drawn of them, the controls of its globals and its texts and sizes. A definition can be a part which is merged into its parent, so no entry is required.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
         "$schema": {
             "type": "string",
-            "description": "The version of the definition language, the schema of gen-vis 5 (https://unpkg.com/@preschen/gen-vis@5/schema.json, also of jsdelivr, a full version, e.g. @5.0.0, or node_modules/@preschen/gen-vis/schema.json of the installed package), a definition file needs it, in itself or in a parent; a definition of gen-vis 4 is not read."
+            "description": "The version of the definition language, the schema of gen-vis 6 (https://unpkg.com/@preschen/gen-vis@6/schema.json, also of jsdelivr, a full version, e.g. @6.0.0, or node_modules/@preschen/gen-vis/schema.json of the installed package), a definition file needs it, in itself or in a parent; a file of gen-vis 5 (its $schema) is read as one of 6 (gen-vis migrate rewrites it), a definition of gen-vis 4 is not read."
         },
         "parent": {
             "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }],
@@ -130,13 +130,12 @@
                     "type": "string",
                     "pattern": "^[=@]",
                     "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                },
-                { "$ref": "#/definitions/expression" }
+                }
             ],
             "description": "A text instead of the marks and the legends, a template and an expression of the globals and totalWidth, e.g. steps of a narrow screen, null or an empty text for the marks."
         },
         "empty": {
-            "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/inLanguages" }, { "$ref": "#/definitions/expression" }],
+            "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/inLanguages" }],
             "description": "A text instead of the marks if there are no rows, e.g. of a filter, a template of the globals."
         },
         "hover": {
@@ -173,41 +172,7 @@
                     "pattern": "^[=@]",
                     "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
                 },
-                "else": {
-                    "if": {
-                        "type": "object",
-                        "maxProperties": 1,
-                        "propertyNames": {
-                            "enum": [
-                                "+",
-                                "-",
-                                "*",
-                                "/",
-                                "min",
-                                "max",
-                                "round",
-                                "==",
-                                "!=",
-                                "<",
-                                "<=",
-                                ">",
-                                ">=",
-                                "not",
-                                "cat",
-                                "if",
-                                "and",
-                                "or",
-                                "steps",
-                                "match",
-                                "format",
-                                "literal",
-                                "var"
-                            ]
-                        }
-                    },
-                    "then": { "$ref": "#/definitions/expression" },
-                    "else": { "$ref": "#/definitions/mark" }
-                }
+                "else": { "$ref": "#/definitions/mark" }
             },
             "description": "A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. \"=match(@kind, {map: literal([...])}, literal([...]))\"."
         },
@@ -221,41 +186,7 @@
                     "pattern": "^[=@]",
                     "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
                 },
-                "else": {
-                    "if": {
-                        "type": "object",
-                        "maxProperties": 1,
-                        "propertyNames": {
-                            "enum": [
-                                "+",
-                                "-",
-                                "*",
-                                "/",
-                                "min",
-                                "max",
-                                "round",
-                                "==",
-                                "!=",
-                                "<",
-                                "<=",
-                                ">",
-                                ">=",
-                                "not",
-                                "cat",
-                                "if",
-                                "and",
-                                "or",
-                                "steps",
-                                "match",
-                                "format",
-                                "literal",
-                                "var"
-                            ]
-                        }
-                    },
-                    "then": { "$ref": "#/definitions/expression" },
-                    "else": { "$ref": "#/definitions/annotation" }
-                }
+                "else": { "$ref": "#/definitions/annotation" }
             },
             "description": "An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { \"type\": \"band\", \"x\": [\"2025-07-01\", null], \"label\": \"Schätzung\" }; also an expression of a global."
         },
@@ -294,90 +225,9 @@
             "minItems": 2,
             "maxItems": 2
         },
-        "expression": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-                "+": { "$ref": "#/definitions/args", "description": "The sum of the values." },
-                "-": {
-                    "$ref": "#/definitions/args",
-                    "description": "The first value minus the others, of one value its negation."
-                },
-                "*": { "$ref": "#/definitions/args", "description": "The product of the values." },
-                "/": {
-                    "$ref": "#/definitions/args",
-                    "description": "The first value divided by the others, no value of a division by 0."
-                },
-                "min": { "$ref": "#/definitions/args", "description": "The least value." },
-                "max": { "$ref": "#/definitions/args", "description": "The largest value." },
-                "round": {
-                    "$ref": "#/definitions/args",
-                    "description": "[value, digits]: the value rounded to digits (0 by default), halves up."
-                },
-                "==": {
-                    "$ref": "#/definitions/args",
-                    "description": "The same values, as texts, e.g. 2024 and \"2024\", more values are a chain of every pair of neighbours."
-                },
-                "!=": {
-                    "$ref": "#/definitions/args",
-                    "description": "Not the same values, more values are a chain of every pair of neighbours."
-                },
-                "<": {
-                    "$ref": "#/definitions/args",
-                    "description": "Numbers by their value, otherwise texts, false of a missing value, more values are a chain, e.g. [0, \"@x\", 10]."
-                },
-                "<=": { "$ref": "#/definitions/args", "description": "See <." },
-                ">": { "$ref": "#/definitions/args", "description": "See <." },
-                ">=": { "$ref": "#/definitions/args", "description": "See <." },
-                "not": {
-                    "$ref": "#/definitions/args",
-                    "description": "True of a false value (false, 0, \"\", null, an empty list)."
-                },
-                "cat": { "$ref": "#/definitions/args", "description": "The values as texts, joined." },
-                "if": {
-                    "$ref": "#/definitions/args",
-                    "description": "[condition, value, condition, value, ..., otherwise]: the value of the first true condition."
-                },
-                "and": { "$ref": "#/definitions/args", "description": "The first false value, otherwise the last one." },
-                "or": {
-                    "$ref": "#/definitions/args",
-                    "description": "The first true value, otherwise the last one, e.g. a default [\"@color\", \"black\"]."
-                },
-                "steps": {
-                    "$ref": "#/definitions/args",
-                    "description": "[value, { \"cut\": value, ... }]: the value of the largest cut below the value, e.g. [\"@totalWidth\", { \"0\": 220, \"550\": 250 }]."
-                },
-                "match": {
-                    "$ref": "#/definitions/args",
-                    "description": "[value, { \"case\": value, ... }, default]: the value of the case of the value (as a text), otherwise the default."
-                },
-                "format": {
-                    "$ref": "#/definitions/args",
-                    "description": "[value, format]: the value as a text of a d3 format in the locale, e.g. [\"@y\", \",.1f\"] or of dates [\"@x\", \"%b %Y\"]."
-                },
-                "literal": { "description": "A value which is not evaluated, e.g. a text starting with @." },
-                "var": {
-                    "anyOf": [{ "type": "string" }, { "type": "array", "items": true, "minItems": 1, "maxItems": 2 }],
-                    "description": "A reference, a name or [name, default], the default of an unknown name."
-                }
-            },
-            "description": "An operator, an object of one key, the operator, and its arguments, e.g. { \"*\": [\"@innerWidth\", 0.5] } or { \"steps\": [\"@totalWidth\", { \"0\": 220, \"550\": 250 }] }; the string syntax writes it as \"=@innerWidth * 0.5\", see spec/expressions.md of the package.",
-            "minProperties": 1,
-            "maxProperties": 1
-        },
-        "args": {
-            "anyOf": [{ "type": "array", "items": { "$ref": "#/definitions/propEntry" } }, { "$ref": "#/definitions/propEntry" }],
-            "description": "The arguments of an operator, a list of expressions or a single one."
-        },
         "value": {
-            "anyOf": [
-                { "type": "string" },
-                { "type": "number" },
-                { "type": "boolean" },
-                { "type": "null" },
-                { "$ref": "#/definitions/expression" }
-            ],
-            "description": "A value, a reference \"@name\", an expression in its string syntax (\"=...\") or an object of an operator."
+            "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }, { "type": "null" }],
+            "description": "A value, a reference \"@name\" or an expression in its string syntax (\"=...\")."
         },
         "number": {
             "anyOf": [
@@ -386,13 +236,12 @@
                     "type": "string",
                     "pattern": "^[=@]",
                     "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                },
-                { "$ref": "#/definitions/expression" }
+                }
             ],
             "description": "A number, a reference \"@name\", e.g. to a global, or an expression, e.g. of totalWidth."
         },
         "domainValue": {
-            "anyOf": [{ "type": "number" }, { "type": "string" }, { "type": "null" }, { "$ref": "#/definitions/expression" }],
+            "anyOf": [{ "type": "number" }, { "type": "string" }, { "type": "null" }],
             "description": "A value of a dim, e.g. a date of a string, a reference \"@name\", e.g. to a global, or an expression, null is taken from the data."
         },
         "props": {
@@ -406,14 +255,16 @@
                 {
                     "type": "object",
                     "additionalProperties": { "$ref": "#/definitions/propEntry" },
-                    "description": "Nested props, e.g. d of a path, an object which is no operator."
+                    "description": "Nested props, e.g. d of a path."
                 }
             ]
         },
         "conditions": {
             "type": "object",
-            "additionalProperties": {},
-            "description": "The rows of the values of dims, e.g. { \"year\": \"@globals.year\", \"land\": [\"Wien\", \"Tirol\"] }: a value, a reference to a global or a list of values (also null, { \"not\": ... } or { \"range\": [from, to] }), every condition holds."
+            "additionalProperties": {
+                "anyOf": [{ "$ref": "#/definitions/value" }, { "type": "array", "items": { "$ref": "#/definitions/value" } }]
+            },
+            "description": "The rows of the values of dims, e.g. { \"year\": \"@globals.year\", \"land\": [\"Wien\", \"Tirol\"] }: a value, a reference to a global, null (the rows without a value) or a list of values, every condition holds; other conditions are an expression, e.g. \"@year >= 2000 and @land != 'Wien'\"."
         },
         "filter": {
             "anyOf": [
@@ -423,7 +274,6 @@
                     "pattern": "\\S",
                     "description": "An expression of the rows in its string syntax, also without \"=\" or \"@\" at its start, e.g. \"(@a == 'x' or @b == 'y') and @c > 0\" or \"not @hidden\"."
                 },
-                { "$ref": "#/definitions/expression" },
                 { "$ref": "#/definitions/conditions" },
                 { "$ref": "#/definitions/none" }
             ],
@@ -553,7 +403,6 @@
                             "pattern": "\\S",
                             "description": "An expression of the rows in its string syntax, also without \"=\" or \"@\" at its start, e.g. \"(@a == 'x' or @b == 'y') and @c > 0\" or \"not @hidden\"."
                         },
-                        { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
                     ],
                     "description": "The rows with a hover, e.g. not the ones of headers, an expression of the row or the values of dims."
@@ -672,79 +521,12 @@
                         "pattern": "^[=@]",
                         "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
                     },
-                    "else": {
-                        "if": {
-                            "type": "object",
-                            "maxProperties": 1,
-                            "propertyNames": {
-                                "enum": [
-                                    "+",
-                                    "-",
-                                    "*",
-                                    "/",
-                                    "min",
-                                    "max",
-                                    "round",
-                                    "==",
-                                    "!=",
-                                    "<",
-                                    "<=",
-                                    ">",
-                                    ">=",
-                                    "not",
-                                    "cat",
-                                    "if",
-                                    "and",
-                                    "or",
-                                    "steps",
-                                    "match",
-                                    "format",
-                                    "literal",
-                                    "var"
-                                ]
-                            }
-                        },
-                        "then": { "$ref": "#/definitions/expression" },
-                        "else": { "enum": ["horizontal", "vertical", "angular", "radial", null] }
-                    },
+                    "else": { "enum": ["horizontal", "vertical", "angular", "radial", null] },
                     "description": "null: no position, e.g. a y dim of the sizes of points. Places the scale on the plot, horizontal and vertical in the cartesian coordinate system, angular and radial in the polar one."
-                },
-                "domain": {
-                    "anyOf": [
-                        { "type": "array", "items": { "$ref": "#/definitions/domainValue" }, "minItems": 1 },
-                        {
-                            "type": "string",
-                            "pattern": "^[=@]",
-                            "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
-                    ],
-                    "description": "Fixes the domain, a null first or last entry is taken from the data, the values are converted as the ones of the data, e.g. dates, and can be references, e.g. to a global. A diverging scale has a middle entry, a threshold scale the values between its classes, a point or band scale its categories in their order; also `domain` of the dim."
-                },
-                "include": {
-                    "anyOf": [
-                        {
-                            "anyOf": [
-                                { "$ref": "#/definitions/domainValue" },
-                                { "type": "array", "items": { "$ref": "#/definitions/domainValue" } }
-                            ]
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^[=@]",
-                            "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
-                    ],
-                    "description": "Values the domain taken from the data includes, e.g. 0 or 100, a value or a list, also references; also `include` of the dim."
                 },
                 "center": {
                     "$ref": "#/definitions/domainValue",
                     "description": "The domain taken from the data is symmetric around this value, e.g. 0 of changes; the middle of a diverging scale."
-                },
-                "zero": {
-                    "type": "boolean",
-                    "description": "The domain taken from the data includes 0 and an end at 0 is not extended (by pad), e.g. of the base of bars, which include it by default (false: not), as the radius of points (r), not of a log scale; also `zero` of the dim."
                 },
                 "closed": {
                     "if": { "type": "string", "pattern": "^=" },
@@ -757,56 +539,18 @@
                     "$ref": "#/definitions/pair",
                     "description": "Extends the domain by absolute values, [start, end], the values are added."
                 },
-                "pad": {
-                    "anyOf": [
-                        {
-                            "anyOf": [
-                                { "type": "number" },
-                                { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
-                            ]
-                        },
-                        {
-                            "type": "string",
-                            "pattern": "^[=@]",
-                            "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
-                    ],
-                    "description": "Extends the ends of the domain taken from the data (not fixed ones, e.g. 0 of bars) relative to its size, both (a number) or at the start and the end ([start, end]), positive values extend, e.g. 0.1 of 10% below and above; also `pad` of the dim."
-                },
                 "domainIgnores": {
                     "anyOf": [{ "type": "boolean" }, { "type": "array", "items": { "type": "string" } }],
                     "description": "The conditions of the filter of the definition (their dims, true all) the domain taken from the data ignores, e.g. [\"month\"] of a slider over months: the scale is the same for all months, the marks draw the rows of the month."
                 },
-                "nice": {
-                    "anyOf": [
-                        { "type": "boolean" },
-                        { "type": "number" },
-                        {
-                            "type": "string",
-                            "pattern": "^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$"
-                        }
-                    ],
-                    "description": "Rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. \"year\" (also \"2 years\", \"quarter\", \"month\"), without the 2% the domain is extended by otherwise; also `nice` of the dim."
-                },
-                "reverse": {
-                    "type": "boolean",
-                    "description": "The range in the other direction, e.g. the largest value at the bottom; also `reverse` of the dim."
-                },
                 "range": {
                     "anyOf": [
-                        {
-                            "type": "array",
-                            "items": {
-                                "anyOf": [{ "type": "number" }, { "type": "string" }, { "$ref": "#/definitions/expression" }]
-                            }
-                        },
+                        { "type": "array", "items": { "anyOf": [{ "type": "number" }, { "type": "string" }] } },
                         {
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
                     "description": "By default the width or height of the plot, e.g. colors, references to the sizes of the coordinate system, e.g. \"@radius\"; also `range` of the dim."
                 },
@@ -817,22 +561,6 @@
                 "step": {
                     "$ref": "#/definitions/number",
                     "description": "The pixels of a category of a vertical band or point scale, the height of the plot is the one of its categories (instead of height), e.g. the rows of horizontal bars keep their size if some are hidden."
-                },
-                "order": {
-                    "anyOf": [
-                        {
-                            "if": { "type": "string", "pattern": "^=" },
-                            "then": { "type": "string", "pattern": "^=" },
-                            "else": { "enum": ["ascending", "descending"] }
-                        },
-                        {
-                            "type": "object",
-                            "additionalProperties": false,
-                            "properties": { "by": { "type": "string" }, "descending": { "type": "boolean" } },
-                            "required": ["by"]
-                        }
-                    ],
-                    "description": "The order of the categories of the data of a band, point or ordinal scale: of the rows (default), ascending, descending or by the value of a dim of their first row, e.g. bars by their length."
                 },
                 "groups": {
                     "type": "object",
@@ -867,8 +595,7 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
                     "description": "The space at the start and the end of the range in pixels (of positions), a number for both or [start, end], e.g. so the first and the last point are not at the edges of the plot area."
                 },
@@ -882,7 +609,7 @@
                     "description": "The number of colors of a scheme of several sizes, by default the number of classes of a threshold scale or 5."
                 }
             },
-            "description": "The scale of a dim, by default of its type and its position (x and y, polar angle and radius, have a scale of the orientation of their name)."
+            "description": "The scale of a dim, by default of its type and its position (x and y, polar angle and radius, have a scale of the orientation of their name); its domain is the one of the dim (domain, zero, nice, pad, include, reverse, order)."
         },
         "axis": {
             "type": "object",
@@ -924,8 +651,7 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
                     "description": "Fixed ticks, converted as the values of the data, categories as strings, e.g. [2004, 2008] or [\"2004\", \"2008\"] of the years of any format of the data, the ones outside of the domain or which are no category of a band or point scale are left out, also an expression, e.g. steps of totalWidth; all of them are labelled (other labels which overlap show every n-th one)."
                 },
@@ -977,11 +703,11 @@
                     ],
                     "description": "The tick marks: false leaves them out (the labels stay at their places), their length (size, 9 pixels across the line of cartesian axes, 6 outside of the circle of angular ones by default, the labels move with it), the part of it inside the plot area (inset, by default 4 pixels of bottom and right axes, 5 of top and left ones, 0 of angular ones, e.g. 0 for marks outside only) and their props (svg attributes of the names of the facet), e.g. { \"props\": { \"stroke\": \"var(--gen-vis-grid-color)\" } }, radial axes have none."
                 },
-                "domain": {
+                "line": {
                     "type": "object",
                     "additionalProperties": false,
                     "properties": { "props": { "$ref": "#/definitions/props" } },
-                    "description": "The props of the line of the axis (svg attributes, its class is domain, a circle of an angular axis) of the names of the facet, e.g. { \"props\": { \"stroke-opacity\": 0.4 } }."
+                    "description": "The props of the line of the axis (svg attributes, its class is domain, a circle of an angular axis) of the names of the facet, e.g. { \"props\": { \"stroke-opacity\": 0.4 } } or { \"props\": { \"stroke\": \"none\" } } of none."
                 },
                 "rotate": {
                     "$ref": "#/definitions/number",
@@ -1095,41 +821,7 @@
                         "pattern": "^[=@]",
                         "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
                     },
-                    "else": {
-                        "if": {
-                            "type": "object",
-                            "maxProperties": 1,
-                            "propertyNames": {
-                                "enum": [
-                                    "+",
-                                    "-",
-                                    "*",
-                                    "/",
-                                    "min",
-                                    "max",
-                                    "round",
-                                    "==",
-                                    "!=",
-                                    "<",
-                                    "<=",
-                                    ">",
-                                    ">=",
-                                    "not",
-                                    "cat",
-                                    "if",
-                                    "and",
-                                    "or",
-                                    "steps",
-                                    "match",
-                                    "format",
-                                    "literal",
-                                    "var"
-                                ]
-                            }
-                        },
-                        "then": { "$ref": "#/definitions/expression" },
-                        "else": { "enum": ["top", "bottom", "left", "right"] }
-                    },
+                    "else": { "enum": ["top", "bottom", "left", "right"] },
                     "description": "The place of the legend, above or below the plots or beside them, the plots have the rest of the width, an expression of totalWidth (the width of the visualisation), e.g. below the plots of a phone."
                 },
                 "orientation": {
@@ -1139,41 +831,7 @@
                         "pattern": "^[=@]",
                         "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
                     },
-                    "else": {
-                        "if": {
-                            "type": "object",
-                            "maxProperties": 1,
-                            "propertyNames": {
-                                "enum": [
-                                    "+",
-                                    "-",
-                                    "*",
-                                    "/",
-                                    "min",
-                                    "max",
-                                    "round",
-                                    "==",
-                                    "!=",
-                                    "<",
-                                    "<=",
-                                    ">",
-                                    ">=",
-                                    "not",
-                                    "cat",
-                                    "if",
-                                    "and",
-                                    "or",
-                                    "steps",
-                                    "match",
-                                    "format",
-                                    "literal",
-                                    "var"
-                                ]
-                            }
-                        },
-                        "then": { "$ref": "#/definitions/expression" },
-                        "else": { "enum": ["horizontal", "vertical"] }
-                    },
+                    "else": { "enum": ["horizontal", "vertical"] },
                     "description": "The direction of the scale of the colors, a vertical one has the high values at the top, an expression of totalWidth (the width of the visualisation)."
                 },
                 "classes": {
@@ -1337,7 +995,8 @@
                 "legend": {
                     "if": { "type": "object" },
                     "then": { "$ref": "#/definitions/legend" },
-                    "else": { "$ref": "#/definitions/switch" }
+                    "else": { "$ref": "#/definitions/switch" },
+                    "description": "The legend, by default of a dim whose categories or scale color a mark (a dim of `by` of a mark in the colors of its categories, of a fill or a stroke), false (or null) none."
                 },
                 "hover": {
                     "if": { "type": "object" },
@@ -1351,14 +1010,13 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
-                    "description": "The domain of the scale, see scale.domain, e.g. [0, null]."
+                    "description": "Fixes the domain of the scale, e.g. [0, null]; a null first or last entry is taken from the data, the values are converted as the ones of the data, e.g. dates, and can be references, e.g. to a global. A diverging scale has a middle entry, a threshold scale the values between its classes, a point or band scale its categories in their order."
                 },
                 "zero": {
                     "type": "boolean",
-                    "description": "The domain includes 0 and an end at 0 is not extended, e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default, false keeps the domain of the data; also `scale.zero`."
+                    "description": "The domain taken from the data includes 0; an end at 0 is not extended (by pad), e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default (false: not, the domain of the data), not of a log scale."
                 },
                 "nice": {
                     "anyOf": [
@@ -1369,7 +1027,7 @@
                             "pattern": "^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$"
                         }
                     ],
-                    "description": "Rounds the ends of the domain of the scale, of dates also to an interval, e.g. \"year\", see scale.nice."
+                    "description": "Rounds the ends of the domain taken from the data, e.g. 0.951 to 1; true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. \"year\" (also \"2 years\", \"quarter\", \"month\"), without the 2% the domain is extended by otherwise."
                 },
                 "pad": {
                     "anyOf": [
@@ -1383,10 +1041,9 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
-                    "description": "Extends the ends of the domain taken from the data relative to its size, see scale.pad, e.g. 0.1."
+                    "description": "Extends the ends of the domain taken from the data (not fixed ones, e.g. 0 of bars) relative to its size, both (a number) or at the start and the end ([start, end]), positive values extend, e.g. 0.1 of 10% below and above."
                 },
                 "include": {
                     "anyOf": [
@@ -1400,26 +1057,22 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
-                    "description": "Values the domain includes, see scale.include, e.g. 0."
+                    "description": "Values the domain taken from the data includes, e.g. 0 or 100, a value or a list, also references."
                 },
-                "reverse": { "type": "boolean", "description": "The range in the other direction, see scale.reverse." },
+                "reverse": {
+                    "type": "boolean",
+                    "description": "The range of the scale in the other direction, e.g. the largest value at the bottom."
+                },
                 "range": {
                     "anyOf": [
-                        {
-                            "type": "array",
-                            "items": {
-                                "anyOf": [{ "type": "number" }, { "type": "string" }, { "$ref": "#/definitions/expression" }]
-                            }
-                        },
+                        { "type": "array", "items": { "anyOf": [{ "type": "number" }, { "type": "string" }] } },
                         {
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
                     "description": "The range of the scale, see scale.range, e.g. [0, \"@height\"] of a vertical band from the top."
                 },
@@ -1455,9 +1108,21 @@
                             "then": { "type": "string", "pattern": "^=" },
                             "else": { "enum": ["ascending", "descending", "rows"] }
                         },
-                        { "type": "array", "items": { "$ref": "#/definitions/key" } }
+                        { "type": "array", "items": { "$ref": "#/definitions/key" } },
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "by": {
+                                    "type": "string",
+                                    "description": "The dim of the values, e.g. x of bars by their length."
+                                },
+                                "descending": { "type": "boolean" }
+                            },
+                            "required": ["by"]
+                        }
                     ],
-                    "description": "The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first."
+                    "description": "The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first, also of their colors, the legend, the stacks and the facets; or the order of the positions of a band, point or ordinal scale by the value of a dim of their first row ({ \"by\": \"x\", \"descending\": true }), e.g. bars by their length, the colors of the categories stay."
                 },
                 "ranks": {
                     "anyOf": [{ "type": "array", "items": { "$ref": "#/definitions/categoryProps" } }, { "type": "string" }],
@@ -1471,7 +1136,6 @@
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
                         },
-                        { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
                     ],
                     "description": "Of a dim of values which no mark stacks (`stack` of a mark stacks its values): the values are stacked, true all rows or the condition of the rows which are stacked, the others have their own value as start and end."
@@ -1481,7 +1145,7 @@
                     "description": "Of a stacked dim: the dim of the positions of the stacks, by default the one of the positions of the coordinate system (x of vertical bars), e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked."
                 }
             },
-            "description": "A dim of a column of the data, the marks and all other parts of the definition refer to its name; x and y (polar also angle and radius) have a scale of their orientation and an axis, false removes them. The shorthands zero, grid, pad, include, reverse, range, ticks and tickSpacing are parts of the scale and the axis."
+            "description": "A dim of a column of the data, the marks and all other parts of the definition refer to its name; x and y (polar also angle and radius) have a scale of their orientation and an axis, false removes them. A dim whose categories or scale color a mark has a legend, \"legend\": false none. The shorthands range, grid, ticks and tickSpacing are parts of the scale and the axis."
         },
         "mark": {
             "type": "object",
@@ -1623,27 +1287,19 @@
                 },
                 "x0": {
                     "$ref": "#/definitions/channel",
-                    "description": "The start of a bar or an area (a dim, a number on the scale of x), e.g. the start of a class of a bin, 0 by default."
+                    "description": "The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default."
                 },
                 "x1": {
                     "$ref": "#/definitions/channel",
-                    "description": "The end of a bar of a class of a bin, or of an area; of a rule its start (a number on the scale of x)."
-                },
-                "x2": {
-                    "$ref": "#/definitions/channel",
-                    "description": "The other end of a rule (a number on the scale of x)."
+                    "description": "The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x)."
                 },
                 "y0": {
                     "$ref": "#/definitions/channel",
-                    "description": "The start of a bar or an area (a dim, a number on the scale of y), 0 by default."
+                    "description": "The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. \"lo\" of an error bar."
                 },
                 "y1": {
                     "$ref": "#/definitions/channel",
-                    "description": "The end of a bar or an area, e.g. the upper edge of a band of a range, by default the value of y; of a rule its start (its other end is y2, a number on the scale of y)."
-                },
-                "y2": {
-                    "$ref": "#/definitions/channel",
-                    "description": "The other end of a rule, e.g. \"hi\" of an error bar (a number on the scale of y)."
+                    "description": "The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. \"hi\" of an error bar."
                 },
                 "lon": {
                     "$ref": "#/definitions/channel",
@@ -1662,14 +1318,18 @@
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
                         },
-                        { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
                     ],
                     "description": "Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; \"diverging\" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves."
                 },
                 "dodge": {
-                    "anyOf": [{ "type": "boolean" }, { "type": "string" }, { "type": "number" }],
-                    "description": "Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars; texts (a number): the texts are moved apart vertically to at least this distance, e.g. labels at the ends of lines."
+                    "anyOf": [{ "type": "boolean" }, { "type": "string" }],
+                    "description": "Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars."
+                },
+                "spread": {
+                    "type": "number",
+                    "description": "Texts: the texts are moved apart to at least this distance in pixels (vertically, of polar charts along the radius), e.g. labels at the ends of lines.",
+                    "exclusiveMinimum": 0
                 },
                 "size": {
                     "type": "number",
@@ -1677,7 +1337,7 @@
                     "exclusiveMinimum": 0,
                     "default": 1
                 },
-                "orient": {
+                "orientation": {
                     "if": { "type": "string", "pattern": "^=" },
                     "then": { "type": "string", "pattern": "^=" },
                     "else": { "enum": ["horizontal", "vertical"] },
@@ -1710,7 +1370,6 @@
                             "pattern": "\\S",
                             "description": "An expression of the rows in its string syntax, also without \"=\" or \"@\" at its start, e.g. \"(@a == 'x' or @b == 'y') and @c > 0\" or \"not @hidden\"."
                         },
-                        { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
                     ],
                     "description": "The rows of the mark, an expression of the row or the values of dims, see filter of the definition."
@@ -1896,7 +1555,7 @@
             }
         },
         "channel": {
-            "anyOf": [{ "type": "string" }, { "type": "number" }, { "$ref": "#/definitions/expression" }],
+            "anyOf": [{ "type": "string" }, { "type": "number" }],
             "description": "A dim by its name (a column of the data is a dim of it, of x or y without a dim x or y the dim of the axis), a number (a value on the scale of the axis of the channel of bars and rules, else pixels) or an expression of the row, e.g. \"@y:scaled:center\"."
         },
         "annotation": {
@@ -1925,26 +1584,43 @@
                 },
                 "props": { "$ref": "#/definitions/props" },
                 "label": {
-                    "if": { "type": "string" },
-                    "then": { "type": "string" },
-                    "else": { "$ref": "#/definitions/inLanguages" },
-                    "description": "A label of a band or a line, a template of the globals; the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up)."
-                },
-                "labelPosition": {
-                    "enum": ["inside", "outside"],
-                    "description": "Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.",
-                    "default": "inside"
+                    "if": { "type": "object" },
+                    "then": {
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "text": {
+                                        "if": { "type": "string" },
+                                        "then": { "type": "string" },
+                                        "else": { "$ref": "#/definitions/inLanguages" },
+                                        "description": "The text of the label, a template of the globals."
+                                    },
+                                    "position": {
+                                        "enum": ["inside", "outside"],
+                                        "description": "Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.",
+                                        "default": "inside"
+                                    }
+                                },
+                                "description": "The label and its position, e.g. { \"text\": \"Target\", \"position\": \"outside\" }.",
+                                "minProperties": 1
+                            },
+                            { "$ref": "#/definitions/inLanguages" }
+                        ]
+                    },
+                    "else": {
+                        "if": { "type": "string" },
+                        "then": { "type": "string" },
+                        "else": { "$ref": "#/definitions/inLanguages" }
+                    },
+                    "description": "A label of a band or a line, a text (a template of the globals) or its text and its position ({ \"text\", \"position\" }); the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up)."
                 },
                 "text": {
                     "if": { "type": "string" },
                     "then": { "type": "string" },
                     "else": { "$ref": "#/definitions/inLanguages" },
                     "description": "The text of a text, a template of the globals."
-                },
-                "above": {
-                    "type": "boolean",
-                    "description": "Above the marks, below them by default, as layer above.",
-                    "default": false
                 },
                 "layer": {
                     "enum": ["below", "above"],
@@ -1997,8 +1673,7 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
                     "description": "The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1."
                 },
@@ -2009,8 +1684,7 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
                     "description": "The share of the column of the panel of the width of the plots, a weight; 1 by default, as height."
                 },
@@ -2034,7 +1708,6 @@
                             "pattern": "\\S",
                             "description": "An expression of the rows in its string syntax, also without \"=\" or \"@\" at its start, e.g. \"(@a == 'x' or @b == 'y') and @c > 0\" or \"not @hidden\"."
                         },
-                        { "$ref": "#/definitions/expression" },
                         { "$ref": "#/definitions/conditions" }
                     ],
                     "description": "The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default."
@@ -2132,8 +1805,7 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
                     "description": "The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth; with `minWidth` the most columns."
                 },
@@ -2144,8 +1816,7 @@
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
                     "description": "The least width of a facet of `by` in pixels (its plot area with its axes): with less room fewer columns, `cols` is then the most (without `cols` as many as fit), e.g. 280 for 2 columns in print and 1 in a narrow pane. Not of a grid, its columns are the categories of a dim."
                 },
@@ -2208,17 +1879,16 @@
                         },
                         {
                             "type": "object",
-                            "additionalProperties": { "enum": ["all", "row", "col"] },
-                            "description": "Of a grid: the dims and all, row (a scale per row, e.g. y) or col (per column, e.g. x), the labels of such a scale only at the outer facets."
+                            "additionalProperties": { "enum": ["shared", "row", "col"] },
+                            "description": "Of a grid: the dims and shared (one scale of all facets), row (a scale per row, e.g. y) or col (per column, e.g. x), the labels of such a scale only at the outer facets."
                         },
                         {
                             "type": "string",
                             "pattern": "^[=@]",
                             "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                        },
-                        { "$ref": "#/definitions/expression" }
+                        }
                     ],
-                    "description": "The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and all, row or col, or an expression of a global.",
+                    "description": "The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and shared, row or col, or an expression of a global.",
                     "default": "own"
                 }
             },
@@ -2649,5 +2319,5 @@
             "required": ["type"]
         }
     },
-    "$comment": "gen-vis 5.0, written by scripts/schema.js of src/schema/definition.js"
+    "$comment": "gen-vis 6.0, written by scripts/schema.js of src/schema/definition.js"
 }
