@@ -14,6 +14,8 @@ import { projectionNames as projections } from '@/coords/geo.js';
 import { transformNames } from '@/utils/transform';
 import { markNames } from '@/schema/definition.js';
 import { typeOf } from '@/utils/language';
+import { root } from './dom.js';
+import path from 'node:path';
 
 // the strict mode of ajv, e.g. no union types, so other tools read it as well
 const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
@@ -210,5 +212,25 @@ describe('the schema', () => {
         expect(types).toContain('export interface Dim ');
         expect(types).toContain('export interface Mark ');
         expect(types).toContain('export interface Control ');
+    });
+});
+
+describe('the Default column of docs/reference.md (review of 5.2)', () => {
+    // the keys whose text names a fixed default, by the title of their table
+    const defaults = {
+        'The top level': { height: 400, coord: 'cartesian' },
+        'The axis of a dim': { angle: 0 },
+        'The legend of a dim': { symbol: 'auto' },
+        'A mark': { size: 1 },
+        'An annotation': { labelPosition: 'inside', above: false, layer: 'below' },
+        'The hover': { value: true, mode: 'position', radius: 30 },
+        'The facets': { scales: 'own' },
+        'A map': { key: 'id', name: 'name', fit: 'all' },
+    };
+    test.each(Object.entries(defaults))('%s', (title, keys) => {
+        // the file is the one of the schema, see tests/schema.test.js
+        const section = readFileSync(path.join(root, 'docs', 'reference.md'), 'utf8').split('\n## ').find(s => s.startsWith(`${title} (`) || s.startsWith(`${title}<`));
+        Object.entries(keys).forEach(([key, value]) =>
+            expect(section.split('\n').find(l => l.startsWith(`| \`${key}\` |`))?.split(' | ')[2]).toBe(`\`${JSON.stringify(value)}\``));
     });
 });

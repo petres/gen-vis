@@ -4,11 +4,19 @@
 // no styles, no css variables, texts as text, no baselines of CSS); jsdom
 // has no layout, the positions are the ones of tests/dom.js, the drawing
 // itself is checked by the CLI in a browser, see cli-export.test.js
-import { describe, test, expect, vi, beforeAll } from 'vitest';
-import { createGenVis } from '@/index.js';
+import { describe, test, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
+import { createGenVis, registerMarkType } from '@/index.js';
 import { composeSvg } from '@/utils/export-svg.js';
 import { selection, csvCell } from '@/utils/export.js';
-import { errors, useDom, rendered, measureWith, stubFetch, idle } from './dom.js';
+import { errors, useDom, rendered, measureWith, stubFetch, idle, html, nextTick, mount, projectFiles } from './dom.js';
+import { prepareDef } from '@/utils/def';
+import { markTypes } from '@/marks';
+import { lineData, lineDef } from './helpers/fixtures.js';
+import { clearCache } from '@/utils/load';
+import { screenshot } from './helpers/raster.js';
+
+// the PNG without a canvas, the copy of the chart drawn is kept in screenshot
+vi.mock('@/utils/raster.js', () => import('./helpers/raster.js'));
 
 useDom({ strict: true });
 
@@ -496,5 +504,270 @@ describe('the cells of the CSV', () => {
             .toEqual(["'=1+2", "'+A1", "'-A1", "'@SUM(A1)", "'\tx", "'\r=1", '\'=HYPERLINK("http://x")']);
         expect(['-1.5', '+3', '-.5', '-1e3', '-', '=', 'Wien', 'a=b', '', null, -2, 3].map(csvCell))
             .toEqual(['-1.5', '+3', '-.5', '-1e3', '-', '=', 'Wien', 'a=b', '', null, -2, 3]);
+    });
+});
+
+describe('images', () => {
+    const def = () => ({
+        ...lineDef({ title: 'Titel', subtitle: 'Untertitel', source: 'Quelle' }),
+        globals: { unit: 'a' },
+        controls: [{ type: 'radio', global: 'unit', name: 'Einheit', values: [{ value: 'a', name: 'Absolut' }, { value: 'b', name: 'Anteil' }] }],
+    });
+
+    // without the size of the definition, the images have their own width
+    const fluid = () => {
+        const d = def();
+        delete d.width;
+        return d;
+    };
+
+    const clipboard = () => {
+        const write = vi.fn(async items => { await items[0].items['image/png']; });
+        vi.stubGlobal('ClipboardItem', class { constructor(items) { this.items = items; } });
+        vi.stubGlobal('navigator', { ...navigator, clipboard: { write } });
+        return write;
+    };
+
+    beforeEach(() => {
+        screenshot.copy = screenshot.width = null;
+        URL.createObjectURL = () => 'blob:png';
+        URL.revokeObjectURL = () => {};
+    });
+
+    test('the image takes the rows already loaded, the data is not loaded again', async () => {
+        const vm = createGenVis(document.body.appendChild(document.createElement('div')), { defFile: '/data/bev/def.json' });
+        await rendered(vm.el);
+        const fetched = [];
+        stubFetch(projectFiles, { record: { push: url => fetched.push(new URL(url).pathname) } });
+        clearCache();
+        await vm.image();
+        expect(fetched).toEqual(['/data/bev/def.json']);
+        expect(screenshot.copy.querySelectorAll('g.vis-mark path').length).toBeGreaterThan(0);
+    });
+
+    test('the buttons are only shown with the props', async () => {
+        clipboard();
+        expect((await mount({ def: def(), data: lineData })).querySelector('.vis-buttons')).toBeNull();
+        const el = await mount({ def: def(), data: lineData, download: true, copy: true });
+        expect([...el.querySelectorAll('.vis-footer .vis-buttons button')].map(b => b.className)).toEqual(['vis-button vis-copy', 'vis-button vis-download']);
+        expect(el.querySelector('.vis-download').title).toBe('Als PNG speichern');
+        // a button of the page in the slot with the class vis-button has the styles of them
+        const slotted = await mount({ def: def(), data: lineData, download: true, slots: {
+            buttons: () => Object.assign(document.createElement('button'), { className: 'vis-button own', disabled: true }),
+        } });
+        expect([...slotted.querySelectorAll('.vis-buttons button')].map(b => b.className)).toEqual(['vis-button own', 'vis-button vis-download']);
+        const { readFileSync } = await import('node:fs');
+        const { root } = await import('./dom.js');
+        const css = readFileSync(`${root}/src/styles.css`, 'utf8');
+        expect(css).toMatch(/\.vis-button svg \{[^}]*stroke: var\(--gen-vis-button-color/);
+        expect(css).toMatch(/\.vis-button:disabled svg \{[^}]*--gen-vis-button-disabled-color/);
+    });
+
+    test('no copy button without the clipboard', async () => {
+        vi.stubGlobal('ClipboardItem', undefined);
+        const el = await mount({ def: def(), data: lineData, copy: true });
+        expect(el.querySelector('.vis-buttons')).toBeNull();
+    });
+
+    test('the image has the selection but not the controls and the hidden entries', async () => {
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { screenshot.file = this.download; });
+        const el = await mount({ def: def(), data: lineData, download: 'chart' });
+
+        el.querySelector('.vis-control input[value="b"]').click();
+        el.querySelector('.vis-legend [data-key="Tirol"]').click();
+        await nextTick();
+        el.querySelector('.vis-download').click();
+        await vi.waitFor(() => expect(click).toHaveBeenCalled());
+
+        const copy = screenshot.copy;
+        expect(screenshot.file).toBe('chart.png');
+        expect([...copy.querySelectorAll('.vis-header > div')].map(e => [e.className, e.textContent])).toEqual([
+            ['vis-title', 'Titel'], ['vis-subtitle', 'Untertitel'], ['vis-selection', 'Einheit: Anteil'],
+        ]);
+        expect(copy.querySelector('.vis-controls, .vis-buttons')).toBeNull();
+        expect([...copy.querySelectorAll('.vis-legend .vis-legend-entries > div')].map(e => e.dataset.key)).toEqual(['Wien']);
+        // the copy is removed again, the visualisation keeps its state
+        expect(document.querySelectorAll('.vis')).toHaveLength(1);
+        expect(el.querySelector('.vis-control input[value="b"]').checked).toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    test('the title and the subtitle with the globals, also of the image and its file', async () => {
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { screenshot.file = this.download; });
+        const d = def();
+        d.title = 'Titel {unit}';
+        d.subtitle = 'Einheit {unit}, Untertitel';
+        const el = await mount({ def: d, data: lineData, download: true });
+        const header = e => [...e.querySelectorAll('.vis-header > div')].map(e => e.textContent);
+        expect(header(el)).toEqual(['Titel a', 'Einheit a, Untertitel']);
+
+        el.querySelector('.vis-control input[value="b"]').click();
+        await nextTick();
+        expect(header(el)).toEqual(['Titel b', 'Einheit b, Untertitel']);
+        el.querySelector('.vis-download').click();
+        await vi.waitFor(() => expect(click).toHaveBeenCalled());
+        expect(screenshot.file).toBe('Titel b.png');
+        // the title names the unit: no line of the selection, which would name it twice
+        expect(header(screenshot.copy)).toEqual(['Titel b', 'Einheit b, Untertitel']);
+        expect(errors).toEqual([]);
+    });
+
+    test('the width of the images', async () => {
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        // of the definition, the default, the prop and the screen (800 in the
+        // tests), with the padding, narrow ones of a larger scale
+        const images = [];
+        const sizes = [{ def: def() }, { def: fluid() }, { def: fluid(), imageWidth: 1600 }, { def: fluid(), imageWidth: 'screen' }, { def: fluid(), imageWidth: 360 }];
+        for (const props of sizes) {
+            const vm = createGenVis(document.body.appendChild(document.createElement('div')), { ...props, data: lineData });
+            await rendered(vm.el);
+            await vm.exportPng('chart');
+            images.push([screenshot.width, screenshot.scale]);
+            vm.destroy();
+        }
+        expect(images).toEqual([['630px', 2], ['830px', 2], ['1630px', 2], ['830px', 2], ['390px', 3]]);
+        expect(errors).toEqual([]);
+    });
+
+    test('the copy button writes the image to the clipboard', async () => {
+        const write = clipboard();
+        const el = await mount({ def: def(), data: lineData, copy: true });
+        el.querySelector('.vis-copy').click();
+        await vi.waitFor(() => expect(el.querySelector('.vis-copy').title).toBe('Kopiert'));
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(await write.mock.calls[0][0][0].items['image/png']).toBeInstanceOf(Blob);
+        expect(errors).toEqual([]);
+    });
+
+    test('an error of the copy rejects the image', async () => {
+        registerMarkType('test:once', markTypes['cartesian:line']);
+        const vm = createGenVis(document.body.appendChild(document.createElement('div')), { def: { ...def(), marks: [{ ...def().marks[0], type: 'test:once' }] }, data: lineData });
+        await rendered(vm.el);
+        // the copy is drawn again, without the mark type
+        delete markTypes['test:once'];
+        await expect(vm.image()).rejects.toThrow("marks[0].type: unknown mark type 'test:once'");
+        expect(document.querySelectorAll('.vis')).toHaveLength(1);
+        vm.destroy();
+        errors.length = 0;
+    });
+
+    test('controls of the presentation are not in the selection', async () => {
+        const d = def();
+        d.globals.scale = 'shared';
+        d.controls.push({ type: 'radio', global: 'scale', name: 'Skala', inImage: false, values: [{ value: 'shared', name: 'Geteilt' }, { value: 'free', name: 'Getrennt' }] });
+        expect(selection(prepareDef(d))).toBe('Einheit: Absolut');
+    });
+
+    test('the image has no legend of the facets, their titles name them', async () => {
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        const el = await mount({ def: { ...def(), facets: { by: 'c', cols: 2 } }, data: lineData, download: true });
+        expect(el.querySelector('.vis-legend[data-dim="c"]')).not.toBeNull();
+
+        el.querySelector('.vis-download').click();
+        await vi.waitFor(() => expect(screenshot.copy).not.toBeNull());
+        expect(screenshot.copy.querySelector('.vis-legend[data-dim="c"]')).toBeNull();
+        expect([...screenshot.copy.querySelectorAll('.vis-facet-title')].map(e => e.textContent)).toEqual(['Wien', 'Tirol']);
+        expect(errors).toEqual([]);
+    });
+
+    test('the buttons of the slot are before the others and not in the image', async () => {
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { screenshot.file = this.download; });
+        const el = await mount({ def: def(), data: lineData, download: true, slots: {
+            buttons: ({ save, canCopy }) => html('button', { class: 'own', 'data-copy': String(canCopy), onClick: save }),
+        } });
+        expect([...el.querySelectorAll('.vis-buttons button')].map(b => b.className)).toEqual(['own', 'vis-button vis-download']);
+        expect(el.querySelector('.own').dataset.copy).toBe('false');
+
+        // the own button saves the image too, without the buttons
+        el.querySelector('.own').click();
+        await vi.waitFor(() => expect(screenshot.file).toBe('Titel.png'));
+        expect(screenshot.copy.querySelector('.vis-buttons, .own')).toBeNull();
+        expect(errors).toEqual([]);
+    });
+
+    test('only the buttons of the slot', async () => {
+        const el = await mount({ def: def(), data: lineData, slots: { buttons: () => html('button', { class: 'own' }) } });
+        expect([...el.querySelectorAll('.vis-buttons button')].map(b => b.className)).toEqual(['own']);
+    });
+
+    test('rendered once it is drawn', async () => {
+        const onRendered = vi.fn();
+        const el = await mount({ def: def(), data: lineData, onRendered });
+        expect(el.querySelector('svg.vis-svg path')).not.toBeNull();
+        expect(onRendered).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('the fonts of an image (review of 5.1)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    test('a font which could not be loaded is not inlined', async () => {
+        // (the module itself, also in a file which mocks it for its images)
+        const { inlineFace } = await vi.importActual('@/utils/raster');
+        const rule = src => ({ style: { getPropertyValue: k => k == 'src' ? src : '' }, cssText: `@font-face { font-family: Inter; src: ${src}; }` });
+        vi.stubGlobal('fetch', vi.fn(async () => new Response('not found', { status: 404 })));
+        expect(await inlineFace(rule('url("/fonts/a.woff2")'))).toBe(null);
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200 })));
+        expect(await inlineFace(rule('url("/fonts/b.woff")'))).toContain('url(data:font/woff;base64,AQID)');
+        expect(await inlineFace(rule('url("/fonts/c.woff2?v=1")'))).toContain('url(data:font/woff2;base64,AQID)');
+    });
+});
+
+describe('the baselines of the texts of the svg of the exports (review of 5.1)', () => {
+    test('a text along a path is shifted perpendicular to it (dy), others by a translate', async () => {
+        const { composeSvg } = await import('@/utils/export-svg.js');
+        const root = document.body.appendChild(document.createElement('div'));
+        root.innerHTML = '<svg width="100" height="100"><path id="p" d="M0,50A50,50 0 0,0 100,50"/>'
+            + '<text dominant-baseline="hanging"><textPath href="#p">Juli</textPath></text>'
+            + '<text dominant-baseline="hanging" x="5" y="5">A</text></svg>';
+        // jsdom has no layout and no baselines: a hanging text is 9 pixels lower
+        // than an alphabetic one, of the attribute or of the style which the export sets
+        const baselineOf = e => e.style.dominantBaseline || e.getAttribute('dominant-baseline') || 'auto';
+        const proto = Object.getPrototypeOf(root.querySelector('text'));
+        const computed = window.getComputedStyle;
+        const restore = [];
+        try {
+            proto.getBBox = function() { return { x: 0, y: baselineOf(this) == 'hanging' ? 9 : 0, width: 10, height: 10 }; };
+            restore.push(() => delete proto.getBBox);
+            window.getComputedStyle = (e, pseudo) => {
+                const cs = computed(e, pseudo);
+                return e.localName == 'text' && !pseudo ? new Proxy(cs, { get: (o, k) => k == 'dominantBaseline' ? baselineOf(e) : k == 'alignmentBaseline' ? 'auto'
+                    : typeof o[k] == 'function' ? o[k].bind(o) : o[k] }) : cs;
+            };
+            restore.push(() => window.getComputedStyle = computed);
+            const out = new DOMParser().parseFromString(composeSvg(root), 'image/svg+xml').documentElement;
+            const [curved, straight] = out.querySelectorAll('text');
+            expect(curved.getAttribute('dy')).toBe('9');
+            expect(curved.hasAttribute('transform')).toBe(false);
+            expect(straight.getAttribute('transform')).toBe('translate(0 9)');
+            expect(straight.hasAttribute('dy')).toBe(false);
+            // the texts measured are gone
+            expect(root.querySelectorAll('text')).toHaveLength(2);
+        } finally {
+            restore.forEach(f => f());
+            root.remove();
+        }
+    });
+});
+
+describe('genVisExport called directly (review of 5.2)', () => {
+    const def = () => ({ title: 'T', width: 400, height: 200, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' }, marks: [{ type: 'line' }] });
+    const data = 'year,value\n2020,1\n2021,2';
+
+    test('a timeout which is no number of milliseconds is an error, not one of a chart not rendered in time', async () => {
+        await import('@/export.js');
+        const { genVisExport } = window;
+        await expect(genVisExport({ def: def(), data, timeout: '5s' })).rejects.toThrow('genVisExport: timeout is a number of milliseconds, more than 0, not "5s".');
+        await expect(genVisExport({ def: def(), data, timeout: 0 })).rejects.toThrow('not 0.');
+        expect((await genVisExport({ def: def(), data, timeout: 5000 })).version).toBe(1);
+        // a definition with an error leaves nothing in the page, the next call draws
+        const bad = { ...def(), marks: [{ type: 'nope' }] };
+        await expect(genVisExport({ def: bad, data })).rejects.toThrow("marks[0].type: unknown mark type 'nope'");
+        expect(document.body.children).toHaveLength(0);
+        expect((await genVisExport({ def: def(), data: { base64: btoa(data) } })).svg).toMatch(/^<svg/);
+        expect(document.body.children).toHaveLength(1);
+        // (the error of the chart is logged)
+        expect(errors).toEqual([expect.stringContaining("unknown mark type 'nope'")]);
+        errors.length = 0;
     });
 });

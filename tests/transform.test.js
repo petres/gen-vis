@@ -744,3 +744,105 @@ describe('the sliding window (review of 5.0)', () => {
         }
     });
 });
+
+describe('the globals of the expressions of transforms (review of 5.1)', () => {
+    test('@globals.name is the global, also beside a column of its name', () => {
+        const rows = [{ v: 10, f: 5 }, { v: 3, f: 5 }];
+        const globals = { f: 2, g: 3 };
+        expect(applyTransforms(rows, { type: 'calc', expr: { '*': ['@v', '@globals.f'] }, as: 'r' }, globals).get('r')).toEqual([20, 6]);
+        // (the column before a global of the same name, as of the filters of the dims)
+        expect(applyTransforms(rows, { type: 'calc', expr: { '*': ['@v', '@f'] }, as: 'r' }, globals).get('r')).toEqual([50, 15]);
+        expect(applyTransforms(rows, { type: 'filter', expr: { '==': ['@v', '@globals.g'] } }, globals).kept).toEqual([1]);
+        // a global which is no global has no value
+        expect(applyTransforms(rows, { type: 'calc', expr: '@globals.h', as: 'r' }, globals).get('r')).toEqual([null, null]);
+    });
+
+    test('of the text of an expression of a definition', async () => {
+        const { createStore } = await import('@/store');
+        const store = createStore();
+        await store.init({ def: { globals: { f: 2 }, transform: [{ type: 'calc', expr: '@v * @globals.f', as: 'r' }, { type: 'filter', expr: '@globals.f > 2' }],
+            dims: { x: 'v', y: 'r' }, marks: [{ type: 'point' }] }, data: [{ v: 10, f: 5 }, { v: 3, f: 5 }] });
+        expect(store.data.map(r => r.y)).toEqual([20, 6]);
+        expect(store.columns.kept).toEqual([]);
+        store.setGlobals({ f: 3 });
+        expect(store.data.map(r => r.y)).toEqual([30, 9]);
+        expect(store.columns.kept).toEqual([0, 1]);
+    });
+
+    test('a change of the global computes the transform again', () => {
+        const rows = [{ v: 10 }];
+        const transform = { type: 'calc', expr: { '*': ['@v', '@globals.f'] }, as: 'r' };
+        const before = applyTransforms(rows, transform, { f: 2 });
+        expect(applyTransforms(rows, transform, { f: 3 }, new Map(), before).get('r')).toEqual([30]);
+        expect(applyTransforms(rows, transform, { f: 2 }, new Map(), before)).toBe(before);
+    });
+});
+
+describe('missing values among the values of an order, an x and a base (review of 5.1)', () => {
+    test('a regression with an x of NA', () => {
+        const rows = [{ x: '1', y: '2' }, { x: '2', y: '4' }, { x: '3', y: '6' }, { x: 'NA', y: '7' }];
+        expect(applyTransforms(rows, { type: 'regression', column: 'y', x: 'x', as: 'fit' }).get('fit').map(v => v === null ? v : Math.round(v*1e9)/1e9))
+            .toEqual([2, 4, 6, null]);
+    });
+
+    test('a cumulative sum in the order of numbers with NA, missing ones last', () => {
+        const rows = [{ o: '9', v: 1 }, { o: '10', v: 2 }, { o: 'NA', v: 4 }, { o: '8', v: 8 }];
+        expect(applyTransforms(rows, { type: 'cumulative', column: 'v', order: 'o', as: 'c' }).get('c')).toEqual([9, 11, 15, 8]);
+    });
+
+    test('a base of a range of a column with NA', () => {
+        const rows = [{ y: '9', v: 10 }, { y: '10', v: 20 }, { y: 'NA', v: 5 }, { y: '11', v: 30 }];
+        expect(applyTransforms(rows, { type: 'index', column: 'v', base: { y: [9, 10] }, as: 'i' }).get('i')).toEqual([10/15*100, 20/15*100, 5/15*100, 30/15*100]);
+    });
+});
+
+describe('aggregate (review of 5.1)', () => {
+    test('rows of all rows in the order of `order`', () => {
+        const rows = [{ d: '2020', v: 1 }, { d: '2022', v: 3 }, { d: '2021', v: 2 }];
+        const c = applyTransforms(rows, { type: 'aggregate', op: ['first', 'last'], column: 'v', as: ['a', 'b'], order: 'd', rows: true });
+        expect(c.rows).toEqual([{ a: 1, b: 3 }]);
+        // also without rows
+        expect(applyTransforms([], { type: 'aggregate', op: 'count', rows: true, as: 'n' }).rows).toEqual([{ n: 0 }]);
+    });
+});
+
+describe('align (review of 5.1)', () => {
+    test('a date without a time of every format is one without a time', () => {
+        const rows = [{ d: '01.06.2022' }, { d: 2024 }, { d: '2024' }, { d: '2022-06-01T00:00:00' }, { d: '2022-06-01 13:05' }];
+        expect(applyTransforms(rows, { type: 'align', column: 'd', year: 2020 }).get('d'))
+            .toEqual(['2020-06-01', '2020-01-01', '2020-01-01', '2020-06-01', '2020-06-01T13:05:00']);
+    });
+
+    test('the 29th of February in a year without one is the 28th', () => {
+        const rows = [{ d: '2024-02-29' }, { d: '2024-02-28' }, { d: '2024-02-29 12:00' }];
+        expect(applyTransforms(rows, { type: 'align', column: 'd', year: 2023 }).get('d')).toEqual(['2023-02-28', '2023-02-28', '2023-02-28T12:00:00']);
+        expect(applyTransforms(rows, { type: 'align', column: 'd', year: '2023' }).get('d')).toEqual(['2023-02-28', '2023-02-28', '2023-02-28T12:00:00']);
+    });
+});
+
+describe('the sums of the transforms (review of 5.2)', () => {
+    test('are compensated alike: 1 beside 1e17 is kept by cumulative as by rolling and the aggregates', () => {
+        const rows = [{ v: 1e17 }, { v: 1 }, { v: -1e17 }].map((r, i) => ({ ...r, i, g: 'a' }));
+        const columns = applyTransforms(rows, [
+            { type: 'cumulative', column: 'v', as: 'c' },
+            { type: 'window', op: 'sum', size: 3, column: 'v', as: 'w' },
+            { type: 'rolling', size: 3, column: 'v', as: 'r' },
+            { type: 'aggregate', op: ['sum', 'mean'], column: 'v', as: ['s', 'm'] },
+            { type: 'mean', column: 'v', as: 'mean' },
+            { type: 'index', column: 'v', base: { g: 'a' }, as: 'index' },
+            { type: 'share', column: 'v', as: 'share' },
+        ]);
+        expect(columns.get('c')).toEqual([1e17, 1e17, 1]);
+        expect(columns.get('w')[2]).toBe(1);
+        expect(columns.get('r')[2]).toBe(1/3);
+        expect(columns.get('s')[0]).toBe(1);
+        expect(columns.get('m')[0]).toBe(1/3);
+        expect(columns.get('mean')[0]).toBe(1/3);
+        expect(columns.get('index')[1]).toBe(300);
+        expect(columns.get('share')[1]).toBe(1);
+        // of the weights of a bin too
+        const bins = applyTransforms([{ x: 1, w: 1e17 }, { x: 1, w: 1 }, { x: 1, w: -1e17 }],
+            { type: 'bin', column: 'x', edges: [0, 2], weight: 'w', replace: true });
+        expect(bins.rows.map(r => r.count)).toEqual([1]);
+    });
+});

@@ -172,3 +172,17 @@ describe('gen-vis check', () => {
         expect((await run(['--version'])).stdout).toBe(`gen-vis ${version}\n`);
     });
 });
+
+describe('--root of the CLI (review of 5.1)', () => {
+    test('a file or a path which does not exist is no root, of check and of export', async () => {
+        const { spawnSync } = await import('node:child_process');
+        const cli = args => spawnSync(process.execPath, ['bin/gen-vis.js', ...args], { encoding: 'utf8' });
+        for (const root of ['package.json', 'no-such-directory']) {
+            for (const args of [['check', 'data/bev/def.json'], ['export', 'data/bev/def.json', '/tmp/never.png']]) {
+                const r = cli([...args, '--root', root]);
+                expect(r.status).toBe(1);
+                expect(r.stderr).toBe(`gen-vis: the root ${root} is no directory\n`);
+            }
+        }
+    });
+});

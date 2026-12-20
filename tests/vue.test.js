@@ -7,7 +7,7 @@ import { describe, test, expect, vi } from 'vitest';
 import * as Vue from 'vue';
 import { createApp, h, nextTick as vueTick, ref, reactive } from 'vue';
 import plugin, { GenVis, createVueComponent, vuePlugin } from '@/vue.js';
-import { errors, useDom, rendered, mount, pointer, nextTick, stubIntersectionObserver } from './dom.js';
+import { errors, useDom, rendered, mount, pointer, nextTick, stubIntersectionObserver, mountVis } from './dom.js';
 import { pointDef } from './helpers/fixtures.js';
 import { mountApp } from './helpers/vue.js';
 
@@ -315,5 +315,64 @@ describe('the plugin and another Vue', () => {
         createApp({ render: () => h(own.component, { def: lineDef(), data: lineData }) }).use(own).mount(el);
         await rendered(el);
         expect(el.querySelector('svg.vis-svg')).not.toBeNull();
+    });
+});
+
+const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien\n2020,2,Tirol\n2021,3,Tirol\n2022,1,Tirol\n2020,3,Salzburg\n2021,1,Salzburg\n2022,2,Salzburg';
+
+const title = el => el.querySelector('.vis-title')?.textContent;
+
+const tickSize = el => el.querySelector('.vis-axis-bottom .tick line').getAttribute('y2');
+
+describe('objects of the page changed in place (review of 5.1)', () => {
+    // the points of the fixtures of three lands, a title of a global
+    const lineDef = (options = {}) => {
+        const def = pointDef({ title: '{col}', globals: { col: 'value' } });
+        def.dims.c.categories.Salzburg = 'green';
+        return { ...def, ...options };
+    };
+
+    test('globals changed in place are new ones with update', async () => {
+        const globals = { col: 'value' };
+        const { el, vis } = await mountVis({ def: lineDef(), data, globals });
+        expect(title(el)).toBe('value');
+        globals.col = 'other';
+        vis.update({ globals });
+        await vi.waitFor(() => expect(title(el)).toBe('other'));
+        // the store has its own copy, the page's object is not changed by it
+        expect(vis.store.globals).not.toBe(globals);
+    });
+
+    test('globals of Vue changed in place (reactive, watched deeply)', async () => {
+        const globals = reactive({ col: 'value' });
+        const { el } = await mountApp(() => h(GenVis, { def: lineDef(), data, globals }));
+        expect(title(el)).toBe('value');
+        globals.col = 'other';
+        await vueTick();
+        await vi.waitFor(() => expect(title(el)).toBe('other'));
+    });
+
+    test('defaults changed in place are loaded again with update, not half applied before', async () => {
+        const defaults = { axis: { tickMarks: { size: 4 } } };
+        const { el, vis } = await mountVis({ def: lineDef(), data, defaults });
+        expect(tickSize(el)).toBe('4');
+        // changed in place without update: the chart keeps the ones loaded, also when drawn again
+        defaults.axis.tickMarks.size = 2;
+        vis.showTable(true);
+        await nextTick();
+        vis.showTable(false);
+        await vi.waitFor(() => expect(el.querySelector('.vis-axis-bottom .tick line')).not.toBeNull());
+        expect(tickSize(el)).toBe('4');
+        vis.update({ defaults });
+        await vi.waitFor(() => expect(tickSize(el)).toBe('2'));
+    });
+
+    test('defaults of Vue changed in place (reactive, watched deeply)', async () => {
+        const defaults = reactive({ axis: { tickMarks: { size: 4 } } });
+        const { el } = await mountApp(() => h(GenVis, { def: lineDef(), data, defaults }));
+        expect(tickSize(el)).toBe('4');
+        defaults.axis.tickMarks.size = 2;
+        await vueTick();
+        await vi.waitFor(() => expect(tickSize(el)).toBe('2'));
     });
 });

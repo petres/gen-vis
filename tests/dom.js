@@ -15,6 +15,10 @@ export { root, examples };
 
 export let errors = [];
 
+// the visualisations of mountVis, destroyed after the test, e.g. their
+// listeners of the document
+const mounted = new Set();
+
 // the observers of the sizes of the visualisations, see resize
 const resizeObservers = new Set();
 
@@ -76,6 +80,14 @@ export const useDom = ({ strict = false } = {}) => {
 
     afterEach(context => {
         const left = errors;
+        for (const vis of mounted) {
+            try {
+                vis.destroy();
+            } catch {
+                // (e.g. a listener of the page which throws)
+            }
+        }
+        mounted.clear();
         clearCache();
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
@@ -207,6 +219,7 @@ export const nextTick = async () => {
 export const mountVis = async props => {
     const el = document.body.appendChild(document.createElement('div'));
     const vis = createGenVis(el, props);
+    mounted.add(vis);
     await rendered(el);
     await nextTick();
     return { el, vis };

@@ -3,9 +3,10 @@ import { describe, test, expect, vi } from 'vitest';
 import { scaleBand, scaleLinear } from 'd3-scale';
 import { orderOf, sortedByOrder, nearestWithRows, nearestRow, pointFinder, pointPosition, placed, positionsInOrder, clamp } from '@/comp/facet-hover';
 import { byOrder, fitted } from '@/comp/hover';
-import { errors, useDom, mount, mountVis, pointer, nextTick, move, measureWith, override, svgTransforms } from './dom.js';
-import { pointDef } from './helpers/fixtures.js';
+import { errors, useDom, mount, mountVis, pointer, nextTick, move, measureWith, override, svgTransforms, rendered, resize, move as moveTo } from './dom.js';
+import { pointDef, lineData, lineDef, stackDef, tinyCsv, tinyLineDef } from './helpers/fixtures.js';
 import { targetOf } from '@/utils/dom';
+import { createGenVis } from '@/index.js';
 
 useDom();
 
@@ -558,6 +559,471 @@ describe('the hover of dodged marks (the categories side by side in the band of 
         expect(nearest(stacked)).toContain('a');
         await move(stacked, 1, 5);
         expect(nearest(stacked)).toContain('c');
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('the hover by the keyboard', () => {
+    const press = async (el, key) => {
+        el.querySelector('svg.vis-svg').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await nextTick();
+    };
+    const shown = el => [el.querySelector('.vis-hover-title')?.textContent, el.querySelector('.vis-hover tr.vis-nearest')?.textContent];
+
+    test('the arrows move the hover over the positions and the rows, escape hides it', async () => {
+        const el = await mount({ def: lineDef(), data: lineData });
+        expect(el.querySelector('svg.vis-svg').getAttribute('tabindex')).toBe('0');
+        await press(el, 'ArrowRight');
+        // the first position, the top row
+        expect(shown(el)).toEqual(['2020', 'Tirol2,0']);
+        await press(el, 'ArrowDown');
+        expect(shown(el)).toEqual(['2020', 'Wien1,0']);
+        await press(el, 'ArrowDown');
+        expect(shown(el)).toEqual(['2020', 'Wien1,0']);
+        await press(el, 'ArrowRight');
+        // 2021 has no value of Wien
+        expect(shown(el)).toEqual(['2021', 'Tirol2,0']);
+        await press(el, 'End');
+        expect(shown(el)).toEqual(['2023', 'Wien4,0']);
+        await press(el, 'ArrowRight');
+        expect(shown(el)).toEqual(['2023', 'Wien4,0']);
+        expect(el.querySelector('[aria-live="polite"] .vis-hover')).not.toBeNull();
+
+        // a toggle by the keyboard keeps the position
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await nextTick();
+        expect(shown(el)).toEqual(['2023', 'Tirol2,0']);
+
+        await press(el, 'Escape');
+        expect(el.querySelector('.vis-hover')).toBeNull();
+        await press(el, 'ArrowLeft');
+        expect(shown(el)).toEqual(['2023', 'Tirol2,0']);
+        el.querySelector('svg.vis-svg').dispatchEvent(new FocusEvent('blur'));
+        await nextTick();
+        expect(el.querySelector('.vis-hover')).toBeNull();
+    });
+
+    test('enter and space select the rows of the hover, as a click', async () => {
+        const selected = [];
+        const el = await mount({ def: lineDef(), data: lineData, onSelect: e => selected.push(e) });
+        await press(el, 'Enter');
+        expect(selected).toEqual([]);
+        await press(el, 'ArrowRight');
+        await press(el, 'Enter');
+        await press(el, 'ArrowDown');
+        await press(el, ' ');
+        expect(selected.map(s => [s.key, s.nearest.c])).toEqual([[2020, 'Tirol'], [2020, 'Wien']]);
+    });
+
+    test('after a change the hover is at the same position or hidden without any', async () => {
+        const vm = createGenVis(document.body.appendChild(document.createElement('div')), { def: lineDef(), data: lineData });
+        await rendered(vm.el);
+        const el = vm.el.parentNode;
+        await press(el, 'End');
+        await press(el, 'ArrowLeft');
+        expect(shown(el)).toEqual(['2022', 'Wien3,0']);
+        // without the values of 2021, the position is the one of 2022
+        vm.store.setState({ visible: { c: { Tirol: false } } });
+        await nextTick();
+        expect(shown(el)).toEqual(['2022', 'Wien3,0']);
+        vm.store.setState({ visible: { c: { Tirol: false, Wien: false } } });
+        await nextTick();
+        expect(el.querySelector('.vis-hover')).toBeNull();
+        expect(el.querySelector('.vis-hover-marker line').hasAttribute('x1')).toBe(false);
+        expect(errors).toEqual([]);
+    });
+
+    test('no motion if the user prefers it', async () => {
+        vi.stubGlobal('matchMedia', query => ({ matches: query == '(prefers-reduced-motion: reduce)' }));
+        const el = await mount({ def: lineDef({ transition: 500 }), data: lineData });
+        const circle = el.querySelector('g.vis-group[data-group-c="Tirol"] circle');
+        const cy = circle.getAttribute('cy');
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').click();
+        await nextTick();
+        expect(circle.getAttribute('cy')).not.toBe(cy);
+    });
+
+    test('the regions of a map by their names', async () => {
+        const el = await mount({ defFile: '/data/bev/def-map.json' });
+        await press(el, 'Home');
+        const first = shown(el)[0];
+        await press(el, 'ArrowRight');
+        const second = shown(el)[0];
+        expect([first, second].every(Boolean)).toBe(true);
+        expect(first.localeCompare(second)).toBeLessThan(0);
+    });
+
+    test('a facet without a hover is not in the order of the tab key', async () => {
+        const def = lineDef();
+        def.dims.y.scale = { orientation: null };
+        def.dims.y.axis = false;
+        delete def.dims.y.ticks;
+        const el = await mount({ def, data: lineData });
+        expect(el.querySelector('svg.vis-svg').hasAttribute('tabindex')).toBe(false);
+    });
+});
+
+describe('the hover of the nearest point', () => {
+    test('the row of the nearest point within the radius, in cartesian and polar charts', async () => {
+        const def = lineDef({ hover: { mode: 'point', radius: 20 } });
+        def.marks = def.marks.slice(1);
+        const el = await mount({ def, data: lineData });
+        const circle = el.querySelector('g.vis-group[data-group-c="Wien"] circle:last-child');
+        const [cx, cy] = [+circle.getAttribute('cx'), +circle.getAttribute('cy')];
+        const events = el.querySelector('rect.vis-events');
+        // the plot area is at 0, 0 in jsdom, see tests/dom.js
+        events.dispatchEvent(pointer('pointermove', { clientX: cx + 5, clientY: cy - 5 }));
+        await nextTick();
+        // the title of a point is its category, its values are the cells, under their names
+        expect(el.querySelector('.vis-hover-title').textContent).toBe('Wien');
+        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Jahry', '20234,0']);
+        expect(el.querySelector('.vis-hover-marker line').hasAttribute('x1')).toBe(false);
+        // too far from every point
+        events.dispatchEvent(pointer('pointermove', { clientX: cx - 60, clientY: cy }));
+        await nextTick();
+        expect(el.querySelector('.vis-hover')).toBeNull();
+        // a point of the cell beside the one of the pointer, the points are in
+        // cells of the size of the radius
+        const across = cx % 20 > 0 ? cx + 20 - cx % 20 + 0.5 : cx - 0.5;
+        expect(Math.floor(across/20)).not.toBe(Math.floor(cx/20));
+        events.dispatchEvent(pointer('pointermove', { clientX: across, clientY: cy + 1 }));
+        await nextTick();
+        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Jahry', '20234,0']);
+
+        // the hover of polar charts, loaded with the first one
+        const { loadCoord } = await import('@/coords');
+        await loadCoord('polar');
+        const { default: polar } = await import('@/coords/polar');
+        const { scaleLinear } = await import('d3-scale');
+        const orientations = { a: 'angular', r: 'radial' };
+        const ctx = { scales: { a: scaleLinear([0, 4], [0, Math.PI*2]), r: scaleLinear([0, 10], [0, 100]) }, stackOf: null,
+            store: { dim: n => ({ scale: { orientation: orientations[n] } }) } };
+        const [x, y] = polar.hover.point(ctx, { a: 1, r: 5 }, { h: 'a', v: 'r' });
+        expect([Math.round(x), Math.round(y)]).toEqual([50, 0]);
+    });
+});
+
+describe('touch', () => {
+    const touch = (type, init = {}) => pointer(type, { pointerType: 'touch', clientX: 300, clientY: 150, ...init });
+
+    test('a touch shows the hover until the next touch outside', async () => {
+        const el = await mount({ def: lineDef(), data: lineData });
+        const events = el.querySelector('rect.vis-events');
+        const rows = () => el.querySelectorAll('.vis-hover tr.vis-hover-entry').length;
+
+        events.dispatchEvent(touch('pointerdown'));
+        await nextTick();
+        expect(rows()).toBe(2);
+
+        // lifting the finger keeps the hover
+        events.dispatchEvent(touch('pointerup'));
+        events.dispatchEvent(touch('pointerleave'));
+        await nextTick();
+        expect(rows()).toBe(2);
+
+        // a touch in the facet moves it, outside it hides it
+        events.dispatchEvent(touch('pointerdown', { clientX: 500 }));
+        await nextTick();
+        expect(rows()).toBe(2);
+        document.body.dispatchEvent(touch('pointerdown'));
+        await nextTick();
+        expect(rows()).toBe(0);
+        expect(errors).toEqual([]);
+    });
+
+    test('scrolling hides the hover', async () => {
+        const el = await mount({ def: lineDef(), data: lineData });
+        const events = el.querySelector('rect.vis-events');
+        events.dispatchEvent(touch('pointerdown'));
+        await nextTick();
+        events.dispatchEvent(touch('pointercancel'));
+        await nextTick();
+        expect(el.querySelectorAll('.vis-hover tr.vis-hover-entry')).toHaveLength(0);
+    });
+
+    test('vertical swipes scroll the page', async () => {
+        const el = await mount({ def: lineDef(), data: lineData });
+        expect(el.querySelector('rect.vis-events').style.touchAction).toBe('pan-y');
+    });
+
+    test('the listener of the document is removed', async () => {
+        const remove = vi.spyOn(document, 'removeEventListener');
+        const el = document.body.appendChild(document.createElement('div'));
+        const vis = createGenVis(el, { def: lineDef(), data: lineData });
+        await rendered(el);
+        vis.destroy();
+        expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+    });
+
+    // review of 5.0: the old facet emitted its null after the hover of the new one
+    test('a touch in another facet ends the hover of the first one before its own starts', async () => {
+        const hovers = [];
+        const el = document.body.appendChild(document.createElement('div'));
+        createGenVis(el, { def: { ...lineDef(), facets: { by: 'c', cols: 2 } }, data: lineData, onHover: h => hovers.push(h && h.title) });
+        await rendered(el);
+        await nextTick();
+        const [a, b] = el.querySelectorAll('rect.vis-events');
+        b.dispatchEvent(touch('pointerdown', { clientX: 50 }));
+        await nextTick();
+        a.dispatchEvent(touch('pointerdown', { clientX: 50 }));
+        await nextTick();
+        expect(hovers).toHaveLength(3);
+        expect(hovers[1]).toBeNull();
+        expect(hovers[2]).not.toBeNull();
+        expect(el.querySelectorAll('.vis-hover')).toHaveLength(1);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('the total of the stacked values in the hover', () => {
+    test('a row of the sum below the rows, {total} of the title, values for templates without a cell', async () => {
+        const def = stackDef();
+        def.dims.type.hover = {};
+        def.dims.type.categories = { a: {}, b: {}, n: {}, sum: {} };
+        def.marks.stack = "@type != 'sum'";
+        def.dims.half = { column: 'half', type: 'categorical', fromData: true, hover: { cell: false } };
+        def.hover = { total: 'Gesamt', title: '{half}: {total}' };
+        const data = 'year,value,land,type,half\n2020,5,Wien,a,H1\n2020,2,Wien,b,H1\n2020,-1,Wien,n,H1\n2020,6,Wien,sum,H1';
+        const el = await mount({ def, data });
+        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }));
+        await nextTick();
+        const total = el.querySelector('.vis-hover tr.vis-hover-total');
+        expect([...total.querySelectorAll('td')].map(t => t.textContent).filter(Boolean)).toEqual(['Gesamt', '6,0']);
+        expect(el.querySelector('.vis-hover-title').textContent).toBe('H1: 6,0');
+        expect(el.querySelectorAll('.vis-hover td[data-dim="half"]')).toHaveLength(0);
+        // the rows of the table are the rows before the total
+        expect(total.previousElementSibling.classList.contains('vis-hover-entry')).toBe(true);
+        // the name is in the column of the names of the rows, after their swatches
+        const entry = [...total.previousElementSibling.querySelectorAll('td')];
+        expect(entry[0].classList.contains('vis-swatch')).toBe(true);
+        expect([...total.querySelectorAll('td')].findIndex(t => t.textContent == 'Gesamt')).toBe(1);
+        // true: the name of the locale
+        def.hover.total = true;
+        const named = await mount({ def, data });
+        named.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }));
+        await nextTick();
+        expect(named.querySelectorAll('.vis-hover tr.vis-hover-total td')[1].textContent).toBe('Gesamt');
+    });
+
+    test('a row which is not stacked is not the nearest one in a segment of a stack', async () => {
+        const { nearestRow } = await import('@/comp/facet-hover');
+        const rows = [{ y: 6, t: 'sum' }, { y: 5, t: 'a' }, { y: 2, t: 'b' }];
+        const stacks = new Map([[rows[1], [0, 5]], [rows[2], [5, 7]]]);
+        const stackOf = r => stacks.get(r) ?? [r.y, r.y];
+        const isStacked = r => stacks.has(r);
+        expect(nearestRow(rows, 6, 'y', stackOf, isStacked).t).toBe('b');
+        expect(nearestRow(rows, 8, 'y', stackOf, isStacked).t).toBe('b');
+        expect(nearestRow(rows, 6, 'y', stackOf).t).toBe('sum');
+    });
+});
+
+describe('the hover of the stacks of stackBy', () => {
+    test('the class under the pointer, its marker in the middle of the class', async () => {
+        const def = {
+            width: 440, height: 240, margins: { top: 10, right: 20, bottom: 30, left: 20 },
+            transform: { type: 'bin', column: 'v', edges: [0, 5, 10], by: 'g', start: 'lo', end: 'hi' },
+            dims: {
+                x: { column: 'v', type: 'numeric', domain: [0, 10], pad: 0 },
+                lo: { column: 'lo', type: 'numeric', hover: {} },
+                y: { column: 'count', type: 'numeric', zero: true, hover: {} },
+                g: { column: 'g', type: 'categorical', categories: { a: {}, b: {} }, hover: {} },
+            },
+            marks: { type: 'bar', by: 'g', stack: true, x0: 'lo', x1: 'hi' },
+        };
+        const el = await mount({ def, data: 'v,g\n1,a\n2,b\n3,b\n7,a' });
+        const at = async x => {
+            el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: x, clientY: 100 }));
+            await nextTick();
+            return [el.querySelector('.vis-hover-title').textContent, Math.floor(+el.querySelector('g.vis-hover-marker line').getAttribute('x1'))];
+        };
+        // 400 pixels of 0 to 10 (the pointer in the coordinates of the plot
+        // area here): the right half of the first class is the first one
+        expect(await at(180)).toEqual(['0', 100]);
+        expect(await at(220)).toEqual(['5', 300]);
+        expect(await at(390)).toEqual(['5', 300]);
+        expect(await at(5)).toEqual(['0', 100]);
+        expect(errors).toEqual([]);
+    });
+});
+
+const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien\n2020,2,Tirol\n2021,3,Tirol\n2022,1,Tirol\n2020,3,Salzburg\n2021,1,Salzburg\n2022,2,Salzburg';
+
+describe('the keys of the hover after the pointer (review of 5.1)', () => {
+    // the points of the fixtures of three lands, a title of a global
+    const lineDef = (options = {}) => {
+        const def = pointDef({ title: '{col}', globals: { col: 'value' } });
+        def.dims.c.categories.Salzburg = 'green';
+        return { ...def, ...options };
+    };
+
+    const svg = el => el.querySelector('svg.vis-svg');
+    const key = async (el, k) => {
+        svg(el).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+        await nextTick();
+    };
+    const hoverTitle = el => el.querySelector('.vis-hover-title')?.textContent;
+    const nearest = el => el.querySelector('.vis-hover tr.vis-nearest')?.textContent;
+
+    test('the arrows start at the position and the row of the pointer', async () => {
+        const el = await mount({ def: lineDef(), data });
+        // the mouse at 2022 (the right end), the row of Tirol (value 1) at the bottom
+        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 540, clientY: 240 }));
+        await nextTick();
+        expect(hoverTitle(el)).toBe('2022');
+        expect(nearest(el)).toMatch(/Tirol/);
+        await key(el, 'ArrowLeft');
+        expect(hoverTitle(el)).toBe('2021');
+        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 540, clientY: 240 }));
+        await nextTick();
+        // the row above the one of the pointer (from the top: Wien 3, Salzburg 2, Tirol 1)
+        await key(el, 'ArrowUp');
+        expect(hoverTitle(el)).toBe('2022');
+        expect(nearest(el)).toMatch(/Salzburg/);
+        await key(el, 'ArrowDown');
+        expect(nearest(el)).toMatch(/Tirol/);
+    });
+
+    test('of the hover of points', async () => {
+        const el = await mount({ def: lineDef({ hover: { mode: 'point' } }), data });
+        const circle = [...el.querySelectorAll('circle')].find(c => c.getAttribute('fill') == 'blue' && Number(c.getAttribute('cx')) > 500);
+        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: Number(circle.getAttribute('cx')), clientY: Number(circle.getAttribute('cy')) }));
+        await nextTick();
+        expect(hoverTitle(el)).toBe('Tirol');
+        // the points from the left, of the same x from the top: the one
+        // before Tirol's of 2022 (the lowest one) is the one of Salzburg above it
+        await key(el, 'ArrowLeft');
+        expect(hoverTitle(el)).toBe('Salzburg');
+        await key(el, 'ArrowRight');
+        expect(hoverTitle(el)).toBe('Tirol');
+    });
+});
+
+describe('a click without a hover (review of 5.1)', () => {
+    // the points of the fixtures of three lands, a title of a global
+    const lineDef = (options = {}) => {
+        const def = pointDef({ title: '{col}', globals: { col: 'value' } });
+        def.dims.c.categories.Salzburg = 'green';
+        return { ...def, ...options };
+    };
+
+    test('"hover": false selects the rows under the pointer, without a hover, a marker or the keys', async () => {
+        const selected = [], hovered = [];
+        const { el } = await mountVis({ def: lineDef({ hover: false }), data, onSelect: e => selected.push(e), onHover: e => hovered.push(e) });
+        const events = el.querySelector('rect.vis-events');
+        events.dispatchEvent(pointer('pointermove', { clientX: 540, clientY: 240 }));
+        await nextTick();
+        expect(el.querySelector('.vis-hover')).toBeNull();
+        expect(el.querySelector('g.vis-hover-marker').getAttribute('visibility')).toBe('hidden');
+        expect(el.querySelector('.vis-mark .vis-highlight')).toBeNull();
+        events.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 540, clientY: 240 }));
+        await nextTick();
+        expect(selected.map(e => [e.key, e.rows.length])).toEqual([[2022, 3]]);
+        expect(hovered).toEqual([]);
+        // not in the order of the tab key, the keys do nothing
+        const svg = el.querySelector('svg.vis-svg');
+        expect(svg.getAttribute('role')).toBe('img');
+        expect(svg.hasAttribute('tabindex')).toBe(false);
+        svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await nextTick();
+        expect(el.querySelector('.vis-hover')).toBeNull();
+        expect([selected.length, hovered.length]).toEqual([1, 0]);
+    });
+});
+
+describe('the hover of points (`mode: point`) (review of 5.2)', () => {
+    const svg = el => el.querySelector('svg.vis-svg');
+    const key = async (el, k) => {
+        svg(el).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+        await nextTick();
+    };
+    const hoverTitle = el => el.querySelector('.vis-hover-title')?.textContent;
+    const pointDef = (marks = [{ type: 'point', by: 'c', r: 3 }]) => ({
+        width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 },
+        dims: {
+            x: { column: 'year', type: 'numeric' },
+            y: { column: 'value', type: 'numeric' },
+            c: { column: 'land', hover: {}, categories: { Wien: 'red', Tirol: 'blue', Salzburg: 'green' } },
+        },
+        hover: { mode: 'point' },
+        marks,
+    });
+
+    test('the keys skip the rows without a point, e.g. of no value', async () => {
+        const el = await mount({ def: pointDef(), data: 'year,value,land\n2020,1,Wien\n2021,,Tirol\n2022,3,Salzburg' });
+        await key(el, 'Home');
+        expect(hoverTitle(el)).toBe('Wien');
+        await key(el, 'ArrowRight');
+        expect(hoverTitle(el)).toBe('Salzburg');
+        await key(el, 'End');
+        expect(hoverTitle(el)).toBe('Salzburg');
+        const box = el.querySelector('.vis-hover');
+        expect(box.getAttribute('style') ?? '').not.toMatch(/NaN/);
+        expect(errors).toEqual([]);
+    });
+
+    test('a row which is not stacked has its point at its value, beside stacked ones', async () => {
+        // the bars of 2020 stacked, the points of all years (2021 not stacked)
+        const def = pointDef([{ type: 'bar', by: 'c', stack: true, filter: '@x == 2020', width: 10 }, { type: 'point', by: 'c', r: 3 }]);
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2020,2,Tirol\n2021,3,Salzburg' });
+        const circle = [...el.querySelectorAll('circle')].find(c => c.getAttribute('fill') == 'green');
+        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: +circle.getAttribute('cx'), clientY: +circle.getAttribute('cy') }));
+        await nextTick();
+        expect(hoverTitle(el)).toBe('Salzburg');
+        expect(errors).toEqual([]);
+    });
+
+    test('the point of the keys stays after a new draw, also beside points of the same x', async () => {
+        const def = pointDef();
+        def.dims.c.legend = {};
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2020,2,Tirol\n2020,3,Salzburg\n2021,2,Wien' });
+        // from the left, of the same x from the top
+        await key(el, 'Home');
+        expect(hoverTitle(el)).toBe('Salzburg');
+        await key(el, 'ArrowRight');
+        expect(hoverTitle(el)).toBe('Tirol');
+        // a new draw, e.g. of a toggle of the legend
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').click();
+        await nextTick();
+        expect(hoverTitle(el)).toBe('Tirol');
+        expect(errors).toEqual([]);
+    });
+});
+
+// the sizes of the box of the hover (`size()`, of a function) and of the
+// chart and its facet (600 x 300 at 0, 0) while a test runs
+const layoutOf = size => {
+    override(HTMLElement.prototype, 'offsetWidth', function () { return this.classList.contains('vis-hover') ? size()[0] : 0 });
+    override(HTMLElement.prototype, 'offsetHeight', function () { return this.classList.contains('vis-hover') ? size()[1] : 0 });
+    measureWith(e => e.matches('.vis, .vis-facet') ? DOMRect.fromRect({ x: 0, y: 0, width: 600, height: 300 }) : undefined);
+};
+
+describe('the hover slot (review of 5.2)', () => {
+    const lineDef = tinyLineDef();
+    const lineData = tinyCsv;
+    const move = (el, x = 10) => moveTo(el, x, 50);
+
+    test('a new slot of update draws the hover shown at once, not at the next move', async () => {
+        const { el, vis } = await mountVis({ def: lineDef, data: lineData, slots: { hover: ({ title }) => `A ${title}` } });
+        await move(el);
+        expect(el.querySelector('.vis-hover').textContent).toBe('A 2020');
+        vis.update({ slots: { hover: ({ title }) => `B ${title}` } });
+        await nextTick();
+        expect(el.querySelector('.vis-hover').textContent).toBe('B 2020');
+        expect(errors).toEqual([]);
+    });
+
+    test('a box of another size later (an image loaded) is measured and placed again', async () => {
+        let size = [100, 40];
+        layoutOf(() => size);
+        const el = await mount({ def: lineDef, data: lineData, slots: { hover: ({ title }) => `A ${title}` } });
+        await move(el, 360);
+        // in the middle of the marker vertically
+        const top = () => el.querySelector('.vis-hover').style.top;
+        expect(top()).toBe('-20px');
+        size = [100, 100];
+        resize();
+        expect(top()).toBe('-50px');
         expect(errors).toEqual([]);
     });
 });
