@@ -78,11 +78,27 @@ const loadsElsewhere = value => {
 // handler (e.g. onclick), a link of javascript:, vbscript: or data: (other
 // than of an image), a link of another element than `a` (`tag`, e.g. of
 // image or use) to another origin, or a value which loads one, see
-// loadsElsewhere (not texts, e.g. title)
-const scriptAttr = (name, value, tag = null) => /^(?:[\w-]+:)?on/i.test(name)
-    || (/^(?:[\w-]+:)?(?:href|src|action|formaction)$/i.test(name) && (/^(?:javascript|vbscript|data(?!:image\/)):/i.test(String(value).replace(/[\u0000-\u0020]/g, ''))
-        || (String(tag).toLowerCase() != 'a' && !ofPage(String(value)))))
-    || (!/^(?:data-|aria-|title$)/i.test(name) && loadsElsewhere(value));
+// loadsElsewhere (not texts, e.g. title); the kind of a name is found once
+const scriptAttr = (name, value, tag = null) => {
+    const kind = attrKind(name);
+    return kind == 'handler'
+        || (kind == 'link' && (/^(?:javascript|vbscript|data(?!:image\/)):/i.test(String(value).replace(/[\u0000-\u0020]/g, ''))
+            || (String(tag).toLowerCase() != 'a' && !ofPage(String(value)))))
+        || (kind != 'text' && typeof value != 'number' && loadsElsewhere(value));
+};
+// the kinds of the names of attributes, of the first 1000 names
+const attrKinds = new Map();
+const attrKind = name => {
+    let kind = attrKinds.get(name);
+    if (kind === undefined) {
+        kind = /^(?:[\w-]+:)?on/i.test(name) ? 'handler'
+            : /^(?:[\w-]+:)?(?:href|src|action|formaction)$/i.test(name) ? 'link'
+            : /^(?:data-|aria-|title$)/i.test(name) ? 'text' : 'value';
+        if (attrKinds.size < 1000)
+            attrKinds.set(name, kind);
+    }
+    return kind;
+};
 
 // the value of an attribute of an element, also of a name with a namespace,
 // null without one

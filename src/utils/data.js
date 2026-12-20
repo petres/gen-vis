@@ -365,22 +365,41 @@ const textTime = (text, utc) => {
 
 /**
  * toDate of the values of a column, e.g. of the rows of a dim: the time of
- * a text is kept and read once, the dates of a time series are the same
- * ones of every series (at most `memoSize` texts, the others are read each
- * time). Of one loop over the values, not kept longer: the time zone of
- * local times is the one of the loop.
+ * a text is read once, the dates of a time series are the same ones of
+ * every series, of the inference of the types, of the transforms and of the
+ * rows of the dims, of every chart (the times of texts of UTC and of the
+ * local time zone, at most `memoSize` of each, then they start again; the
+ * local ones of the time zone of their reading, see zoneOf). Of a reader
+ * of its own (`read`, e.g. of the time format of a dim, see parsedDate) of
+ * one loop over the values.
  */
 const memoSize = 100000;
-const dateReader = (utc = false, read = v => toDate(v, utc)) => {
-    const times = new Map();
+const dateTimes = { utc: new Map(), local: new Map(), zone: null };
+// the local time zone: TZ of node (its zone) and the offsets of winter and
+// summer, e.g. of a change of the zone of the system
+const zoneOf = () => `${globalThis.process?.env?.TZ}|${new Date(2024, 0, 1).getTimezoneOffset()}|${new Date(2024, 6, 1).getTimezoneOffset()}`;
+const timesOf = utc => {
+    if (utc)
+        return dateTimes.utc;
+    const zone = zoneOf();
+    if (zone !== dateTimes.zone) {
+        dateTimes.local = new Map();
+        dateTimes.zone = zone;
+    }
+    return dateTimes.local;
+};
+const dateReader = (utc = false, read = null) => {
+    const times = read ? new Map() : timesOf(utc);
+    read ??= v => toDate(v, utc);
     return v => {
         if (typeof v != 'string')
             return read(v);
         let t = times.get(v);
         if (t === undefined) {
             t = read(v);
-            if (times.size < memoSize)
-                times.set(v, t);
+            if (times.size >= memoSize)
+                times.clear();
+            times.set(v, t);
         }
         return t;
     };
@@ -517,17 +536,61 @@ const columnNames = (rows, header = undefined) => {
 // the values of dims of the parsed rows in the prepared ones, e.g. of
 // another column of a control, the rows are the same objects
 const updateData = (rows, data, def, names, columns = null) => {
-    const dims = names.map(n => ({
-        name: n,
-        value: columnValues(rows, columns, def.dims[n].column),
-        convert: columnConverter(def, n, columns),
-    }));
+    const dims = names.map(n => ({ name: n, values: convertedColumn(rows, def, n, columns).values }));
     sourceRows(rows, columns).forEach((r, i) => {
         const e = data[i];
         for (const c of dims)
-            e[c.name] = c.convert(c.value(i));
+            e[c.name] = c.values[i];
     });
     return data;
+};
+
+// the values of the column of the dim `n` converted (`values`, by the
+// index of a row) and the ones it cannot use (`odd`, see checked) with the
+// index of the first one (`first`, -1 without one)
+const convertColumn = (data, def, n, columns) => {
+    const value = columnValues(data, columns, def.dims[n].column);
+    const odd = new Map();
+    const convert = checked(n, def.dims[n], columnConverter(def, n, columns), odd);
+    const length = sourceRows(data, columns).length;
+    const values = new Array(length);
+    let first = -1;
+    for (let i = 0; i < length; i++) {
+        values[i] = convert(value(i));
+        if (first < 0 && odd.size > 0)
+            first = i;
+    }
+    return { values, odd: odd.get(n) ?? null, first };
+};
+
+/**
+ * The converted columns of a list of rows (see convertColumn), kept as long
+ * as the rows by the column and its conversion (the type of the dim, the
+ * time zone of its scale, also the local one, see zoneOf, `parse` and the
+ * locale of its names), so another
+ * chart of the same file, the same chart mounted again or a control which
+ * switches back to a column converts nothing again. The columns of
+ * transforms are made again with every transform, they are converted each time.
+ */
+const convertedColumns = new WeakMap();
+const conversionOf = (def, m) => {
+    if (m.type != 'date')
+        return m.type == 'numeric' ? 'numeric' : 'category';
+    const zone = scaleDef(def.dims, m)?.type == 'utc' ? 'utc' : zoneOf();
+    return typeof m.parse == 'string' ? `date ${zone} ${m.parse} ${JSON.stringify(def.locale ?? null)}` : `date ${zone}`;
+};
+const convertedColumn = (data, def, n, columns) => {
+    const column = def.dims[n].column;
+    if (typeof column != 'string' || columns?.has(column))
+        return convertColumn(data, def, n, columns);
+    const source = sourceRows(data, columns);
+    let kept = convertedColumns.get(source);
+    if (!kept)
+        convertedColumns.set(source, kept = new Map());
+    const key = `${conversionOf(def, def.dims[n])}\0${column}`;
+    if (!kept.has(key))
+        kept.set(key, convertColumn(data, def, n, columns));
+    return kept.get(key);
 };
 
 // the row of the data a prepared row was made of and its index, e.g. for
@@ -557,16 +620,14 @@ const rawIndexOf = PreparedRow.index;
 // columns of transforms; `odd` collects the values the dims cannot use,
 // see oddValues
 const prepareData = (data, def, columns = null, odd = null) => {
-    const dims = Object.keys(def.dims).map(n => ({
-        name: n,
-        value: columnValues(data, columns, def.dims[n].column),
-        convert: odd ? checked(n, def.dims[n], columnConverter(def, n, columns), odd) : columnConverter(def, n, columns),
-    }));
-
+    const dims = Object.keys(def.dims).map(n => ({ name: n, ...convertedColumn(data, def, n, columns) }));
+    // (in the order of their first rows, as of a conversion row by row)
+    if (odd)
+        dims.filter(c => c.odd).sort((a, b) => a.first - b.first).forEach(c => odd.set(c.name, c.odd));
     return sourceRows(data, columns).map((d, i) => {
         const e = new PreparedRow(d, i);
         for (const c of dims)
-            e[c.name] = c.convert(c.value(i));
+            e[c.name] = c.values[i];
         return e;
     })
 };
@@ -1164,6 +1225,8 @@ const absent = v => missing(v) || missingToken(v);
  */
 const inferType = (values, n = values.length, hint = undefined) => {
     const at = typeof values == 'function' ? values : i => values[i];
+    // (the times of the texts, of the rows of the dims afterwards, see dateReader)
+    let date = null;
     // the values of a dim of periods (an `interval`, hint 'date') which are
     // all texts of dates are dates, also years, e.g. "2019" or the number
     // 2019 of JSON (see yearNumber); other numbers are timestamps then, they
@@ -1176,7 +1239,7 @@ const inferType = (values, n = values.length, hint = undefined) => {
             if (checked.has(v) || absent(v))
                 continue;
             checked.add(v);
-            if (!(typeof v == 'string' || yearNumber(v)) || toDate(v) === null)
+            if (!(typeof v == 'string' || yearNumber(v)) || (date ??= dateReader())(v) === null)
                 return inferType(values, n, 'continuous');
             dated = true;
         }
@@ -1209,7 +1272,7 @@ const inferType = (values, n = values.length, hint = undefined) => {
         if (seen.has(v))
             continue;
         seen.add(v);
-        if (!absent(v) && toDate(v) === null)
+        if (!absent(v) && (date ??= dateReader())(v) === null)
             dates = false;
     }
     if (dates)

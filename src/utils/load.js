@@ -79,7 +79,13 @@ const fetchText = url => fetchCached(url);
 // (e.g. of an url without an extension) is binary, parseData reads parquet
 // of its content and the others of its text
 const contentType = format => dataType(format) == 'parquet' || dataType(format) === undefined ? 'arrayBuffer' : 'text';
-const fetchData = (url, format) => fetchCached(url, contentType(format));
+// the reader of parquet (a part of its own) is requested together with the
+// data of a url or format of parquet, not after it arrived (see parseData)
+const parquetReader = format => dataType(format) == 'parquet' && lazy.parquet().catch(() => {});
+const fetchData = (url, format) => {
+    parquetReader(format);
+    return fetchCached(url, contentType(format));
+};
 
 /**
  * The rows of the data of a url, parsed once per request of the cache: the
@@ -94,6 +100,7 @@ const fetchData = (url, format) => fetchCached(url, contentType(format));
  */
 const fetchRows = async (url, format, columns = null, warn = null) => {
     const type = contentType(format);
+    parquetReader(format);
     const entry = cached(url, type);
     const key = JSON.stringify([format ?? null, type == 'arrayBuffer' && columns ? [...columns].sort() : null]);
     entry.rows ??= new Map();
