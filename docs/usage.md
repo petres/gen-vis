@@ -18,7 +18,7 @@ component](#vue-component)), `vue` is an optional peer dependency.
 
 The browser module includes d3 and the styles, for pages without a
 bundler, e.g. from a CDN (`dist-lib/esm/gen-vis.js`): it is one file of
-117 kB (gzipped) and fetches optional parts, e.g. for maps, from `chunks/`
+113 kB (gzipped) and fetches optional parts, e.g. for maps, from `chunks/`
 next to it when a chart needs them:
 
 ```html
@@ -129,16 +129,21 @@ const line: Mark = { type: 'line', by: 'land' };
 const def: Definition = { data: 'data.csv', dims: { x: 'Jahr', y: 'Einwohner', land: 'Bundesland' }, marks: line };
 ```
 
-An application gets the module as a page does: one file of 117 kB gzipped
+An application gets the module as a page does: one file of 113 kB gzipped
 (Vite and webpack 5 copy the parts and the fonts next to it as they are).
-Optional parts load on demand. The sizes are gzipped: the check of the
-definitions (~30 kB, with the texts of the schema) with the first one of `check`, the colors of d3
+Optional parts load on demand, from `chunks/`. The sizes are gzipped: the check of the
+definitions (~49 kB, with the texts of the schema) with the first one of `check`, the colors of d3
 (`d3-scale-chromatic`, ~8 kB) for definitions which name a scheme or an
-interpolator, the parts of maps (`d3-geo`, `topojson-client`, ~13 kB) with
-the first map, the parts of polar charts (~5 kB) with the first one, the
-transforms (~4 kB), the layout of panels (~1 kB), the legend of scales of colors (~2 kB), the languages of
+interpolator, the parts of maps (`d3-geo`, `topojson-client`, their mark
+types, ~18 kB) with the first map, the parts of polar charts (~7 kB) with
+the first one, the rare scales and curves (~4.5 kB: `log`, `pow`, `sqrt`,
+`sequential`, `threshold`, `symlog`, `quantile`, `diverging`, ... and the
+curves other than `linear`, `linearClosed` and `monotoneX`) for
+definitions which name one,
+the transforms (~7 kB), the labels inside areas (~3 kB), the layout of
+panels (~2.4 kB), the legend of scales of colors (~2.3 kB), the languages of
 `Intl` (~1 kB) other than `de` and `en`, the parquet reader (~18 kB) for
-parquet data, and the PNG, the SVG and the CSV (~9 kB) with the first one.
+parquet data, and the PNG, the SVG and the CSV (~11 kB) with the first one.
 
 ### Parquet
 
