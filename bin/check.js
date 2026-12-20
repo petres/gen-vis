@@ -14,7 +14,7 @@ import { fileOf, fileUrl, chartDirs, refusal, isLocal } from './export.js';
 
 const require = createRequire(import.meta.url);
 const schemaFile = fileURLToPath(new URL('../schema.json', import.meta.url));
-const checkModule = fileURLToPath(new URL('../dist/check.js', import.meta.url));
+const checkModule = fileURLToPath(new URL('../dist-lib/esm/check.js', import.meta.url));
 
 // the path of a part of the definition as the ones of validateDef, e.g.
 // "/marks/0/type" is "marks[0].type", the parts of a single mark, annotation
@@ -134,7 +134,7 @@ const schemaErrors = (errors, def) => {
  */
 export const createChecker = async ({ root = null, allow = [], schemes = [] } = {}) => {
     if (!existsSync(checkModule))
-        throw new Error(`the check module ${checkModule} is missing, it is built by npm run build`);
+        throw new Error(`the check module ${checkModule} is missing, it is built by npm run lib`);
     const gv = await import(checkModule);
     await gv.loadTransforms();
     // (the colors do not matter to the check, a name alone has a placeholder)

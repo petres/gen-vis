@@ -3,7 +3,6 @@
 export { selection, staticCopy, selectParts, partsBox, backgroundOf, renderImage, renderSvg, saveFile, csvOf, csvCell, defaultWidth, padding };
 
 import { facetBy } from "@/utils/normalize";
-import * as d3 from "@/utils/d3";
 import { selectedEntry, templateRefs } from "@/utils/def";
 import { isOperator, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
@@ -306,6 +305,14 @@ const saveFile = (blob, name) => {
 const csvCell = value => typeof value == 'string' && value.length > 1 && /^[=+\-@\t\r]/.test(value)
     && !/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(value) ? `'${value}` : value;
 
+// the text of CSV of `rows` (objects) in their `columns`, as csvFormat of
+// d3-dsv: the names in the first line, a value of a comma, a quote or a
+// line break in quotes (RFC 4180), a date of UTC as ISO 8601 without the
+// parts which are 0, e.g. 2024-06-01 of midnight
+const csvValue = v => v == null ? '' : v instanceof Date ? (isNaN(v) ? 'Invalid Date' : v.toISOString().replace(/\.000Z$/, 'Z').replace(/:00Z$/, 'Z').replace(/T00:00Z$/, ''))
+    : /["\n\r,]/.test(v += '') ? `"${v.replace(/"/g, '""')}"` : v;
+const csvFormat = (rows, columns) => [columns, ...rows.map(row => columns.map(c => row[c]))].map(r => r.map(csvValue).join(',')).join('\n');
+
 // the rows shown as CSV, in the columns of the dims, the values as the
 // ones of the data, e.g. dates as they are in the file, also the columns of
 // transforms (see tableOf of utils/table.js); the names and the texts
@@ -313,5 +320,5 @@ const csvCell = value => typeof value == 'string' && value.length > 1 && /^[=+\-
 const csvOf = (store, rows) => {
     const { columns, cells } = tableOf(store, rows);
     const names = columns.map(csvCell);
-    return d3.csvFormat(cells.map(row => Object.fromEntries(names.map((c, j) => [c, csvCell(row[j])]))), names);
+    return csvFormat(cells.map(row => Object.fromEntries(names.map((c, j) => [c, csvCell(row[j])]))), names);
 };

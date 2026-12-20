@@ -17,9 +17,9 @@ component](#vue-component)), `vue` is an optional peer dependency.
 ## Browser module
 
 The browser module includes d3 and the styles, for pages without a
-bundler, e.g. from a CDN (`dist-lib/esm/gen-vis.js`): it loads 116 kB
-(gzipped) at first and fetches optional parts, e.g. for maps, from the
-files next to it when a chart needs them:
+bundler, e.g. from a CDN (`dist-lib/esm/gen-vis.js`): it is one file of
+113 kB (gzipped) and fetches optional parts, e.g. for maps, from `chunks/`
+next to it when a chart needs them:
 
 ```html
 <div class="genVis" data-def-file="/data/bev/def.json"></div>
@@ -38,20 +38,25 @@ user; a page loads the module.)
 
 It contains no Vue. A page that loads Vue 3 as a script (the global
 `Vue` from `vue.global.prod.js`, or `vue` in its import map) gets a
-component for its own Vue from the module: `vuePlugin(Vue)` is the
+component for its own Vue from the file of the Vue adapter next to it,
+`vue-adapter.js` (it imports the module, 1.2 kB more; since 6.0 the module
+itself has not the adapter): `vuePlugin(Vue)` is the
 plugin which registers `<GenVis>` (its `component` is the component),
 `createVueComponent(Vue)` the component itself, the same as the [Vue
 component](#vue-component):
 
 ```js
 import * as Vue from 'vue';
-import { vuePlugin } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/dist-lib/esm/gen-vis.js';
+import { vuePlugin } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/vue-adapter.js';
 Vue.createApp(App).use(vuePlugin(Vue)).mount('#app');
 ```
 
-With a bundler the module is `@preschen/gen-vis/esm`, with its types
-(`types/esm.d.ts`: the ones of the main entry and `createVueComponent` and
-`vuePlugin` of the Vue of the page).
+With a bundler it is the same module: `@preschen/gen-vis` is
+`dist-lib/esm/gen-vis.js`, the Vue adapter `dist-lib/esm/vue.js`, `/check`
+`dist-lib/esm/check.js` (the package has one build since 6.0, with d3 and its
+other dependencies inside, so an application resolves none of them).
+`@preschen/gen-vis/esm` is the module too, with its types (`types/esm.d.ts`,
+the ones of the main entry).
 
 `npm run lib` builds it in `dist-lib/esm/`, with the [export
 page](export.md#export-page). `npm run upload` copies all of `dist-lib/`
@@ -124,15 +129,41 @@ const line: Mark = { type: 'line', by: 'land' };
 const def: Definition = { data: 'data.csv', dims: { x: 'Jahr', y: 'Einwohner', land: 'Bundesland' }, marks: line };
 ```
 
-Optional parts load on demand, so your bundler splits them into separate
-chunks; the rest is ~68 kB gzipped. The sizes are gzipped: the check of the
-definitions (~30 kB, with the texts of the schema) with the first one of `check`, the colors of d3
+An application gets the module as a page does: one file of 113 kB gzipped
+(Vite and webpack 5 copy the parts and the fonts next to it as they are).
+Optional parts load on demand, from `chunks/`. The sizes are gzipped: the check of the
+definitions (~49 kB, with the texts of the schema) with the first one of `check`, the colors of d3
 (`d3-scale-chromatic`, ~8 kB) for definitions which name a scheme or an
-interpolator, the parts of maps (`d3-geo`, `topojson-client`, ~13 kB) with
-the first map, the parts of polar charts (~5 kB) with the first one, the
-transforms (~4 kB), the layout of panels (~1 kB), the legend of scales of colors (~2 kB), the languages of
+interpolator, the parts of maps (`d3-geo`, `topojson-client`, their mark
+types, ~18 kB) with the first map, the parts of polar charts (~7 kB) with
+the first one, the rare scales and curves (~4.5 kB: `log`, `pow`, `sqrt`,
+`sequential`, `threshold`, `symlog`, `quantile`, `diverging`, ... and the
+curves other than `linear`, `linearClosed` and `monotoneX`) for
+definitions which name one,
+the transforms (~7 kB), the labels inside areas (~3 kB), the layout of
+panels (~2.4 kB), the legend of scales of colors (~2.3 kB), the languages of
 `Intl` (~1 kB) other than `de` and `en`, the parquet reader (~18 kB) for
-parquet data, and the PNG, the SVG and the CSV (~9 kB) with the first one.
+parquet data, and the PNG, the SVG and the CSV (~11 kB) with the first one.
+
+### Parquet
+
+The parquet reader reads snappy, the compression of arrow (R, Python), pandas
+and duckdb by default. A page whose files are compressed otherwise (gzip,
+brotli, zstd, e.g. polars by default, or lz4) registers the decompressors
+once, before its charts load, e.g. the ones of
+[hyparquet-compressors](https://www.npmjs.com/package/hyparquet-compressors)
+(75 kB gzipped, most of it brotli):
+
+```js
+import { registerCompressors } from '@preschen/gen-vis';
+import { compressors } from 'hyparquet-compressors';
+registerCompressors(compressors);
+```
+
+(of `@preschen/gen-vis/check` for scripts which read data with `parseData`).
+Without them a chart of such a file shows an error which names its
+compression. The CLI (`gen-vis export`, `gen-vis check`) reads snappy only:
+write the files with snappy, e.g. `compression="snappy"` of polars.
 
 ## Vue component
 
@@ -575,11 +606,10 @@ superscripts and subscripts (e.g. CO₂, m³), arrows, mathematical operators
 geometric shapes (●, ▲), subset by `scripts/fonts.sh` (about 140 kB, a
 browser loads only the ones of the texts, e.g. 50 kB of German; Inter has
 no ⌀, the font of the computer draws it), once in the package, in
-`dist-lib/esm/chunks/fonts/`: the module loads them next to its chunk, the
-es modules for bundlers (`dist/`) of `new URL("../dist-lib/esm/chunks/fonts/…",
-import.meta.url)`, which bundlers of applications copy (e.g. webpack 5 and
-vite; a copy of `dist-lib/`, e.g. of `npm run upload`, has them, unpkg and
-jsDelivr serve them). The rules are
+`dist-lib/esm/chunks/fonts/`: the module loads them of `new
+URL("./chunks/fonts/…", import.meta.url)`, which bundlers of applications copy
+(e.g. webpack 5 and vite; a copy of `dist-lib/`, e.g. of `npm run upload`,
+has them, unpkg and jsDelivr serve them). The rules are
 also a stylesheet next to them, `inter.css`, e.g. of the font for texts of
 the page: an application imports it from the package
 (`import '@preschen/gen-vis/inter.css'`, its bundler copies the woff2 files), a

@@ -11,5 +11,7 @@ export { registerScheme } from '@/utils/d3';
 // the rows of data as the load reads them (CSV, TSV, JSON, parquet), the
 // transforms (validateDef infers the types of their columns once loaded)
 export { parseData, dataFormat } from '@/utils/data';
+// the decompressors of parquet files other than snappy, see utils/codecs.js
+export { registerCompressors } from '@/utils/codecs';
 export { loadTransforms } from '@/utils/transform';
 export { resolve, variants } from '@/utils/resolve';

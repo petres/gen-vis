@@ -3,33 +3,18 @@
 export { parseParquet };
 
 import { parquetMetadata, parquetReadObjects, parquetSchema } from 'hyparquet';
+import { compressors } from '@/utils/codecs';
 
-// snappy, the default of arrow, pandas and duckdb, is part of hyparquet, the
-// decompressors of the other compressions are loaded one by one, only the
-// ones of the file, e.g. zstd of polars (3 kB), not all of
-// hyparquet-compressors (75 kB, most of it brotli)
+// snappy, the default of arrow, pandas, duckdb and polars, is part of
+// hyparquet, the decompressors of the other compressions are the ones the
+// page registered (registerCompressors), e.g. of hyparquet-compressors (75 kB,
+// most of it brotli), which no chart of the package's users needed
 const builtIn = ['UNCOMPRESSED', 'SNAPPY'];
-const decompressors = {
-    GZIP: async () => {
-        const { gunzip } = await import('hyparquet-compressors/src/gzip.js');
-        return (input, length) => gunzip(input, new Uint8Array(length));
-    },
-    ZSTD: async () => {
-        const { decompress } = await import('fzstd');
-        return input => decompress(input);
-    },
-    BROTLI: async () => (await import('hyparquet-compressors/src/brotli.js')).decompressBrotli,
-    LZ4: async () => (await import('hyparquet-compressors/src/lz4.js')).decompressLz4,
-    LZ4_RAW: async () => (await import('hyparquet-compressors/src/lz4.js')).decompressLz4Raw,
-};
-const loadCompressors = async codecs => {
-    const others = [...new Set(codecs.filter(c => !builtIn.includes(c)))];
-    if (others.length == 0)
-        return undefined;
-    const unknown = others.filter(c => !Object.hasOwn(decompressors, c));
-    if (unknown.length)
-        throw new Error(`Unknown compression of parquet: ${unknown.join(', ')}`);
-    return Object.fromEntries(await Promise.all(others.map(async c => [c, await decompressors[c]()])));
+const compressorsOf = codecs => {
+    const missing = codecs.filter(c => !builtIn.includes(c) && !Object.hasOwn(compressors, c));
+    if (missing.length)
+        throw new Error(`the parquet file is compressed with ${missing.join(' and ')}, which gen-vis reads after registerCompressors(compressors) with the decompressors of hyparquet-compressors, see "Parquet" of docs/usage.md; snappy needs none`);
+    return { ...compressors };
 };
 
 const decoder = new TextDecoder();
@@ -217,10 +202,10 @@ const parseParquet = async (data, columns = null) => {
         .map(c => c.meta_data?.codec)))];
     // bytes stay bytes (`utf8: false`), e.g. of decimals of only the logical
     // type, normalize reads the others as text
-    const compressors = await loadCompressors(codecs);
+    const decompressors = compressorsOf(codecs);
     let rows;
     try {
-        rows = await parquetReadObjects({ file, metadata, columns: [...used], compressors, utf8: false });
+        rows = await parquetReadObjects({ file, metadata, columns: [...used], compressors: decompressors, utf8: false });
     } catch (error) {
         throw broken(error);
     }

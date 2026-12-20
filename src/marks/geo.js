@@ -2,6 +2,7 @@ import { evaluate } from "@/utils/expr";
 import { directOf, rowOf } from "@/utils/draw";
 import { perRow, finite, halo } from "@/marks/elements";
 import { warnOnce } from "@/utils/warn";
+import { defaults } from "@/marks/defaults";
 
 const keyOf = (ctx, row) => String(row[ctx.store.def.geo.join]);
 
@@ -119,8 +120,9 @@ const positioned = (type, x, y, labels = false) => ({
     },
 });
 
-// the mark types of maps, the geometry is drawn in the projection of the facet
-export default {
+// the mark types of maps, the geometry is drawn in the projection of the
+// facet, loaded with the first map (see coords/geo.js)
+const types = {
     // all features, e.g. as background or borders, the props are the ones of
     // the facet, e.g. of the globals
     'geo:base': {
@@ -173,3 +175,6 @@ export default {
         },
     },
 };
+
+// with their default props, see marks/defaults.js
+export default Object.fromEntries(Object.entries(types).map(([name, t]) => [name, { ...t, defaults: defaults[name] }]));

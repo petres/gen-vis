@@ -1,9 +1,11 @@
 // a map, the features of the geometry of the definition in a projection, the
 // rows are joined to them by the dim `join` of the geometry. The
-// projection, the annotations and the hover, with d3-geo, are loaded with the
-// first map, see coords/geo-map.js and loadCoord of coords/index.js.
+// projection, the annotations, the hover and the mark types (geo:region,
+// ...), with d3-geo, are loaded with the first map, see coords/geo-map.js
+// and loadCoord of coords/index.js.
 
 import { lazy } from '@/utils/lazy';
+import { markTypes } from '@/marks';
 
 // the dim of the regions, its values are the keys of the features
 const joinOf = store => store.def.geo?.join;
@@ -30,5 +32,8 @@ export default {
     axes: () => {},
     // a text or a circle at `lon` and `lat`, e.g. of a city
     annotations: ['text', 'circle'],
-    load: () => lazy.geoMap(),
+    load: () => lazy.geoMap().then(m => {
+        Object.assign(markTypes, m.markTypes);
+        return m;
+    }),
 };

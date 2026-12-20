@@ -23,6 +23,10 @@ import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
 import { parentsOf } from "@/utils/load";
 
+// the scales loaded later (utils/more.js, which the check has) are known to
+// it, e.g. a log scale of the domains of annotations (makeScale)
+Object.assign(d3.scales, moreScales);
+
 // the interpolations of the mark types with a curve, e.g. cartesian:line
 const curveNames = d3.curveNames;
 

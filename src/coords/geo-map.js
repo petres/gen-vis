@@ -1,13 +1,16 @@
-// the parts of maps with d3-geo, loaded with the first map, see coords/geo.js
+// the parts of maps with d3-geo, loaded with the first map, see coords/geo.js,
+// and their mark types (marks/geo.js)
+export { markTypes };
+
 import {
     geoAlbers, geoAlbersUsa, geoAzimuthalEqualArea, geoAzimuthalEquidistant, geoBounds, geoConicConformal,
     geoConicEqualArea, geoConicEquidistant, geoContains, geoEqualEarth, geoEquirectangular, geoGnomonic,
     geoIdentity, geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoStereographic, geoStream, geoTransverseMercator,
-} from 'd3-geo';
+} from '@/vendor/d3/d3-geo/index.js';
 import { named } from "@/utils/registry";
 import { annotationItem } from "@/coords/annotations";
 import { rect, placeLine } from "@/coords/hover";
-import { featureByKey } from "@/marks/geo";
+import markTypes, { featureByKey } from "@/marks/geo";
 import { labelSize } from "@/marks/elements";
 import { isObject } from "@/utils/values";
 import { warnOnce } from "@/utils/warn";

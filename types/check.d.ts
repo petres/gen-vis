@@ -13,6 +13,8 @@ export declare function registerMarkType(name: string, type: MarkType): void;
 export declare function registerCoord(name: string, coord: Record<string, unknown>): void;
 /** A scheme of its own, e.g. the colors of a house style, for `scheme` of the categories and the scales as the ones of d3, `colors` are CSS colors; returns a function which restores the scheme registered before under that name. */
 export declare function registerScheme(name: string, colors: string[] | (string[] | null | undefined)[]): () => void;
+/** The decompressors of parquet files other than snappy, see `registerCompressors` of the package. */
+export declare function registerCompressors(compressors: Record<string, (input: Uint8Array, outputLength: number) => Uint8Array>): void;
 /** The rows of data as the load reads them: CSV, TSV, JSON (a list of rows) or parquet (bytes), by `format` or by the content. */
 export declare function parseData(data: string | ArrayBuffer | ArrayBufferView | Record<string, unknown>[], format?: 'csv' | 'tsv' | 'json' | 'parquet', columns?: string[] | null): Promise<Record<string, unknown>[]>;
 /** The format of the data of a url: `format` or the one of its extension, undefined of neither. */

@@ -2,7 +2,7 @@
 // utils/transform.js
 export { applyTransforms, transformTypes };
 
-import { quantile } from "d3-array";
+import { quantile } from "@/vendor/d3/d3-array/index.js";
 import { absent, columnNames, dateReader, parsedDate, toDate, toNumber } from "@/utils/data";
 import { fillTemplate } from "@/utils/def";
 import { bind, constant, refNames } from "@/utils/expr";

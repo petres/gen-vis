@@ -344,6 +344,8 @@ export declare function registerCoord(name: string, coord: Record<string, unknow
 export declare function registerScheme(name: string, colors: string[] | (string[] | null | undefined)[]): () => void;
 /** The defaults of the parts of all charts of the page instead of the built-in ones, the prop `defaults` of a chart takes precedence, null removes them. */
 export declare function registerDefaults(defaults: GenVisDefaults | null): void;
+/** The decompressors of parquet files other than snappy by the names of the compressions, e.g. `compressors` of hyparquet-compressors (`BROTLI`, `GZIP`, `ZSTD`, `LZ4`, `LZ4_RAW`), for the data of every chart after it. */
+export declare function registerCompressors(compressors: Record<string, (input: Uint8Array, outputLength: number) => Uint8Array>): void;
 /** The marks of an element of `element` per row, the elements of the draw before are updated. */
 export declare function perRow(groups: MarkGroup[], element: string,
     translate?: (values: MarkValues, row: Row, group: MarkGroup) => MarkValues,

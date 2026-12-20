@@ -1,6 +1,6 @@
 export { itemOf, create, setAttr, getAttr, scriptAttr, scriptElement, loadsElsewhere, join, pointer, cubicInOut, animate, interrupt, interruptAll, finish, targetOf, onEnd };
 
-import { interpolate, interpolateTransformSvg } from 'd3-interpolate';
+import { interpolate } from '@/vendor/d3/d3-interpolate/index.js';
 
 // the elements of the charts without a framework: the keyed join of items to
 // the children of an element (see join), the position of a pointer (see
@@ -269,13 +269,28 @@ const end = (a, done) => {
         a.ends.forEach(fn => fn(a.node));
 };
 
+// the transforms between two translations, e.g. `translate(10,0)` of the
+// ticks of an axis or `translate(60 20)` of the plot area, no transform is
+// translate(0,0); it throws of other transforms (they are set at once)
+const translate = /^\s*(?:translate\(\s*([-+.\deE]+)(?:[\s,]+([-+.\deE]+))?\s*\)\s*)?$/;
+const translation = (a, b) => {
+    const [x0, y0, x1, y1] = [a, b].flatMap(t => {
+        const m = translate.exec(t);
+        if (!m)
+            throw new Error(`no translation: ${t}`);
+        return [m[1] ?? 0, m[2] ?? 0].map(Number);
+    });
+    return t => `translate(${x0 + (x1 - x0)*t},${y0 + (y1 - y0)*t})`;
+};
+
 /**
  * Moves the attributes of `node` from their values to the ones of `attrs`
  * (names, also with a namespace, e.g. `xlink:href`, and values) in
  * `duration` milliseconds (250 by default) with `ease` (by default
  * cubicInOut, as in d3-transition), interpolated as by d3-transition: a
- * `transform` by interpolateTransformSvg, other values by interpolate of
- * d3-interpolate (numbers, colors and the numbers in texts). The values
+ * `transform` of a translation by its x and y (see translation; others are
+ * set at once), other values by interpolate of d3-interpolate (numbers,
+ * colors and the numbers in texts). The values
  * before are the ones of now, null values and the ones of attributes
  * without a value before are set at once. The end values are the ones of
  * `attrs`, as they are, see targetOf. The animations of the channels of an
@@ -303,11 +318,10 @@ const animate = (node, attrs, { channel = 'vis', duration = 250, ease = cubicInO
         target[name] = value;
         if (before === String(value))
             continue;
-        // a transform which the environment can not read, e.g. of jsdom
-        // without the transforms of svg, is set at once
+        // a transform which is no translation is set at once
         let tween;
         try {
-            tween = custom?.[name] ?? (name == 'transform' ? interpolateTransformSvg : interpolate)(before, value);
+            tween = custom?.[name] ?? (name == 'transform' ? translation : interpolate)(before, value);
         } catch {
             setAttr(node, name, value);
             delete target[name];

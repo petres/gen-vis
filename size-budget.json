@@ -1,0 +1,33 @@
+{
+    "firstLoad": {
+        "gzip": 113.2,
+        "brotli": 99.7,
+        "files": 1
+    },
+    "parts": {
+        "validate": 48.7,
+        "parquet": 18.3,
+        "geo-map": 17.6,
+        "colors": 8.1,
+        "transform-types": 6.7,
+        "polar-plot": 6.7,
+        "export-svg": 5.4,
+        "inside": 3.1,
+        "more": 4.5,
+        "export": 3,
+        "panels": 2.4,
+        "export.js": 2.4,
+        "color-legend": 2.3,
+        "raster": 1.5,
+        "table": 1,
+        "locale-intl": 0.9,
+        "check.js": 0.3,
+        "vue.js": 0.2,
+        "vue-adapter.js": 1.2
+    },
+    "otherPart": 3,
+    "package": {
+        "packed": 525,
+        "unpacked": 1400
+    }
+}

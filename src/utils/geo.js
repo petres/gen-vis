@@ -1,7 +1,7 @@
 export { geoFeatures, geoKey, geoMesh };
 
 // the features of the geometry of maps, loaded with the first map
-import { geoArea } from 'd3-geo';
+import { geoArea } from '@/vendor/d3/d3-geo/index.js';
 import { feature, mesh } from "topojson-client";
 
 // the rings of d3 are clockwise, the ones of GeoJSON (RFC 7946) counterclockwise,

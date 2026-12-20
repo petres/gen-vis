@@ -1,4 +1,4 @@
-export { createGenVis, mountGenVisElement, mountGenVisByClass, unmountGenVisElement, registerMarkType, registerCoord, registerScheme, registerDefaults, perRow, perGroup };
+export { createGenVis, mountGenVisElement, mountGenVisByClass, unmountGenVisElement, registerMarkType, registerCoord, registerScheme, registerDefaults, registerCompressors, perRow, perGroup };
 
 import { createGenVis } from '@/comp/app'
 import { registerMarkType } from '@/marks'
@@ -6,6 +6,7 @@ import { perRow, perGroup } from '@/marks/elements'
 import { registerCoord } from '@/coords'
 import { registerScheme } from '@/utils/d3'
 import { registerDefaults } from '@/utils/defaults'
+import { registerCompressors } from '@/utils/codecs'
 
 // the props of the buttons, the debug output and lazy, "false" is false, a
 // string other than "true" and "" is the name of the file, e.g. of

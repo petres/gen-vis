@@ -273,8 +273,9 @@ is one of dates, the same time everywhere), dates (without a time) and timestamp
 with a scale, less than half the size, also of bytes and of only the logical
 type, also of 18 digits) and floats of 32 and of 16 bits are the numbers of their text, the
 same as the ones of csv, e.g. `22.1637`, also in lists and structs; missing values are `null`. Snappy, the default of arrow (R, Python), pandas and
-duckdb, is read directly, other compressions load the decompressor of the
-ones of the file, e.g. zstd of polars (~3 kB gzipped). Data of a `.parquet`
+duckdb, is read directly, other compressions (e.g. zstd, the default of
+polars) need the decompressors which the page registers, see
+[usage](usage.md#parquet). Data of a `.parquet`
 url (or of `"dataFormat": "parquet"`) which does not begin with `PAR1` is an
 error which shows its beginning, e.g. of the page of HTML of a wrong url or
 of CSV, a file cut off is one of a broken file.

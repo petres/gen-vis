@@ -4,34 +4,34 @@
 // colors of d3-scale-chromatic are only loaded for definitions which name
 // one (see loadColors), the projections of maps with the first map (see
 // coords/geo.js).
-import { scaleBand, scaleLinear, scaleLog, scaleOrdinal, scalePoint, scalePow, scaleSequential, scaleSqrt, scaleThreshold, scaleTime, scaleUtc } from 'd3-scale';
+import { scaleBand, scaleLinear, scaleOrdinal, scalePoint, scaleTime, scaleUtc } from '@/vendor/d3/d3-scale/index.js';
 import { named } from '@/utils/registry';
 
-export { bisectCenter, bisectLeft, bisectRight, extent, greatest, group, least, max, mean, min, nice, range, tickStep, ticks } from 'd3-array';
-export { csvFormat, dsvFormat } from 'd3-dsv';
-export { formatLocale, precisionFixed } from 'd3-format';
-export { interpolate, piecewise } from 'd3-interpolate';
-export { scaleLinear } from 'd3-scale';
+export { bisectCenter, bisectLeft, bisectRight, extent, greatest, group, least, max, mean, min, nice, range, tickStep, ticks } from '@/vendor/d3/d3-array/index.js';
+// the rows of CSV and TSV, see utils/dsv.js
+export { dsvFormat } from '@/utils/dsv';
+export { formatLocale, precisionFixed } from '@/vendor/d3/d3-format/index.js';
+export { interpolate, piecewise } from '@/vendor/d3/d3-interpolate/index.js';
+export { scaleLinear } from '@/vendor/d3/d3-scale/index.js';
 export {
     area, line,
-    curveLinear, curveLinearClosed, curveMonotoneX, curveStep, curveStepAfter, curveStepBefore,
-} from 'd3-shape';
+    curveLinear, curveLinearClosed, curveMonotoneX,
+} from '@/vendor/d3/d3-shape/index.js';
 export {
     timeSecond, timeMinute, timeHour, timeDay, timeWeek, timeMonday, timeMonth, timeYear,
     utcSecond, utcMinute, utcHour, utcDay, utcWeek, utcMonday, utcMonth, utcYear,
     timeTickInterval, utcTickInterval,
-} from 'd3-time';
-export { timeFormatLocale } from 'd3-time-format';
+} from '@/vendor/d3/d3-time/index.js';
+export { timeFormatLocale } from '@/vendor/d3/d3-time-format/index.js';
 import { lazy } from '@/utils/lazy';
 
 export { named };
 
-// the scales (`scale.type`), e.g. linear, time, band or sequential: the
-// common ones, the others (see scaleNames) are loaded for the definitions
-// which name one, see loadMore
+// the scales (`scale.type`), e.g. linear, time or band: the common ones
+// (the default types of dims), the others (see scaleNames), e.g. log or
+// sequential, are loaded for the definitions which name one, see loadMore
 export const scales = {
-    band: scaleBand, linear: scaleLinear, log: scaleLog, ordinal: scaleOrdinal, point: scalePoint, pow: scalePow,
-    sequential: scaleSequential, sqrt: scaleSqrt, threshold: scaleThreshold, time: scaleTime, utc: scaleUtc,
+    band: scaleBand, linear: scaleLinear, ordinal: scaleOrdinal, point: scalePoint, time: scaleTime, utc: scaleUtc,
 };
 // the names of all scales and curves, known before the others are loaded, e.g. to validateDef
 export const scaleNames = ['band', 'diverging', 'divergingLog', 'divergingPow', 'divergingSqrt', 'divergingSymlog', 'identity', 'linear',

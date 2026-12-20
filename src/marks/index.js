@@ -2,7 +2,6 @@ export { markTypes, registerMarkType };
 
 import elements from "@/marks/elements";
 import cartesian from "@/marks/cartesian";
-import geo from "@/marks/geo";
 import annotations from "@/marks/annotations";
 import { defaults } from "@/marks/defaults";
 import { publicType } from "@/marks/public";
@@ -35,23 +34,23 @@ import { publicType } from "@/marks/public";
  *   "cartesian:line"), an object or a function of the props of the mark,
  *   see marks/defaults.js and utils/normalize.js
  */
-// the mark types of polar plots are loaded with the first one, until then
-// they are known by their names, e.g. to validateDef, see coords/polar.js
-const later = (name, parts) => ({
+// the mark types of polar plots and of maps are loaded with the first one,
+// until then they are known by their names, e.g. to validateDef, see
+// coords/polar.js and coords/geo.js
+const later = (coord, charts) => (name, parts) => [`${coord}:${name}`, {
     ...parts,
-    coords: ['polar'],
+    coords: [coord],
     update: true,
-    marks() { throw new Error(`the mark type '${name}' is one of polar charts, of "coord": "polar"`); },
-});
-const polar = {
-    'polar:line': later('polar:line', { curve: true }),
-    'polar:area': later('polar:area', { curve: true }),
-    'polar:arc': later('polar:arc'),
-    'polar:circle': later('polar:circle'),
-    'polar:text': later('polar:text'),
-};
+    marks() { throw new Error(`the mark type '${coord}:${name}' is one of ${charts}, of "coord": "${coord}"`); },
+}];
+const polar = later('polar', 'polar charts');
+const geo = later('geo', 'maps');
+const loadedLater = Object.fromEntries([
+    polar('line', { curve: true }), polar('area', { curve: true }), polar('arc'), polar('circle'), polar('text'),
+    geo('base'), geo('region'), geo('circle'), geo('text'), geo('mesh'),
+]);
 
-const markTypes = { ...elements, ...cartesian, ...polar, ...geo, ...annotations };
+const markTypes = { ...elements, ...cartesian, ...loadedLater, ...annotations };
 Object.entries(defaults).forEach(([name, d]) => markTypes[name].defaults = d);
 
 // the types of the package get the context of the facet with its store, the
