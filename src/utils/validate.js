@@ -12,7 +12,8 @@ import { annotationKeys } from "@/coords/annotations.js";
 import { projectionNames } from "@/coords/geo.js";
 import { applyTransforms, dateColumns, madeColumns } from "@/utils/transform";
 import { columnKeys, madeBy, replacesRows, rowColumns, transformNames, transformTypes } from "@/utils/transform-descriptors";
-import { transformKeys } from "@/utils/transform-keys";
+import { transformKeys } from "@/utils/transform-details";
+import { regressionMethods, transformOps, windowOps } from "@/utils/transform-types";
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
@@ -1461,7 +1462,7 @@ const foldedColumns = (t, columns) => {
 // the operation of an aggregate or a window (the ops of its descriptor), also
 // a template, the probability of a quantile, the names of several ops
 const checkOps = (t, path, warn) => {
-    const ops = transformTypes[t.type].ops;
+    const ops = transformOps[t.type];
     // several ops of an aggregate, a column of each
     const several = t.type == 'aggregate' && Array.isArray(t.op);
     const given = several ? t.op : [t.op];
@@ -1541,7 +1542,7 @@ const transformChecks = {
     aggregate: checkOps,
     window: (t, path, warn) => {
         checkOps(t, path, warn);
-        if (transformTypes.window.windowOps.includes(t.op))
+        if (windowOps.includes(t.op))
             checkSize(t, path, warn);
         if (t.offset !== undefined && !(Number.isInteger(t.offset) && t.offset > 0) && !isTemplate(t.offset))
             warn(`${path}.offset`, `the number of the rows before or after the row, a positive integer, e.g. 1`);
@@ -1555,13 +1556,12 @@ const transformChecks = {
     },
     // the x of a regression, its method and the degree of a polynomial
     regression: (t, path, warn) => {
-        const methods = transformTypes.regression.methods;
         if (typeof t.x != 'string')
             warn(`${path}.x`, `the column of the x values is needed, e.g. "x": "gdp"`);
         if (typeof t.as != 'string')
             warn(`${path}.as`, `the name of the column of the fitted values is needed, e.g. "trend"`);
-        if (t.method !== undefined && !methods.includes(t.method) && !isTemplate(t.method))
-            warn(`${path}.method`, `unknown method '${t.method}'${choices(t.method, methods)}`);
+        if (t.method !== undefined && !regressionMethods.includes(t.method) && !isTemplate(t.method))
+            warn(`${path}.method`, `unknown method '${t.method}'${choices(t.method, regressionMethods)}`);
         if (t.degree !== undefined && t.method != 'poly' && !isTemplate(t.method))
             warn(`${path}.degree`, `only of the method 'poly', e.g. "method": "poly", "degree": 2`);
         else if (t.degree !== undefined && ![2, 3].includes(t.degree) && !isTemplate(t.degree))
@@ -1590,7 +1590,7 @@ const checkTransforms = ({ def, globals, warn, rows }) => {
         const path = `transform[${i}]`;
         if (!isObject(t))
             return warn(path, `expected a transform, e.g. { "type": "index", "column": "value", "base": { "year": "{base}" } }`);
-        // the registered transforms and their keys, see utils/transform-keys.js
+        // the registered transforms and their keys, see utils/transform-details.js
         const type = Object.hasOwn(transformTypes, t.type) ? transformTypes[t.type] : undefined;
         const keys = type ? transformKeys[t.type] : undefined;
         if (t.type === undefined)

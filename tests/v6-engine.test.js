@@ -67,7 +67,7 @@ describe('D6: one descriptor per type of transform', () => {
         const props = schema.definitions.transform.properties;
         expect(props.type.enum).toEqual(transformNames);
         // every key of a type is one of the schema, and the other way round
-        const { transformKeys } = await import('@/utils/transform-keys');
+        const { transformKeys } = await import('@/utils/transform-details');
         expect(Object.keys(transformKeys)).toEqual(transformNames);
         expect([...new Set(transformNames.flatMap(n => transformKeys[n]))].sort()).toEqual(Object.keys(props).filter(k => k != 'type').sort());
         // the keys of the columns it reads are keys of the type
@@ -130,6 +130,7 @@ describe('D8: compile returns its forms, the check reads them', () => {
 describe('D14: the defaults of a definition from one source', () => {
     test('the defaults of the schema are the ones of src/schema/defaults.js', async () => {
         const defaults = await import('@/schema/defaults.js');
+        const details = await import('@/utils/transform-details');
         const { schema } = await import('@/schema/definition.js');
         const d = schema.definitions;
         const t = d.transform.properties;
@@ -139,7 +140,7 @@ describe('D14: the defaults of a definition from one source', () => {
             t.min, t.seed, t.scale, t.offset, t.year, t.method, t.degree].map(s => s.default))
             .toEqual([defaults.height, defaults.localeBase, defaults.hoverRadius, defaults.axisPadding, defaults.axisTitleGap, defaults.legendSize,
                 defaults.markCurve, defaults.geoKey, defaults.geoName, defaults.geoProjection, defaults.geoProjection,
-                ...['Min', 'Seed', 'Scale', 'Offset', 'Year', 'Method', 'Degree'].map(k => defaults[`transform${k}`])]);
+                ...['Min', 'Seed', 'Scale', 'Offset', 'Year', 'Method', 'Degree'].map(k => details[`transform${k}`])]);
         expect(schema.properties.height.description).toContain(`${defaults.height} by default`);
     });
 

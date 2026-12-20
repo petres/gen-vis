@@ -162,7 +162,7 @@ const inlineRuntime = () => ({
         }
         // a part loaded later waits for no other file than the base (but the
         // parts which are loaded for one another), see atOnce
-        const known = /^chunks\/(base|gzip|table|more)-/;
+        const known = /^chunks\/(base|gzip|table|more|transform-types)-/;
         Object.values(bundle).filter(f => f.type == 'chunk' && !f.isEntry).forEach(f => f.imports.filter(i => bundle[i] && !known.test(i)).forEach(i => {
             throw new Error(`${f.fileName} imports ${i}: a file shared by parts loaded later, name its modules in atOnce`);
         }));

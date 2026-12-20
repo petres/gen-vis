@@ -1,15 +1,15 @@
 // the computation of the transforms, loaded for definitions with transforms, see
 // utils/transform.js
-export { applyTransforms, transformTypes };
+export { applyTransforms, transformTypes, regressionMethods, transformOps, windowOps };
 
 import { quantile } from "d3-array";
 import { absent, columnNames, dateReader, parsedDate, toDate, toNumber } from "@/utils/data";
 import { fillTemplate } from "@/utils/templates";
 import { bind, constant, refNames } from "@/utils/expr";
 import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
-import { madeBy, replacesRows, rowColumns, transformTypes as descriptors } from "@/utils/transform-descriptors";
+import { madeBy, replacesRows, rowColumns } from "@/utils/transform-descriptors";
+import { regressionMethods, transformOps, windowOps, transformMin, transformSeed, transformScale, transformOffset, transformYear, transformMethod, transformDegree } from "@/utils/transform-details";
 import { getLocale } from "@/utils/locale";
-import { transformMin, transformSeed, transformScale, transformOffset, transformYear, transformMethod, transformDegree } from "@/schema/defaults";
 
 /**
  * The transforms of a definition compute columns of the data in the browser,
@@ -102,7 +102,7 @@ const sumOf = values => values.reduce((s, v) => s.add(v), new Sum()).value;
 // 0 and 1, interpolated between the two nearest values as the median, the
 // R-7 rule of d3-array, Excel and R) or the first or the last one, none of
 // no numbers
-const aggregateOps = descriptors.aggregate.ops;
+const aggregateOps = transformOps.aggregate;
 const checkOp = t => {
     const ops = [t.op].flat();
     if (ops.length == 0 || ops.some(op => !aggregateOps.includes(op)))
@@ -448,7 +448,6 @@ const transformTypes = {
  * dates and large numbers are fitted as small ones. A group of fewer
  * points than coefficients (or of one x) has no values.
  */
-const regressionMethods = descriptors.regression.methods;
 const regression = (t, { n, get, numbers, groups, utc, parsedDates }) => {
     const method = t.method ?? transformMethod;
     if (!regressionMethods.includes(method))
@@ -724,15 +723,14 @@ const aggregateRows = (t, { n, get, numbers, groups }) => {
 // of a missing value; or the sum, mean, least or largest value of a
 // window of `size` rows, as rolling (`sum`, `mean`, `min`, `max`, `median`,
 // `q1`, `q3`, `quantile` of `p`), e.g. a rolling median
-const { windowOps } = descriptors.window;
 const windowOf = (t, context) => {
     const { n, numbers, groups } = context;
     if (windowOps.includes(t.op)) {
         probabilityOf(t.op, t);
         return slide(t, context, t.op);
     }
-    if (!descriptors.window.ops.includes(t.op))
-        throw new Error(`window: the op is one of ${descriptors.window.ops.map(o => `'${o}'`).join(', ')}`);
+    if (!transformOps.window.includes(t.op))
+        throw new Error(`window: the op is one of ${transformOps.window.map(o => `'${o}'`).join(', ')}`);
     const result = new Array(n).fill(null);
     const offset = Math.round(toNumber(t.offset) ?? transformOffset);
     // the values of lag and lead: numbers, other values as they are, e.g.

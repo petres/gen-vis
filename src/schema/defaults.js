@@ -10,7 +10,8 @@
 // the key (e.g. `hover.box`: a box unless it is false), the default props
 // of the mark types are in marks/defaults.js, the defaults of the parts of a
 // chart which a page can set in utils/defaults.js (they start with the ones
-// here), the styles in styles.css.
+// here), the styles in styles.css. The defaults of the transforms are the
+// ones of utils/transform-details.js (loaded with their computation).
 export const height = 400;
 export const localeBase = 'de';
 export const hoverRadius = 30;
@@ -21,11 +22,3 @@ export const markCurve = 'linear';
 export const geoKey = 'id';
 export const geoName = 'name';
 export const geoProjection = 'mercator';
-// of the transforms, e.g. the `scale` of an index
-export const transformMin = 1;
-export const transformSeed = 0;
-export const transformScale = 100;
-export const transformOffset = 1;
-export const transformYear = 2020;
-export const transformMethod = 'linear';
-export const transformDegree = 2;

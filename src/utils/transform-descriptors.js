@@ -1,5 +1,5 @@
 // the types of the transforms, one descriptor each, the one source of their
-// names, columns and ops: of the base (the columns the transforms read
+// names and columns: of the base (the columns the transforms read
 // and make, see utils/transform.js), of the computation (the functions of
 // the types, utils/transform-types.js, loaded with the first transform), of
 // the check (utils/validate.js) and of the schema (src/schema/definition.js,
@@ -8,8 +8,8 @@
 export { transformTypes, transformNames, columnKeys, readColumns, madeBy, rowColumns, replacesRows };
 
 /**
- * A descriptor of a type of transform (its keys, which only the check
- * reads, are in utils/transform-keys.js):
+ * A descriptor of a type of transform (its keys, ops and methods, which
+ * the first load does not read, are in utils/transform-details.js):
  * - `columns`: the keys which name columns of the rows it reads
  *   (`column`, `by`, `order` by default; the columns of `base` by its keys
  *   and the names of `expr` are read where they are given)
@@ -19,13 +19,10 @@ export { transformTypes, transformNames, columnKeys, readColumns, madeBy, rowCol
  *   fold, an aggregate with `rows`) the columns of its rows (a fold keeps
  *   the other columns of the row too), undefined of the others
  * - `replaces(t)`: its rows replace the rows, else they come after them
- * - `ops` and `methods`: the values of `op` and `method`
  * The description of a type is the one of `transformDocs` of the schema.
  */
 const own = t => [t.as ?? t.column];
 const groupsOf = t => [t.by ?? []].flat();
-// the aggregates of a window of `size` rows, see windowOf of utils/transform-types.js
-const windowOps = ['sum', 'mean', 'min', 'max', 'median', 'q1', 'q3', 'quantile'];
 
 const transformTypes = {
     year: {},
@@ -61,13 +58,9 @@ const transformTypes = {
         made: t => Array.isArray(t.op) ? t.op.map((op, j) => Array.isArray(t.as) ? t.as[j] : op) : [t.as ?? t.column ?? t.op],
         rows: t => t.rows ? [...groupsOf(t), ...transformTypes.aggregate.made(t)] : undefined,
         replaces: () => true,
-        ops: ['sum', 'mean', 'min', 'max', 'count', 'median', 'q1', 'q3', 'quantile', 'first', 'last'],
     },
-    window: {
-        ops: ['lag', 'lead', 'diff', 'pct', ...windowOps],
-        windowOps,
-    },
-    regression: { columns: ['column', 'by', 'x'], methods: ['linear', 'log', 'exp', 'poly'] },
+    window: {},
+    regression: { columns: ['column', 'by', 'x'] },
 };
 const transformNames = Object.keys(transformTypes);
 
