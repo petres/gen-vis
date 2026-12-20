@@ -138,6 +138,14 @@ describe('gen-vis migrate', () => {
         const e = await run(['migrate', bad]);
         expect(e.code).toBe(1);
         expect(e.stderr).toMatch(/^gen-vis: .*bad\.json: /);
+        // a definition of stdin, also without $schema (of 5), in its look
+        const piped = await run(['migrate', '-'], { input: '{\n  "marks": {"type": "bar", "orient": "horizontal"}\n}\n' });
+        expect(piped.stdout).toBe('{\n  "marks": {"type": "bar", "orientation": "horizontal"}\n}\n');
+        expect(piped.stderr).toBe("-: marks.orient: 'orient' is 'orientation' in gen-vis 6\n");
+        const json = await run(['migrate', '-', '--json'], { input: JSON.stringify({ $schema: schema5, dims: { c: 'land' }, marks: { type: 'line', by: 'c' } }) });
+        expect(JSON.parse(json.stdout)).toEqual({ def: { $schema: schema6, dims: { c: { column: 'land', legend: false } }, marks: { type: 'line', by: 'c' } }, changed: true,
+            changes: [{ path: '$schema', message: 'the schema of gen-vis 6' }, { path: 'dims.c.legend', message: 'a dim of the colors of a mark has a legend by default in gen-vis 6, "legend": false keeps the chart of 5' }], notes: [] });
+        expect((await run(['migrate', '-', six], { input: '{}' })).code).toBe(2);
         const usage = await run(['migrate']);
         expect(usage.code).toBe(2);
         expect(usage.stdout).toMatch(/^Usage: gen-vis migrate/);

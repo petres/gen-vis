@@ -8,7 +8,9 @@
 // ones of the files which name it. A chart of 5 draws no legend of a dim
 // without `legend`, one of 6 draws one of a dim which colors a mark: the
 // root-most file of its chain which declares the dim and is migrated gets
-// "legend": false, if no file of the chain sets a legend of it.
+// "legend": false, if no file of the chain sets a legend of it. `-` is a
+// definition of stdin, e.g. of a program which keeps its definitions
+// elsewhere (as YAML): its parents relative to the working directory.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,7 +47,7 @@ const filesOf = inputs => {
         else if (e.isFile() && e.name.endsWith('.json'))
             files.push(file);
     });
-    inputs.forEach(input => statSync(input).isDirectory() ? walk(path.resolve(input)) : files.push(path.resolve(input)));
+    inputs.forEach(input => input != '-' && statSync(input).isDirectory() ? walk(path.resolve(input)) : files.push(path.resolve(input)));
     return [...new Set(files)];
 };
 
@@ -54,9 +56,10 @@ const filesOf = inputs => {
  * definition `{ file, version, changes, notes, text, changed, whole }`
  * (`text` the new text, `whole` if it is written anew, not edited), and the
  * files not read (`errors`, { file, error }). `root` is the directory of
- * site-absolute parents ("/x.json").
+ * site-absolute parents ("/x.json"). `stdin` is the text of the input `-`,
+ * a definition of 5 also without `$schema`.
  */
-export const migrateFiles = async (inputs, { root = null } = {}) => {
+export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) => {
     const { migrateDef, chainLegends } = await import(checkModule);
     const given = filesOf(inputs);
     const errors = [];
@@ -65,7 +68,7 @@ export const migrateFiles = async (inputs, { root = null } = {}) => {
     const readFile = file => {
         if (!read.has(file)) {
             try {
-                const text = readFileSync(file, 'utf8');
+                const text = file == path.resolve('-') && stdin !== null ? stdin : readFileSync(file, 'utf8');
                 read.set(file, { file, text, def: JSON.parse(text.replace(/^\uFEFF/, '')), notes: new Set() });
             } catch (error) {
                 read.set(file, { file, error: error.message, notes: new Set() });
@@ -83,7 +86,7 @@ export const migrateFiles = async (inputs, { root = null } = {}) => {
                 errors.push({ file: r.file, error: r.error });
             return false;
         }
-        return isObject(r.def) && [5, 6].includes(majorOf(r.def.$schema));
+        return isObject(r.def) && ([5, 6].includes(majorOf(r.def.$schema)) || (r.file == path.resolve('-') && r.def.$schema === undefined));
     });
     // the parents of a file, its notes of the ones it cannot read
     const parentsOf = r => [r.def.parent ?? []].flat().flatMap(p => {
@@ -117,6 +120,8 @@ export const migrateFiles = async (inputs, { root = null } = {}) => {
     };
     defs.forEach(r => visit(r, majorOf(r.def.$schema), []));
     const versionOf = r => {
+        if (r.file == path.resolve('-') && r.def.$schema === undefined)
+            return 5;
         const own = majorOf(r.def.$schema);
         if (own !== undefined)
             return own;
@@ -157,7 +162,7 @@ export const migrateFiles = async (inputs, { root = null } = {}) => {
         return parts;
     };
     // the legends of the charts of 5
-    targets.filter(r => majorOf(r.def.$schema) === 5).forEach(chart => {
+    targets.filter(r => versionOf(r) === 5 && defs.includes(r)).forEach(chart => {
         const parts = chainOf(chart);
         let legends;
         try {
@@ -191,6 +196,7 @@ export const migrateFiles = async (inputs, { root = null } = {}) => {
 };
 
 const usage = `Usage: gen-vis migrate <files or dirs>... [--write] [--check] [--root <dir>] [--json]
+       gen-vis migrate - [--root <dir>] [--json]
 
 migrate rewrites definitions of gen-vis 5 as the ones of gen-vis 6 (see
 docs/migration-6.md): the JSON files of the paths, of a directory all below
@@ -204,7 +210,19 @@ its look, only the changed parts are written.
   --json                  one JSON document on stdout: { "files": [{ "file", "version",
                           "changed", "changes": [{ "path", "message" }], "notes": [...] }],
                           "errors": [{ "file", "error" }] }
+
+"-" reads one definition of stdin (of gen-vis 5, also without $schema; its
+parents relative to the working directory) and writes it as one of 6 to
+stdout, in its look, the changes and notes to stderr; with --json
+{ "def", "changed", "changes", "notes" } to stdout.
 `;
+
+const readStdin = async () => {
+    const chunks = [];
+    for await (const chunk of process.stdin)
+        chunks.push(chunk);
+    return Buffer.concat(chunks).toString('utf8');
+};
 
 export const migrateCommand = async (args, parseArgs, rootOf, fail) => {
     let parsed;
@@ -220,13 +238,31 @@ export const migrateCommand = async (args, parseArgs, rootOf, fail) => {
         process.stdout.write(usage);
         return o.help ? 0 : 2;
     }
+    if (inputs.includes('-') && inputs.length > 1)
+        fail(`"-" (a definition of stdin) is the only input\n\n${usage}`);
+    const stdin = inputs[0] == '-' ? await readStdin() : null;
     let out;
     try {
-        out = await migrateFiles(inputs, { root: rootOf(o.root) });
+        out = await migrateFiles(inputs, { root: rootOf(o.root), stdin });
     } catch (error) {
         fail(error.code == 'ERR_MODULE_NOT_FOUND' ? `the build of the package is missing (npm run lib): ${error.message}` : error.message, 1);
     }
     const { results, errors } = out;
+    if (stdin !== null) {
+        const [r] = results;
+        if (!r) {
+            process.stderr.write(`gen-vis: -: ${errors[0]?.error ?? 'no definition'}\n`);
+            return 1;
+        }
+        if (o.json)
+            process.stdout.write(`${JSON.stringify({ def: JSON.parse(r.text.replace(/^\uFEFF/, '')), changed: r.changed, changes: r.changes, notes: r.notes }, null, 2)}\n`);
+        else {
+            process.stdout.write(r.text);
+            r.changes.forEach(c => process.stderr.write(`-: ${c.path}: ${c.message}\n`));
+            r.notes.forEach(n => process.stderr.write(`-: note: ${n.path ? `${n.path}: ` : ''}${n.message}\n`));
+        }
+        return o.check && r.changed ? 1 : 0;
+    }
     const changed = results.filter(r => r.changed);
     if (o.write)
         changed.forEach(r => writeFileSync(r.file, r.text));
