@@ -1,4 +1,4 @@
-export { layout, axisNames, facetDims, stacksOf };
+export { layout, axisNames, drawnStack, stacks, facetDims, stacksOf };
 
 import { categoryOrder, filter, filterRows, groupBy, keptRows, stack, withoutConditions } from "@/utils/data";
 import { evaluate, isOperator, refNames } from "@/utils/expr";
@@ -36,7 +36,7 @@ const axisNames = (store, panel) => {
     const dims = store.def.dims;
     const of = orientation => {
         const names = Object.keys(dims).filter(n => dims[n].scale?.orientation == orientation);
-        return names.find(n => dims[n].stacked) ?? names.find(n => dims[n].hover) ?? names[0];
+        return drawnStack(dims, store.def.marks, names) ?? names.find(n => dims[n].hover) ?? names[0];
     };
     let h = panel?.h ?? of(store.coord.axis.h);
     let v = !panel ? of(store.coord.axis.v) : Object.hasOwn(dims, panel.v) ? panel.v : undefined;
@@ -59,6 +59,19 @@ const axisNames = (store, panel) => {
     if (range && Object.hasOwn(dims, range.start) && Object.hasOwn(dims, range.end))
         return { h: range.start, v, end: range.end };
     return { ...(h === undefined ? {} : { h }), ...(v === undefined ? {} : { v }) };
+};
+
+// a mark stacks the values of the dim `n`: it reads their start or end,
+// e.g. "@w:end:scaled" of a bar
+const stacks = (mark, n) => refNames(mark?.props ?? {}).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`);
+
+// the stacked dim whose stacks a chart draws, of the dims `names` (e.g. the
+// ones of an orientation): of the stacked dims of an axis of their own the
+// first one which a mark stacks, else the first one, whatever the order of
+// the dims; also the one the check names (see checkStacks of utils/validate.js)
+const drawnStack = (dims, marks, names = Object.keys(dims)) => {
+    const stacked = names.filter(n => dims[n].stacked && dims[n].scale?.orientation !== undefined && dims[n].scale?.of === undefined);
+    return stacked.find(n => [marks ?? []].flat().some(p => stacks(p, n))) ?? stacked[0];
 };
 
 // the dims of the start and the end of the first mark of vertical bars over

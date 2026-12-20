@@ -17,6 +17,11 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Engine
 
+- D1: the stacked dim a chart draws is the one whose stacks a mark draws, whatever the order of the
+  dims (`drawnStack` of `layout.js`, used by the layout and the check). Before, of two stacked dims
+  `v, w` and a mark of the stacks of `w` the layout stacked `v` and nothing was drawn, while the check
+  said `w` was.
+
 ### Check and messages
 
 ### Tests and tools

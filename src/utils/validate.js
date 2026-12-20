@@ -22,6 +22,7 @@ import { resolve, namesOfGlobals } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
 import { parentsOf } from "@/utils/load";
+import { drawnStack, stacks } from "@/layout";
 
 // the interpolations of the mark types with a curve, e.g. cartesian:line
 const curveNames = d3.curveNames;
@@ -1030,18 +1031,16 @@ const checkGeo =({ def, dims, warn, coordName }) => {
         warn('geo.projection.type', `unknown projection '${projection}'${choices(projection, projectionNames)}`);
 };
 
-// a chart draws the stacks of one dim, the one of its values (see axisNames
-// of layout.js): the first stacked dim of an axis of its own; the stacks of
-// another stacked dim (a second value dim, a dim on the scale of another
-// one) are not drawn, nor the marks of them
+// a chart draws the stacks of one dim, the one of its values (see
+// drawnStack of layout.js); the stacks of another stacked dim (a second
+// value dim, a dim on the scale of another one) are not drawn, nor the marks
+// of them
 const checkStacks = ({ dims, marks, warn }) => {
     // the marks of the stacks of a dim, e.g. "@w:start:scaled" of an area
-    const stacksOf = n => marks.filter(([, p]) => refNames(p.props ?? {}).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`)).map(([i]) => `marks[${i}]`);
+    const stacksOf = n => marks.filter(([, p]) => stacks(p, n)).map(([i]) => `marks[${i}]`);
     // (the dims of a valid `stacked`, true or a condition, see checkDims)
     const stacked = Object.keys(dims).filter(n => dims[n].stacked === true || isObject(dims[n].stacked));
-    // (of an orientation of its own, e.g. of an axis, first of the stacks of marks)
-    const own = stacked.filter(n => dims[n].scale?.orientation !== undefined && dims[n].scale?.of === undefined);
-    const drawn = own.find(n => stacksOf(n).length > 0) ?? own[0];
+    const drawn = drawnStack(dims, marks.map(([, p]) => p), stacked);
     stacked.filter(n => n != drawn).forEach(n => {
         const of = stacksOf(n);
         const why = drawn !== undefined

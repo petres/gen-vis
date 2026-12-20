@@ -55,7 +55,7 @@ describe('the probes of the review of 5.4.0', () => {
 
     // D1: the stacked dim drawn is the one whose stack marks exist, whatever
     // the order of the dims, and the check names it
-    test.fails('P5: the stacked dim drawn and the one of the check', async () => {
+    test('P5: the stacked dim drawn and the one of the check', async () => {
         const dims = order => Object.fromEntries(order.map(n => [n, { column: n, stacked: true, scale: { orientation: 'vertical' } }]));
         const def = order => ({ height: 200, dims: { x: { column: 'k' }, c: 'c', ...dims(order) },
             marks: [{ type: 'svg:rect', by: 'c', x: '@x:scaled', y: '@w:end:scaled', height: '@w:height:scaled', width: 5 }] });
