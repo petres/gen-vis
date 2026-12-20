@@ -43,34 +43,46 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   of its own. One `shortNames(coord)` of the message of an unknown type of the draw and of the
   check (written twice before); the parts of a name of a type are read by
   `coordOf` and `kindOf` (`marks/names.js`) instead of 12 parsers of their own.
-- D6: one descriptor per type of transform (`utils/transform-descriptors.js`): its keys, the keys of
-  the columns it reads, the columns it makes with the defaults of their names, the columns of its
-  rows and whether they replace the rows, its ops and methods. The base (the columns of the data the
-  transforms read and make), the computation (`utils/transform-types.js`, still loaded with the first
-  transform), the check (a function per type, `transformChecks` of `utils/validate.js`) and the schema
-  (the list of the types, the ops, the methods; the text of a type in `transformDocs` of
-  `schema/definition.js`) read it, instead of four lists of the names, two of the keys, five places
-  of the made columns and two of the ops of a window. A new type is a descriptor, its function and
-  its text. The check reads the `key` of a `random` as a column of the rows (it was left out); the
-  card lists the type `format` in the order of the schema. The first load grows by 456 bytes (gzip):
-  the keys and the ops, which only the check had, are in the table the base reads.
+- D6: one description per type of transform, in two parts: what the first load reads
+  (`utils/transform-descriptors.js`: the keys of the columns it reads, the columns it makes with the
+  defaults of their names, the columns of its rows) and the rest (`utils/transform-details.js`: the
+  names and the keys of the types, the ops, the methods, the defaults of the keys, whether the rows
+  replace the rows). The base (the columns of the data the transforms read and make), the
+  computation (`utils/transform-types.js`, still loaded with the first transform), the check (a
+  function per type, `transformChecks` of `utils/validate.js`) and the schema (the text of a type in
+  `transformDocs` of `schema/definition.js`) read them, instead of four lists of the names, two of
+  the keys, five places of the made columns and two of the ops of a window. A new type is its keys,
+  maybe a descriptor, its function and its text. The check imports the computation (6.6 kB gzip,
+  which it needed for the rows of a definition with transforms anyway). The check reads the `key` of
+  a `random` as a column of the rows (it was left out); the card lists the type `format` in the order
+  of the schema.
 - D8: `compile` and the check go one way: `forms` of `utils/compile.js` returns the definition
-  resolved, translated (with its implicit dims and the marks which read the stacks of others),
-  normalized and the engine's form; the default props of the mark types are the last step of
-  `normalize` (`typeDefaults`, left out with `"defaults": false`). The check reads the forms instead
-  of resolving and translating by itself with its own mark types without defaults, the variants of
-  a load use `compileResolved`. The defaults of a mark the check knows are the props of the
-  engine's form which the normalized one has not. The first load grows by 141 bytes (gzip).
+  resolved, translated (with its implicit dims and the marks which read the stacks of others) and
+  normalized, the engine's form. The check reads the forms instead of resolving and translating by
+  itself with its own mark types without defaults; the props of a mark as written are the ones of
+  the translated form, its defaults the props of the engine's form which those have not (so the
+  check needs no form without the defaults of the mark types). The variants of a load use
+  `compileResolved`.
 - D14: the default values of a definition which the engine uses are written once, in
-  `src/schema/defaults.js` (no imports, the schema reads it with node): `height` 400 (was in the
-  schema, `utils/def.js`, `layout.js` and `utils/panels.js`), `locale.base`, `hover.radius`,
+  `src/schema/defaults.js` (constants, no imports, the schema reads it with node): `height` 400 (was
+  in the schema, `utils/def.js`, `layout.js` and `utils/panels.js`), `locale.base`, `hover.radius`,
   `axis.padding` (the start of `builtInDefaults`), `axis.title.gap`, `legend.size`, `curve`,
-  `geo.key`, `geo.name`, `geo.projection.type` (also of a panel and of the check), and of the
-  transforms `min`, `seed`, `scale`, `offset`, `year`, `method`, `degree`. The schema reads its
-  `default` and the number in its text from there, so the reference and the card say what the
-  engine does by construction. The other defaults of the schema describe what the engine does
-  without the key (e.g. `hover.box`: a box unless it is false); the styles stay in `styles.css`.
-  The first load grows by 158 bytes (gzip).
+  `geo.key`, `geo.name`, `geo.projection.type` (also of a panel and of the check), `axisTitles` of
+  panels; the ones of the transforms (`min`, `seed`, `scale`, `offset`, `year`, `method`, `degree`)
+  in `utils/transform-details.js`. The schema reads its `default` and the number in its text from
+  there, so the reference and the card say what the engine does by construction. The other
+  defaults of the schema describe what the engine does without the key (e.g. `hover.box`: a box
+  unless it is false); the styles stay in `styles.css`.
+- `refNames` reads a text of the string syntax as written: `"@j * @count"` is `j` and `count` (it
+  was the one name `j * @count`), `"=@a + @b"` is `a` and `b` (it was none), with the rule of
+  translate, a reference without a space is one (`isReference` of `utils/expr-parse.js`). The
+  columns a definition as written reads (`transformColumns`, the check of the columns of a
+  transform) were missed of such a text; a load reads the translated definition, which had them.
+  The parser knows the operators by its syntax (a test checks every operator has a text), so
+  `utils/expr.js` reads it without an import cycle.
+- The titles of the axes of panels are at the outer facets by default, as documented; the schema
+  (and so the reference) said `all`, it says both now.
+- The first load (the base chunk, gzip) grows by 298 bytes for the whole set (117,479 to 117,777).
 
 ### Check and messages
 
