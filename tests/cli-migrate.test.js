@@ -1,14 +1,20 @@
 // gen-vis migrate (bin/migrate.js, bin/json-text.js): the definitions of 5
 // as the ones of 6 in the look of their files, the legends of the charts of
-// 5 in the root-most file of their chains, --write, --check and --json; the
+// 5 in the root-most file of their chains, --write, --check and --json, the corpus of 5
+// migrated passes the check of 6; the
 // package is built if it is missing or older than the sources
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, cpSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildPackage } from './browser.js';
 import { run } from './helpers/cli.js';
 import { parseTree, editedText } from '../bin/json-text.js';
+import { root } from './helpers/fixtures.js';
+import { definitions } from '../src/dev/definitions.js';
+
+// the files under a directory
+const readdirAll = d => readdirSync(d, { recursive: true }).map(f => path.join(d, f));
 
 const schema5 = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
 const schema6 = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
@@ -136,4 +142,24 @@ describe('gen-vis migrate', () => {
         expect(usage.code).toBe(2);
         expect(usage.stdout).toMatch(/^Usage: gen-vis migrate/);
     });
+
+    // the proof of the migration (docs/plan-6.0.md, section 5): the corpus
+    // of 5.4.0 (tests/v5/) migrated passes the check of 6 without a warning
+    // (its notes are the margins set by hand); as it is, each chart has some
+    test('the corpus of 5 migrated passes the check of 6', async () => {
+        const corpus = path.join(dir, 'corpus');
+        cpSync(path.join(root, 'tests/v5/data'), corpus, { recursive: true });
+        const charts = definitions(Object.fromEntries(readdirAll(corpus).filter(f => f.endsWith('.json'))
+            .map(f => [`data/${path.relative(corpus, f)}`, JSON.parse(readFileSync(f, 'utf8'))])))
+            .map(d => path.join(corpus, d.path.replace(/^data\//, '')));
+        expect(charts.length).toBeGreaterThan(70);
+        const before = await run(['check', '--root', corpus, ...charts]);
+        expect(before.stderr).toMatch(new RegExp(`${charts.length} definitions, \\d+ warnings in ${charts.length}\n$`));
+        const migrated = await run(['migrate', '--write', corpus]);
+        expect(migrated.code).toBe(0);
+        const after = await run(['check', '--root', corpus, ...charts]);
+        expect(after.stdout.split('\n').filter(l => l && !/: note: margins\.\w+: /.test(l))).toEqual([]);
+        expect(after.stderr).toBe(`gen-vis: ${charts.length} definitions, 0 warnings\n`);
+        expect(after.code).toBe(0);
+    }, 120000);
 });

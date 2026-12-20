@@ -118,6 +118,23 @@ const schemaErrors = (errors, def) => {
     return entries.filter(([p, m]) => !m.startsWith('expected') || !entries.some(([q]) => q.startsWith(`${p}.`) || q.startsWith(`${p}[`)));
 };
 
+// `f()` without the warning of the browser of a file of 5 (read as one of
+// 6): the check names it by the warning of its $schema; checks at once
+// share one filter
+let quiets = 0, warn = null;
+const quiet5 = async f => {
+    if (quiets++ == 0) {
+        warn = console.warn;
+        console.warn = (...args) => /of gen-vis 5, read as one of 6 in the browser/.test(args[0]) || warn(...args);
+    }
+    try {
+        return await f();
+    } finally {
+        if (--quiets == 0)
+            console.warn = warn;
+    }
+};
+
 /**
  * The checker of definition files: `check(file, { data })` resolves to the
  * warnings of the file (texts "path: message", `notes` of the parts not
@@ -206,7 +223,7 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         // the urls of the messages as the paths of their files
         const paths = error => Object.assign(error, { message: error.message.replaceAll(`${fileUrl('/').replace(/\/$/, '')}`, '') });
         const dirs = chartDirs(file, { base: [root, ...allow], data });
-        const def = await gv.resolveParents(raw, url, u => readFileSync(fileOfUrl(u, dirs), 'utf8')).catch(error => {
+        const def = await quiet5(() => gv.resolveParents(raw, url, u => readFileSync(fileOfUrl(u, dirs), 'utf8'))).catch(error => {
             throw paths(error);
         });
         const read = [], notes = [];
@@ -217,9 +234,8 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         handMargins(def).forEach(([side, v]) => notes.push(`margins.${side}: ${v} is set by hand, not measured: a longer text of the axis is cut, a shorter one leaves a gap; leave it out, unless it aligns charts`));
         const warnings = [...read, ...gv.validateDef(def, rows)];
         // the errors of the schema, not the ones validateDef names
-        // (of the file as it is written, as an editor checks it: the merge
-        // writes the switches of the parts as operator objects, e.g. a match
-        // at a text, which no file has)
+        // (of the file as it is written, as an editor checks it, not of the
+        // merge of its parts)
         const ofSchema = validate && !validate(raw) ? schemaErrors(validate.errors, raw) : [];
         const named = warnings.map(w => w.split(': ')[0]);
         const extra = ofSchema.filter(([p]) => !named.some(n => n == p || p.startsWith(`${n}.`) || p.startsWith(`${n}[`) || n.startsWith(`${p}.`)));
