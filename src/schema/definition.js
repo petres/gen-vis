@@ -1,4 +1,4 @@
-// the schema of the definitions of gen-vis 5 (JSON Schema, draft-07), the
+// the schema of the definitions of gen-vis 6 (JSON Schema, draft-07), the
 // one source of schema.json (`npm run schema`, see scripts/schema.js), of the
 // types of TypeScript (`npm run types`, types/definition.d.ts, see
 // scripts/types.js) and of the structural check of the definitions (the
@@ -13,7 +13,7 @@ import * as transformDefaults from '../utils/transform-details.js';
 import * as defaults from './defaults.js';
 import { describe, string, number, integer, boolean, nul, constant, choice, option, object, map, array, anyOf, oneOf, cases, ref, pattern, text, globalText, isArray, isString, isObject } from './dsl.js';
 
-const schemaUrl = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
+const schemaUrl = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
 const docs = 'https://github.com/petres/gen-vis/blob/main/docs/definition.md';
 
 // --- the names of the registries of the code ---
@@ -68,24 +68,22 @@ const controlTypes = ['radio', 'select', 'slider', 'hidden'];
 
 // the string syntax of an expression, e.g. "=@innerWidth * 0.5" or a reference "@height", see spec/expressions.md
 const expressionText = pattern('^[=@]', 'An expression in its string syntax, e.g. "=@innerWidth * 0.5", or a reference "@name", e.g. to a global.');
-const expression = ref('expression');
 // a text of a filter of the rows, always an expression, also without "=" or
 // "@" at its start, e.g. "(@a == 'x' or @b == 'y') and @c > 0", see
 // compileStrings of utils/language.js
 const filterText = pattern('\\S', 'An expression of the rows in its string syntax, also without "=" or "@" at its start, e.g. "(@a == \'x\' or @b == \'y\') and @c > 0" or "not @hidden".');
-// an object of an operator, e.g. { "match": [...] }, not a part, e.g. a
-// mark, the operators are the ones of the expression below
-const isOperator = { type: 'object', maxProperties: 1, propertyNames: { enum: [] } };
+// (an object of a definition is a part, an expression is a text of the
+// string syntax, see spec/expressions.md)
 
 // one of the values or an expression of the globals or of the sizes (a
-// reference or an operator), e.g. a legend position of steps of totalWidth
-const optionOfSizes = (values, description) => cases([[{ type: 'string', pattern: '^[=@]' }, expressionText], [isOperator, expression]], { enum: values }, description);
+// reference or the string syntax), e.g. a legend position of steps of totalWidth
+const optionOfSizes = (values, description) => cases([[{ type: 'string', pattern: '^[=@]' }, expressionText]], { enum: values }, description);
 
 // the name of a registered mark type or coordinate system, e.g. "my-coord:dots"
 const registeredName = '^[a-z][\\w-]*(:[\\w-]+)?$';
 
 // a part of a definition which expressions of the globals replace, e.g. a list of a match
-const ofGlobals = (node, what) => anyOf([node, expressionText, expression], what);
+const ofGlobals = (node, what) => anyOf([node, expressionText], what);
 
 // null or false removes a part of a parent, e.g. an axis
 const removable = (node, description) => cases([[isObject, node]], ref('removed'), description);
@@ -106,7 +104,6 @@ const conditions = description => anyOf([
     // (true all rows, false none, e.g. a global)
     { type: 'boolean' },
     filterText,
-    expression,
     ref('conditions'),
 ], description);
 
@@ -130,45 +127,16 @@ const definitions = {
     key: anyOf([{ type: 'string' }, { type: 'number' }], 'A key of a feature of a map or of a category, compared as a string.'),
     pair: array({ anyOf: [{ type: 'number' }, { type: 'null' }] }, undefined, { minItems: 2, maxItems: 2 }),
 
-    expression: describe(object(Object.fromEntries([
-        ['+', 'The sum of the values.'],
-        ['-', 'The first value minus the others, of one value its negation.'],
-        ['*', 'The product of the values.'],
-        ['/', 'The first value divided by the others, no value of a division by 0.'],
-        ['min', 'The least value.'],
-        ['max', 'The largest value.'],
-        ['round', '[value, digits]: the value rounded to digits (0 by default), halves up.'],
-        ['==', 'The same values, as texts, e.g. 2024 and "2024", more values are a chain of every pair of neighbours.'],
-        ['!=', 'Not the same values, more values are a chain of every pair of neighbours.'],
-        ['<', 'Numbers by their value, otherwise texts, false of a missing value, more values are a chain, e.g. [0, "@x", 10].'],
-        ['<=', 'See <.'],
-        ['>', 'See <.'],
-        ['>=', 'See <.'],
-        ['not', 'True of a false value (false, 0, "", null, an empty list).'],
-        ['cat', 'The values as texts, joined.'],
-        ['if', '[condition, value, condition, value, ..., otherwise]: the value of the first true condition.'],
-        ['and', 'The first false value, otherwise the last one.'],
-        ['or', 'The first true value, otherwise the last one, e.g. a default ["@color", "black"].'],
-        ['steps', '[value, { "cut": value, ... }]: the value of the largest cut below the value, e.g. ["@totalWidth", { "0": 220, "550": 250 }].'],
-        ['match', '[value, { "case": value, ... }, default]: the value of the case of the value (as a text), otherwise the default.'],
-        ['format', '[value, format]: the value as a text of a d3 format in the locale, e.g. ["@y", ",.1f"] or of dates ["@x", "%b %Y"].'],
-    ].map(([op, description]) => [op, ref('args', description)]).concat([
-        ['literal', { description: 'A value which is not evaluated, e.g. a text starting with @.' }],
-        ['var', anyOf([{ type: 'string' }, array(true, undefined, { minItems: 1, maxItems: 2 })], 'A reference, a name or [name, default], the default of an unknown name.')],
-    ])), 'An operator, an object of one key, the operator, and its arguments, e.g. { "*": ["@innerWidth", 0.5] } or { "steps": ["@totalWidth", { "0": 220, "550": 250 }] }; the string syntax writes it as "=@innerWidth * 0.5", see spec/expressions.md of the package.',
-    { minProperties: 1, maxProperties: 1 })),
-    args: anyOf([array(ref('propEntry')), ref('propEntry')], 'The arguments of an operator, a list of expressions or a single one.'),
-
-    value: anyOf([{ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }, expression],
-        'A value, a reference "@name", an expression in its string syntax ("=...") or an object of an operator.'),
-    number: anyOf([{ type: 'number' }, expressionText, expression], 'A number, a reference "@name", e.g. to a global, or an expression, e.g. of totalWidth.'),
-    domainValue: anyOf([{ type: 'number' }, { type: 'string' }, { type: 'null' }, expression],
+    value: anyOf([{ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }],
+        'A value, a reference "@name" or an expression in its string syntax ("=...").'),
+    number: anyOf([{ type: 'number' }, expressionText], 'A number, a reference "@name", e.g. to a global, or an expression, e.g. of totalWidth.'),
+    domainValue: anyOf([{ type: 'number' }, { type: 'string' }, { type: 'null' }],
         'A value of a dim, e.g. a date of a string, a reference "@name", e.g. to a global, or an expression, null is taken from the data.'),
     props: map(ref('propEntry'), 'Svg attributes (and text), values, references "@name", expressions or nested props, e.g. d of a path.'),
-    propEntry: anyOf([ref('value'), map(ref('propEntry'), 'Nested props, e.g. d of a path, an object which is no operator.')]),
+    propEntry: anyOf([ref('value'), map(ref('propEntry'), 'Nested props, e.g. d of a path.')]),
 
-    conditions: map({}, 'The rows of the values of dims, e.g. { "year": "@globals.year", "land": ["Wien", "Tirol"] }: a value, a reference to a global or a list of values (also null, { "not": ... } or { "range": [from, to] }), every condition holds.'),
-    filter: anyOf([{ type: 'boolean' }, filterText, expression, ref('conditions'), ref('none')],
+    conditions: map(anyOf([ref('value'), array(ref('value'))]), 'The rows of the values of dims, e.g. { "year": "@globals.year", "land": ["Wien", "Tirol"] }: a value, a reference to a global, null (the rows without a value) or a list of values, every condition holds; other conditions are an expression, e.g. "@year >= 2000 and @land != \'Wien\'".'),
+    filter: anyOf([{ type: 'boolean' }, filterText, ref('conditions'), ref('none')],
         'The rows of the chart: an expression of the values of the rows (`@dim`) and the globals, e.g. "@year == @globals.year and @value > 0", or the values of dims, e.g. { "year": "@globals.year" }, null removes the one of a parent.'),
 
     locale: anyOf([
@@ -228,23 +196,13 @@ const definitions = {
         of: string('The scale of another dim, e.g. "y", the values of this one are positions on it too, e.g. the other end of a band, and they are in its domain, without the other parts of a scale.'),
         type: option(scaleTypes, 'By default linear for a numeric dim, time for a date one, band (bars) or point for a categorical position and ordinal for other categorical ones. A d3 scale, continuous scales and the ones of classes (quantize, quantile, threshold) need a numeric or date dim, point and band a categorical one, ordinal ones are of any values, e.g. colors of categories, positions of dates need a time or utc scale.'),
         orientation: optionOfSizes(['horizontal', 'vertical', 'angular', 'radial', null], 'null: no position, e.g. a y dim of the sizes of points. Places the scale on the plot, horizontal and vertical in the cartesian coordinate system, angular and radial in the polar one.'),
-        domain: ofGlobals(array(ref('domainValue'), undefined, { minItems: 1 }), 'Fixes the domain, a null first or last entry is taken from the data, the values are converted as the ones of the data, e.g. dates, and can be references, e.g. to a global. A diverging scale has a middle entry, a threshold scale the values between its classes, a point or band scale its categories in their order; also `domain` of the dim.'),
-        include: ofGlobals(anyOf([ref('domainValue'), array(ref('domainValue'))]), 'Values the domain taken from the data includes, e.g. 0 or 100, a value or a list, also references; also `include` of the dim.'),
         center: ref('domainValue', 'The domain taken from the data is symmetric around this value, e.g. 0 of changes; the middle of a diverging scale.'),
-        zero: boolean('The domain taken from the data includes 0 and an end at 0 is not extended (by pad), e.g. of the base of bars, which include it by default (false: not), as the radius of points (r), not of a log scale; also `zero` of the dim.'),
         closed: option(['left', 'right'], 'The end of the classes of a threshold scale they include, the lower one (left, value >= limit) or the upper one (right, value > limit).', { default: 'left' }),
         domainAbs: ref('pair', 'Extends the domain by absolute values, [start, end], the values are added.'),
-        pad: ofGlobals(anyOf([{ type: 'number' }, array({ type: 'number' }, undefined, { minItems: 2, maxItems: 2 })]), 'Extends the ends of the domain taken from the data (not fixed ones, e.g. 0 of bars) relative to its size, both (a number) or at the start and the end ([start, end]), positive values extend, e.g. 0.1 of 10% below and above; also `pad` of the dim.'),
         domainIgnores: anyOf([{ type: 'boolean' }, array(string())], 'The conditions of the filter of the definition (their dims, true all) the domain taken from the data ignores, e.g. ["month"] of a slider over months: the scale is the same for all months, the marks draw the rows of the month.'),
-        nice: anyOf([{ type: 'boolean' }, { type: 'number' }, { type: 'string', pattern: intervalPattern }], 'Rounds the ends of the domain taken from the data, e.g. 0.951 to 1, true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. "year" (also "2 years", "quarter", "month"), without the 2% the domain is extended by otherwise; also `nice` of the dim.'),
-        reverse: boolean('The range in the other direction, e.g. the largest value at the bottom; also `reverse` of the dim.'),
-        range: ofGlobals(array(anyOf([{ type: 'number' }, { type: 'string' }, expression])), 'By default the width or height of the plot, e.g. colors, references to the sizes of the coordinate system, e.g. "@radius"; also `range` of the dim.'),
+        range: ofGlobals(array(anyOf([{ type: 'number' }, { type: 'string' }])), 'By default the width or height of the plot, e.g. colors, references to the sizes of the coordinate system, e.g. "@radius"; also `range` of the dim.'),
         padding: number('Band and point scales: the space between the categories and at the ends in steps, 0.4 by default; of a point scale of angles the place of the first category in steps, half a step after the top (0.5) by default, 0 at the top, e.g. of a radar chart.'),
         step: ref('number', 'The pixels of a category of a vertical band or point scale, the height of the plot is the one of its categories (instead of height), e.g. the rows of horizontal bars keep their size if some are hidden.'),
-        order: anyOf([
-            option(['ascending', 'descending']),
-            object({ by: string(), descending: boolean() }, undefined, { required: ['by'] }),
-        ], 'The order of the categories of the data of a band, point or ordinal scale: of the rows (default), ascending, descending or by the value of a dim of their first row, e.g. bars by their length.'),
         groups: object({
             by: string('The dim of the groups, e.g. a column of the group of a row.'),
             padding: number('The space between the groups in steps of the categories, 1 by default.'),
@@ -253,7 +211,7 @@ const definitions = {
         interpolator: string('The colors of a sequential or diverging scale, a d3 interpolator, e.g. Blues, Viridis or RdYlGn.'),
         scheme: string('The colors of the range, a d3 scheme, e.g. Blues or Tableau10.'),
         classes: number('The number of colors of a scheme of several sizes, by default the number of classes of a threshold scale or 5.'),
-    }, 'The scale of a dim, by default of its type and its position (x and y, polar angle and radius, have a scale of the orientation of their name).'),
+    }, 'The scale of a dim, by default of its type and its position (x and y, polar angle and radius, have a scale of the orientation of their name); its domain is the one of the dim (domain, zero, nice, pad, include, reverse, order).'),
 
     axis: object({
         position: option(['top', 'bottom', 'left', 'right', 'angular', 'radial'], 'top, bottom, left or right of the cartesian coordinate system, angular (around the circle) or radial (from the center) of the polar one.'),
@@ -279,7 +237,7 @@ const definitions = {
                 props: props(),
             }),
         ], 'The tick marks: false leaves them out (the labels stay at their places), their length (size, 9 pixels across the line of cartesian axes, 6 outside of the circle of angular ones by default, the labels move with it), the part of it inside the plot area (inset, by default 4 pixels of bottom and right axes, 5 of top and left ones, 0 of angular ones, e.g. 0 for marks outside only) and their props (svg attributes of the names of the facet), e.g. { "props": { "stroke": "var(--gen-vis-grid-color)" } }, radial axes have none.'),
-        domain: object({ props: props() }, 'The props of the line of the axis (svg attributes, its class is domain, a circle of an angular axis) of the names of the facet, e.g. { "props": { "stroke-opacity": 0.4 } }.'),
+        line: object({ props: props() }, 'The props of the line of the axis (svg attributes, its class is domain, a circle of an angular axis) of the names of the facet, e.g. { "props": { "stroke-opacity": 0.4 } } or { "props": { "stroke": "none" } } of none.'),
         rotate: ref('number', 'The angle of the labels in degrees, positive counterclockwise, negative clockwise, also an expression of the names of the facet, e.g. "=@innerWidth < 400 ? 45 : 0".'),
         grid: boolean('Lines at the ticks; also `grid` of the dim.'),
         title: cases([[isString, { type: 'string' }]], object({
@@ -359,15 +317,15 @@ const definitions = {
         interval: pattern(intervalPattern, 'Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and annotations stay at their dates (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).'),
         scale: removable(ref('scale')),
         axis: switchable(ref('axis')),
-        legend: switchable(ref('legend')),
+        legend: switchable(ref('legend'), 'The legend, by default of a dim whose categories or scale color a mark (a dim of `by` of a mark in the colors of its categories, of a fill or a stroke), false (or null) none.'),
         hover: switchable(ref('dimHover')),
-        domain: ofGlobals(array(ref('domainValue'), undefined, { minItems: 1 }), 'The domain of the scale, see scale.domain, e.g. [0, null].'),
-        zero: boolean('The domain includes 0 and an end at 0 is not extended, e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default, false keeps the domain of the data; also `scale.zero`.'),
-        nice: anyOf([{ type: 'boolean' }, { type: 'number' }, { type: 'string', pattern: intervalPattern }], 'Rounds the ends of the domain of the scale, of dates also to an interval, e.g. "year", see scale.nice.'),
-        pad: ofGlobals(anyOf([{ type: 'number' }, array({ type: 'number' }, undefined, { minItems: 2, maxItems: 2 })]), 'Extends the ends of the domain taken from the data relative to its size, see scale.pad, e.g. 0.1.'),
-        include: ofGlobals(anyOf([ref('domainValue'), array(ref('domainValue'))]), 'Values the domain includes, see scale.include, e.g. 0.'),
-        reverse: boolean('The range in the other direction, see scale.reverse.'),
-        range: ofGlobals(array(anyOf([{ type: 'number' }, { type: 'string' }, expression])), 'The range of the scale, see scale.range, e.g. [0, "@height"] of a vertical band from the top.'),
+        domain: ofGlobals(array(ref('domainValue'), undefined, { minItems: 1 }), 'Fixes the domain of the scale, e.g. [0, null]; a null first or last entry is taken from the data, the values are converted as the ones of the data, e.g. dates, and can be references, e.g. to a global. A diverging scale has a middle entry, a threshold scale the values between its classes, a point or band scale its categories in their order.'),
+        zero: boolean('The domain taken from the data includes 0; an end at 0 is not extended (by pad), e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default (false: not, the domain of the data), not of a log scale.'),
+        nice: anyOf([{ type: 'boolean' }, { type: 'number' }, { type: 'string', pattern: intervalPattern }], 'Rounds the ends of the domain taken from the data, e.g. 0.951 to 1; true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. "year" (also "2 years", "quarter", "month"), without the 2% the domain is extended by otherwise.'),
+        pad: ofGlobals(anyOf([{ type: 'number' }, array({ type: 'number' }, undefined, { minItems: 2, maxItems: 2 })]), 'Extends the ends of the domain taken from the data (not fixed ones, e.g. 0 of bars) relative to its size, both (a number) or at the start and the end ([start, end]), positive values extend, e.g. 0.1 of 10% below and above.'),
+        include: ofGlobals(anyOf([ref('domainValue'), array(ref('domainValue'))]), 'Values the domain taken from the data includes, e.g. 0 or 100, a value or a list, also references.'),
+        reverse: boolean('The range of the scale in the other direction, e.g. the largest value at the bottom.'),
+        range: ofGlobals(array(anyOf([{ type: 'number' }, { type: 'string' }])), 'The range of the scale, see scale.range, e.g. [0, "@height"] of a vertical band from the top.'),
         grid: boolean('Lines at the ticks of the axis, see axis.grid.'),
         ticks: anyOf([ref('number'), ref('none')], 'The number of the ticks of the axis, see axis.ticks.'),
         tickSpacing: ref('number', 'A tick per this many pixels, see axis.tickSpacing.'),
@@ -375,11 +333,15 @@ const definitions = {
         scheme: string('The colors of the categories in their order as the prop color, a d3 scheme, e.g. Tableau10.'),
         common: ref('categoryProps', 'The props of all categories.'),
         fromData: anyOf([{ type: 'boolean' }, constant('rows')], 'The values of the column which are not in categories are categories as well, after them, in ascending order (true) or in the order of the rows ("rows", the default of a dim without listed categories).'),
-        order: anyOf([option(['ascending', 'descending', 'rows']), array(ref('key'))], 'The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first.'),
+        order: anyOf([
+            option(['ascending', 'descending', 'rows']),
+            array(ref('key')),
+            object({ by: string('The dim of the values, e.g. x of bars by their length.'), descending: boolean() }, undefined, { required: ['by'] }),
+        ], 'The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first, also of their colors, the legend, the stacks and the facets; or the order of the positions of a band, point or ordinal scale by the value of a dim of their first row ({ "by": "x", "descending": true }), e.g. bars by their length, the colors of the categories stay.'),
         ranks: anyOf([array(ref('categoryProps')), string()], 'The props of the categories by their rank in the order: of the first one, the second one, ..., the last entry is the one of all others, e.g. the newest year red; or the name of such a list of the defaults (ranks), e.g. the dashes of the lines of a house style.'),
-        stacked: anyOf([{ type: 'boolean' }, expressionText, expression, ref('conditions')], 'Of a dim of values which no mark stacks (`stack` of a mark stacks its values): the values are stacked, true all rows or the condition of the rows which are stacked, the others have their own value as start and end.'),
+        stacked: anyOf([{ type: 'boolean' }, expressionText, ref('conditions')], 'Of a dim of values which no mark stacks (`stack` of a mark stacks its values): the values are stacked, true all rows or the condition of the rows which are stacked, the others have their own value as start and end.'),
         stackBy: string('Of a stacked dim: the dim of the positions of the stacks, by default the one of the positions of the coordinate system (x of vertical bars), e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked.'),
-    }, 'A dim of a column of the data, the marks and all other parts of the definition refer to its name; x and y (polar also angle and radius) have a scale of their orientation and an axis, false removes them. The shorthands zero, grid, pad, include, reverse, range, ticks and tickSpacing are parts of the scale and the axis.'),
+    }, 'A dim of a column of the data, the marks and all other parts of the definition refer to its name; x and y (polar also angle and radius) have a scale of their orientation and an axis, false removes them. A dim whose categories or scale color a mark has a legend, "legend": false none. The shorthands range, grid, ticks and tickSpacing are parts of the scale and the axis.'),
 
     mark: describe(map(ref('propEntry'), 'A mark, a layer of the chart: its type and the dims of its channels (x, y, ...), the attributes of its elements (e.g. "stroke-width": 2, "fill": "@color" of its categories), expressions of the row, the names of the facet and the globals, nested props, e.g. d of a path.', {
         properties: {
@@ -394,18 +356,17 @@ const definitions = {
             by: anyOf([{ type: 'string' }, array(string())], 'The rows are grouped by this dim or these dims, e.g. a line per category, the props of their categories are known to the attributes (@color, @name, ...).'),
             x: ref('channel', 'The dim of the horizontal position (x by default); a number is a value on the scale of x of a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels).'),
             y: ref('channel', 'The dim of the vertical position (y by default); a number is a value on the scale of y of a bar, a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels).'),
-            x0: ref('channel', 'The start of a bar or an area (a dim, a number on the scale of x), e.g. the start of a class of a bin, 0 by default.'),
-            x1: ref('channel', 'The end of a bar of a class of a bin, or of an area; of a rule its start (a number on the scale of x).'),
-            x2: ref('channel', 'The other end of a rule (a number on the scale of x).'),
-            y0: ref('channel', 'The start of a bar or an area (a dim, a number on the scale of y), 0 by default.'),
-            y1: ref('channel', 'The end of a bar or an area, e.g. the upper edge of a band of a range, by default the value of y; of a rule its start (its other end is y2, a number on the scale of y).'),
-            y2: ref('channel', 'The other end of a rule, e.g. "hi" of an error bar (a number on the scale of y).'),
+            x0: ref('channel', 'The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default.'),
+            x1: ref('channel', 'The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x).'),
+            y0: ref('channel', 'The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. "lo" of an error bar.'),
+            y1: ref('channel', 'The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar.'),
             lon: ref('channel', 'Of a map: the dim of the longitude of a point or a text, or an expression of the row.'),
             lat: ref('channel', 'Of a map: the dim of the latitude, or an expression of the row.'),
-            stack: anyOf([{ type: 'boolean' }, { const: 'diverging' }, expressionText, expression, ref('conditions')], 'Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves.'),
-            dodge: anyOf([{ type: 'boolean' }, { type: 'string' }, { type: 'number' }], 'Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars; texts (a number): the texts are moved apart vertically to at least this distance, e.g. labels at the ends of lines.'),
+            stack: anyOf([{ type: 'boolean' }, { const: 'diverging' }, expressionText, ref('conditions')], 'Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves.'),
+            dodge: anyOf([{ type: 'boolean' }, { type: 'string' }], 'Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars.'),
+            spread: number('Texts: the texts are moved apart to at least this distance in pixels (vertically, of polar charts along the radius), e.g. labels at the ends of lines.', { exclusiveMinimum: 0 }),
             size: number('tick: its length, the share of the band of its category (or of the slot of a dodged one), 1 by default, e.g. 0.5 of a target narrower than its bar.', { exclusiveMinimum: 0, default: 1 }),
-            orient: option(['horizontal', 'vertical'], 'Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.'),
+            orientation: option(['horizontal', 'vertical'], 'Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.'),
             anchor: option(['start', 'end', 'top', 'bottom', 'center', 'top-start', 'top-end', 'bottom-start', 'bottom-end', 'inside'], 'Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.'),
             filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
             curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: defaults.markCurve }),
@@ -440,7 +401,7 @@ const definitions = {
             others: map(ref('propEntry'), 'The attributes of the other elements of the mark while an element is highlighted, e.g. { "opacity": 0.3 }.'),
         },
     })),
-    channel: anyOf([{ type: 'string' }, { type: 'number' }, expression], 'A dim by its name (a column of the data is a dim of it, of x or y without a dim x or y the dim of the axis), a number (a value on the scale of the axis of the channel of bars and rules, else pixels) or an expression of the row, e.g. "@y:scaled:center".'),
+    channel: anyOf([{ type: 'string' }, { type: 'number' }], 'A dim by its name (a column of the data is a dim of it, of x or y without a dim x or y the dim of the axis), a number (a value on the scale of the axis of the channel of bars and rules, else pixels) or an expression of the row, e.g. "@y:scaled:center".'),
 
     annotation: describe(map(anyOf([ref('domainValue'), array(ref('domainValue'), undefined, { minItems: 2, maxItems: 2 })],
         'A value or a range [from, to] of the dim, a reference to a global, e.g. "@target", or an expression, null is no value, of a range the edge of the domain.')),
@@ -450,10 +411,14 @@ const definitions = {
             type: cases([[{ type: 'null' }, nul('Of a child: removes the annotation of its id of a parent, e.g. { "id": "zero", "type": null }.')]], { enum: annotationTypes }),
             id: string('The name of the annotation, a child merges its annotation of the same id into it (as the marks), null as its type removes it.'),
             props: props(),
-            label: text('A label of a band or a line, a template of the globals; the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up).'),
-            labelPosition: choice(['inside', 'outside'], 'Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.', { default: 'inside' }),
+            label: cases([[isObject, anyOf([
+                object({
+                    text: text('The text of the label, a template of the globals.'),
+                    position: choice(['inside', 'outside'], 'Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.', { default: 'inside' }),
+                }, 'The label and its position, e.g. { "text": "Target", "position": "outside" }.', { minProperties: 1 }),
+                ref('inLanguages'),
+            ])]], text(), 'A label of a band or a line, a text (a template of the globals) or its text and its position ({ "text", "position" }); the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up).'),
             text: text('The text of a text, a template of the globals.'),
-            above: boolean('Above the marks, below them by default, as layer above.', { default: false }),
             layer: choice(['below', 'above'], 'Below the marks and the axes (default) or above all marks.', { default: 'below' }),
             legend: string('The name of the annotation in the legend (a template of the globals), with a symbol of it: a vertical line of a line at a value of x, a horizontal one of y, a box of a band, a dot of a circle; one entry per name, after the legends of the dims.'),
             before: string('Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them.'),
@@ -504,10 +469,9 @@ const definitions = {
         scales: anyOf([
             option(['own', 'shared'], 'Every facet has its own scales (own, the default) or all facets share the scales of their dims (shared).'),
             array(string(), 'The dims which share their scale across all facets.'),
-            map(choice(['all', 'row', 'col']), 'Of a grid: the dims and all, row (a scale per row, e.g. y) or col (per column, e.g. x), the labels of such a scale only at the outer facets.'),
+            map(choice(['shared', 'row', 'col']), 'Of a grid: the dims and shared (one scale of all facets), row (a scale per row, e.g. y) or col (per column, e.g. x), the labels of such a scale only at the outer facets.'),
             expressionText,
-            expression,
-        ], 'The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and all, row or col, or an expression of a global.', { default: 'own' }),
+        ], 'The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and shared, row or col, or an expression of a global.', { default: 'own' }),
     }, 'A plot per category of a dim, or a grid of two dims.'),
 
     geo: object({
@@ -598,18 +562,16 @@ const definitions = {
     }, 'A column computed of the data, e.g. an index of a base year.', { required: ['type'] }),
 };
 
-// the operators of the expressions, see isOperator
-isOperator.propertyNames.enum.push(...Object.keys(definitions.expression.properties));
 
 const schema = {
     $schema: 'http://json-schema.org/draft-07/schema#',
     $id: schemaUrl,
     title: 'gen-vis definition',
-    description: `A chart of gen-vis 5, see https://github.com/petres/gen-vis: its data, the dims of its columns, the marks drawn of them, the controls of its globals and its texts and sizes. A definition can be a part which is merged into its parent, so no entry is required.`,
+    description: `A chart of gen-vis 6, see https://github.com/petres/gen-vis: its data, the dims of its columns, the marks drawn of them, the controls of its globals and its texts and sizes. A definition can be a part which is merged into its parent, so no entry is required.`,
     type: 'object',
     additionalProperties: false,
     properties: {
-        $schema: string(`The version of the definition language, the schema of gen-vis 5 (${schemaUrl}, also of jsdelivr, a full version, e.g. @5.0.0, or node_modules/@preschen/gen-vis/schema.json of the installed package), a definition file needs it, in itself or in a parent; a definition of gen-vis 4 is not read.`),
+        $schema: string(`The version of the definition language, the schema of gen-vis 6 (${schemaUrl}, also of jsdelivr, a full version, e.g. @6.0.0, or node_modules/@preschen/gen-vis/schema.json of the installed package), a definition file needs it, in itself or in a parent; a file of gen-vis 5 (its $schema) is read as one of 6 (gen-vis migrate rewrites it), a definition of gen-vis 4 is not read.`),
         parent: oneOf([{ type: 'string' }, array(string())], 'Url of the definition this one is deep merged into, relative to this definition, or a list of them (mixins) merged in their order, later ones override earlier ones. Lists are replaced, lists of entries with ids (marks, controls and their entries) are merged by them. A match of a global (of globals or of a control) without a default is a switch over the value of the other parts.'),
         data: cases([[isArray, array({ type: 'object' })]], { type: 'string' }, 'Url of the data, relative to the definition, CSV, TSV, JSON or parquet, by the extension or dataFormat; or the rows themselves, a list of objects, e.g. of a small table.'),
         dataFormat,
@@ -631,18 +593,18 @@ const schema = {
         language: string('The language of the texts in several languages (e.g. { "de": "Bevölkerung", "en": "Population" }), a tag, e.g. en, or a global, e.g. @lang of a control or of the page; the locale of the numbers and dates without `locale`; by default the language of `locale`.'),
         transition: anyOf([number(undefined, { minimum: 0 }), { type: 'boolean' }], 'The elements move to their new values in this many milliseconds (true for 300) after a change of a legend, a control or the state.'),
         class: string('The class of the element of the visualisation (vis), a template of the globals, e.g. for the styles of a page.'),
-        message: anyOf([{ type: 'string' }, { type: 'null' }, expressionText, expression], 'A text instead of the marks and the legends, a template and an expression of the globals and totalWidth, e.g. steps of a narrow screen, null or an empty text for the marks.'),
-        empty: anyOf([{ type: 'string' }, ref('inLanguages'), expression], 'A text instead of the marks if there are no rows, e.g. of a filter, a template of the globals.'),
+        message: anyOf([{ type: 'string' }, { type: 'null' }, expressionText], 'A text instead of the marks and the legends, a template and an expression of the globals and totalWidth, e.g. steps of a narrow screen, null or an empty text for the marks.'),
+        empty: anyOf([{ type: 'string' }, ref('inLanguages')], 'A text instead of the marks if there are no rows, e.g. of a filter, a template of the globals.'),
         hover: cases([[isObject, ref('hover')]], ref('removed'), 'The hover, false (or null) switches it off.'),
         highlight: ref('highlight'),
         fontFamily: string('Css font-family, by default the css variable --gen-vis-font-family or Inter (in the package).'),
         dims: map(cases([[isObject, ref('dim')], [isString, string('The column, e.g. "year".')]], ref('none')), 'The dims of the columns of the data by their names, the marks and all other parts of the definition refer to them, a text is the column, null removes a dim, e.g. of a parent.'),
-        marks: cases([[isArray, array(ref('mark'))], [isString, expressionText], [isOperator, expression]], ref('mark'), 'A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. "=match(@kind, {map: literal([...])}, literal([...]))".'),
-        annotations: cases([[isArray, array(ref('annotation'))], [isString, expressionText], [isOperator, expression]], ref('annotation'), 'An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }; also an expression of a global.'),
+        marks: cases([[isArray, array(ref('mark'))], [isString, expressionText]], ref('mark'), 'A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. "=match(@kind, {map: literal([...])}, literal([...]))".'),
+        annotations: cases([[isArray, array(ref('annotation'))], [isString, expressionText]], ref('annotation'), 'An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }; also an expression of a global.'),
         panels: array(ref('panel'), 'Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).'),
         facets: ref('facets'),
         geo: anyOf([ref('geo'), ref('none')], 'The geometry of a map (coord geo), the rows are joined to its features, null removes the one of a parent.'),
     },
     definitions,
-    $comment: 'gen-vis 5.0, written by scripts/schema.js of src/schema/definition.js',
+    $comment: 'gen-vis 6.0, written by scripts/schema.js of src/schema/definition.js',
 };

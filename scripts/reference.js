@@ -33,14 +33,14 @@ const parts = [
 // not as a value; a key which the part does not have is an error
 const dependent = {
     null: { dataFormat: 'by the extension', margins: 'measured', language: 'of locale', fontFamily: '--gen-vis-font-family, else Inter' },
-    dim: { zero: 'true of bars, areas, r', fromData: 'rows without categories', stackBy: 'the position' },
-    scale: { type: 'by the dim', zero: 'true of bars, areas, r', range: 'the plot', padding: '0.4; 0.5 of polar points', order: 'of the rows', classes: 'of the scale, else 5' },
+    dim: { zero: 'true of bars, areas, r', order: 'of the rows', legend: 'of a dim which colors a mark', fromData: 'rows without categories', stackBy: 'the position' },
+    scale: { type: 'by the dim', range: 'the plot', padding: '0.4; 0.5 of polar points', classes: 'of the scale, else 5' },
     axis: { at: 'of the defaults', tickMarks: '9 px, of angles 6; bands none' },
     legend: { format: 'of the hover' },
     dimHover: { format: 'of the axis', props: 'name' },
     mark: {
         id: 'mark-0, mark-1, …', x: 'the dim x', y: 'the dim y', x0: '0 (bars, areas)', y0: '0 (bars, areas)', y1: 'the value of y',
-        orient: 'by the dims', order: 'x; y of a categorical y', layer: 'between', facet: 'all', fit: 'true (texts of place in)', object: 'of the geometry',
+        orientation: 'by the dims', order: 'x; y of a categorical y', layer: 'between', facet: 'all', fit: 'true (texts of place in)', object: 'of the geometry',
     },
     annotation: { facet: 'all' },
     hover: { columns: 'the dims of the marks', side: 'with more space', title: '{title}' },
@@ -104,7 +104,7 @@ const table = (node, name) => {
 export const referenceText = () => [
     '# Reference of the definition',
     '',
-    'The keys of every part of a definition of gen-vis 5, with their types, their defaults and the',
+    'The keys of every part of a definition of gen-vis 6, with their types, their defaults and the',
     'texts editors show, written of `src/schema/definition.js` (`npm run schema`, do not edit this',
     'file). The language with its examples is [definition.md](definition.md). A default as a value',
     '(`0.4`) is fixed, one in words depends on other parts (`0.4; 0.5 of polar points`). "expression" is a value',
