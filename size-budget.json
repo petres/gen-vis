@@ -8,7 +8,7 @@
         "brotli": null,
         "validate": 48.6,
         "parquet": 18.4,
-        "geo-map": 16.5,
+        "geo-map": 16.6,
         "colors": 8.1,
         "transform-types": 6.8,
         "polar-plot": 6.7,

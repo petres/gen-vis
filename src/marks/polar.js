@@ -1,5 +1,5 @@
 // the mark types of polar plots, loaded with the first one, see coords/polar.js
-import { arc, areaRadial, lineRadial, pointRadial } from 'd3-shape';
+import { arc, areaRadial, lineRadial, pointRadial } from '@/vendor/d3/d3-shape/index.js';
 import * as d3 from "@/utils/d3";
 import { bandCenter } from "@/utils/scales";
 import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, once, dodge, halo, inside, centered, labelSize } from "@/marks/elements";

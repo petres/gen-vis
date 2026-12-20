@@ -87,7 +87,7 @@ const atOnce = entry => {
                     return;
                 reached.add(m);
                 // not through the index of a package: its files are the ones used
-                if (/node_modules\/[^/]+\/src\/index\.js$/.test(m))
+                if (/node_modules\/[^/]+\/src\/index\.js$/.test(m) || /\/src\/vendor\/d3\/[^/]+\/index\.js$/.test(m))
                     return;
                 (ctx.getModuleInfo(m)?.importedIds ?? []).forEach(visit);
             };
@@ -97,10 +97,10 @@ const atOnce = entry => {
         // own, which those would wait for: the small ones are in the base, e.g.
         // the radial line of polar plots and of the labels inside bands and
         // the functions of d3-array (inlineRuntime checks that there is none)
-        if (/node_modules\/d3-array\//.test(id) || /node_modules\/d3-shape\/src\/(lineRadial|curve\/radial|math|constant|array|path|point)\.js$/.test(id))
+        if (/\/vendor\/d3\/d3-array\//.test(id) || /\/vendor\/d3\/d3-shape\/(lineRadial|curve\/radial|math|constant|array|path|point)\.js$/.test(id))
             return 'base';
         // the parts of maps are one file: they are loaded together
-        if (/node_modules\/(d3-geo|topojson-client)\//.test(id) || /\/src\/(coords\/geo-map|utils\/geo)\.js$/.test(id))
+        if (/\/vendor\/d3\/d3-geo\//.test(id) || /node_modules\/topojson-client\//.test(id) || /\/src\/(coords\/geo-map|utils\/geo)\.js$/.test(id))
             return 'geo-map';
         return reached.has(id) ? 'base' : null;
     };

@@ -115,6 +115,17 @@ bundler of the application has to resolve `vue` to its own, e.g. `resolve.alias:
 path.resolve('node_modules/vue') }` of webpack or `resolve.dedupe: ['vue']` of
 vite.
 
+## d3
+
+The d3 code gen-vis uses is vendored in `src/vendor/d3/` (the files of `src/`
+of the versions in its `versions.json` which the imports of gen-vis reach,
+an index of the names used per package); gen-vis imports a package by its
+index, e.g. `@/vendor/d3/d3-scale/index.js`. `node scripts/vendor-d3.js`
+writes it again, `node scripts/vendor-d3.js d3-shape@3.2.1` with another
+version, also after a new import of a name of d3; then the tests and the size
+budget judge the result. The d3 packages in `devDependencies` are the ones of
+the tests, of the same versions.
+
 ## Publishing
 
 Changes by version are in `CHANGELOG.md`. `npm publish` builds `dist/` and

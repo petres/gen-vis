@@ -3,7 +3,7 @@
 export { radiusRange, markTypes };
 
 import * as d3 from "@/utils/d3";
-import { arc as arcShape, lineRadial, pointRadial } from 'd3-shape';
+import { arc as arcShape, lineRadial, pointRadial } from '@/vendor/d3/d3-shape/index.js';
 import markTypes from "@/marks/polar";
 import { bandCenter } from "@/utils/scales";
 import { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks } from "@/coords/ticks";

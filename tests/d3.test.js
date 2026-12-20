@@ -1,8 +1,8 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import * as d3 from '@/utils/d3';
-import { scaleLinear, scaleSequentialLog } from 'd3-scale';
-import * as chromatic from 'd3-scale-chromatic';
-import { geoConicConformal } from 'd3-geo';
+import { scaleLinear, scaleSequentialLog } from '@/vendor/d3/d3-scale/index.js';
+import * as chromatic from '@/vendor/d3/d3-scale-chromatic/index.js';
+import { geoConicConformal } from '@/vendor/d3/d3-geo/index.js';
 import { projections } from '@/coords/geo-map';
 import { projectionNames } from '@/coords/geo';
 
@@ -35,8 +35,9 @@ describe('the registries of the names of definitions', () => {
     // the names are known before the colors and the projections are loaded
     test('the names of the colors and the projections are the ones of d3', async () => {
         const colors = await import('@/utils/colors.js');
-        expect(Object.keys(d3.interpolatorNames)).toEqual(Object.keys(colors.interpolators));
-        expect(Object.keys(d3.schemeNames)).toEqual(Object.keys(colors.schemes));
+        // in any order: the exports of a module of the tests are in the one of the code
+        expect(Object.keys(d3.interpolatorNames).sort()).toEqual(Object.keys(colors.interpolators).sort());
+        expect(Object.keys(d3.schemeNames).sort()).toEqual(Object.keys(colors.schemes).sort());
         expect(projectionNames).toEqual(Object.keys(projections));
     });
 });

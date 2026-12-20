@@ -3,7 +3,7 @@
 // utils/lazy.js and the marks of marks/elements.js and marks/polar.js
 export { placeInside, bestSpots, chooseSpots };
 
-import { line, lineRadial } from 'd3-shape';
+import { line, lineRadial } from '@/vendor/d3/d3-shape/index.js';
 import { areaPoints, curve, finite, propScale, bandOffset } from '@/marks/elements';
 import { bandCenter } from '@/utils/scales';
 import { convert } from '@/utils/data';

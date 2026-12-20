@@ -1,6 +1,6 @@
 export { itemOf, create, setAttr, getAttr, scriptAttr, scriptElement, loadsElsewhere, join, pointer, cubicInOut, animate, interrupt, interruptAll, finish, targetOf, onEnd };
 
-import { interpolate, interpolateTransformSvg } from 'd3-interpolate';
+import { interpolate, interpolateTransformSvg } from '@/vendor/d3/d3-interpolate/index.js';
 
 // the elements of the charts without a framework: the keyed join of items to
 // the children of an element (see join), the position of a pointer (see

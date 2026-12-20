@@ -24,6 +24,16 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   they still wait for no file but the base. The first load is 0.55 kB gzip / 0.34 kB brotli smaller
   (117.3 / 103.2 kB: the minifier of 8.4 drops 170 `/* @__PURE__ */` comments); the export part is
   0.04 kB larger (its line of the budget 2.8 → 2.9 kB).
+- Z4: the d3 code gen-vis uses is vendored, `src/vendor/d3/` (ISC, its `LICENSE`): the files of `src/`
+  of d3-array 3.2.4, d3-color 3.1.0, d3-dsv 3.0.1, d3-format 3.1.2, d3-geo 3.1.1, d3-interpolate
+  3.0.1, d3-path 3.1.0, d3-scale 4.0.2, d3-scale-chromatic 3.1.0, d3-shape 3.2.0, d3-time 3.1.0,
+  d3-time-format 4.1.0 and internmap 2.0.3 which its imports reach (235 files), each package with
+  an index of the names used. The package has no d3 dependencies any more: the releases of
+  2026-12, which ship one bundled file per package instead of `src/`, made the first load 5.5 kB
+  gzip bigger without anyone deciding it; now a d3 update is a commit of `scripts/vendor-d3.js
+  d3-shape@<version>` which the size budget judges. d3-geo and d3-scale-chromatic are vendored too:
+  as packages they would import d3-array, d3-color and d3-interpolate of their own, a second copy
+  in their parts. The bytes are those of before (the first load +0.01 kB, the maps +0.02 kB).
 
 ### Speed
 

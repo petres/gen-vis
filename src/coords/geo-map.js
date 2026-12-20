@@ -3,7 +3,7 @@ import {
     geoAlbers, geoAlbersUsa, geoAzimuthalEqualArea, geoAzimuthalEquidistant, geoBounds, geoConicConformal,
     geoConicEqualArea, geoConicEquidistant, geoContains, geoEqualEarth, geoEquirectangular, geoGnomonic,
     geoIdentity, geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoStereographic, geoStream, geoTransverseMercator,
-} from 'd3-geo';
+} from '@/vendor/d3/d3-geo/index.js';
 import { named } from "@/utils/registry";
 import { annotationItem } from "@/coords/annotations";
 import { rect, placeLine } from "@/coords/hover";

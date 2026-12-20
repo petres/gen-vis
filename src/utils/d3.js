@@ -4,24 +4,24 @@
 // colors of d3-scale-chromatic are only loaded for definitions which name
 // one (see loadColors), the projections of maps with the first map (see
 // coords/geo.js).
-import { scaleBand, scaleLinear, scaleLog, scaleOrdinal, scalePoint, scalePow, scaleSequential, scaleSqrt, scaleThreshold, scaleTime, scaleUtc } from 'd3-scale';
+import { scaleBand, scaleLinear, scaleLog, scaleOrdinal, scalePoint, scalePow, scaleSequential, scaleSqrt, scaleThreshold, scaleTime, scaleUtc } from '@/vendor/d3/d3-scale/index.js';
 import { named } from '@/utils/registry';
 
-export { bisectCenter, bisectLeft, bisectRight, extent, greatest, group, least, max, mean, min, nice, range, tickStep, ticks } from 'd3-array';
-export { csvFormat, dsvFormat } from 'd3-dsv';
-export { formatLocale, precisionFixed } from 'd3-format';
-export { interpolate, piecewise } from 'd3-interpolate';
-export { scaleLinear } from 'd3-scale';
+export { bisectCenter, bisectLeft, bisectRight, extent, greatest, group, least, max, mean, min, nice, range, tickStep, ticks } from '@/vendor/d3/d3-array/index.js';
+export { csvFormat, dsvFormat } from '@/vendor/d3/d3-dsv/index.js';
+export { formatLocale, precisionFixed } from '@/vendor/d3/d3-format/index.js';
+export { interpolate, piecewise } from '@/vendor/d3/d3-interpolate/index.js';
+export { scaleLinear } from '@/vendor/d3/d3-scale/index.js';
 export {
     area, line,
     curveLinear, curveLinearClosed, curveMonotoneX, curveStep, curveStepAfter, curveStepBefore,
-} from 'd3-shape';
+} from '@/vendor/d3/d3-shape/index.js';
 export {
     timeSecond, timeMinute, timeHour, timeDay, timeWeek, timeMonday, timeMonth, timeYear,
     utcSecond, utcMinute, utcHour, utcDay, utcWeek, utcMonday, utcMonth, utcYear,
     timeTickInterval, utcTickInterval,
-} from 'd3-time';
-export { timeFormatLocale } from 'd3-time-format';
+} from '@/vendor/d3/d3-time/index.js';
+export { timeFormatLocale } from '@/vendor/d3/d3-time-format/index.js';
 import { lazy } from '@/utils/lazy';
 
 export { named };

@@ -1,0 +1,7 @@
+{
+    "type": "module",
+    "sideEffects": [
+        "./d3-format/defaultLocale.js",
+        "./d3-time-format/defaultLocale.js"
+    ]
+}

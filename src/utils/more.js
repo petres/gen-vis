@@ -5,8 +5,8 @@ import {
     scaleDiverging, scaleDivergingLog, scaleDivergingPow, scaleDivergingSqrt, scaleDivergingSymlog, scaleIdentity,
     scaleQuantile, scaleQuantize, scaleRadial, scaleSequentialLog, scaleSequentialPow, scaleSequentialQuantile,
     scaleSequentialSqrt, scaleSequentialSymlog, scaleSymlog,
-} from 'd3-scale';
-import { curveBasis, curveBasisClosed, curveCatmullRom, curveCatmullRomClosed, curveNatural } from 'd3-shape';
+} from '@/vendor/d3/d3-scale/index.js';
+import { curveBasis, curveBasisClosed, curveCatmullRom, curveCatmullRomClosed, curveNatural } from '@/vendor/d3/d3-shape/index.js';
 
 export const scales = {
     diverging: scaleDiverging, divergingLog: scaleDivergingLog, divergingPow: scaleDivergingPow, divergingSqrt: scaleDivergingSqrt,
