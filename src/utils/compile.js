@@ -1,7 +1,7 @@
 export { compile, compileResolved, forms, implicitOf, typedOf };
 
 import { translated, checkDims, typedDims } from '@/utils/language';
-import { normalize, typeDefaults } from '@/utils/normalize';
+import { normalize } from '@/utils/normalize';
 import { resolve, resolvedWith } from '@/utils/resolve';
 
 /**
@@ -49,11 +49,11 @@ const keyOf = names => JSON.stringify(names, function (k, v) {
  * `resolved` with the names of its globals `names`, `engine` translated (its
  * implicit dims `implicit` and the marks which read the stacks of others
  * `readers`, see translated of utils/language.js; of the types of the rows of
- * `typer`, see typedOf), `normalized` without the default props of the mark
- * types `markTypes` and `def` with them, the engine's form (see
- * utils/normalize.js). The load reads the last one (compile), the check the
- * ones between (see checkResolved of utils/validate.js). `resolvedForms`
- * are the forms after a resolved definition, e.g. of a variant.
+ * `typer`, see typedOf) and `def` normalized with the mark types `markTypes`,
+ * the engine's form (see utils/normalize.js; the props of a mark of `engine`
+ * are the ones without the defaults of its type). The load reads the last one
+ * (compile), the check all of them (see checkResolved of utils/validate.js).
+ * `resolvedForms` are the forms after a resolved definition, e.g. of a variant.
  */
 const forms = (authored, names, markTypes, typer = authored[typedOf]) => {
     const resolved = resolve(authored, names);
@@ -61,8 +61,7 @@ const forms = (authored, names, markTypes, typer = authored[typedOf]) => {
 };
 const resolvedForms = (resolved, markTypes, typer, names) => {
     const { def: engine, implicit, readers } = typedTranslation(resolved, typer, names);
-    const normalized = normalize(engine, { markTypes, defaults: false });
-    return { engine, implicit, readers, normalized, def: typeDefaults(normalized, markTypes) };
+    return { engine, implicit, readers, def: normalize(engine, { markTypes }) };
 };
 // the engine's form of the forms, its dims checked (an error of a mark of
 // an unknown dim, see checkDims of utils/language.js)

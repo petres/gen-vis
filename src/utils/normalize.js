@@ -1,4 +1,4 @@
-export { normalize, typeDefaults, resolveType, scaleDef, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, facetBy, rowHeadersOf };
+export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, facetBy, rowHeadersOf };
 
 import { isObject } from '@/utils/values';
 import { isOperator, refNames } from '@/utils/expr';
@@ -29,9 +29,7 @@ import { coordOf, kindOf } from '@/marks/names';
  *   system, of svg elements or the only registered one of the name
  * - the props of a mark are merged into the `defaults` of its type, of a
  *   short name and of a full one alike (`line` is `cartesian:line`), null
- *   removes a default: the last step, `typeDefaults`, left out of
- *   `"defaults": false` (e.g. the props as written for the check, see
- *   forms of utils/compile.js)
+ *   removes a default
  *
  * `markTypes` are the mark types by name, see marks/index.js.
  */
@@ -192,25 +190,17 @@ const normalizeMark = (raw, coord, markTypes) => {
     const p = { ...raw };
     if (typeof p.type == 'string') {
         const type = p.type.includes(':') ? p.type : resolveType(p.type, coord, markTypes);
-        if (type !== undefined && Object.hasOwn(markTypes, type))
+        if (type !== undefined && Object.hasOwn(markTypes, type)) {
             p.type = type;
+            const defaults = markTypes[type].defaults;
+            // (the defaults of a house style of an alias, e.g. point, see withMarkDefaults)
+            const own = typeof defaults == 'function' ? defaults(isObject(p.props) ? p.props : {}, p.alias) : defaults;
+            if (isObject(own))
+                p.props = withDefaults(clone(own), isObject(p.props) ? p.props : {});
+        }
     }
     return p;
 };
-
-// the mark with its props merged into the defaults of its type
-const markDefaults = (p, markTypes) => {
-    if (!isObject(p) || typeof p.type != 'string' || !Object.hasOwn(markTypes, p.type))
-        return p;
-    const defaults = markTypes[p.type].defaults;
-    // (the defaults of a house style of an alias, e.g. point, see withMarkDefaults)
-    const own = typeof defaults == 'function' ? defaults(isObject(p.props) ? p.props : {}, p.alias) : defaults;
-    return isObject(own) ? { ...p, props: withDefaults(clone(own), isObject(p.props) ? p.props : {}) } : p;
-};
-
-// the normalized definition `def` with the default props of the mark
-// types `markTypes` (the last step of normalize), `def` is not changed
-const typeDefaults = (def, markTypes = {}) => def.marks === undefined ? def : { ...def, marks: def.marks.map(p => markDefaults(p, markTypes)) };
 
 // the normalized dims, `coord` the coordinate system of the
 // definition, `used` the names of the dims of categories
@@ -269,7 +259,7 @@ const categoryNames = def => new Set([
  * The normalized form of a translated definition, see above, the
  * definition is not changed.
  */
-const normalize = (raw, { markTypes = {}, defaults = true } = {}) => {
+const normalize = (raw, { markTypes = {} } = {}) => {
     const def = clone(raw);
     // no hover: null as false, which the preparation keeps
     if (def.hover === null)
@@ -278,10 +268,7 @@ const normalize = (raw, { markTypes = {}, defaults = true } = {}) => {
     if (def.marks !== undefined)
         def.marks = def.marks.map(p => normalizeMark(p, coord, markTypes));
     const used = categoryNames(def);
-    // (the types of the scales read the props with their defaults, e.g. a
-    // band of a bar, see scaleTypeOf)
-    const full = typeDefaults(def, markTypes);
     if (def.dims !== undefined)
-        full.dims = def.dims = normalizeDims(def.dims, coord, full.marks, used);
-    return defaults ? full : def;
+        def.dims = normalizeDims(def.dims, coord, def.marks, used);
+    return def;
 };

@@ -67,7 +67,11 @@ describe('D6: one descriptor per type of transform', () => {
         const props = schema.definitions.transform.properties;
         expect(props.type.enum).toEqual(transformNames);
         // every key of a type is one of the schema, and the other way round
-        expect([...new Set(transformNames.flatMap(n => transformTypes[n].keys))].sort()).toEqual(Object.keys(props).filter(k => k != 'type').sort());
+        const { transformKeys } = await import('@/utils/transform-keys');
+        expect(Object.keys(transformKeys)).toEqual(transformNames);
+        expect([...new Set(transformNames.flatMap(n => transformKeys[n]))].sort()).toEqual(Object.keys(props).filter(k => k != 'type').sort());
+        // the keys of the columns it reads are keys of the type
+        expect(transformNames.filter(n => !(transformTypes[n].columns ?? ['column', 'by', 'order']).every(k => transformKeys[n].includes(k) || k == 'order' || k == 'by'))).toEqual([]);
     });
 
     test('the columns a transform reads and makes, of the defaults of their names', async () => {
@@ -98,7 +102,7 @@ describe('D6: one descriptor per type of transform', () => {
 });
 
 describe('D8: compile returns its forms, the check reads them', () => {
-    test('resolved, translated, normalized without and the engine\'s form with the defaults of the mark types', async () => {
+    test('resolved, translated without and the engine\'s form with the defaults of the mark types', async () => {
         const { forms, compile } = await import('@/utils/compile');
         const { namesOf } = await import('@/utils/resolve');
         const { markTypes } = await import('@/marks');
@@ -106,12 +110,20 @@ describe('D8: compile returns its forms, the check reads them', () => {
         const f = forms(authored, namesOf(authored), markTypes);
         expect(f.resolved.dims.y).toBe('v');
         expect(f.engine.marks[0].props).toEqual({ x: '@x:scaled', y1: '@y:scaled' });
-        expect(f.normalized.marks[0].type).toBe('cartesian:bar');
-        expect(f.normalized.marks[0].props.fill).toBeUndefined();
+        expect(f.def.marks[0].type).toBe('cartesian:bar');
         expect(f.def.marks[0].props.fill).toEqual({ or: ['@color', '#4269D0'] });
-        // the same form as the load's, the scales of the dims of both forms of the props with their defaults
+        expect(f.implicit).toEqual([]);
+        // the same form as the load's
         expect(JSON.stringify(compile(authored, namesOf(authored), markTypes))).toBe(JSON.stringify(f.def));
-        expect(f.normalized.dims).toEqual(f.def.dims);
+    });
+
+    test('the check knows the defaults of a mark of the forms', async () => {
+        const { validateDef } = await import('@/utils/validate');
+        // a text without its text (as written), a point without a dim y (its positions, which are no written props)
+        expect(validateDef({ data: [{ k: 'a', v: 1 }], dims: { x: 'k', y: 'v' }, marks: [{ type: 'text' }] }))
+            .toEqual([expect.stringMatching(/^marks\[0\]\.text: missing: the texts of a text mark are empty without it/)]);
+        expect(validateDef({ data: [{ k: 'a', v: 1 }], dims: { x: 'k' }, marks: [{ type: 'point' }] }))
+            .toEqual([expect.stringMatching(/^marks\[0\]: a mark of the type 'point' reads '@y:scaled': it needs a dim 'y'/)]);
     });
 });
 

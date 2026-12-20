@@ -12,6 +12,7 @@ import { annotationKeys } from "@/coords/annotations.js";
 import { projectionNames } from "@/coords/geo.js";
 import { applyTransforms, dateColumns, madeColumns } from "@/utils/transform";
 import { columnKeys, madeBy, replacesRows, rowColumns, transformNames, transformTypes } from "@/utils/transform-descriptors";
+import { transformKeys } from "@/utils/transform-keys";
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
@@ -1389,7 +1390,7 @@ const or = names => names.length < 2 ? list(names) : `${list(names.slice(0, -1))
 // a template of the globals, e.g. "{op}", its value is known when it is computed
 const isTemplate = v => templateKeys(v).length > 0;
 // the types of the transforms which read a key, e.g. 'bin' and 'fold' of `replace`
-const typesOfKey = k => transformNames.filter(n => transformTypes[n].keys.includes(k));
+const typesOfKey = k => transformNames.filter(n => transformKeys[n].includes(k));
 
 // the columns of the rows after the transforms: the ones of the data
 // (`present`) and the ones the transforms add, by their names (the
@@ -1589,27 +1590,28 @@ const checkTransforms = ({ def, globals, warn, rows }) => {
         const path = `transform[${i}]`;
         if (!isObject(t))
             return warn(path, `expected a transform, e.g. { "type": "index", "column": "value", "base": { "year": "{base}" } }`);
-        // the registered transforms, see utils/transform-descriptors.js
+        // the registered transforms and their keys, see utils/transform-keys.js
         const type = Object.hasOwn(transformTypes, t.type) ? transformTypes[t.type] : undefined;
+        const keys = type ? transformKeys[t.type] : undefined;
         if (t.type === undefined)
             warn(`${path}.type`, `no type, expected one of ${list(transformNames)}`);
         else if (!type)
             warn(`${path}.type`, `unknown transform '${t.type}'${choices(t.type, transformNames)}`);
         // the column of the values (a count without one counts the rows)
         const count = t.type == 'aggregate' && t.column === undefined && [t.op].flat().every(op => op == 'count' || isTemplate(op));
-        if ((type?.keys.includes('column') ?? true) && !count && typeof t.column != 'string')
+        if ((keys?.includes('column') ?? true) && !count && typeof t.column != 'string')
             warn(`${path}.column`, t.type == 'aggregate' ? `the column of the values is needed, e.g. "column": "value" (a count without one counts the rows)` : `the column of the values is needed`);
         const before = t.type == 'fold' && Array.isArray(rows) && rows.length ? transformedColumns([def.transform].flat().slice(0, i), Object.keys(rows[0] ?? {}), def.globals) : null;
         if (type)
             transformChecks[t.type]?.(t, path, warn, { before });
         // the keys of the other types of transforms, which this one does not
         // read, e.g. a `by` of a calc (`replace` and `min` with their own words)
-        if (t.replace !== undefined && !type?.keys.includes('replace'))
+        if (t.replace !== undefined && !keys?.includes('replace'))
             warn(`${path}.replace`, `only of a ${typesOfKey('replace').join(' or a ')}: its rows replace the rows`);
         if (type)
-            Object.keys(t).filter(k => !['type', 'replace', 'min'].includes(k) && !type.keys.includes(k) && typesOfKey(k).length > 0)
+            Object.keys(t).filter(k => !['type', 'replace', 'min'].includes(k) && !keys.includes(k) && typesOfKey(k).length > 0)
                 .forEach(k => warn(`${path}.${k}`, `only of a transform of the type ${or(typesOfKey(k))}`));
-        if (t.min !== undefined && !(type?.keys.includes('min') && ((Number.isInteger(t.min) && t.min > 0) || isTemplate(t.min))))
+        if (t.min !== undefined && !(keys?.includes('min') && ((Number.isInteger(t.min) && t.min > 0) || isTemplate(t.min))))
             warn(`${path}.min`, `the least number of values of a ${typesOfKey('min').join(' or a ')}, e.g. 22`);
         if (t.align !== undefined && !['end', 'center'].includes(t.align))
             warn(`${path}.align`, `expected 'end' or 'center'`);
@@ -1868,13 +1870,24 @@ const positions = {
     'polar:text': props => props.inside ? {} : { angle: '@x:scaled', radius: '@y:scaled' },
 };
 
+// the engine's form `def` with the props of the marks as written, the ones
+// of the translated `engine`, without the defaults of their types (see
+// forms of utils/compile.js)
+const writtenProps = (def, engine) => def.marks === undefined ? def : {
+    ...def,
+    marks: def.marks.map((p, i) => {
+        const raw = [].concat(engine.marks ?? [])[i];
+        const { props, ...rest } = isObject(p) ? p : {};
+        return !isObject(p) ? p : isObject(raw) && raw.props !== undefined ? { ...rest, props: raw.props } : rest;
+    }),
+};
+
 // the marks of a registered type: their default props and positions (see
 // positions) which the mark does not write (`defaults`, the props of the
-// engine's form `def` which the normalized one `normalized` has not, see
-// forms of utils/compile.js) and the type as it is written (`written`, of
-// the `marks` of the definition, else of the translated `engine`), by the
-// index of the mark
-const defaultProps = ({ engine, normalized, def }, marks = []) => {
+// engine's form `def` which the ones as written `normalized` have not) and
+// the type as it is written (`written`, of the `marks` of the definition,
+// else of the translated `engine`), by the index of the mark
+const defaultProps = ({ engine, def }, normalized, marks = []) => {
     const written = new Map();
     const defaults = new Map();
     const raw = [].concat(engine.marks ?? []);
@@ -1930,11 +1943,12 @@ const checkResolved = (authored, names, rows) => {
     // a stacked arc of a column of names is a rose, as of the load (see typedOf of utils/compile.js)
     const f = forms(authored, names, markTypes, Array.isArray(rows) ? (d, n) => pieTypes(d, rows, null, n) : null);
     const { resolved, engine, readers } = f;
-    const normalized = withTypes(f.normalized, rows);
+    const props = writtenProps(f.def, engine);
+    const normalized = withTypes(props, rows);
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
-    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
+    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers),
         ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine)];
     return { resolved, warnings };

@@ -1,5 +1,5 @@
 // the types of the transforms, one descriptor each, the one source of their
-// names, keys, columns and ops: of the base (the columns the transforms read
+// names, columns and ops: of the base (the columns the transforms read
 // and make, see utils/transform.js), of the computation (the functions of
 // the types, utils/transform-types.js, loaded with the first transform), of
 // the check (utils/validate.js) and of the schema (src/schema/definition.js,
@@ -8,9 +8,9 @@
 export { transformTypes, transformNames, columnKeys, readColumns, madeBy, rowColumns, replacesRows };
 
 /**
- * A descriptor of a type of transform:
- * - `keys`: the keys it reads besides `type`
- * - `columns`: the ones of them which name columns of the rows it reads
+ * A descriptor of a type of transform (its keys, which only the check
+ * reads, are in utils/transform-keys.js):
+ * - `columns`: the keys which name columns of the rows it reads
  *   (`column`, `by`, `order` by default; the columns of `base` by its keys
  *   and the names of `expr` are read where they are given)
  * - `made(t)`: the columns it makes, of the defaults of their names, by
@@ -24,33 +24,30 @@ export { transformTypes, transformNames, columnKeys, readColumns, madeBy, rowCol
  */
 const own = t => [t.as ?? t.column];
 const groupsOf = t => [t.by ?? []].flat();
-const ofGroups = ['column', 'as', 'by'];
 // the aggregates of a window of `size` rows, see windowOf of utils/transform-types.js
 const windowOps = ['sum', 'mean', 'min', 'max', 'median', 'q1', 'q3', 'quantile'];
 
 const transformTypes = {
-    year: { keys: ['column', 'as'] },
-    align: { keys: ['column', 'as', 'year'] },
-    format: { keys: ['column', 'as', 'format'] },
-    index: { keys: [...ofGroups, 'base', 'scale'] },
-    mean: { keys: [...ofGroups, 'base', 'min'] },
-    share: { keys: ofGroups },
-    rolling: { keys: [...ofGroups, 'order', 'size', 'align'] },
-    cumulative: { keys: [...ofGroups, 'order'] },
-    calc: { keys: ['expr', 'as'], columns: [] },
-    filter: { keys: ['expr'], columns: [], made: () => [] },
-    rank: { keys: [...ofGroups, 'descending'] },
-    random: { keys: ['as', 'range', 'seed', 'key'], columns: ['key'] },
-    lookup: { keys: ['column', 'as', 'data', 'dataFormat', 'key', 'value'], columns: ['column'] },
+    year: {},
+    align: {},
+    format: {},
+    index: {},
+    mean: {},
+    share: {},
+    rolling: {},
+    cumulative: {},
+    calc: { columns: [] },
+    filter: { columns: [], made: () => [] },
+    rank: {},
+    random: { columns: ['key'] },
+    lookup: { columns: ['column'] },
     bin: {
-        keys: [...ofGroups, 'edges', 'step', 'weight', 'normalize', 'per', 'start', 'end', 'replace'],
         columns: ['column', 'by', 'weight'],
         made: t => [t.start ?? 'start', t.end ?? 'end', t.as ?? 'count'],
         rows: t => [...transformTypes.bin.made(t), ...groupsOf(t)],
         replaces: t => t.replace ?? false,
     },
     fold: {
-        keys: ['columns', 'key', 'value', 'replace'],
         // (the columns it folds, a list or a pattern, see foldColumns of utils/transform-types.js)
         columns: [],
         made: t => [t.key ?? 'key', t.value ?? 'value'],
@@ -58,7 +55,6 @@ const transformTypes = {
         replaces: t => t.replace ?? true,
     },
     aggregate: {
-        keys: [...ofGroups, 'op', 'p', 'rows', 'order'],
         // a column per op of a list (`as` the list of their names, by default
         // the names of the ops), of one op `as`, `column` or the op (of a
         // count without a column `count`)
@@ -68,11 +64,10 @@ const transformTypes = {
         ops: ['sum', 'mean', 'min', 'max', 'count', 'median', 'q1', 'q3', 'quantile', 'first', 'last'],
     },
     window: {
-        keys: [...ofGroups, 'order', 'op', 'p', 'size', 'offset', 'align'],
         ops: ['lag', 'lead', 'diff', 'pct', ...windowOps],
         windowOps,
     },
-    regression: { keys: [...ofGroups, 'x', 'method', 'degree'], columns: ['column', 'by', 'x'], methods: ['linear', 'log', 'exp', 'poly'] },
+    regression: { columns: ['column', 'by', 'x'], methods: ['linear', 'log', 'exp', 'poly'] },
 };
 const transformNames = Object.keys(transformTypes);
 
