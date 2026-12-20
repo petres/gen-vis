@@ -1,6 +1,6 @@
-export { isExpressionText, parseExpression, formatExpression };
+export { isExpressionText, isReference, parseExpression, parsedOr, formatExpression };
 
-import { isOperator } from '@/utils/expr';
+import { isObject } from '@/utils/values';
 
 /**
  * The string syntax of the expressions of expr.js, e.g. "@a + 1" of
@@ -62,6 +62,11 @@ const constants = { true: true, false: false, null: null };
 // the comparisons which chain only with themselves
 const equality = new Set(['==', '!=']);
 const levels = { 'or': 1, 'and': 2, '==': 4, '!=': 4, '<': 4, '<=': 4, '>': 4, '>=': 4, '+': 5, '-': 5, '*': 6, '/': 6 };
+// an operator, an object of one key which is the name of one: every operator
+// of utils/expr.js has a text, between its operands or called (a test checks
+// it), so this module needs nothing of expr.js, which reads the texts of
+// expressions (see refNames)
+const isOperator = ast => isObject(ast) && Object.keys(ast).length == 1 && (callable.has(Object.keys(ast)[0]) || Object.hasOwn(levels, Object.keys(ast)[0]));
 
 // the name of a reference after "@", a ":" if a part follows it, also a
 // "-" if a letter follows it, after ":" also a digit, e.g. "y:scaled:-5",
@@ -87,6 +92,11 @@ const escapes = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', '\\': '\\', '/': 
 const maxDepth = 100;
 
 const isExpressionText = s => typeof s == 'string' && (s.startsWith('=') || s.startsWith('@'));
+// a reference of the engine, a text of "@" without a space, e.g. "@x:scaled"
+// or "@{smooth}" (of a template), as written and translated alike, not an
+// expression of the syntax to parse, e.g. "@a * @b" (see translate of
+// utils/language.js and refNames of utils/expr.js)
+const isReference = s => /^@\S*$/.test(s);
 
 // the tokens of the text from `start`: { type, value, pos, end }, the last
 // one the end; a quoted text is read with its escapes, a number as a number
@@ -368,6 +378,15 @@ const parseExpression = text => {
     if (!is('end'))
         fail(`unexpected ${describe(peek())}`, peek().pos);
     return e;
+};
+
+// the expression of a text, `other` if it is none of the syntax
+const parsedOr = (text, other) => {
+    try {
+        return parseExpression(text);
+    } catch {
+        return other;
+    }
 };
 
 const escaped = { '\\': '\\\\', "'": "\\'", '\n': '\\n', '\r': '\\r', '\t': '\\t', '\b': '\\b', '\f': '\\f' };

@@ -152,3 +152,30 @@ describe('D14: the defaults of a definition from one source', () => {
         expect(prepareDef({ dims: { x: { column: 'a' } }, marks: [] }).height).toBe(defaults.height);
     });
 });
+
+describe('refNames of a text of the string syntax', () => {
+    test('the names of an expression as written, a reference without a space is one', async () => {
+        const { refNames, operators } = await import('@/utils/expr');
+        expect(refNames('@j * @count')).toEqual(['j', 'count']);
+        expect(refNames('=@a + @b')).toEqual(['a', 'b']);
+        expect(refNames("=format(@y, ',.0f')")).toEqual(['y']);
+        // a reference of the engine, also of a template, and the names of the engine's form
+        expect(refNames('@x:scaled:0')).toEqual(['x:scaled:0']);
+        expect(refNames('@{smooth}')).toEqual(['{smooth}']);
+        expect(refNames({ '*': ['@j', '@count'] })).toEqual(['j', 'count']);
+        // a text which is no expression has none
+        expect(refNames('= (')).toEqual([]);
+        expect(refNames('Population')).toEqual([]);
+        // every operator of the engine has a text of the syntax, which is how
+        // the parser knows the operators (without utils/expr.js)
+        const { formatExpression, parseExpression } = await import('@/utils/expr-parse');
+        expect(operators.filter(op => {
+            try {
+                return parseExpression(formatExpression({ [op]: op == 'literal' ? [1] : op == 'var' ? ['a'] : ['@a', '@b', '@c'].slice(0, ['not', '-'].includes(op) ? 1 : op == 'if' ? 3 : 2) }))?.[op] === undefined;
+            } catch {
+                return true;
+            }
+        })).toEqual([]);
+    });
+
+});

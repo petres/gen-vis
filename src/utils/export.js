@@ -7,7 +7,6 @@ import * as d3 from "@/utils/d3";
 import { selectedEntry } from "@/utils/def";
 import { globalOf, templateRefs } from "@/utils/templates";
 import { isOperator, refNames } from "@/utils/expr";
-import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { isObject } from "@/utils/values";
 import { tableOf } from "@/utils/table";
 import { lazy } from "@/utils/lazy";
@@ -32,8 +31,7 @@ const titleGlobals = (...defs) => {
     const visit = t => {
         if (typeof t == 'string') {
             templateRefs(t).forEach(add);
-            if (isExpressionText(t))
-                try { refNames(parseExpression(t)).forEach(add); } catch { /* no expression */ }
+            refNames(t).forEach(add);
         } else if (isOperator(t))
             refNames(t).forEach(add);
         else if (isObject(t))

@@ -5,7 +5,7 @@ import { ownColors, schemeColors } from '@/utils/d3';
 import { comparison, isObject, sameValue } from '@/utils/values';
 import { defaultScaleType, hasCategories } from '@/utils/normalize';
 import { isMatch, operators, refNames } from '@/utils/expr';
-import { isExpressionText, parseExpression } from '@/utils/expr-parse';
+import { isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { hasLocale } from '@/utils/locale';
 import { entryOf, optionKeys } from '@/utils/language';
 import { namesOf } from '@/utils/resolve';
@@ -112,14 +112,7 @@ const globalOfRef = ref => ref.slice(1).replace(/^globals\./, '').split(':')[0];
 // e.g. not a match of the categories in `legend.props` or of the rows in
 // `stacked`, it is a value
 const matchOf = (v, globals) => {
-    let ast = v;
-    if (typeof v == 'string' && /^=\s*match\s*\(/.test(v)) {
-        try {
-            ast = parseExpression(v);
-        } catch {
-            return null;
-        }
-    }
+    const ast = typeof v == 'string' && /^=\s*match\s*\(/.test(v) ? parsedOr(v, null) : v;
     if (!isMatch(ast) || !isObject(ast.match[1]))
         return null;
     const [ref, cases, ...rest] = ast.match;
@@ -149,13 +142,8 @@ const asDefault = (v, globals) => {
     const m = matchOf(v, globals);
     if (m)
         return matchExpression(m.ref, m.cases, m.hasDefault, m.hasDefault ? asDefault(m.default, globals) : undefined);
-    if (typeof v == 'string' && isExpressionText(v)) {
-        try {
-            return parseExpression(v);
-        } catch {
-            return v;
-        }
-    }
+    if (typeof v == 'string' && isExpressionText(v))
+        return parsedOr(v, v);
     return v !== null && typeof v == 'object' && !isLiteral(v) && !isMatch(v) ? { literal: structuredClone(v) } : structuredClone(v);
 };
 // a value as the default of a match, of the innermost one of nested

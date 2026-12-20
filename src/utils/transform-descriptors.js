@@ -49,7 +49,8 @@ const transformTypes = {
     regression: { columns: ['column', 'by', 'x'] },
 };
 
-const typeOf = t => Object.hasOwn(transformTypes, t?.type) ? transformTypes[t.type] : {};
+// (a name of the prototype of an object, e.g. "toString", has no columns or made of its own)
+const typeOf = t => transformTypes[t?.type] ?? {};
 // the keys of the columns of the rows a transform reads (see `columns`),
 // and these columns, the ones of `base` and of `expr` aside
 const columnKeys = t => typeOf(t).columns ?? ['column', 'by', 'order'];

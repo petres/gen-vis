@@ -1,6 +1,7 @@
 export { evaluate, bind, constant, refNames, refOf, formatter, operators, isOperator, isMatch };
 
 import { isObject, missing, sameValue, toNumber, truthy } from '@/utils/values';
+import { isExpressionText, isReference, parsedOr } from '@/utils/expr-parse';
 
 /**
  * The expressions of a definition, the values of its props, close to JSON
@@ -407,7 +408,9 @@ const namesOf = n => {
     }
     return n.items.flatMap(namesOf);
 };
-const refNames = raw => namesOf(compile(raw));
+// (also of a text of the string syntax as written, e.g. "j" and "count" of
+// "@j * @count", see isReference of utils/expr-parse.js)
+const refNames = raw => namesOf(compile(isExpressionText(raw) && !isReference(raw) ? parsedOr(raw, raw) : raw));
 
 // the name referenced by an expression, e.g. "x:scaled" of "@x:scaled",
 // undefined if it is no reference

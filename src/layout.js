@@ -64,7 +64,7 @@ const axisNames = (store, panel) => {
 
 // a mark stacks the values of the dim `n`: it reads their start or end,
 // e.g. "@w:end:scaled" of a bar
-const stacks = (mark, n) => refNames(mark?.props ?? {}).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`);
+const stacks = (mark, n) => refNames(mark.props).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`);
 
 // the stacked dim whose stacks a chart draws, of the dims `names` of an
 // axis of their own (e.g. the ones of an orientation): the first stacked one
@@ -72,7 +72,7 @@ const stacks = (mark, n) => refNames(mark?.props ?? {}).some(r => r == `${n}:sta
 // also the one the check names (see checkStacks of utils/validate.js)
 const drawnStack = (dims, marks, names) => {
     const stacked = names.filter(n => dims[n].stacked);
-    return stacked.find(n => (marks ?? []).some(p => stacks(p, n))) ?? stacked[0];
+    return stacked.find(n => marks.some(p => stacks(p, n))) ?? stacked[0];
 };
 
 // the dims of the start and the end of the first mark of vertical bars over

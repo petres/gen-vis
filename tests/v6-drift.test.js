@@ -68,3 +68,35 @@ describe('the probes of the review of 5.4.0', () => {
         }
     });
 });
+
+// refNames read a text of the string syntax as a reference with spaces, e.g.
+// "j * @count" of "@j * @count" (transformColumns of a definition as written)
+describe('the names of an expression as written', () => {
+    test('the columns of a transform of a string expression of a parquet file are read', async () => {
+        const { vi } = await import('vitest');
+        const { createStore } = await import('@/store');
+        const { clearCache } = await import('@/utils/load');
+        const { transformColumns } = await import('@/utils/transform');
+        const { parquetWriteBuffer } = await import('hyparquet-writer');
+        expect(transformColumns([{ type: 'calc', expr: '@j * @count', as: 'c' }, { type: 'filter', expr: '=@year > 2020' }])).toEqual(['j', 'count', 'year']);
+        const buffer = parquetWriteBuffer({ columnData: [
+            { name: 'year', data: [2020, 2021], type: 'DOUBLE' },
+            { name: 'j', data: [1, 2], type: 'DOUBLE' },
+            { name: 'count', data: [10, 20], type: 'DOUBLE' },
+            { name: 'other', data: [5, 6], type: 'DOUBLE' },
+        ] });
+        const url = new URL('data.parquet', document.baseURI).href;
+        vi.stubGlobal('fetch', async u => u == url ? new Response(buffer) : new Response('', { status: 404 }));
+        try {
+            const store = createStore();
+            await store.init({ def: { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: url,
+                transform: [{ type: 'calc', expr: '@j * @count', as: 'c' }],
+                dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'c', type: 'numeric' } }, marks: { type: 'line' } } });
+            expect(Object.keys(store.rows[0])).toEqual(['year', 'j', 'count']);
+            expect(store.data.map(r => r.y)).toEqual([10, 40]);
+        } finally {
+            clearCache();
+            vi.unstubAllGlobals();
+        }
+    });
+});

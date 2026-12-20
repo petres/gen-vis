@@ -2,7 +2,7 @@ export { resolve, variants, namesOf, resolvedWith };
 
 import { escapeHtml, isObject, sameValue } from '@/utils/values';
 import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
-import { isExpressionText, parseExpression } from '@/utils/expr-parse';
+import { isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { entriesOf, expressionKeys, nameKeys, markKeys } from '@/utils/language';
 
 /**
@@ -55,12 +55,9 @@ const resolveIn = (value, names, key, inside) => {
     if (typeof value == 'string') {
         if (!isExpressionText(value) || (key !== undefined && nameKeys.has(key) && value.startsWith('@')))
             return value;
-        let ast;
-        try {
-            ast = parseExpression(value);
-        } catch {
+        const ast = parsedOr(value, unresolved);
+        if (ast === unresolved)
             return value;
-        }
         // of html (the source below the chart) the texts of the names, e.g.
         // globals of the page, are text, the ones of the expression html
         const r = resolved(ast, key == 'source' ? escapedNames(names) : names);

@@ -1,7 +1,7 @@
 export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
 
 import { isObject } from '@/utils/values';
-import { isExpressionText, parseExpression } from '@/utils/expr-parse';
+import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
 import { refNames } from '@/utils/expr';
 import { categoryKeys, isCategorical } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
@@ -88,7 +88,7 @@ const filterPath = /^(?:(?:panels(?:\[\d+\])?\.)?marks(?:\[\d+\])?\.|panels(?:\[
 // operands of other operators, e.g. 'b' of `@kind == 'b'`
 const filterResults = (v, path) => {
     if (typeof v == 'string')
-        return isExpressionText(v) && v.startsWith('@') && !/\s/.test(v) ? v : parsed(v, path);
+        return isReference(v) ? v : parsed(v, path);
     if (!isObject(v) || Object.keys(v).length != 1)
         return v;
     if (Array.isArray(v.match)) {
@@ -107,7 +107,7 @@ const parsed = (text, path) => {
         return parseExpression(text);
     } catch (error) {
         // a reference with a template, e.g. "@{smooth}", is one of the engine
-        if (text.startsWith('@') && !/\s/.test(text))
+        if (isReference(text))
             return text;
         throw new Error(`${path}: ${error.message}`);
     }
