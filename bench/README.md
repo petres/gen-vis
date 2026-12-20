@@ -23,9 +23,10 @@ from `git archive` with the `node_modules` of the checkout) or `work` (the worki
 **The verdict** (with at least 5 passes): the run exits with 1 if a build is slower than the first one by
 more than 5 % in a sum of the examples (cold, warm, resize, toggle, hover) or by more than 20 % in a
 large case (`large:*`, `shared:*`), each also by more than 1 ms. The same build against itself (an A/A
-run) moves the sums of the examples by about ±1 % and a large case by up to ±10 % (single passes
-±10–20 %), so smaller changes are noise; the page cases and the hover of a large case (0.2–0.3 ms per
-move) are not judged.
+run, 3 passes, 2026-12-20) moved the sums of the examples by −0.2 to +1.7 % and a large case by up to
+±6 % (single passes ±10–20 %), so smaller changes are noise; the page cases and the hover of a large case
+(0.2–0.3 ms per move) are not judged. Absolute times change by up to a factor of 2 between runs when
+the machine is shared.
 
 The browser is `/usr/bin/chromium`, another one with `--chromium PATH` or `CHROMIUM`. It renders in
 software where there is no GPU: the absolute times are not the ones of a laptop.

@@ -15,28 +15,49 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Speed
 
+Measured with `npm run bench` (headless Chromium in software, gx10), each change against the build
+before it, the median of the paired ratios of 3 passes (min … max); the same build against itself
+moved the sums of the examples by −0.2 to +1.7 % and a large case by up to ±6 %. All of them against
+5.4.0 (5 passes): the 87 examples warm **−13.1 %** (−14.0 … −9.9), their hover −16.2 %, cold +1.7 %
+(+0.5 … +3.9; −0.6 % in the run of 3 passes); a line of 50,000 dates cold −11 %, warm **−38 %**, resize
+−25 %; from parquet −10 / −35 / −27 %; four charts of one file −25 % cold, −36 % warm; 20,000 points warm
+−8 %. The first load grows by 751 bytes gzip (117,479 → 118,230), paid by the above.
+
 - S1: the default format of dates in the hover and in labels reads whether the dates have times
   (all values of the scale) at its first value, not when it is made: the hover made it at every draw.
+  A line of 50,000 dates: resize −37 % (−42 … −36), from parquet −48 %, warm −8 %; four charts of one
+  file warm −16 %. +27 bytes.
 - S2: the converted values of a column of the data are kept beside its rows (by the column, the type,
   the time zone of the scale, `parse` and the locale), so a second chart of the same file, a mount
   again and a control which switches back to a column convert none again; the values the dims cannot
-  use are still told by every chart.
+  use are still told by every chart. The examples warm −9.8 % (−11.7 … −9.1), a line of 50,000 dates
+  warm −42 %, from parquet −35 %, four charts of one file −9 % cold, −25 % warm. Open: the resize of the
+  line is +21 % (from parquet +36 %) against S1 alone, outside the JS (the JS of the redraw is the same
+  in the profiles). +257 bytes.
 - S3: a text of a date is read once for the inference of the types, the transforms (`year`, `align`,
   `format`, ...) and the rows of the dims, of every chart: one memo of the times of the texts of UTC and
   of the local time zone (at most 100,000 texts each; the local ones of one time zone, read again when
-  it changes).
+  it changes). A line of 50,000 dates cold −7 % (−11 … −7), from parquet −6 %, four charts of one file
+  cold −10 %. +130 bytes.
 - S4: the name of an attribute which is written is classified once (a handler, a link, a text or
   another value), not by three patterns at every write; the rule of what is not set is the same, a
   test of its cases (`on*`, links of `javascript:` and `data:`, `url(` and escapes of CSS).
+  20,000 points warm −9.3 % (−9.5 … −7.5), cold −5 %; the examples warm −2.1 %. +66 bytes.
 - S8: the props of the labels of an axis (`axis.labels.props`) find the first row of a tick when the
   tick asks for it, reading the rows up to it, not a map of all rows per axis in the margins and in
-  the draw.
+  the draw. Not measurable here (the polar examples within ±3 %). +35 bytes.
 - S7: the rows of the hover box are updated in place at a move of the pointer: the cells keep their
   elements and change their texts, a swatch (the symbol of the legend or a box of the color) is drawn
-  once per category and draw and moves with its row; they were all built again at every move.
+  once per category and draw and moves with its row; they were all built again at every move. The
+  hover of the examples −14.3 % (−16.5 … −13.6), of 200 lines with a legend −12 % per move (the rest of
+  a move is the layout of the table by the browser; rows whose attributes are not written again when
+  they are the same gave nothing). +213 bytes.
 - Z9: the reader of parquet (a part of its own) is requested together with the data of a `.parquet`
   url or of `dataFormat: "parquet"`, not after the bytes arrived: one round trip less before a chart of
-  parquet draws.
+  parquet draws (a line of 50,000 dates from parquet with 40 ms per request: cold −15 %). +23 bytes.
+- Measured and dropped: the first measure of the charts of a page in one pass (a stub without any
+  measure changes nothing measurable, see review-6.0.md section 3); its item of
+  `docs/todo/speed-size.md` is gone.
 
 ### Engine
 

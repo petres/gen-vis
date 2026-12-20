@@ -23,10 +23,6 @@ The bar: a change must not make the first load bigger or the mount slower, unles
 
 ## Speed
 
-- **The first measure of the charts of a page in one pass**: all charts which become ready together
-  measure first and draw afterwards (one scheduler of the module). Today every chart reads its width
-  after the one before wrote its SVG, one forced layout each: up to −13 % if a page mounts many
-  charts at once. (Medium.)
 - **Large data: filter before converting** (`prepareData` of `utils/data.js` is about 80 of 112 ms
   warm of 252 000 rows). Tuning the loop gave nothing; the gain needs the data in columns, see
   [architecture.md](architecture.md).
