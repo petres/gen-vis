@@ -363,22 +363,41 @@ const textTime = (text, utc) => {
 
 /**
  * toDate of the values of a column, e.g. of the rows of a dim: the time of
- * a text is kept and read once, the dates of a time series are the same
- * ones of every series (at most `memoSize` texts, the others are read each
- * time). Of one loop over the values, not kept longer: the time zone of
- * local times is the one of the loop.
+ * a text is read once, the dates of a time series are the same ones of
+ * every series, of the inference of the types, of the transforms and of the
+ * rows of the dims, of every chart (the times of texts of UTC and of the
+ * local time zone, at most `memoSize` of each, then they start again; the
+ * local ones of the time zone of their reading, see zoneOf). Of a reader
+ * of its own (`read`, e.g. of the time format of a dim, see parsedDate) of
+ * one loop over the values.
  */
 const memoSize = 100000;
-const dateReader = (utc = false, read = v => toDate(v, utc)) => {
-    const times = new Map();
+const dateTimes = { utc: new Map(), local: new Map(), zone: null };
+// the local time zone: TZ of node (its zone) and the offsets of winter and
+// summer, e.g. of a change of the zone of the system
+const zoneOf = () => `${globalThis.process?.env?.TZ}|${new Date(2024, 0, 1).getTimezoneOffset()}|${new Date(2024, 6, 1).getTimezoneOffset()}`;
+const timesOf = utc => {
+    if (utc)
+        return dateTimes.utc;
+    const zone = zoneOf();
+    if (zone !== dateTimes.zone) {
+        dateTimes.local = new Map();
+        dateTimes.zone = zone;
+    }
+    return dateTimes.local;
+};
+const dateReader = (utc = false, read = null) => {
+    const times = read ? new Map() : timesOf(utc);
+    read ??= v => toDate(v, utc);
     return v => {
         if (typeof v != 'string')
             return read(v);
         let t = times.get(v);
         if (t === undefined) {
             t = read(v);
-            if (times.size < memoSize)
-                times.set(v, t);
+            if (times.size >= memoSize)
+                times.clear();
+            times.set(v, t);
         }
         return t;
     };
@@ -550,7 +569,8 @@ const convertColumn = (data, def, n, columns) => {
 /**
  * The converted columns of a list of rows (see convertColumn), kept as long
  * as the rows by the column and its conversion (the type of the dim, the
- * time zone of its scale, `parse` and the locale of its names), so another
+ * time zone of its scale, also the local one, see zoneOf, `parse` and the
+ * locale of its names), so another
  * chart of the same file, the same chart mounted again or a control which
  * switches back to a column converts nothing again. The columns of
  * transforms are made again with every transform, they are converted each time.
@@ -559,8 +579,8 @@ const convertedColumns = new WeakMap();
 const conversionOf = (def, m) => {
     if (m.type != 'date')
         return m.type == 'numeric' ? 'numeric' : 'category';
-    const utc = scaleDef(def.dims, m)?.type == 'utc';
-    return typeof m.parse == 'string' ? `date ${utc} ${m.parse} ${JSON.stringify(def.locale ?? null)}` : `date ${utc}`;
+    const zone = scaleDef(def.dims, m)?.type == 'utc' ? 'utc' : zoneOf();
+    return typeof m.parse == 'string' ? `date ${zone} ${m.parse} ${JSON.stringify(def.locale ?? null)}` : `date ${zone}`;
 };
 const convertedColumn = (data, def, n, columns) => {
     const column = def.dims[n].column;
@@ -1230,6 +1250,8 @@ const absent = v => missing(v) || missingToken(v);
  */
 const inferType = (values, n = values.length, hint = undefined) => {
     const at = typeof values == 'function' ? values : i => values[i];
+    // (the times of the texts, of the rows of the dims afterwards, see dateReader)
+    let date = null;
     // the values of a dim of periods (an `interval`, hint 'date') which are
     // all texts of dates are dates, also years, e.g. "2019" or the number
     // 2019 of JSON (see yearNumber); other numbers are timestamps then, they
@@ -1242,7 +1264,7 @@ const inferType = (values, n = values.length, hint = undefined) => {
             if (checked.has(v) || absent(v))
                 continue;
             checked.add(v);
-            if (!(typeof v == 'string' || yearNumber(v)) || toDate(v) === null)
+            if (!(typeof v == 'string' || yearNumber(v)) || (date ??= dateReader())(v) === null)
                 return inferType(values, n, 'continuous');
             dated = true;
         }
@@ -1275,7 +1297,7 @@ const inferType = (values, n = values.length, hint = undefined) => {
         if (seen.has(v))
             continue;
         seen.add(v);
-        if (!absent(v) && toDate(v) === null)
+        if (!absent(v) && (date ??= dateReader())(v) === null)
             dates = false;
     }
     if (dates)

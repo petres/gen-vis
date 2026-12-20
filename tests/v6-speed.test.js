@@ -2,7 +2,7 @@
 // work they save is not done, the results are the ones of before
 import { describe, test, expect, vi } from 'vitest';
 import { getLocale } from '@/utils/locale';
-import { oddValues, prepareData, updateData } from '@/utils/data';
+import { dateReader, inferType, oddValues, prepareData, toDate, updateData } from '@/utils/data';
 
 describe('the default format of dates reads their times at the first value (S1)', () => {
     test('made without reading the values, the same texts', () => {
@@ -74,5 +74,38 @@ describe('the converted columns of a list of rows are kept (S2)', () => {
         expect(data.map(r => r.y)).toEqual([10, 20]);
         updateData(rows, data, { dims: { y: { column: 'a', type: 'numeric' } } }, ['y']);
         expect(data.map(r => r.y)).toEqual([1, 2]);
+    });
+});
+
+describe('the texts of dates are read once, of the time zone of their reading (S3)', () => {
+    const inZone = (zone, f) => {
+        const before = process.env.TZ;
+        process.env.TZ = zone;
+        try {
+            return f();
+        } finally {
+            process.env.TZ = before;
+        }
+    };
+
+    test('the same texts and rows in other time zones', () => {
+        const texts = ['2024-06-01', '2024-03-31 02:30', '1890-01-01', '01.06.2024 13:00', '2024-06-01T12:00:00Z', 'Phase 1'];
+        const rows = texts.map(d => ({ d }));
+        const def = { dims: { t: { column: 'd', type: 'date' } } };
+        for (const zone of ['Europe/Vienna', 'America/New_York', 'Europe/Berlin', 'Asia/Kolkata', 'Europe/Vienna'])
+            inZone(zone, () => {
+                expect(inferType(texts.slice(0, 5))).toBe('date');
+                expect(texts.map(dateReader())).toEqual(texts.map(t => toDate(t)));
+                expect(texts.map(dateReader(true))).toEqual(texts.map(t => toDate(t, true)));
+                expect(prepareData(rows, def).map(r => r.t)).toEqual(texts.map(t => toDate(t)));
+            });
+    });
+
+    test('more texts than the memo keeps', () => {
+        const day = i => new Date(Date.UTC(1800, 0, 1) + i * 864e5).toISOString().slice(0, 10);
+        const read = dateReader(true);
+        for (let i = 0; i < 100010; i++)
+            read(day(i));
+        expect([0, 5, 100005].map(i => read(day(i)))).toEqual([0, 5, 100005].map(i => Date.UTC(1800, 0, 1) + i * 864e5));
     });
 });

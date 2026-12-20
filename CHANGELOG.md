@@ -21,6 +21,10 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   the time zone of the scale, `parse` and the locale), so a second chart of the same file, a mount
   again and a control which switches back to a column convert none again; the values the dims cannot
   use are still told by every chart.
+- S3: a text of a date is read once for the inference of the types, the transforms (`year`, `align`,
+  `format`, ...) and the rows of the dims, of every chart: one memo of the times of the texts of UTC and
+  of the local time zone (at most 100,000 texts each; the local ones of one time zone, read again when
+  it changes).
 
 ### Engine
 
