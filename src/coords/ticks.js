@@ -97,14 +97,20 @@ const labelProps = (ctx, n, labels) => {
         return null;
     const store = ctx.store;
     const categories = [labels.by ?? []].flat().filter(c => store.dim(c)?.categoryProps);
+    // the first row of each tick, of the rows read up to the one a tick asks for
     const rows = new Map();
-    ctx.rows.forEach(r => {
-        const k = String(r[n]);
-        if (!rows.has(k))
-            rows.set(k, r);
-    });
+    let read = 0;
+    const firstRow = k => {
+        while (!rows.has(k) && read < ctx.rows.length) {
+            const r = ctx.rows[read++];
+            const rk = String(r[n]);
+            if (!rows.has(rk))
+                rows.set(rk, r);
+        }
+        return rows.get(k);
+    };
     return d => {
-        const row = rows.get(String(d)) ?? {};
+        const row = firstRow(String(d)) ?? {};
         const props = Object.assign({}, store.dim(n).categoryProps ? store.prop(n, String(d)) : undefined,
             ...categories.map(c => store.prop(c, String(row[c]))));
         return evaluate(labels.props, { ...ctx.scope, ...row, [n]: d, ...props });
