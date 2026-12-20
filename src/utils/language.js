@@ -7,6 +7,7 @@ import { categoryKeys, isCategorical } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
 import { coordOf, kindOf } from '@/marks/names';
+import { panelAxisTitles } from '@/schema/defaults';
 
 /**
  * The definition language of gen-vis 5 (see docs/definition.md) translated
@@ -981,7 +982,7 @@ const colorDims = (dims, rawMarks, coord = 'cartesian') => {
  */
 const panelFacets = f => {
     const by = isObject(f?.by) ? f.by.cols : f?.by;
-    return { ...(isObject(f) ? f : {}), by: typeof by == 'string' ? { cols: by } : {}, axisTitles: f?.axisTitles ?? 'outer' };
+    return { ...(isObject(f) ? f : {}), by: typeof by == 'string' ? { cols: by } : {}, axisTitles: f?.axisTitles ?? panelAxisTitles };
 };
 
 // the value dim of the marks of a panel of the channel `c` (y or x): the

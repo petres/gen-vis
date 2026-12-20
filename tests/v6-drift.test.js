@@ -100,3 +100,22 @@ describe('the names of an expression as written', () => {
         }
     });
 });
+
+// the titles of the axes of panels are at the outer facets by default (see
+// docs/definition.md, panels), the schema said all of every facet
+describe('the default of facets.axisTitles', () => {
+    test('all of facets, outer of panels, as the schema says', async () => {
+        const { translate } = await import('@/utils/language');
+        const { schema } = await import('@/schema/definition.js');
+        const { panelAxisTitles } = await import('@/schema/defaults.js');
+        const dims = { x: 'year', y: 'value', g: 'land' };
+        expect(translate({ dims, facets: { by: 'g' }, marks: { type: 'line' } }).facets.axisTitles).toBeUndefined();
+        const panels = [{ marks: { type: 'line', y: 'value' } }, { marks: { type: 'bar', y: 'value' } }];
+        expect(translate({ dims, panels }).facets.axisTitles).toBe(panelAxisTitles);
+        expect(translate({ dims, panels, facets: { axisTitles: 'all' } }).facets.axisTitles).toBe('all');
+        expect(panelAxisTitles).toBe('outer');
+        const axisTitles = schema.definitions.facets.properties.axisTitles;
+        expect(axisTitles.default).toBe('all');
+        expect(axisTitles.description).toMatch(/all by default, outer of panels/);
+    });
+});

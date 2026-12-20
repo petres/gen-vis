@@ -20,7 +20,6 @@ export { columnKeys, readColumns, madeBy, rowColumns };
  *   fold, an aggregate with `rows`) the columns of its rows (a fold keeps
  *   the other columns of the row too), undefined of the others
  */
-const own = t => [t.as ?? t.column];
 const groupsOf = t => [t.by ?? []].flat();
 
 const transformTypes = {
@@ -54,8 +53,8 @@ const typeOf = t => transformTypes[t?.type] ?? {};
 // the keys of the columns of the rows a transform reads (see `columns`),
 // and these columns, the ones of `base` and of `expr` aside
 const columnKeys = t => typeOf(t).columns ?? ['column', 'by', 'order'];
-const readColumns = t => columnKeys(t).flatMap(k => [t[k] ?? []].flat());
+const readColumns = t => columnKeys(t).flatMap(k => t[k] ?? []);
 // the columns of the values a transform makes, see `made`
-const madeBy = t => (typeOf(t).made ?? own)(t);
+const madeBy = t => typeOf(t).made?.(t) ?? [t.as ?? t.column];
 // the columns of the rows of a transform of rows, undefined of the others
 const rowColumns = t => typeOf(t).rows?.(t);

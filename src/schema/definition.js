@@ -497,7 +497,7 @@ const definitions = {
                 vertical: boolean('Vertical text (upwards at the left, downwards at the right), by default at the right; horizontal text is in a column of the width of the longest header.'),
             }),
         ], 'The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { "side": "left", "vertical": true }, e.g. as a title of an axis.', { default: 'right' }),
-        axisTitles: option(['all', 'outer'], 'The titles of the axes in every facet (all) or only at the outer ones (outer): of the bottom axis in the bottom row, of the left one in the first column, of the right one in the last column, of the top one in the first row.', { default: 'all' }),
+        axisTitles: option(['all', 'outer'], `The titles of the axes in every facet (all) or only at the outer ones (outer): of the bottom axis in the bottom row, of the left one in the first column, of the right one in the last column, of the top one in the first row; all by default, ${defaults.panelAxisTitles} of panels (\`panels\`).`, { default: 'all' }),
         title: object({
             props: props('CSS properties of the titles, e.g. { "font-weight": "normal", "text-align": "center" }, of the props of the category of the facet (e.g. @color), @facet:name and the globals.'),
         }, 'The titles of the facets (.vis-facet-title).'),

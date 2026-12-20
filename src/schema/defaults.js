@@ -22,3 +22,6 @@ export const markCurve = 'linear';
 export const geoKey = 'id';
 export const geoName = 'name';
 export const geoProjection = 'mercator';
+// the titles of the axes of panels (`facets.panels`) only at the outer
+// facets, the ones of other facets in all (`facets.axisTitles`)
+export const panelAxisTitles = 'outer';
