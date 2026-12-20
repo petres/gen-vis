@@ -169,7 +169,8 @@ options and new keys of the result are added without a new version.
 
 `gen-vis export` is the package's `bin` (node 22 or newer, no
 dependencies beside the package's); [`gen-vis check`](#check) of the same
-`bin` checks definition files without a browser, `gen-vis --version` prints the
+`bin` checks definition files without a browser, `gen-vis migrate`
+rewrites definitions of 5 as ones of 6 ([migration-6.md](migration-6.md)), `gen-vis --version` prints the
 version of the package. `export` draws definition files on the export page in a Chromium,
 Chrome or Edge of the system and writes SVG, PNG and PDF files, chosen by
 their extensions. Each definition is followed by its outputs, and one
@@ -287,7 +288,10 @@ p6.json: marks[0].strok-width: no attribute of svg, did you mean 'stroke-width'?
 ```
 
 and a summary to the standard error (`gen-vis: 11 definitions, 6
-warnings in 6, 2 not read`). A definition of gen-vis 4 (of its keys
+warnings in 6, 2 not read`). A definition of gen-vis 5 is checked as one of
+6: its `$schema` and each name or form of 5 are warnings which name
+`gen-vis migrate` (see [migration-6.md](migration-6.md), which also
+describes `gen-vis migrate` itself). A definition of gen-vis 4 (of its keys
 `mapping`, `plot`, `formElements` or `options`, also of a parent, or of
 its `$schema`) is not read: one line of the standard error names the file
 and the keys, the exit code is 1; `gen-vis export` fails of it in the same

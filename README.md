@@ -207,7 +207,8 @@ npx gen-vis check data/*/def*.json --strict   # the schema, the checks and the d
   snapshots, builds, publishing, the examples site, `spec/`; the design of
   the [definition language](docs/design-5.0.md).
 
-Changes by version are in the [changelog](CHANGELOG.md).
+Changes by version are in the [changelog](CHANGELOG.md); definitions of
+gen-vis 5 move to 6 with `gen-vis migrate`, see [migration-6.md](docs/migration-6.md).
 
 ## License
 
