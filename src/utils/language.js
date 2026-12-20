@@ -1,4 +1,4 @@
-export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, annotationOf };
+export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, annotationOf, dimScaleKeys };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';

@@ -919,8 +919,8 @@ const condition = (m, c, path, dims) => {
 };
 
 /**
- * The test of the rows of a filter, e.g. { "year": "@year", "value": { "not":
- * null } }, the conditions of the values of dims, see `condition`, as
+ * The test of the rows of a filter, e.g. { "year": "@year", "land": ["Wien",
+ * "Tirol"] }, the conditions of the values of dims, see `condition`, as
  * props of the `scope`, e.g. the globals, `dims` are the dims of the
  * definition, `path` names it in errors, a list of { dim, key } of `filter`.
  */

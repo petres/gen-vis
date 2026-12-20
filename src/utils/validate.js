@@ -21,8 +21,9 @@ import { defaultScaleType, facetBy, hasCategories, isCategorical, scaleTypeOf } 
 import { forms } from "@/utils/compile";
 import { absent, continuous, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
-import { versionError, languageError } from "@/utils/version";
-import { authoredPath, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
+import { versionError, languageError, schemaMajor } from "@/utils/version";
+import { authoredPath, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
+import { migrate } from "@/v5/rules.js";
 import { namesOf } from "@/utils/resolve";
 import { schema } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -86,7 +87,7 @@ const checkProp = (value, path, warn, names = null) => {
         const keys = Object.keys(value);
         const close = keys.length == 1 ? similar(keys[0], operators.filter(o => /^[a-z]/.test(o))) : undefined;
         if (close !== undefined)
-            warn(`${path}.${keys[0]}`, `a nested prop, not an operator, did you mean '${close}'?`);
+            warn(`${path}.${keys[0]}`, `a nested prop, not an expression, did you mean "=${close}(…)"?`);
         return Object.entries(value).forEach(([k, v]) => checkProp(v, `${path}.${k}`, warn, names));
     }
     const op = Object.keys(value)[0];
@@ -98,15 +99,15 @@ const checkProp = (value, path, warn, names = null) => {
             return;
         case 'var':
             if (typeof args[0] != 'string')
-                return warn(at, `expected a name or a name and its default, e.g. ["year", 2024]`);
+                return warn(at, `expected a name or a name and its default, e.g. var('year', 2024)`);
             checkRef(args[0], at, warn, names);
             return checkProp(args[1], `${at}[1]`, warn, names);
         case 'steps':
         case 'match':
             checkProp(args[0], `${at}[0]`, warn, names);
             if (!isObject(args[1]))
-                return warn(at, op == 'steps' ? `expected a value and its steps, e.g. ["@totalWidth", { "0": 220, "550": 250 }]`
-                    : `expected a value, its cases and a default, e.g. ["@level", { "header": 4.5 }, 0]`);
+                return warn(at, op == 'steps' ? `expected a value and its steps, e.g. steps(@totalWidth, {0: 220, 550: 250})`
+                    : `expected a value, its cases and a default, e.g. match(@level, {header: 4.5}, 0)`);
             if (op == 'steps')
                 Object.keys(args[1]).filter(k => !Number.isFinite(Number(k)) || k.trim() === '').forEach(k => warn(`${at}[1].${k}`, `the cut of a step is a number`));
             Object.entries(args[1]).forEach(([k, v]) => checkProp(v, `${at}[1].${k}`, warn, names));
@@ -115,7 +116,7 @@ const checkProp = (value, path, warn, names = null) => {
             checkProp(args[0], `${at}[0]`, warn, names);
             // the format may be computed, e.g. of a global
             if (args[1] === undefined || (typeof args[1] != 'string' && !isOperator(args[1])))
-                warn(at, `expected a value and a d3 format, e.g. ["@y", ",.1f"]`);
+                warn(at, `expected a value and a d3 format, e.g. format(@y, ',.1f')`);
             else if (typeof args[1] != 'string' || args[1].startsWith('@'))
                 checkProp(args[1], `${at}[1]`, warn, names);
             else if (!/[{@=]/.test(args[1]) && formatMessage(args[1]))
@@ -123,7 +124,7 @@ const checkProp = (value, path, warn, names = null) => {
             return;
         case 'if':
             if (args.length < 2)
-                warn(at, `expected a condition, its value and the value otherwise, e.g. [{ ">": ["@y", 0] }, "green", "red"]`);
+                warn(at, `expected a condition, its value and the value otherwise, e.g. if(@y > 0, 'green', 'red')`);
             return each(args);
     }
     return each(args);
@@ -284,14 +285,11 @@ const describe = node => {
 const missingKey = 'missing, it is needed';
 
 // the warning of an object of too few or too many keys, e.g. an empty text in
-// several languages or an operator of two keys
+// several languages
 const keysMessage = (v, node) => {
     const n = Object.keys(v).length;
     if (node === schema.definitions.inLanguages)
         return `expected a string or ${inLanguages}`;
-    if (node === schema.definitions.expression)
-        return n ? `an operator is an object of one key, the operator, e.g. { "*": ["@innerWidth", 0.5] }, not of ${n}`
-            : `an empty object, expected an operator, e.g. { "*": ["@innerWidth", 0.5] }`;
     const of = node.properties ? ` of ${list(Object.keys(node.properties))}` : '';
     if (n < node.minProperties)
         return `${n ? '' : 'an empty object, '}expected at least ${node.minProperties == 1 ? 'one key' : `${node.minProperties} keys`}${of}`;
@@ -418,8 +416,9 @@ const checkDims = ctx => {
         const categorical = hasCategories(m);
         if (categorical && !m.categories && !m.fromData)
             warn(path, `the categories need 'categories' or the ones of the data ('fromData'), 'common' are the props of all of them`);
+        // (an order of the dim of the values, { "by" }, is one of the scale, see dim of utils/language.js)
         if (m.order !== undefined && !['ascending', 'descending', 'rows'].includes(m.order) && !Array.isArray(m.order))
-            warn(`${path}.order`, `expected 'ascending', 'descending', 'rows' or a list of keys`);
+            warn(`${path}.order`, `expected 'ascending', 'descending', 'rows', a list of keys or the dim of the values, e.g. { "by": "x", "descending": true }`);
         if (m.ranks !== undefined && !(Array.isArray(m.ranks) && m.ranks.every(isObject)) && !(typeof m.ranks == 'string' && m.ranks))
             warn(`${path}.ranks`, `expected a list of props, of the first category, the second one, ..., or the name of a list of the defaults (ranks)`);
         if (m.scheme !== undefined && !d3.named(d3.schemeNames, m.scheme))
@@ -479,11 +478,11 @@ const checkDims = ctx => {
             }
             if (marks !== undefined && m.axis.position == 'radial')
                 warn(`${path}.axis.tickMarks`, `a radial axis has no tick marks, the circles of the grid mark its values`);
-            const domain = m.axis.domain;
-            if (domain !== undefined && !isObject(domain))
-                warn(`${path}.axis.domain`, `expected the props of the line of the axis, e.g. { "props": { "stroke-opacity": 0.4 } }`);
-            else if (domain)
-                checkProp(domain.props, `${path}.axis.domain.props`, warn, names.facet);
+            const line = m.axis.line;
+            if (line !== undefined && !isObject(line))
+                warn(`${path}.axis.line`, `expected the props of the line of the axis, e.g. { "props": { "stroke-opacity": 0.4 } }`);
+            else if (line)
+                checkProp(line.props, `${path}.axis.line.props`, warn, names.facet);
         }
         checkProp(m.legend?.position, `${path}.legend.position`, warn, names.global);
         checkProp(m.legend?.orientation, `${path}.legend.orientation`, warn, names.global);
@@ -511,10 +510,10 @@ const checkDims = ctx => {
             .filter(([, f]) => isObject(f) || (typeof f == 'string' && f.startsWith('@')))
             .forEach(([k, f]) => checkProp(f, `${path}.${k}`, warn, new Set([...names.global, n])));
     });
-    // the rows which are stacked, `true` all, the conditions of dims, e.g. { "type": { "not": "load" } }
+    // the rows which are stacked, `true` all, the conditions of dims, e.g. { "type": "load" }, or an expression
     Object.entries(dims).filter(([, m]) => m.stacked !== undefined && typeof m.stacked != 'boolean').forEach(([n, m]) => isObject(m.stacked) || String(m.stacked).startsWith('@')
         ? checkFilter(ctx, m.stacked, `dims.${n}.stacked`, names.global)
-        : warn(`dims.${n}.stacked`, `expected true or the conditions of the rows which are stacked, e.g. { "type": { "not": "load" } }`));
+        : warn(`dims.${n}.stacked`, `expected true or the conditions of the rows which are stacked, e.g. { "type": "load" } or "=@type != 'load'"`));
     Object.entries(dims).filter(([, m]) => m.interval !== undefined).forEach(([n, m]) => {
         if (m.type !== undefined && m.type != 'date')
             warn(`dims.${n}.interval`, `the periods of the values of a date dim, not of a ${m.type} one`);
@@ -536,9 +535,9 @@ const checkDims = ctx => {
 // the scale of a dim, of its own or the one of another dim (`of`)
 const checkScale = (ctx, n, m, path) => {
     const { def, names, warn, coordName, orientations } = ctx;
-    // `domain` and `nice` may be written at the dim, see utils/normalize.js
-    const raw = ctx.raw?.dims?.[n];
-    const at = k => isObject(raw) && ['domain', 'nice'].includes(k) && k in raw ? `${path}.${k}` : `${path}.scale.${k}`;
+    // the keys of the domain are the ones of the dim, the engine reads them
+    // at its scale, see dim of utils/language.js
+    const at = k => dimScaleKeys.includes(k) ? `${path}.${k}` : `${path}.scale.${k}`;
     if (m.scale.of !== undefined) {
         const other = Object.hasOwn(def.dims ?? {}, m.scale.of) ? def.dims[m.scale.of] : undefined;
         if (!other?.scale || other.scale.of !== undefined)
@@ -599,12 +598,11 @@ const checkScale = (ctx, n, m, path) => {
         m.scale.range.forEach((v, j) => checkProp(v, `${path}.scale.range[${j}]`, warn, names.range));
     [m.scale.inset].flat().forEach(v => checkProp(v, `${path}.scale.inset`, warn, names.range));
     domain.forEach((v, j) => checkProp(v, `${at('domain')}[${j}]`, warn, names.facet));
-    [m.scale.include ?? []].flat().forEach(v => checkProp(v, `${path}.scale.include`, warn, names.facet));
+    [m.scale.include ?? []].flat().forEach(v => checkProp(v, at('include'), warn, names.facet));
     if (m.type == 'date') {
         domain.forEach((v, j) => checkDate(v, `${at('domain')}[${j}]`, warn));
         // (`include` of the dim is one of the scale already, see dim of utils/language.js)
-        const include = isObject(ctx.authored?.dims?.[n]) && 'include' in ctx.authored.dims[n] ? `${path}.include` : `${path}.scale.include`;
-        [m.scale.include ?? []].flat().forEach(v => checkDate(v, include, warn));
+        [m.scale.include ?? []].flat().forEach(v => checkDate(v, at('include'), warn));
     }
     checkProp(m.scale.center, `${path}.scale.center`, warn, names.facet);
     if (typed && (m.scale.include !== undefined || m.scale.center !== undefined) && !['numeric', 'date'].includes(m.type))
@@ -614,9 +612,9 @@ const checkScale = (ctx, n, m, path) => {
     checkProp(m.scale.step, `${path}.scale.step`, warn, names.global);
     const order = m.scale.order;
     if (order !== undefined && !['ascending', 'descending'].includes(order) && !(isObject(order) && typeof order.by == 'string'))
-        warn(`${path}.scale.order`, `expected 'ascending', 'descending' or the dim of the values, e.g. { "by": "x", "descending": true }`);
+        warn(at('order'), `expected 'ascending', 'descending' or the dim of the values, e.g. { "by": "x", "descending": true }`);
     else if (isObject(order) && !Object.hasOwn(def.dims ?? {}, order.by))
-        warn(`${path}.scale.order.by`, `unknown dim '${order.by}'`);
+        warn(`${at('order')}.by`, `unknown dim '${order.by}'`);
     if (m.scale.groups !== undefined && (!['band', 'point'].includes(type) || !isObject(m.scale.groups)))
         warn(`${path}.scale.groups`, `the groups of the categories of a band or a point scale, e.g. { "by": "group", "padding": 1 }`);
     else if (m.scale.groups !== undefined && !Object.hasOwn(def.dims ?? {}, m.scale.groups.by))
@@ -787,16 +785,12 @@ const checkThousands = ({ rows, warn }, n, m, path) => {
 };
 
 // the conditions of the rows of dims, see rowFilter of utils/data.js:
-// values, lists, null, { "not": ... }, { "range": [from, to] } and
-// expressions of the names `known`, e.g. { "var": "lo" }, other objects are
-// none, e.g. { "prop": ... } of 3.x
+// values, lists, null and expressions of the names `known`, e.g. "@lo"
+// (compiled, see compileStrings of utils/language.js), other objects are
+// none, e.g. { "prop": ... } of 3.x or { "not": ... } of 5
 const checkCondition = (ctx, c, path, known) => {
-    if (isObject(c) && Object.keys(c).length == 1 && 'not' in c)
-        return checkCondition(ctx, c.not, `${path}.not`, known);
-    if (isObject(c) && Array.isArray(c.range) && c.range.length == 2)
-        return c.range.forEach((v, j) => checkProp(v, `${path}.range[${j}]`, ctx.warn, known));
     if (isObject(c) && !isOperator(c))
-        return ctx.warn(path, `expected a value, a list of values, null, { "not": ... }, { "range": [from, to] } or an expression`);
+        return ctx.warn(path, `expected a value, a list of values, null or a reference; other conditions are an expression of the rows, e.g. "=@${path.split('.').pop()} >= 2000"`);
     checkProp(c, path, ctx.warn, known);
 };
 // the end of a warning of a condition of no dim: of a column, its dim is
@@ -903,10 +897,11 @@ const checkMarks = ctx => {
             warn(`${path}.once`, `true: an element per facet, of no row, e.g. a header`);
         else if (p.once && (p.data !== undefined || [p.by ?? []].flat().length > 0 || p.filter !== undefined))
             warn(`${path}.once`, `a mark once per facet has no rows, no 'data', 'by' or 'filter'`);
-        // (the dodge of other marks of the built-in types has a warning of the definition, see optionWarnings)
-        if (p.dodge !== undefined && (typeof p.dodge != 'number' || !['svg:text', 'polar:text'].includes(p.type))
-            && !(typeof p.dodge != 'number' && Object.hasOwn(elementOf, p.type)))
-            warn(`${path}.dodge`, `the distance of the texts of a mark of 'svg:text' or 'polar:text', a number`);
+        // (the dodge and the spread of other marks of the built-in types have a warning of the definition, see optionWarnings)
+        if (p.spread !== undefined && (typeof p.spread != 'number' || !['svg:text', 'polar:text'].includes(p.type)) && !Object.hasOwn(elementOf, p.type))
+            warn(`${path}.spread`, `the distance of the texts of a mark of 'svg:text' or 'polar:text', a number`);
+        if (p.dodge !== undefined && !Object.hasOwn(elementOf, p.type))
+            warn(`${path}.dodge`, `the groups beside each other of a mark of a built-in type, e.g. bars, true or a dim`);
         // a text or label mark without a text draws empty texts
         if (['text', 'svg:text', 'polar:text', 'geo:text'].includes(p.type) && (!isObject(p.props) || p.props.text === undefined)
             && markTypes[p.type]?.defaults?.text === undefined)
@@ -982,7 +977,7 @@ const checkBarBands = ({ dims, warn }, path, props) => {
     const other = scaledDim(value);
     const flip = !horizontal && other && Object.hasOwn(dims, other) && !continuousDim(dims[other]);
     warn(path, `the bars are ${horizontal ? 'horizontal' : 'vertical'} on the continuous scale of the dim '${name}', they need a '${size}' in pixels`
-        + (flip ? `; horizontal bars along '${name}' need "orient": "horizontal" or "type": "categorical" of the dim '${other}' (the orientation follows from the dims as the definition declares them, not from the types of the data)`
+        + (flip ? `; horizontal bars along '${name}' need "orientation": "horizontal" or "type": "categorical" of the dim '${other}' (the orientation follows from the dims as the definition declares them, not from the types of the data)`
             : `, a categorical dim of their position or an "interval" of dates`));
 };
 
@@ -1288,8 +1283,9 @@ const checkFacets = ({ def, dims, names, warn }) => {
         Object.entries(scales).forEach(([n, v]) => {
             if (!Object.hasOwn(dims, n))
                 warn(`facets.scales.${n}`, `unknown dim '${n}'`);
+            // ('shared' is 'all' to the engine, see facetsOf of utils/language.js)
             if (!['all', 'row', 'col'].includes(v) || (!grid && v != 'all'))
-                warn(`facets.scales.${n}`, grid ? `expected 'all', 'row' or 'col'` : `expected 'all', a scale per row or column is one of a grid ("by": { "rows": ..., "cols": ... })`);
+                warn(`facets.scales.${n}`, grid ? `expected 'shared', 'row' or 'col'` : `expected 'shared', a scale per row or column is one of a grid ("by": { "rows": ..., "cols": ... })`);
         });
     if (!grid)
         checkProp(def.facets.cols, 'facets.cols', warn, names.global);
@@ -1505,11 +1501,11 @@ const checkExpr = (t, path, warn, needed) => {
 // before it (`before`, the columns of the rows given, null without rows)
 const transformChecks = {
     calc: (t, path, warn) => {
-        checkExpr(t, path, warn, `the expression of the value of the row is needed, e.g. { "*": [{ "/": ["@value", "@base"] }, 100] }`);
+        checkExpr(t, path, warn, `the expression of the value of the row is needed, e.g. "=@value / @base * 100"`);
         if (typeof t.as != 'string')
             warn(`${path}.as`, `the name of the new column is needed`);
     },
-    filter: (t, path, warn) => checkExpr(t, path, warn, `the expression of the rows which are kept is needed, e.g. { ">": ["@value", 0] }`),
+    filter: (t, path, warn) => checkExpr(t, path, warn, `the expression of the rows which are kept is needed, e.g. "=@value > 0"`),
     random: (t, path, warn) => {
         if (typeof t.as != 'string')
             warn(`${path}.as`, `the name of the new column is needed, e.g. "jitter"`);
@@ -2042,7 +2038,7 @@ const valueChannels = (type, raw, coord) => {
     if (coordOf(type) == 'svg' && !['circle', 'text'].includes(kind))
         return [];
     if (kind == 'rule')
-        return ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'];
+        return ['x', 'y', 'x0', 'x1', 'y0', 'y1'];
     return { bar: ['y', 'x0', 'y0'], area: ['x0', 'y0'] }[kind] ?? (coord == 'cartesian' && raw != 'cell' ? ['x', 'y'] : []);
 };
 
@@ -2155,7 +2151,7 @@ const panelWarnings = (resolved, normalized) => {
         facets.scales.forEach((n, i) => vertical(n) && out.push([`facets.scales[${i}]`, `${shared}: '${n}' is a scale of the row`]));
     else if (isObject(facets.scales))
         Object.entries(facets.scales).filter(([n, v]) => vertical(n) && ['all', 'col'].includes(v)).forEach(([n, v]) =>
-            out.push([`facets.scales.${n}`, `${shared}: '${v}' is ${v == 'all' ? `a scale of the row ("row")` : 'a scale per cell'}`]));
+            out.push([`facets.scales.${n}`, `${shared}: '${v == 'all' ? 'shared' : v}' is ${v == 'all' ? `a scale of the row ("row")` : 'a scale per cell'}`]));
     ['cols', 'minWidth'].filter(k => facets[k] !== undefined).forEach(k =>
         out.push([`facets.${k}`, `the columns of the panels are the categories of the dim of the facets ("by": "<dim>"), ${k} is ignored`]));
     Object.entries(dims).filter(([n, m]) => vertical(n) && m.scale.step !== undefined).forEach(([n]) =>
@@ -2260,7 +2256,7 @@ const keywordDims = resolved => {
         const scale = isObject(dims[v]) && isObject(dims[v].scale) && (dims[v].scale.range !== undefined || dims[v].scale.scheme !== undefined);
         const reading = k == 'font-size' ? 'its values as the size' : scale ? 'its values on its scale of colors' : 'the colors of its categories';
         const dim = k == 'font-size' || scale ? `"@${v}:scaled"` : `"${k}": "@color" with "by": "${v}"`;
-        const other = color !== undefined && /^rgb/.test(color) ? `e.g. "${hex(color)}"` : `{ "literal": "${v}" }`;
+        const other = color !== undefined && /^rgb/.test(color) ? `e.g. "${hex(color)}"` : `"=literal('${v}')"`;
         const what = k == 'font-size' ? 'size' : 'color';
         return [[`${path}.${k}`, `'${v}' is the dim ${v} (${reading}), not the ${what} ${v} of CSS: ${dim} for the dim, ${other} for the ${what}`]];
     }));
@@ -2287,15 +2283,16 @@ const optionWarnings = (m, path, kind, coord, dims) => {
         out.push([`${path}.anchor`, `inside of a polar text needs "stack" (its slice of a pie) or a categorical x (its wedge of a rose), without them it is centered on its position`]);
     else if (m.anchor == 'inside' && coord == 'geo')
         out.push([`${path}.anchor`, `inside is the place in a bar or a slice of a pie, a map has none, e.g. "center"`]);
-    // (a number is the distance of texts, see checkMarks)
     const dodged = kind == 'bar' || (['circle', 'text', 'rule'].includes(kind) && (m.dodge === true || typeof m.dodge == 'string'));
-    if (!off(m.dodge) && typeof m.dodge != 'number' && (coord != 'cartesian' || !dodged))
+    if (!off(m.dodge) && (coord != 'cartesian' || !dodged))
         out.push(none('dodge', `the bars of cartesian charts are dodged, points, texts and rules beside them of a dim or true`));
+    if (m.spread !== undefined && (kind != 'text' || coord == 'geo'))
+        out.push(none('spread', `it moves the texts of cartesian and polar charts apart`));
     return out;
 };
 
 /**
- * Returns warnings for common mistakes in a (merged) definition of gen-vis 5:
+ * Returns warnings for common mistakes in a (merged) definition of gen-vis 6:
  * unknown mark types, keys which
  * are not in the schema (checked in the definition as written, see
  * src/schema/definition.js) or expressions which are not evaluated. The
@@ -2310,15 +2307,34 @@ const optionWarnings = (m, path, kind, coord, dims) => {
  * of their values. A definition of another version, which the load does not
  * read (see checkVersion of utils/load.js), has that one message and is not
  * checked: one of the keys of gen-vis 4 or of a `$schema` of another
- * version (the load of a file needs one, an object may have none).
+ * version (the load of a file needs one, an object may have none). A
+ * definition of 5 (its `$schema`) has a message of it and of each name or
+ * form of 5 (as `gen-vis migrate` changes them, see src/v5/rules.js) and is
+ * checked as the one of 6; a name of 5 in one of 6, e.g. "orient" of a mark,
+ * has a message with its name of 6.
  */
 const validateDef = (raw, rows = null) => {
     const old = languageError(raw);
     if (old)
         return [`the definition is ${old}`];
-    const version = versionError(raw?.$schema);
+    const of5 = isObject(raw) && schemaMajor(raw.$schema) === 5;
+    const version = of5 ? null : versionError(raw?.$schema);
     if (version)
-        return [`$schema: no definition of gen-vis 5, ${version}`];
+        return [`$schema: no definition of gen-vis 6, ${version}`];
+    // the names and forms of 5, see src/v5/rules.js: of a definition of 5
+    // all of its rules (the $schema names `gen-vis migrate`), of others the
+    // ones 6 reads as nothing else, e.g. "orient"; the rest is checked with
+    // the ones of 6
+    const { def: migrated, changes } = isObject(raw) ? migrate(raw, { unambiguous: !of5 }) : { def: raw, changes: [] };
+    const named = [
+        ...of5 ? [`$schema: ${versionError(raw.$schema)}`] : [],
+        // (a mark, an annotation or a transform of no list is the one of a list, e.g. marks[0], as in the other warnings)
+        ...changes.filter(c => c.path != '$schema').map(c => `${c.path.replace(/^(marks|annotations|transform)(?=\.|$| )/, k => isObject(raw[k]) && !isOperator(raw[k]) ? `${k}[0]` : k)}: ${c.message}, see \`gen-vis migrate\``),
+    ];
+    return [...named, ...checkAs6(migrated, rows).filter(w => !named.includes(w))];
+};
+
+const checkAs6 = (raw, rows) => {
     const authored = isObject(raw) ? raw : {};
     const controls = Array.isArray(authored.controls) ? authored.controls : [];
     const globals = isObject(authored.globals) ? authored.globals : {};
