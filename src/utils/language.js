@@ -1,16 +1,16 @@
-export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
+export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, annotationOf };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
 import { refNames } from '@/utils/expr';
-import { categoryKeys, isCategorical } from '@/utils/normalize';
+import { categoryKeys, hasCategories, isCategorical } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
 import { coordOf, kindOf } from '@/marks/names';
 import { panelAxisTitles } from '@/schema/defaults';
 
 /**
- * The definition language of gen-vis 5 (see docs/definition.md) translated
+ * The definition language of gen-vis 6 (see docs/definition.md) translated
  * into the form the engine reads, see utils/normalize.js. The engine's
  * form has the names of the language (`dims`, `marks`, `controls`, the
  * options at the top level), `translate` writes out its shorthands: the
@@ -30,26 +30,17 @@ const optionKeys = ['title', 'subtitle', 'source', 'height', 'width', 'margins',
     'message', 'empty', 'hover', 'highlight', 'fontFamily'];
 
 // the keys of a mark which are no attributes of its elements
-const markKeys = ['type', 'id', 'by', 'filter', 'curve', 'stack', 'dodge', 'orient', 'select', 'layer', 'facet', 'data', 'dataFormat',
+const markKeys = ['type', 'id', 'by', 'filter', 'curve', 'stack', 'dodge', 'spread', 'orientation', 'select', 'layer', 'facet', 'data', 'dataFormat',
     'once', 'place', 'halo', 'ends', 'gaps', 'fit', 'overlap', 'object', 'borders', 'highlight', 'others', 'anchor', 'before', 'order', 'clip'];
 
 // the channels of the positions and the axis of each: a value of a channel
 // is a dim (the one of its axis by default, `x` or `y`), a number is a
 // value on the scale of the axis
-const positionChannels = { x: 'x', y: 'y', x0: 'x', x1: 'x', x2: 'x', y0: 'y', y1: 'y', y2: 'y', lon: null, lat: null };
+const positionChannels = { x: 'x', y: 'y', x0: 'x', x1: 'x', y0: 'y', y1: 'y', lon: null, lat: null };
 
 // the keys of the parts of a definition whose strings are names or urls,
 // not expressions, e.g. a column named "@x"
 const nameKeys = new Set(['$schema', 'parent', 'data', 'dataFormat', 'column', 'columns', 'key', 'as']);
-
-// the keys whose values are expressions, also objects of one key which is
-// an operator, e.g. { "steps": [...] } of `cols`; elsewhere such an object
-// is a part, e.g. { "format": ".1f" } of a hover. The attributes of marks
-// and annotations and everything in `props`, `highlight` and `others` are
-// expressions too, see compileStrings
-const expressionKeys = new Set(['expr', 'height', 'width', 'margins', 'top', 'right', 'bottom', 'left', 'message', 'cols', 'scales',
-    'ticks', 'values', 'tickSpacing', 'at', 'domain', 'include', 'center', 'range', 'inset', 'step', 'pad', 'position', 'orientation',
-    'filter', 'stack', 'stacked', 'text', 'label', 'x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2', 'lon', 'lat', 'r', 'props', 'highlight', 'others', 'empty']);
 
 /**
  * The strings of the string syntax of expressions (see utils/expr-parse.js)
@@ -142,6 +133,11 @@ const isContinuous = d => isObject(d) && (d.type == 'numeric' || d.type == 'date
         || [d.domain, d.scale?.domain].some(v => Array.isArray(v) && v.includes(null))
         || d.interval !== undefined || continuousParts.some(k => (k != 'center' && d[k] !== undefined) || (isObject(d.scale) && d.scale[k] !== undefined)))));
 
+// the keys of the scale of 5 which are the ones of the dim in 6 (`domain`
+// and `nice` stay keys of the dim until the normalization, see normalizeDim
+// of utils/normalize.js)
+const dimScaleKeys = ['pad', 'domain', 'zero', 'nice', 'include', 'reverse', 'order'];
+
 // a dim of the definition as the engine reads it, its shorthands written out
 const dim = (raw, name) => {
     if (typeof raw == 'string')
@@ -149,7 +145,15 @@ const dim = (raw, name) => {
     if (!isObject(raw))
         throw new Error(`dims.${name}: expected a dim, e.g. "value" or { "column": "value", "format": ".1f" }`);
     const m = { ...raw };
-    const scale = isObject(m.scale) ? { ...m.scale } : m.scale;
+    // (the keys of the dim of 5 of its scale are not read, see dimScaleKeys)
+    let scale = isObject(m.scale) ? Object.fromEntries(Object.entries(m.scale).filter(([k]) => !dimScaleKeys.includes(k))) : m.scale;
+    // the order by the values of another dim (`{ "by": "x" }`) is the one of
+    // the scale: it orders the positions, not the categories and their colors
+    if (isObject(m.order)) {
+        if (scale === undefined || isObject(scale))
+            scale = { ...scale, order: m.order };
+        delete m.order;
+    }
     const into = (keys, target, make) => {
         const own = keys.filter(k => m[k] !== undefined);
         // a part removed (`"axis": false`) stays removed, its shorthands are none
@@ -223,7 +227,7 @@ const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued
             if (name != v)
                 return { dim: name, value: ref(name) };
         }
-        // another dim of a position (e.g. "hi" of a rule of y1 and y2) is on
+        // another dim of a position (e.g. "hi" of a rule of y0 and y1) is on
         // the scale of the axis of the channel, its values in its domain; one
         // with an axis of its own is a second axis with a scale of its own (of
         // the orientation of the position of its axis, see normalizeDim), by
@@ -424,8 +428,8 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         delete p.dodge;
     if (dodge === true && p.by.length == 0)
         throw new Error(`${path}.dodge: true puts the groups of the first dim of "by" side by side, the mark has no "by", e.g. "by": "year" or "dodge": "year"`);
-    const orient = p.orient;
-    delete p.orient;
+    const orient = p.orientation;
+    delete p.orientation;
     const anchor = p.anchor;
     delete p.anchor;
     const centered = d => d && Object.hasOwn(dims, d) && isCategorical(dims[d]);
@@ -438,7 +442,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         if (c?.dim && other?.dim && !centered(c.dim) && !centered(other.dim) && !isContinuous(ofDim(c.dim)) && isContinuous(ofDim(other.dim)))
             bands.add(c.dim);
     });
-    // the bars of the positions are horizontal ones, see `orient`: of a
+    // the bars of the positions are horizontal ones, see `orientation`: of a
     // categorical y and an x which is not, or of a y which is not continuous
     // (e.g. a column of names, its type follows from the rows) and an x
     // which is, e.g. of `"zero": true`; not of an x of an `interval` (its
@@ -604,7 +608,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             const ranged = x0 && x1 && y;
             const horizontal = ranged ? horizontalOf(undefined, y) : horizontalOf(x, y);
             // of `y0` and `y1` and an `x` (no `y`) horizontal ones over the
-            // range with `"orient": "horizontal"` or of an `x` of the
+            // range with `"orientation": "horizontal"` or of an `x` of the
             // horizontal value dim of a panel (of no categories or periods),
             // e.g. the classes of a bin of y beside a scatter plot
             if (!ranged && y0 && y1 && x?.dim !== undefined && raw.x !== undefined && raw.y === undefined
@@ -659,7 +663,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             // horizontal bars (a categorical y) a vertical one across the
             // band of y
             const size = typeof props.size == 'number' ? props.size : 1;
-            take('size', 'x2', 'y2');
+            take('size');
             if (horizontalOf(x, y)) {
                 if (x)
                     props.x = x.value;
@@ -672,29 +676,28 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                     [props.x1, props.x2] = dodgeGroup !== undefined ? (slotOf(x.dim), tickOf(x.dim, size, dodgeGroup)) : tickOf(x.dim, size);
             }
         } else if (kind == 'rule') {
-            const x2 = end('x2', 'x'), y2 = end('y2', 'y');
-            take('x2', 'y2');
-            // at the center of the band of a categorical position, as bars and
-            // points, of dodged bars the middle of the slot of the category
-            // (horizontal also of only the ends of x, e.g. of the rows of the
-            // mark, which have their y, and of rows of the mark of only a y,
-            // e.g. { "y": 2 } of a target)
+            // the ends of a rule are x0 and x1 (y0 and y1), the x1 and x2 (y1
+            // and y2) of its line; at the center of the band of a categorical
+            // position, as bars and points, of dodged bars the middle of the
+            // slot of the category (horizontal also of only the ends of x,
+            // e.g. of the rows of the mark, which have their y, and of rows of
+            // the mark of only a y, e.g. { "y": 2 } of a target)
             const own = Array.isArray(p.data) && p.data.length > 0 && p.data.every(isObject) ? p.data : null;
             const onlyY = raw.y === undefined && own !== null && x?.dim !== undefined && y?.dim !== undefined
                 && own.every(r => Object.hasOwn(r, y.dim) && !Object.hasOwn(r, x.dim));
-            if (raw.x === undefined && (raw.y !== undefined || raw.x1 !== undefined || raw.x2 !== undefined || onlyY)) {
+            if (raw.x === undefined && (raw.y !== undefined || raw.x0 !== undefined || raw.x1 !== undefined || onlyY)) {
                 props.y = dodgeGroup !== undefined && y ? slotOf(y.dim).center : at(y);
+                if (x0)
+                    props.x1 = x0.value;
                 if (x1)
-                    props.x1 = x1.value;
-                if (x2)
-                    props.x2 = x2.value;
+                    props.x2 = x1.value;
             } else {
                 if (x)
                     props.x = dodgeGroup !== undefined ? slotOf(x.dim).center : at(x);
+                if (y0)
+                    props.y1 = y0.value;
                 if (y1)
-                    props.y1 = y1.value;
-                if (y2)
-                    props.y2 = y2.value;
+                    props.y2 = y1.value;
             }
         } else if (kind == 'circle') {
             if (x)
@@ -925,7 +928,10 @@ const control = (c, i) => {
 
 // the facets as the engine reads them: `scales` is "own" (the default, no
 // dim), "shared" (see sharedScales) or a list or an object of dims
-const facetsOf = f => isObject(f) && f.scales == 'own' ? { ...f, scales: [] } : f;
+// (of a grid `shared` is `all` of the engine: an object of the dims and
+// shared, row or col)
+const facetsOf = f => !isObject(f) ? f : f.scales == 'own' ? { ...f, scales: [] }
+    : isObject(f.scales) ? { ...f, scales: Object.fromEntries(Object.entries(f.scales).filter(([, v]) => v != 'all').map(([n, v]) => [n, v == 'shared' ? 'all' : v])) } : f;
 // the dims of shared scales of the facets ("shared"), of the dims after the
 // marks, which add the dims of the columns of their channels
 const sharedScales = dims => Object.keys(dims).filter(n => isObject(dims[n]) ? dims[n].scale?.orientation !== null : true);
@@ -967,6 +973,48 @@ const colorDims = (dims, rawMarks, coord = 'cartesian') => {
         return (usesColor(m, coord) ? [...[m.by ?? []].flat(), ...named] : named).filter(plain);
     });
     return [...new Set(names)];
+};
+
+/**
+ * The dims written in `dims` of the definition (`own`) without a legend
+ * whose categories or scale color a mark, which have a legend by default
+ * (`"legend": false` keeps a dim without): a dim of `by` of a mark in the
+ * colors of its categories (see usesColor) which has categories (of its
+ * own or of the data, see colorDims) and a dim named by a fill or a
+ * stroke, of its categories or of its scale of colors. `colored` are the
+ * dims of colorDims, `dims` the ones the engine reads.
+ */
+const legendsOf = (dims, own, rawMarks, coord, colored) => {
+    const named = new Set(colored);
+    const dimOf = n => typeof n == 'string' && Object.hasOwn(dims, n) && isObject(dims[n]);
+    rawMarks.filter(isObject).forEach(m => {
+        if (usesColor(m, coord))
+            [m.by ?? []].flat().filter(n => dimOf(n) && hasCategories(dims[n])).forEach(n => named.add(n));
+        ['fill', 'stroke'].map(k => m[k]).filter(dimOf).forEach(n => named.add(n));
+    });
+    return [...named].filter(n => isObject(own) && Object.hasOwn(own, n) && dims[n].legend === undefined);
+};
+
+/**
+ * An annotation as the engine reads it: the text and the position of its
+ * label part (`"label": { "text": ..., "position": "outside" }`, an object
+ * of `text` or `position`; another object is a text in several languages)
+ * as its `label` and `labelPosition`; `above` and `labelPosition` of 5 are
+ * not read (`layer`, `label.position`).
+ */
+const annotationOf = a => {
+    if (!isObject(a))
+        return a;
+    const { above: _above, labelPosition: _position, ...own } = a;
+    if (isObject(own.label) && (own.label.text !== undefined || own.label.position !== undefined)) {
+        const { text, position } = own.label;
+        delete own.label;
+        if (text !== undefined)
+            own.label = text;
+        if (position !== undefined)
+            own.labelPosition = position;
+    }
+    return own;
 };
 
 /**
@@ -1063,10 +1111,12 @@ const translated = raw => {
     const def = compileStrings(raw);
     const implicit = [];
     const out = {};
-    ['$schema', 'parent', 'data', 'dataFormat', 'transform', 'globals', 'geo', 'annotations'].forEach(k => {
+    ['$schema', 'parent', 'data', 'dataFormat', 'transform', 'globals', 'geo'].forEach(k => {
         if (def[k] !== undefined)
             out[k] = def[k];
     });
+    if (def.annotations !== undefined)
+        out.annotations = Array.isArray(def.annotations) ? def.annotations.map(annotationOf) : annotationOf(def.annotations);
     optionKeys.forEach(k => {
         if (def[k] !== undefined)
             out[k] = def[k];
@@ -1119,7 +1169,17 @@ const translated = raw => {
     // the categories of the data, in the order of the rows, so the groups
     // have their colors, e.g. a line per country; `"fromData": false` keeps
     // a dim without, e.g. a line per id in one color
-    colorDims(dims, allMarks, coord).forEach(n => dims[n].fromData = 'rows');
+    const colored = colorDims(dims, allMarks, coord);
+    colored.forEach(n => dims[n].fromData = 'rows');
+    // the legends by default, of the categories of the data as one written
+    // (see dim), of a dim of a scale the one of its colors
+    const legends = legendsOf(dims, def.dims, allMarks, coord, colored);
+    legends.forEach(n => {
+        const m = dims[n];
+        m.legend = {};
+        if (m.fromData === undefined && !isObject(m.categories) && !isObject(m.scale) && m.type !== 'numeric' && m.type !== 'date')
+            m.fromData = 'rows';
+    });
     Object.values(dims).forEach(d => {
         if (isObject(d) && d.fromData === false)
             delete d.fromData;
@@ -1169,7 +1229,7 @@ const translated = raw => {
             const { v, h = 'x' } = panels[k];
             panels[k].annotations[top.length] = Array.isArray(p.annotations) ? `panels[${i}].annotations[${j}]` : `panels[${i}].annotations`;
             // (x and y of the value dims of the panel)
-            top.push(!isObject(a) ? a : Object.fromEntries(Object.entries(a).map(([c, e]) => [c == 'y' && a[v] === undefined ? v : c == 'x' && a[h] === undefined ? h : c, e])));
+            top.push(!isObject(a) ? a : Object.fromEntries(Object.entries(annotationOf(a)).map(([c, e]) => [c == 'y' && a[v] === undefined ? v : c == 'x' && a[h] === undefined ? h : c, e])));
         }));
         if (top.length > n)
             out.annotations = top;
@@ -1254,7 +1314,7 @@ const translated = raw => {
     out.marks = marks;
     if (facets !== undefined)
         out.facets = facets;
-    return { def: out, implicit, readers: readersOf(stacks) };
+    return { def: out, implicit, readers: readersOf(stacks), legends };
 };
 
 // the conditions of a filter which all hold: the parts of an `and`, the
