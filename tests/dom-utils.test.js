@@ -3,7 +3,7 @@ import { describe, test, expect, vi } from 'vitest';
 import { itemOf, create, setAttr, getAttr, scriptAttr, loadsElsewhere, join, pointer, cubicInOut, animate, interrupt, interruptAll, finish, targetOf, onEnd } from '@/utils/dom';
 
 const svg = () => document.body.appendChild(create('svg'));
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const frame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
 
 describe('elements and attributes', () => {
     test('elements of svg and of the namespaces of prefixes', () => {
@@ -175,7 +175,9 @@ describe('animate', () => {
         await vi.waitFor(() => expect(+node.getAttribute('x')).toBeGreaterThan(0));
         interrupt(node, 'vis');
         const x = node.getAttribute('x');
-        await wait(40);
+        // frames of the animation, it does not move
+        await frame();
+        await frame();
         expect(node.getAttribute('x')).toBe(x);
         expect(ended).not.toHaveBeenCalled();
         expect(targetOf(node, 'vis')).toBeNull();

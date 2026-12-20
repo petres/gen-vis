@@ -7,21 +7,22 @@ import { schema, markTypes, coordNames, curveNames, localeNames, dataFormats as 
 import { curveNames as curves } from '@/utils/validate';
 import { markTypes as registered } from '@/marks';
 import { coords } from '@/coords';
-import { definitions } from '@/dev/definitions.js';
+import { exampleFiles } from './helpers/fixtures.js';
 import { localeNames as locales } from '@/utils/locale';
 import { scaleNames } from '@/utils/d3';
 import { projectionNames as projections } from '@/coords/geo.js';
 import { transformNames } from '@/utils/transform-details';
 import { markNames } from '@/schema/definition.js';
 import { typeOf } from '@/utils/language';
+import { root } from './dom.js';
+import path from 'node:path';
 
 // the strict mode of ajv, e.g. no union types, so other tools read it as well
 const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
 const errors = def => validate(def) ? [] : validate.errors.map(e => `${e.instancePath} ${e.message}`);
 
 // all definitions, also the mixins and shared parents
-const examples = Object.fromEntries(definitions(import.meta.glob('../data/**/*.json', { eager: true, import: 'default' }), true)
-    .map(d => [d.path, d.def]));
+const examples = Object.fromEntries(exampleFiles.map(d => [d.path, d.def]));
 
 describe('the schema', () => {
     test.each(Object.entries(examples))('%s is valid', (file, def) => {
@@ -211,5 +212,25 @@ describe('the schema', () => {
         expect(types).toContain('export interface Dim ');
         expect(types).toContain('export interface Mark ');
         expect(types).toContain('export interface Control ');
+    });
+});
+
+describe('the Default column of docs/reference.md (review of 5.2)', () => {
+    // the keys whose text names a fixed default, by the title of their table
+    const defaults = {
+        'The top level': { height: 400, coord: 'cartesian' },
+        'The axis of a dim': { angle: 0 },
+        'The legend of a dim': { symbol: 'auto' },
+        'A mark': { size: 1 },
+        'An annotation': { labelPosition: 'inside', above: false, layer: 'below' },
+        'The hover': { value: true, mode: 'position', radius: 30 },
+        'The facets': { scales: 'own' },
+        'A map': { key: 'id', name: 'name', fit: 'all' },
+    };
+    test.each(Object.entries(defaults))('%s', (title, keys) => {
+        // the file is the one of the schema, see tests/schema.test.js
+        const section = readFileSync(path.join(root, 'docs', 'reference.md'), 'utf8').split('\n## ').find(s => s.startsWith(`${title} (`) || s.startsWith(`${title}<`));
+        Object.entries(keys).forEach(([key, value]) =>
+            expect(section.split('\n').find(l => l.startsWith(`| \`${key}\` |`))?.split(' | ')[2]).toBe(`\`${JSON.stringify(value)}\``));
     });
 });

@@ -148,7 +148,7 @@ renderer (JS only): facets, drawLayer joins, hover, highlight stylesheet
 
 The engine reading a form of its own, with the shorthands written out, is
 deliberate: the renderer does not know the shorthands, and the snapshots
-(`tests/snapshots.test.js`) and the PNG baselines (`tests/png.test.js`) are
+(`tests/examples.test.js`) and the PNG baselines (`tests/png.test.js`) are
 the test that a translated definition draws the same picture.
 
 ## 3. The schema of one source

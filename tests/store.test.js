@@ -7,14 +7,10 @@ import { resolve, variants, namesOf } from '@/utils/resolve';
 import { variantsOf } from '@/utils/def';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { coords, loadCoord, registerCoord } from '@/coords';
+import { stubFetch, idle } from './dom.js';
 
 // serves files, a delay per url simulates slow responses
-const serve = (files, delays = {}) => vi.stubGlobal('fetch', async url => {
-    await new Promise(r => setTimeout(r, delays[url] ?? 0));
-    return url in files
-        ? new Response(files[url])
-        : new Response('', { status: 404, statusText: 'Not Found' });
-});
+const serve = (files, delays = {}) => stubFetch(files, { delays });
 
 afterEach(() => {
     clearCache();
@@ -157,16 +153,12 @@ describe('resolveParents', () => {
 
 describe('Store.init', () => {
     test('requests are shared, the data is requested together with the parents', async () => {
-        const requested = [];
         const files = {
             'http://h/data/def.json': JSON.stringify({ ...def, parent: 'base.json' }),
             'http://h/data/base.json': JSON.stringify({ title: 'base' }),
             'http://h/data/data.csv': csv,
         };
-        vi.stubGlobal('fetch', async url => {
-            requested.push(url);
-            return new Response(files[url]);
-        });
+        const requested = stubFetch(files);
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         onTestFinished(() => vi.useRealTimers());
         const stores = [createStore(), createStore()];
@@ -181,16 +173,12 @@ describe('Store.init', () => {
     });
 
     test('data of a format of a parent is requested once, e.g. parquet', async () => {
-        const requested = [];
         const files = {
             'http://h/data/def.json': JSON.stringify({ ...def, data: '/api/rows', parent: 'base.json' }),
             'http://h/data/base.json': JSON.stringify({ dataFormat: 'parquet' }),
             'http://h/api/rows': parquetWriteBuffer({ columnData: [{ name: 'year', data: [2020, 2021], type: 'INT32' }, { name: 'value', data: [1, 2], type: 'INT32' }] }),
         };
-        vi.stubGlobal('fetch', async url => {
-            requested.push(url);
-            return new Response(files[url]);
-        });
+        const requested = stubFetch(files);
         const store = createStore();
         await store.init({ defUrl: 'http://h/data/def.json' });
         expect(requested.filter(u => u.endsWith('/api/rows'))).toHaveLength(1);
@@ -524,12 +512,8 @@ describe('controls of globals, coordinate systems and maps', () => {
     test('a radio of the geometry of a map', async () => {
         const topo = (object, ids) => JSON.stringify({ type: 'Topology', objects: { [object]: { type: 'GeometryCollection',
             geometries: ids.map(id => ({ type: 'Polygon', id, arcs: [[0]] })) } }, arcs: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] });
-        const requested = [];
         const files = { 'http://localhost:3000/states.json': topo('states', ['W', 'T']), 'http://localhost:3000/districts.json': topo('districts', ['901', '701', '702']) };
-        vi.stubGlobal('fetch', async url => {
-            requested.push(url);
-            return new Response(files[url]);
-        });
+        const requested = stubFetch(files);
         const store = createStore();
         await store.init({ def: {
             coord: 'geo',
@@ -553,13 +537,9 @@ describe('controls of globals, coordinate systems and maps', () => {
     test('a geometry and data of an expression of the globals are requested once the globals are resolved, not as urls as written', async () => {
         const topo = (object, ids) => JSON.stringify({ type: 'Topology', objects: { [object]: { type: 'GeometryCollection',
             geometries: ids.map(id => ({ type: 'Polygon', id, arcs: [[0]] })) } }, arcs: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] });
-        const requested = [];
         const files = { 'http://localhost:3000/states.json': topo('states', ['W', 'T']), 'http://localhost:3000/districts.json': topo('districts', ['901', '701', '702']),
             'http://localhost:3000/regions-states.csv': 'region\nW\n', 'http://localhost:3000/plain.csv': 'region\nT\n' };
-        vi.stubGlobal('fetch', async url => {
-            requested.push(url);
-            return url in files ? new Response(files[url]) : new Response('', { status: 404, statusText: 'Not Found' });
-        });
+        const requested = stubFetch(files);
         const map = more => ({
             coord: 'geo',
             globals: { level: 'states' },
@@ -587,7 +567,8 @@ describe('controls of globals, coordinate systems and maps', () => {
         onTestFinished(() => process.off('unhandledRejection', listener));
         const failing = { ...def, data: undefined, controls: [{ global: 'c', values: ['x'] }], coord: "=match(@c, {x: 'unknown'})" };
         await expect(createStore().init({ def: failing })).rejects.toThrow();
-        await new Promise(r => setTimeout(r, 10));
+        // (node reports a rejection without a handler after the microtasks)
+        await idle();
         expect(unhandled).toEqual([]);
     });
 });

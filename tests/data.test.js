@@ -5,7 +5,7 @@ import { variantsOf } from '@/utils/def.js';
 import { describe, test, expect, onTestFinished } from 'vitest';
 import zlib from 'node:zlib';
 import { parquetWriteBuffer } from 'hyparquet-writer';
-import { toNumber } from '@/utils/values';
+import { toNumber, compareCategories } from '@/utils/values';
 import { addDataValues, updateDataValues, categoryOrder, dataFormat, distinctValues, filter, groupBy, inferType, inferTypes, isBinary, oddValues, parseData, prepareData, rowFilter, stack, toDate, dateReader, updateData, usedColumns } from '@/utils/data';
 import { prepareDef } from '@/utils/def';
 
@@ -1033,5 +1033,26 @@ describe('the type of a column which is nowhere (review of 5.0)', () => {
         inferTypes(empty, [], new Map());
         expect(empty.dims.y.type).toBe('numeric');
         expect(empty.dims.c.type).toBe('categorical');
+    });
+});
+
+describe('CSV whose header begins with [ or { (review of 5.1)', () => {
+    test('is CSV, not JSON, without a format', async () => {
+        expect([...await parseData('[EUR],year\n1,2020')]).toEqual([{ '[EUR]': '1', year: '2020' }]);
+        expect([...await parseData('{a},b\n1,2')]).toEqual([{ '{a}': '1', b: '2' }]);
+        // JSON which is no JSON is an error of JSON
+        await expect(parseData('[{"a": 1},\n{"a": 2,}]')).rejects.toThrow(SyntaxError);
+        await expect(parseData('[\n  {"a": 1}\n')).rejects.toThrow(SyntaxError);
+        await expect(parseData('[EUR],year\n1,2020', 'json')).rejects.toThrow(SyntaxError);
+    });
+});
+
+describe('the numbers of categories (review of 5.1)', () => {
+    test('are the numbers of toNumber', () => {
+        // texts which Number reads, toNumber not, are texts
+        expect(['0x5', '9', 'Infinity', '10'].sort(compareCategories)).toEqual(['9', '10', '0x5', 'Infinity']);
+        expect(toNumber('0x5')).toBe(null);
+        // integers of 64 bits among numbers
+        expect([3n, 1, '20'].sort(compareCategories)).toEqual([1, 3n, '20']);
     });
 });

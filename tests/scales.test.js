@@ -374,3 +374,14 @@ describe('nice of dates: the units of the calendar', () => {
         expect(days(scale({ nice: 'year', pad: 0.1 }, rows))).toEqual(['2022-1-1', '2027-1-1']);
     });
 });
+
+describe('scales (review of 5.1)', () => {
+    test('values all 0: a domain from 0 to 1, 0 at the bottom', () => {
+        const scale = zero => makeScale('y', { type: 'numeric', scale: { type: 'linear', orientation: 'vertical', zero } }, [{ y: 0 }, { y: 0 }], { coord: { ranges: { vertical: [100, 0] } } });
+        // 2% beyond the ends of the data
+        expect(scale(false).domain()).toEqual([-0.02, 1.02]);
+        expect(scale(true).domain()).toEqual([0, 1.02]);
+        expect(scale(true)(0)).toBe(100);
+        expect(scale(true).ticks()).toEqual([0, 1]);
+    });
+});

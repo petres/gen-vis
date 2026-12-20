@@ -9,7 +9,7 @@ import { translate } from '@/utils/language';
 import { validateDef } from '@/utils/validate';
 import { errors, useDom, mount, mountVis, pointer, nextTick, resize, until } from './dom.js';
 
-useDom();
+useDom({ strict: true });
 beforeAll(loadColors);
 
 // prices and volumes of two countries, wide: a row per month and country
@@ -85,7 +85,6 @@ describe('the layout of panels', () => {
         expect(axes(bottom).sort()).toEqual(['bottom', 'left']);
         // the titles of the rows, right of them
         expect([...el.querySelectorAll('.vis-facet-row-title')].map(t => t.textContent)).toEqual(['Preis', 'Volumen']);
-        expect(errors).toEqual([]);
     });
 
     test('a dim of two panels: the zero of the bars of one does not leak into the other, a scale per panel', async () => {
@@ -128,7 +127,6 @@ describe('the layout of panels', () => {
         expect(ids(top)).not.toContain('annotation-1');
         expect(ids(bottom)).toEqual(expect.arrayContaining(['now', 'mark-2', 'annotation-0', 'annotation-1']));
         expect(ids(bottom)).not.toContain('mark-1');
-        expect(errors).toEqual([]);
     });
 
     test('panels by the categories of a dim: the panels are the rows, the categories the columns', async () => {
@@ -171,7 +169,6 @@ describe('the layout of panels', () => {
         bottom.querySelector('rect.vis-events').dispatchEvent(pointer('pointerleave'));
         await nextTick();
         expect([top, bottom].map(f => marker(f).getAttribute('visibility'))).toEqual(['hidden', 'hidden']);
-        expect(errors).toEqual([]);
     });
 
     test('of cartesian charts and maps only: an error of the draw', async () => {
@@ -201,7 +198,6 @@ describe('the axes of the facets', () => {
         // a dim no mark uses keeps its axis everywhere, e.g. of annotations only
         const { view: w } = await view({ ...def, dims: { ...def.dims, z: { column: 'value', scale: { orientation: 'vertical' }, axis: { position: 'right' } } } }, long);
         expect(w.facets.map(f => f.axes)).toEqual([['x', 'y', 'z'], ['x', 'vol', 'z']]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -317,7 +313,6 @@ describe('the panels after a review', () => {
             b2.querySelector('rect.vis-events').dispatchEvent(pointer('pointerleave'));
             await nextTick();
             expect([t2, b2].map(f => marker(f).getAttribute('visibility'))).toEqual(['hidden', 'hidden']);
-            expect(errors).toEqual([]);
         });
 
         test('of a state without the rows of the hover: none', async () => {
@@ -355,7 +350,6 @@ describe('the panels after a review', () => {
                 .toEqual([['bottom', 'left', 'right'], ['bottom', 'left', 'right']]);
             expect(axesOf(await mount({ def: { ...base, facets: { by: 'country' }, marks: [{ type: 'line' }, { type: 'point', y: 'z', facet: 'AT' }] }, data: wide })))
                 .toEqual([['bottom', 'left', 'right'], ['bottom', 'left', 'right']]);
-            expect(errors).toEqual([]);
         });
 
         test('a panel without marks or of annotations only: x and the axes at the left (of no value dim of its own)', async () => {
@@ -379,7 +373,6 @@ describe('the panels after a review', () => {
             expect(line).not.toBeNull();
             expect(+line.getAttribute('y1')).toBeGreaterThan(0);
         }
-        expect(errors).toEqual([]);
     });
 
     describe('the check', () => {
@@ -518,7 +511,6 @@ describe('panels in rows and columns', () => {
         const bars = [...right.querySelectorAll('g.vis-mark rect')];
         expect(bars.length).toBeGreaterThan(0);
         expect(bars.every(b => +b.getAttribute('x') == 0)).toBe(true);
-        expect(errors).toEqual([]);
     });
 
     test('the measured margins: the left and the right one per column, the top and the bottom one per row, no room for hidden labels', async () => {
@@ -573,7 +565,6 @@ describe('panels in rows and columns', () => {
         right.querySelector('rect.vis-events').dispatchEvent(pointer('pointerleave'));
         await nextTick();
         expect(visible()).toEqual(['hidden', 'hidden', 'hidden']);
-        expect(errors).toEqual([]);
     });
 
     test('the titles of panels in columns are above them', async () => {
@@ -585,7 +576,6 @@ describe('panels in rows and columns', () => {
         const el = await mount({ def, data: wide });
         expect([...el.querySelectorAll('.vis-facet-title')].map(t => t.textContent)).toEqual(['Preis', 'Volumen']);
         expect(el.querySelector('.vis-facet-row-title')).toBeNull();
-        expect(errors).toEqual([]);
     });
 
     test('the defaults are the panels below each other: row and col of the indexes change nothing', async () => {
@@ -622,7 +612,6 @@ describe('panels in rows and columns', () => {
             await nextTick();
             expect(shown()).toMatch(/^Y \d+–\d+$/);
             expect(el.querySelector('td.vis-value[data-dim="xn"]')).toBeNull();
-            expect(errors).toEqual([]);
         });
 
         test('bars of y0 and y1 at a number or a date of x stay vertical ones, which need a width', async () => {
@@ -670,7 +659,6 @@ describe('panels in rows and columns', () => {
             const [left, right] = svgs(both);
             expect(labels(left, 'left').length).toBeGreaterThan(0);
             expect(labels(right, 'left')).toEqual([]);
-            expect(errors).toEqual([]);
         });
 
         test('panels below each other have the x of the chart, not the one of a mark of another panel', async () => {

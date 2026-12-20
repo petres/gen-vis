@@ -227,6 +227,14 @@ export default defineConfig(({ command }) => {
             env: { TZ: process.env.TEST_TZ || 'Europe/Vienna' },
             // the worktrees of agents, e.g. of Claude Code, have tests of their own
             exclude: ['**/node_modules/**', '.claude/**'],
+            // npm run test:coverage: the lines of src/ the tests run, without
+            // the vendored d3 sources, a summary and coverage/index.html
+            coverage: {
+                provider: 'v8',
+                include: ['src/**/*.js'],
+                exclude: ['src/vendor/**'],
+                reporter: ['text-summary', 'html', 'json-summary'],
+            },
         },
     };
 });

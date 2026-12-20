@@ -1,13 +1,20 @@
 // @vitest-environment jsdom
-// the marks of 5.0 drawn of real rows: dodged bars, labels with an anchor,
-// cells and rules of ranges, see utils/language.js
-import { describe, test, expect, vi } from 'vitest';
-import { errors, useDom, mount, mountVis } from './dom.js';
+// the marks drawn of real rows: dodged and stacked bars, labels with an
+// anchor, cells, rules, arrows and their markers, the defaults of the marks,
+// see utils/language.js
+import { describe, test, expect, vi, onTestFinished } from 'vitest';
+import { errors, useDom, mount, mountVis, nextTick } from './dom.js';
 import { itemOf } from '@/utils/dom';
 import { rowOf } from '@/utils/draw';
 import { validateDef } from '@/utils/validate';
+import { layout } from '@/layout';
+import { createStore } from '@/store';
+import { parseExpression } from '@/utils/expr-parse';
+import { translate } from '@/utils/language.js';
+import { registerMarkType, markTypes } from '@/marks/index.js';
+import { withMarkDefaults, registerDefaults } from '@/utils/defaults.js';
 
-useDom();
+useDom({ strict: true });
 
 const num = (el, attr) => Number(el.getAttribute(attr));
 const rects = el => [...el.querySelectorAll('g.vis-mark rect')].filter(r => r[itemOf]);
@@ -35,7 +42,6 @@ describe('dodged bars', () => {
         // the colors of the categories
         expect(a.getAttribute('fill')).toBe('#111');
         expect(b.getAttribute('fill')).toBe('#222');
-        expect(errors).toEqual([]);
     });
 
     test('the bars of a dim without categories (the values of the rows) and of another dim than `by`', async () => {
@@ -49,7 +55,6 @@ describe('dodged bars', () => {
         const of2020 = bars.filter(r => r[itemOf][rowOf].x == '2020').sort((p, q) => num(p, 'x') - num(q, 'x'));
         expect(of2020.map(r => r[itemOf][rowOf].c)).toEqual(['a', 'b']);
         expect(num(of2020[0], 'x') + num(of2020[0], 'width')).toBeCloseTo(num(of2020[1], 'x'));
-        expect(errors).toEqual([]);
     });
 
     test('a hidden category leaves its place to the others', async () => {
@@ -63,7 +68,6 @@ describe('dodged bars', () => {
         const full = await mount({ def: { ...def, dims: { ...def.dims, c: { column: 'type', categories: { a: {}, b: {} } } } }, data });
         // a bar of one category is as wide as the band, of two half of it
         expect(num(rects(el)[0], 'width')).toBeCloseTo(2*num(rects(full)[0], 'width'));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -81,7 +85,6 @@ describe('the slots of a dodge dim without categories', () => {
         expect(of('F1', 'a').w).toBeCloseTo(of('F2', 'a').w);
         // c is in the third slot of both facets, a gap of the slot of b in F2
         expect(of('F2', 'c').x - of('F2', 'a').x).toBeCloseTo(of('F1', 'c').x - of('F1', 'a').x);
-        expect(errors).toEqual([]);
     });
 
     test('a label of a filtered mark at the slot of its bar', async () => {
@@ -93,7 +96,6 @@ describe('the slots of a dodge dim without categories', () => {
         const el = await mount({ def, data: rows });
         const bar = rects(el).find(r => r[itemOf][rowOf].c == 'c');
         expect(num(texts(el)[0], 'x')).toBeCloseTo(num(bar, 'x') + num(bar, 'width')/2);
-        expect(errors).toEqual([]);
     });
 
     test('a row without a value takes no slot', async () => {
@@ -128,7 +130,6 @@ describe('the slots of a dodge dim without categories', () => {
         const label = texts(el).find(t => t[itemOf][rowOf].c == 'b');
         const bar = bars.find(r => r[itemOf][rowOf] === label[itemOf][rowOf]) ?? b;
         expect(num(label, 'x')).toBeCloseTo(num(bar, 'x') + num(bar, 'width')/2);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -151,7 +152,6 @@ describe('dodged stacked bars', () => {
         const ticks = [...el.querySelectorAll('[data-dim="y"] .tick text')].map(t => Number(t.textContent));
         expect(Math.max(...ticks)).toBe(35);
         expect(num(bars.ap, 'x') + num(bars.ap, 'width')).toBeCloseTo(num(bars.bp, 'x'));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -200,7 +200,6 @@ describe('labels with an anchor', () => {
         const bar = rects(el)[0];
         expect(num(labels[0], 'x')).toBeCloseTo(num(bar, 'x') + num(bar, 'width')/2);
         expect(num(labels[0], 'y')).toBeCloseTo(num(bar, 'y'));
-        expect(errors).toEqual([]);
     });
 
     test('a label at the end of a horizontal bar', async () => {
@@ -220,7 +219,6 @@ describe('labels with an anchor', () => {
         const bar = rects(el)[0];
         expect(num(labels[0], 'x')).toBeCloseTo(num(bar, 'x') + num(bar, 'width'));
         expect(num(labels[0], 'y')).toBeCloseTo(num(bar, 'y') + num(bar, 'height')/2);
-        expect(errors).toEqual([]);
     });
 
     test('the labels of bars of negative values are beyond their ends, not on the bars, of a distance of the mark as given', async () => {
@@ -237,7 +235,6 @@ describe('labels with an anchor', () => {
         expect(points.map(at)).toEqual([[null, '-4', 'middle', 'auto'], [null, '-4', 'middle', 'auto']]);
         const given = texts(await mount({ def: { dims: { x: 'k', y: 'v' }, marks: [{ type: 'bar' }, { type: 'label', anchor: 'top', dy: -2, text: '@y' }] }, data: 'k,v\na,5\nb,-3' }));
         expect(given.map(at)).toEqual([[null, '-2', 'middle', 'auto'], [null, '-2', 'middle', 'auto']]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -255,7 +252,6 @@ describe('a value of a line between missing values', () => {
         expect(whole.getAttribute('d')).not.toContain('h0.01');
         // of a curve too
         expect((await path({ curve: 'monotoneX' })).getAttribute('d')).toContain('h0.01');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -267,7 +263,6 @@ describe('templates in the text of a mark', () => {
         expect(text()).toEqual(['Ziel 5%, {x} @%']);
         vis.update({ globals: { target: 7 } });
         await vi.waitFor(() => expect(text()).toEqual(['Ziel 7%, {x} @%']));
-        expect(errors).toEqual([]);
     });
 
     test('the texts of an expression of the text have them too, e.g. =cat(@y, \' {unit}\'); references and literal stay; the check names an unknown one', async () => {
@@ -310,7 +305,6 @@ describe('cells', () => {
         // next to each other, the bands have no padding
         const xs = [...new Set(cells.map(r => num(r, 'x')))].sort((a, b) => a - b);
         expect(xs[0] + num(cells[0], 'width')).toBeCloseTo(xs[1]);
-        expect(errors).toEqual([]);
     });
 
     test('the padding of a scale of the dim stays', async () => {
@@ -347,7 +341,6 @@ describe('rules', () => {
         expect(at.length).toBeGreaterThan(0);
         expect(num(at[0], 'y1')).toBeCloseTo(num(at[0], 'y2'));
         expect(num(at[0], 'x2')).toBeGreaterThan(num(at[0], 'x1'));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -385,7 +378,6 @@ describe('ticks', () => {
         const [a, b] = ['a', 'b'].map(c => dodged.find(l => l[itemOf][rowOf].c == c && l[itemOf][rowOf].x == '2020'));
         expect(num(a, 'x2')).toBeCloseTo(num(b, 'x1'));
         expect(num(a, 'x2') - num(a, 'x1')).toBeCloseTo(num(bars[0], 'width')/2);
-        expect(errors).toEqual([]);
     });
 
     test('a vertical tick across the band of a categorical y, e.g. a target of horizontal bars; of a point scale the width of its bars', async () => {
@@ -408,7 +400,6 @@ describe('ticks', () => {
         const step = Math.abs(num(lines(strip).find(l => l[itemOf][rowOf].x == 'b'), 'x1') - num(t, 'x1'));
         // (the step without the padding of the scale, 0.4 by default)
         expect(num(t, 'x2') - num(t, 'x1')).toBeCloseTo(0.6*step);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -443,7 +434,6 @@ describe('arrows', () => {
         expect(lines(el).find(l => l.getAttribute('marker-end') == 'url(#own)')).toBeDefined();
         // the ids are the ones of the facet, unique on the page
         expect(markers[0].id).toMatch(/^gen-vis-facet-\d+-arrow-0$/);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -473,7 +463,6 @@ describe('dodged rules and points', () => {
             const point = points.find(c => c[itemOf][rowOf] === row);
             expect(num(point, 'cx')).toBeCloseTo(center);
         });
-        expect(errors).toEqual([]);
     });
 
     test('a horizontal rule on dodged horizontal bars', async () => {
@@ -487,7 +476,6 @@ describe('dodged rules and points', () => {
             const rule = lines(el).find(l => l[itemOf][rowOf] === b[itemOf][rowOf]);
             expect(Math.abs(num(rule, 'y1') - (num(b, 'y') + num(b, 'height')/2))).toBeLessThanOrEqual(0.5);
         });
-        expect(errors).toEqual([]);
     });
 });
 
@@ -503,7 +491,6 @@ describe('the reverse of a scale', () => {
         // the value 3 is above the value 1, reversed below it
         expect(up[1]).toBeLessThan(up[0]);
         expect(down[1]).toBeGreaterThan(down[0]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -518,7 +505,6 @@ describe('fixes of the review of the docs', () => {
         const rule = lines(el).find(l => l.getAttribute('stroke') == '#333');
         // the rule at the half pixel of the center, see utils/axis.js
         expect(Math.abs(num(rule, 'x1') - (num(bar, 'x') + num(bar, 'width')/2))).toBeLessThanOrEqual(1);
-        expect(errors).toEqual([]);
     });
 
     test('a dim of a text of a parent merged with an object of a child keeps the column', async () => {
@@ -552,7 +538,6 @@ describe('the orientation of bars of a dim without a type', () => {
             const label = texts(el).find(t => t[itemOf][rowOf].y == 'Wien');
             expect(num(label, 'y')).toBeCloseTo(num(wien, 'y') + num(wien, 'height')/2);
         }
-        expect(errors).toEqual([]);
     });
 });
 
@@ -576,7 +561,6 @@ describe('the base of bars and areas', () => {
         const both = ends(await bars('b', 'a,b\nA,-5\nB,10'));
         expect(both[0][0]).toBe(both[1][1]);
         expect(both[0][0]).toBeGreaterThan(0);
-        expect(errors).toEqual([]);
     });
 
     test('an area from y0 to y1, e.g. a band of a range: the edges are the ones of the two dims, not of y', async () => {
@@ -587,20 +571,17 @@ describe('the base of bars and areas', () => {
         // the upper edge along x, then the lower one back: 8 and 6, then 4 and 2 of a domain of 0 to 10 on 200 pixels
         const points = [...el.querySelector('g.vis-mark path').getAttribute('d').matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m => Number(m[2]));
         expect(points).toEqual([40, 80, 120, 160]);
-        expect(errors).toEqual([]);
     });
 
     test('zero: true includes 0, negative values hang below it within the plot', async () => {
         const [a, b] = ends(await bars({ column: 'b', zero: true }, 'a,b\nA,-5\nB,10'));
         expect(a[1]).toBeLessThanOrEqual(100);
         expect(a[0]).toBe(b[1]);
-        expect(errors).toEqual([]);
     });
 
     test('a fixed domain without 0: the bars start at the edge of the plot area', async () => {
         const el = await bars({ column: 'b', domain: [4, 10] }, 'a,b\nA,5\nB,10');
         expect(ends(el)).toEqual([[83, 100], [0, 100]]);
-        expect(errors).toEqual([]);
     });
 
     test('a log scale: the bars start at the end of the domain nearest to 0, areas at its start', async () => {
@@ -609,7 +590,6 @@ describe('the base of bars and areas', () => {
         expect(ends(el)).toEqual([[100, 100], [0, 100]]);
         const area = await mount({ def: { height: 100, width: 200, margins, dims: { x: 'a', y }, marks: { type: 'area' } }, data: 'a,b\n1,1\n2,100' });
         expect(area.querySelector('g.vis-mark path').getAttribute('d')).not.toMatch(/NaN/);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -625,7 +605,6 @@ describe('the default fill of bars, areas and arcs without categories', () => {
         // a fill of its own, the color of the text, lines and points as before
         expect(new Set(await fills({ type: 'bar', fill: 'currentColor' }))).toEqual(new Set(['currentColor']));
         expect(await fills({ type: 'line' })).toEqual(['none']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -640,7 +619,6 @@ describe('the radius of points of a dim (docs/definition.md, attributes)', () =>
         expect(r[1]).toBeCloseTo(20*Math.sqrt(0.5));
         expect(r[2]).toBeCloseTo(20);
         expect((await radii({ column: 's', zero: false, scale: { type: 'sqrt', range: [0, 20] } }))[0]).toBe(0);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -648,7 +626,6 @@ describe('a fill of a dim of an ordinal scale of colors', () => {
     test('is the color of its range, no warning', async () => {
         const el = await mount({ def: { width: 600, dims: { x: { column: 'k', type: 'categorical' }, y: 'v', c: { column: 't', scale: { type: 'ordinal', range: ['red', 'blue'] } } }, marks: [{ type: 'bar', fill: 'c' }] }, data: 'k,v,t\na,1,p\nb,2,q' });
         expect([...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('fill'))).toEqual(['red', 'blue']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -667,7 +644,6 @@ describe('bars and ticks of periods and of the scale of another dim (final revie
         expect(ticks.length).toBeGreaterThanOrEqual(3);
         expect(ticks.length).toBeLessThanOrEqual(4);
         expect(ticks.join(' ')).not.toMatch(/\d\d\. /);
-        expect(errors).toEqual([]);
     });
 
     test('the ticks of periods are the starts of the periods from the first date of the data: weeks from Mondays, quarters with a pad or an earlier start of the domain', async () => {
@@ -685,7 +661,6 @@ describe('bars and ticks of periods and of the scale of another dim (final revie
             expect(t).toContain('April');
             expect(t).not.toContain('Februar');
         }
-        expect(errors).toEqual([]);
     });
 
     test('bars of an interval of years of a column of years (2019, ...): a date dim, the bars are drawn', async () => {
@@ -697,7 +672,6 @@ describe('bars and ticks of periods and of the scale of another dim (final revie
         const json = await mount({ def: { width: 500, height: 250, dims: { x: { column: 'd', interval: 'year' }, y: 'v' }, marks: { type: 'bar' } }, data: [{ d: 2019, v: 1 }, { d: 2020, v: 2 }, { d: 2021, v: 3 }] });
         expect(rects(json).length).toBe(3);
         expect([...json.querySelectorAll('[data-dim="x"] .tick text')].map(t => t.textContent)).toEqual(['2019', '2020', '2021']);
-        expect(errors).toEqual([]);
     });
 
     test('a tick of a column beside horizontal bars runs across their bands, a tick of no length warns', async () => {
@@ -742,7 +716,6 @@ describe('arrows of rows of a mark of their own (final review of 5.0)', () => {
         const texts = ticks.map(t => t.querySelector('text')?.textContent ?? '');
         expect(texts.filter(Boolean)).toEqual(['2021', '2022', '2023']);
         expect(ticks.length).toBeGreaterThan(3);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -761,7 +734,6 @@ describe('lines and areas of a band scale', () => {
         line.forEach((p, i) => expect(p[0]).toBeCloseTo(mid[i], 2));
         area.slice(0, 3).forEach((p, i) => expect(p[0]).toBeCloseTo(mid[i], 2));
         points.forEach((p, i) => expect(p).toBeCloseTo(mid[i], 2));
-        expect(errors).toEqual([]);
     });
 
     test('the points and the labels of a dim of no type are at the centers of the bars too, its type is the one of the rows', async () => {
@@ -775,7 +747,6 @@ describe('lines and areas of a band scale', () => {
         paths(el)[0].forEach((p, i) => expect(p[0]).toBeCloseTo(mid[i], 2));
         points.forEach((p, i) => expect(p).toBeCloseTo(mid[i], 2));
         labels.forEach((p, i) => expect(p).toBeCloseTo(mid[i], 2));
-        expect(errors).toEqual([]);
     });
 
     test('a line with horizontal bars runs through the centers of the bands of y', async () => {
@@ -783,7 +754,6 @@ describe('lines and areas of a band scale', () => {
         const el = await mount({ def, data });
         const mid = centers(el).map(c => c[1]);
         paths(el)[0].forEach((p, i) => expect(p[1]).toBeCloseTo(mid[i], 2));
-        expect(errors).toEqual([]);
     });
 
     test('a line alone (a point scale) is at the positions of its points', async () => {
@@ -791,7 +761,6 @@ describe('lines and areas of a band scale', () => {
         const el = await mount({ def, data });
         const points = [...el.querySelectorAll('g.vis-mark circle')].map(c => num(c, 'cx'));
         paths(el)[0].forEach((p, i) => expect(p[0]).toBeCloseTo(points[i], 2));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -832,7 +801,6 @@ describe('marks without a position are not drawn', () => {
         expect(texts(el).length).toBe(2);
         expect(lines(el).length).toBe(2);
         noNaN(el);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -849,7 +817,6 @@ describe('rows of the data of a mark without a dim of its position', () => {
         const label = await mount({ def: { dims, marks: [{ type: 'bar' }, { type: 'label', data: [{ x: 'b' }, { x: 'b', y: 2 }], text: 'hi' }] }, data });
         expect(second(label).querySelectorAll('text').length).toBe(1);
         expect(label.querySelector('.vis-svg').outerHTML).not.toMatch(/NaN/);
-        expect(errors).toEqual([]);
     });
 
     test('a rule of rows of only a y is horizontal, across the plot area, of only an x vertical', async () => {
@@ -861,7 +828,6 @@ describe('rows of the data of a mark without a dim of its position', () => {
         const v = await mount({ def: { dims, marks: [{ type: 'bar' }, { type: 'rule', data: [{ x: 'b' }] }] }, data });
         const up = second(v).querySelector('line');
         expect([num(up, 'x1'), num(up, 'x2'), num(up, 'y1'), num(up, 'y2')]).toEqual([388.5, 388.5, 0, 370]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -884,7 +850,6 @@ describe('stacked areas of groups without a row at a position', () => {
         expect(r[1]).toEqual(q[0]);
         // r has a height only at its row
         expect(r[0].map((e, i) => r[1][i][1] - e[1] > 0)).toEqual([false, true, false]);
-        expect(errors).toEqual([]);
     });
 
     test('areas which are not stacked and `"order": "rows"` keep their points', async () => {
@@ -893,7 +858,6 @@ describe('stacked areas of groups without a row at a position', () => {
         expect(edges(plain.querySelector('g.vis-mark path').getAttribute('d'))[0].length).toBe(2);
         const rows = await mount({ def: { dims: { x: 'x', y: 'v', c: 'c' }, marks: [{ type: 'area', by: 'c', stack: true, order: 'rows' }] }, data });
         expect(edges(rows.querySelector('g.vis-mark path').getAttribute('d'))[0].length).toBe(2);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -911,7 +875,6 @@ describe('clip', () => {
         // the plot area of 776 x 370, the bar of 1 hangs below it without the clip
         expect(['x', 'y', 'width', 'height'].map(a => num(clip.firstChild, a))).toEqual([0, 0, 776, 370]);
         expect(Math.max(...rects(el).map(r => num(r, 'y') + num(r, 'height')))).toBeGreaterThan(370);
-        expect(errors).toEqual([]);
     });
 
     test('a clip per facet, around the center of a polar chart, none without a mark with `clip`', async () => {
@@ -924,7 +887,6 @@ describe('clip', () => {
         expect(['x', 'y', 'width', 'height'].map(a => num(polar.querySelector('clipPath.vis-clip rect'), a))).toEqual([-200, -200, 400, 400]);
         const none = await mount({ def: def([{ type: 'bar' }]), data });
         expect(none.querySelector('clipPath')).toBe(null);
-        expect(errors).toEqual([]);
     });
 
     test('`clip` is a boolean of the schema', async () => {
@@ -945,7 +907,6 @@ describe('the props of a path per group (lines and areas) of an expression of a 
         expect((await paths([{ type: 'line', by: 'country', 'stroke-width': '=if(@country == @focus, 3, 1)', 'data-c': '@country:formatted' }], { globals: { focus: 'DE' } })))
             .toEqual(['AT', 'DE', 'FR'].map(c => expect.objectContaining({ 'stroke-width': c == 'DE' ? '3' : '1', 'data-c': c })));
         expect((await paths([{ type: 'line', by: 'country', stroke: color }], { coord: 'polar' })).map(a => a.stroke)).toEqual(['#c00', '#06c', '#999']);
-        expect(errors).toEqual([]);
     });
 
     test('a value which differs between the rows of a group is the one of its first row, the check warns', async () => {
@@ -960,6 +921,248 @@ describe('the props of a path per group (lines and areas) of an expression of a 
         expect(validateDef(def([{ type: 'line', title: '@x' }]))).toEqual([`marks[0].title: a line is a path per group of its rows, its 'title' is one per path: '@x' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`]);
         // not of points, one per row
         expect(validateDef(def([{ type: 'point', by: 'country', r: '@y' }]))).toEqual([]);
+    });
+});
+
+const margins = { top: 10, right: 10, bottom: 30, left: 40 };
+
+const view = async (def, data, width = 400, setup = () => {}) => {
+    const store = createStore();
+    await store.init({ def, data });
+    setup(store);
+    return layout(store, width);
+};
+
+describe('bars (review of 5.1)', () => {
+    test('horizontal bars of the periods of dates (interval of y)', async () => {
+        const def = { width: 400, height: 240, margins, dims: { y: { column: 'd', interval: 'year', orientation: 'vertical' }, x: { column: 'v', zero: true, orientation: 'horizontal' } },
+            marks: { type: 'bar', orient: 'horizontal' } };
+        const el = await mount({ def, data: 'd,v\n2020,80\n2021,60' });
+        expect(el.querySelector('.vis-error')).toBeNull();
+        const rects = [...el.querySelectorAll('g.vis-mark rect')].map(r => ['y', 'height'].map(a => +r.getAttribute(a)));
+        expect(rects).toHaveLength(2);
+        // 80% of the period of the row, in its middle
+        const v = await view({ height: 240, margins, dims: def.dims, marks: def.marks }, 'd,v\n2020,80\n2021,60');
+        const s = v.facets[0].scales.y;
+        const [a, b] = [s(new Date(2020, 0, 1)), s(new Date(2021, 0, 1))];
+        expect(rects[0][1]).toBeCloseTo(0.8*Math.abs(b - a), 6);
+        expect(rects[0][0] + rects[0][1]/2).toBeCloseTo((a + b)/2, 6);
+    });
+
+    test('bars on a point scale in groups', async () => {
+        const def = { width: 400, height: 240, margins, dims: { x: { column: 'k', type: 'categorical', scale: { type: 'point', groups: { by: 'g' } } }, y: { column: 'v', zero: true }, g: 'g' },
+            marks: { type: 'bar' } };
+        const el = await mount({ def, data: 'k,v,g\nA,1,a\nB,2,a\nC,3,b' });
+        expect(el.querySelector('.vis-error')).toBeNull();
+        expect(el.querySelectorAll('g.vis-mark rect').length).toBe(3);
+    });
+});
+
+describe('the markers of arrowheads (review of 5.1)', () => {
+    test('the ones of colors no longer drawn are removed, the ids stay unique', async () => {
+        const def = {
+            width: 400, height: 200,
+            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: { column: 'land', legend: {}, categories: { Wien: '#C3423F', Tirol: '#1E4F77', Graz: '#3F766B' } } },
+            marks: [{ type: 'line', by: 'c', 'marker-end': 'arrow' }],
+        };
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,3,Tirol\n2021,4,Tirol\n2020,5,Graz\n2021,6,Graz' });
+        const markers = () => [...el.querySelectorAll('defs.vis-defs > marker.vis-arrow')];
+        const colors = () => markers().map(m => m.getAttribute('data-color')).sort();
+        expect(colors()).toEqual(['#1E4F77', '#3F766B', '#C3423F']);
+        const toggle = async key => {
+            el.querySelector(`.vis-legend-entry[data-key="${key}"]`).click();
+            await nextTick();
+        };
+        await toggle('Wien');
+        await toggle('Graz');
+        expect(colors()).not.toContain('#C3423F');
+        expect(colors()).toContain('#1E4F77');
+        // a color drawn again gets a marker of an id of its own
+        await toggle('Wien');
+        await toggle('Graz');
+        expect(colors()).toEqual(['#1E4F77', '#3F766B', '#C3423F']);
+        const ids = markers().map(m => m.id);
+        expect(new Set(ids).size).toBe(3);
+        [...el.querySelectorAll('g.vis-mark path')].forEach(p => expect(ids).toContain(p.getAttribute('marker-end').slice(5, -1)));
+    });
+});
+
+describe('exponents in "@dim:scaled:<number>" (review of 5.2)', () => {
+    const data = 'x,y\n0,0\n1,0.004';
+    const def = y => ({ width: 300, height: 200, margins: { top: 10, right: 10, bottom: 10, left: 10 },
+        dims: { x: { column: 'x', axis: false }, y: { column: 'y', axis: false } },
+        marks: [{ type: 'line' }, { type: 'svg:line', x1: 0, x2: 100, y1: y, y2: y, class: 'at' }] });
+    const yOf = async y => +(await mount({ def: def(y), data })).querySelector('line.at').getAttribute('y1');
+
+    test('the position of the number of an exponent, as of the number without it', async () => {
+        const plain = await yOf('@y:scaled:0.0025');
+        expect(Number.isFinite(plain)).toBe(true);
+        expect(await yOf('@y:scaled:2.5e-3')).toBeCloseTo(plain, 9);
+        expect(await yOf('@y:scaled:25E-4')).toBeCloseTo(plain, 9);
+        expect(await yOf('=@y:scaled:2.5e-3 + 0')).toBeCloseTo(plain, 9);
+    });
+
+    test('one name of the string syntax', () => {
+        expect(parseExpression('@y:scaled:2.5e-3')).toBe('@y:scaled:2.5e-3');
+        expect(parseExpression('=@y:scaled:-1e+3 - 1')).toEqual({ '-': ['@y:scaled:-1e+3', 1] });
+        // (a name of an "e" before a minus is a subtraction as before)
+        expect(parseExpression('=@a1e-3')).toEqual({ '-': ['@a1e', 3] });
+    });
+
+    test('the check knows them', () => {
+        const dims = { x: 'x', y: 'y' };
+        expect(validateDef({ dims, marks: [{ type: 'svg:line', y1: '@y:scaled:1e3', y2: '@y:scaled:-2.5E-3' }] })).toEqual([]);
+    });
+});
+
+describe('an area of an expression y without a dim y (review of 5.2)', () => {
+    const data = [{ c: 1, v: 10 }, { c: 2, v: 30 }, { c: 3, v: 20 }];
+    const path = el => el.querySelector('.vis-mark path')?.getAttribute('d') ?? '';
+
+    test('of pixels: from the bottom of the plot, drawn', async () => {
+        const def = { dims: { x: 'c', v: 'v' }, marks: [{ type: 'area', y: '=@plot:bottom - @v' }] };
+        expect(translate(def).marks[0].props.d).toEqual({ x: '@x:scaled', y1: { '-': ['@plot:bottom', '@v'] }, y0: '@plot:bottom' });
+        const el = await mount({ def, data });
+        expect(path(el)).toMatch(/^M[\d.]+,[\d.]+/);
         expect(errors).toEqual([]);
+    });
+
+    test('of a scaled value of a dim of an axis of its own: from its 0', async () => {
+        const def = { dims: { x: 'c', v: { column: 'v', axis: { position: 'left' } } }, marks: [{ type: 'area', y: '=@v:scaled - 2' }] };
+        const t = translate(def);
+        expect(t.marks[0].props.d.y0).toBe('@v:scaled:0');
+        expect(t.dims.v.scale).toEqual({ zero: true });
+        const el = await mount({ def, data });
+        expect(path(el)).toMatch(/^M[\d.]+,[\d.]+/);
+    });
+
+    test('polar: from the inner edge of the plot, drawn', async () => {
+        const def = { coord: 'polar', dims: { x: 'c', v: 'v' }, marks: [{ type: 'area', y: '=@v * 3' }] };
+        expect(translate(def).marks[0].props.d).toEqual({ angle: '@x:scaled', outerRadius: { '*': ['@v', 3] }, innerRadius: 0 });
+        const el = await mount({ def, data });
+        expect(path(el)).toMatch(/^M-?[\d.]+,-?[\d.]+/);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('"@x:band": the width of a bar across its position (review of 5.2)', () => {
+    const data = 'd,k,v\n2024-01-01,a,1\n2024-01-01,b,2\n2024-02-01,a,3\n2024-02-01,b,4\n2024-03-01,a,2\n2024-03-01,b,1';
+    const margins = { top: 10, right: 10, bottom: 30, left: 40 };
+    const bars = el => [...el.querySelectorAll('g.vis-mark.mark-0 rect')].map(r => ({ x: +r.getAttribute('x'), width: +r.getAttribute('width') }));
+
+    test('of an interval: 80% of the period of the row, as the bar', async () => {
+        const def = { width: 400, height: 200, margins,
+            dims: { x: { column: 'd', interval: 'month' }, y: { column: 'v', zero: true } },
+            marks: [{ type: 'bar', filter: "@k == 'a'" }, { type: 'svg:rect', filter: "@k == 'a'", x: '=@x:scaled - @x:band/2', width: '@x:band', y: 0, height: 5, class: 'band' }] };
+        const el = await mount({ def, data });
+        const own = [...el.querySelectorAll('rect.band')].map(r => ({ x: +r.getAttribute('x'), width: +r.getAttribute('width') }));
+        expect(own.length).toBe(3);
+        bars(el).forEach((b, i) => {
+            expect(own[i].width).toBeCloseTo(b.width, 6);
+            expect(own[i].x).toBeCloseTo(b.x, 6);
+        });
+        // January has 31 days, February 29
+        expect(own[0].width).toBeGreaterThan(own[1].width);
+    });
+
+    test('of a band scale its bandwidth, of a point scale the width of its bars', async () => {
+        for (const type of ['band', 'point']) {
+            const def = { width: 400, height: 200, margins,
+                dims: { x: { column: 'k', scale: { type } }, y: { column: 'v', zero: true } },
+                marks: [{ type: 'bar' }, { type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 5, class: 'band' }] };
+            const el = await mount({ def, data: 'k,v\na,1\nb,2' });
+            const own = [...el.querySelectorAll('rect.band')].map(r => +r.getAttribute('width'));
+            expect(own.length).toBe(2);
+            bars(el).forEach((b, i) => expect(own[i]).toBeCloseTo(b.width, 6));
+        }
+    });
+
+    test('dodged bars, their labels and ticks of an interval: side by side in 80% of the period', async () => {
+        const def = { width: 400, height: 200, margins,
+            dims: { x: { column: 'd', interval: 'month' }, y: { column: 'v', zero: true }, k: 'k' },
+            marks: [{ type: 'bar', by: 'k', dodge: true }, { type: 'label', by: 'k', dodge: true, text: '@y', anchor: 'inside' },
+                { type: 'tick', by: 'k', dodge: true }] };
+        const el = await mount({ def, data });
+        const b = bars(el).sort((p, q) => p.x - q.x);
+        expect(b.length).toBe(6);
+        // the two bars of January next to each other, 80% of its period
+        // (January of 31 days, February of 29)
+        expect((b[0].width + b[1].width)/(b[2].width + b[3].width)).toBeCloseTo(31/29, 6);
+        const single = bars(await mount({ def: { ...def, marks: [{ type: 'bar', filter: "@k == 'a'" }] }, data }))[0];
+        expect(b[0].width + b[1].width).toBeCloseTo(single.width, 6);
+        expect(b[1].x).toBeCloseTo(b[0].x + b[0].width, 6);
+        const centers = b.map(r => r.x + r.width/2);
+        const labels = [...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => +t.getAttribute('x')).sort((p, q) => p - q);
+        expect(labels.length).toBe(6);
+        labels.forEach((x, i) => expect(x).toBeCloseTo(centers[i], 6));
+        const ticks = [...el.querySelectorAll('g.vis-mark.mark-2 line')].map(l => [+l.getAttribute('x1'), +l.getAttribute('x2')]).sort((p, q) => p[0] - q[0]);
+        ticks.forEach(([x1, x2], i) => {
+            expect(x1).toBeCloseTo(b[i].x, 6);
+            expect(x2).toBeCloseTo(b[i].x + b[i].width, 6);
+        });
+    });
+
+    test('dodged bars of a point scale are as wide as its bars', async () => {
+        const def = dodge => ({ width: 400, height: 200, margins,
+            dims: { x: { column: 'd', type: 'categorical', scale: { type: 'point' } }, y: { column: 'v', zero: true }, k: 'k' },
+            marks: [{ type: 'bar', by: 'k', ...(dodge ? { dodge: true } : { filter: "@k == 'a'" }) }] });
+        const one = bars(await mount({ def: def(false), data }))[0].width;
+        const two = bars(await mount({ def: def(true), data })).slice(0, 2).reduce((a, r) => a + r.width, 0);
+        expect(two).toBeCloseTo(one, 6);
+    });
+
+    test('the check knows it', async () => {
+        const { validateDef } = await import('@/utils/validate');
+        expect(validateDef({ dims: { x: 'x', y: 'y' }, marks: [{ type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 4 }] })).toEqual([]);
+    });
+});
+
+describe('the stacks of a second value dim (review of 5.2)', () => {
+    const dims = { x: 'c', y: 'v', w: 'w', t: 't' };
+    const data = [{ c: 'a', v: 1, w: 2, t: 'p' }, { c: 'a', v: 2, w: 3, t: 'q' }, { c: 'b', v: 1, w: 2, t: 'p' }, { c: 'b', v: 2, w: 3, t: 'q' }];
+    const stackWarnings = def => validateDef(def).filter(w => w.includes('stacks of'));
+
+    test('the check warns of the stacks of a second stacked dim, which are not drawn', () => {
+        expect(stackWarnings({ dims, marks: [{ type: 'bar', by: 't', stack: true }, { type: 'area', y: 'w', by: 't', stack: true }] }))
+            .toEqual([expect.stringMatching(/^marks\[1\]\.stack: the stacks of 'w' are not drawn: a chart draws the stacks of one dim \(of its values\), the ones of 'y' \(marks\[0\]\); e\.g\. the values of both in one column/)]);
+    });
+
+    test('of a single stacked dim on the scale of another one: the fix is an axis of its own, which draws them', async () => {
+        const def = { dims, marks: [{ type: 'bar', by: 't', dodge: true }, { type: 'area', y: 'w', by: 't', stack: true }] };
+        expect(stackWarnings(def)).toEqual([expect.stringMatching(/^marks\[1\]\.stack: the stacks of 'w' are not drawn: .*'w' is on the scale of 'y'; .*"axis": \{ "position": "right" \} of the dim 'w'$/)]);
+        const fixed = { ...def, dims: { ...dims, w: { column: 'w', axis: { position: 'right' } } } };
+        expect(stackWarnings(fixed)).toEqual([]);
+        const el = await mount({ def: fixed, data });
+        expect([...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => p.getAttribute('d'))).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
+    });
+
+    test('one stacked dim, also of horizontal bars and of a pie: no warning', () => {
+        expect(stackWarnings({ dims, marks: [{ type: 'bar', by: 't', stack: true }, { type: 'label', by: 't', stack: true, text: '@y' }] })).toEqual([]);
+        expect(stackWarnings({ dims: { y: 'c', x: 'v', t: 't' }, marks: [{ type: 'bar', by: 't', stack: true, orient: 'horizontal' }] })).toEqual([]);
+        expect(stackWarnings({ coord: 'polar', dims: { x: 'v', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] })).toEqual([]);
+    });
+});
+
+describe('the defaults of marks (review of 5.2)', () => {
+    test('the types with the defaults of the page or the chart are the same object of the same defaults, so the compiled definition is kept', () => {
+        onTestFinished(() => registerDefaults(null));
+        const own = { marks: { line: { 'stroke-width': 3 } } };
+        const types = withMarkDefaults(markTypes, own);
+        expect(types).not.toBe(markTypes);
+        expect(types['cartesian:line'].defaults({})['stroke-width']).toBe(3);
+        expect(withMarkDefaults(markTypes, own)).toBe(types);
+        // other defaults of the chart, of the page
+        expect(withMarkDefaults(markTypes, { marks: { line: { 'stroke-width': 3 } } })).not.toBe(types);
+        registerDefaults({ marks: { point: { r: 2 } } });
+        const page = withMarkDefaults(markTypes, own);
+        expect(page).not.toBe(types);
+        expect(page['svg:circle'].defaults({}, 'point').r).toBe(2);
+        expect(withMarkDefaults(markTypes, null)).toBe(withMarkDefaults(markTypes, null));
+        // a type registered since
+        registerMarkType('review3:dot', { ...markTypes['svg:circle'] });
+        onTestFinished(() => delete markTypes['review3:dot']);
+        expect(withMarkDefaults(markTypes, own)['review3:dot']).toBeDefined();
+        registerDefaults(null);
+        expect(withMarkDefaults(markTypes, null)).toBe(markTypes);
     });
 });

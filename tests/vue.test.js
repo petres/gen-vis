@@ -7,45 +7,31 @@ import { describe, test, expect, vi } from 'vitest';
 import * as Vue from 'vue';
 import { createApp, h, nextTick as vueTick, ref, reactive } from 'vue';
 import plugin, { GenVis, createVueComponent, vuePlugin } from '@/vue.js';
-import { errors, useDom, rendered, mount, pointer, nextTick } from './dom.js';
+import { errors, useDom, rendered, mount, pointer, nextTick, stubIntersectionObserver, mountVis } from './dom.js';
+import { pointDef } from './helpers/fixtures.js';
+import { mountApp } from './helpers/vue.js';
 
-vi.mock('@/utils/raster.js', () => ({
-    rasterize: async () => new Blob(['png'], { type: 'image/png' }),
-}));
+vi.mock('@/utils/raster.js', () => import('./helpers/raster.js'));
 
-useDom();
+useDom({ strict: true });
 
-const lineDef = (options = {}) => ({
-    width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 }, title: 'Titel', source: 'Quelle',
-    globals: { column: 'value' },
-    controls: [{ id: 'column', name: 'Wert', global: 'column', type: 'radio', values: [
-        { id: 'value', name: 'Value', value: 'value' },
-        { id: 'other', name: 'Other', value: 'other' },
-    ] }],
-    dims: {
-        x: { column: 'year', type: 'numeric' },
-        y: { column: '{column}', type: 'numeric', hover: { format: ',.1f' } },
-        c: { column: 'land', legend: {}, hover: {}, categories: { Wien: 'red', Tirol: 'blue' } },
-    },
-    marks: [{ type: 'point', by: 'c', r: 3 }],
-    ...options,
-});
+// the points of the fixtures of a control of the column of y, a title and a source
+const lineDef = (options = {}) => {
+    const def = pointDef({ title: 'Titel', source: 'Quelle', globals: { column: 'value' },
+        controls: [{ id: 'column', name: 'Wert', global: 'column', type: 'radio', values: [
+            { id: 'value', name: 'Value', value: 'value' },
+            { id: 'other', name: 'Other', value: 'other' },
+        ] }] });
+    def.dims.y.column = '{column}';
+    def.dims.c.legend = {};
+    return { ...def, ...options };
+};
 
 const lineData = `year,value,other,land
 2020,1,10,Wien
 2021,2,20,Wien
 2020,2,20,Tirol
 2021,2,20,Tirol`;
-
-// an application of `render`, its element, drawn
-const mountApp = async (render, setup = {}) => {
-    const el = document.body.appendChild(document.createElement('div'));
-    const app = createApp({ setup: () => setup, render });
-    app.mount(el);
-    await rendered(el);
-    await nextTick();
-    return { el, app };
-};
 
 const html = el => el.innerHTML.replace(/<!--[\s\S]*?-->/g, '').replace(/ gen-vis-(gradient|control|facet)-\d+/g, ' gen-vis-$1-N').replace(/"gen-vis-(gradient|control|facet)-\d+/g, '"gen-vis-$1-N');
 
@@ -57,7 +43,6 @@ describe('the component', () => {
         expect(outer.className).toBe('vis-outer card');
         const same = h => h.replace(/gen-vis-\w+-\d+/g, 'ID').replace(/data-vis="\d+"/g, 'data-vis="N"');
         expect(same(html(outer))).toBe(same(html(core.firstElementChild)));
-        expect(errors).toEqual([]);
     });
 
     test('the props: a new definition is loaded, a new state and globals are applied, the buttons follow', async () => {
@@ -79,7 +64,6 @@ describe('the component', () => {
 
         def.value = lineDef({ title: 'Neu' });
         await vi.waitFor(() => expect(el.querySelector('.vis-title').textContent).toBe('Neu'));
-        expect(errors).toEqual([]);
     });
 
     // review of 5.0: a definition written in the template (a new object of every render) loaded it again
@@ -101,7 +85,6 @@ describe('the component', () => {
         title.value = 'Neu';
         await vi.waitFor(() => expect(el.querySelector('.vis-title').textContent).toBe('Neu'));
         expect(loads).toBe(2);
-        expect(errors).toEqual([]);
     });
 
     test('the defaults of the parts, e.g. of the tick marks, also changed ones', async () => {
@@ -114,7 +97,6 @@ describe('the component', () => {
         defaults.value = { axis: { tickMarks: { size: 2 } } };
         await vi.waitFor(() => expect(label()).toBe('3'));
         await vi.waitFor(() => expect(el.querySelector('.vis-axis-bottom .tick line').getAttribute('y2')).toBe('2'));
-        expect(errors).toEqual([]);
     });
 
     test('v-model:state reports the changes of the user and takes the ones of the page', async () => {
@@ -149,7 +131,6 @@ describe('the component', () => {
         await vueTick();
         await nextTick();
         expect(el.querySelector('.vis-legend-entry[data-key="Wien"]').dataset.visible).toBe('false');
-        expect(errors).toEqual([]);
     });
 
     test('the events: rendered, hover, select and error', async () => {
@@ -201,7 +182,6 @@ describe('the component', () => {
         el.querySelectorAll('.vis-control .vis-radio input')[1].click();
         await nextTick();
         expect(el.querySelectorAll('.vis-header h2')).toHaveLength(1);
-        expect(errors).toEqual([]);
     });
 
     test('a slot of v-if, e.g. buttons of the settings of the page', async () => {
@@ -223,7 +203,6 @@ describe('the component', () => {
         await vueTick();
         await nextTick();
         expect([...el.querySelectorAll('.vis-buttons button')].map(b => b.className)).toEqual(['vis-button vis-download']);
-        expect(errors).toEqual([]);
     });
 
     test('the methods of a ref, the image and the CSV', async () => {
@@ -247,7 +226,6 @@ describe('the component', () => {
         chart.value.showTable(false);
         await nextTick();
         expect(el.querySelector('table.vis-table')).toBeNull();
-        expect(errors).toEqual([]);
     });
 
     test('the prop table, a button of the table', async () => {
@@ -269,12 +247,7 @@ describe('the component', () => {
     });
 
     test('a lazy one has the class vis-loading also after a change of the classes of the page', async () => {
-        const observers = [];
-        vi.stubGlobal('IntersectionObserver', class {
-            constructor(callback) { this.callback = callback; observers.push(this); }
-            observe(el) { this.el = el; }
-            disconnect() {}
-        });
+        const observers = stubIntersectionObserver();
         const cls = ref('a');
         const def = lineDef();
         const el = document.body.appendChild(document.createElement('div'));
@@ -310,7 +283,6 @@ describe('the component', () => {
         expect(el.firstElementChild.className).toBe('vis-outer b');
         expect(el.firstElementChild.getAttribute('style')).toBeNull();
         expect(el.querySelector('.vis-title').textContent).toBe('Schlüssel');
-        expect(errors).toEqual([]);
     });
 
     test('the unmount removes the visualisation, its listeners and the slots', async () => {
@@ -323,7 +295,6 @@ describe('the component', () => {
         await vueTick();
         expect(el.innerHTML.replace(/<!--[\s\S]*?-->/g, '')).toBe('');
         expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -344,6 +315,64 @@ describe('the plugin and another Vue', () => {
         createApp({ render: () => h(own.component, { def: lineDef(), data: lineData }) }).use(own).mount(el);
         await rendered(el);
         expect(el.querySelector('svg.vis-svg')).not.toBeNull();
-        expect(errors).toEqual([]);
+    });
+});
+
+const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien\n2020,2,Tirol\n2021,3,Tirol\n2022,1,Tirol\n2020,3,Salzburg\n2021,1,Salzburg\n2022,2,Salzburg';
+
+const title = el => el.querySelector('.vis-title')?.textContent;
+
+const tickSize = el => el.querySelector('.vis-axis-bottom .tick line').getAttribute('y2');
+
+describe('objects of the page changed in place (review of 5.1)', () => {
+    // the points of the fixtures of three lands, a title of a global
+    const lineDef = (options = {}) => {
+        const def = pointDef({ title: '{col}', globals: { col: 'value' } });
+        def.dims.c.categories.Salzburg = 'green';
+        return { ...def, ...options };
+    };
+
+    test('globals changed in place are new ones with update', async () => {
+        const globals = { col: 'value' };
+        const { el, vis } = await mountVis({ def: lineDef(), data, globals });
+        expect(title(el)).toBe('value');
+        globals.col = 'other';
+        vis.update({ globals });
+        await vi.waitFor(() => expect(title(el)).toBe('other'));
+        // the store has its own copy, the page's object is not changed by it
+        expect(vis.store.globals).not.toBe(globals);
+    });
+
+    test('globals of Vue changed in place (reactive, watched deeply)', async () => {
+        const globals = reactive({ col: 'value' });
+        const { el } = await mountApp(() => h(GenVis, { def: lineDef(), data, globals }));
+        expect(title(el)).toBe('value');
+        globals.col = 'other';
+        await vueTick();
+        await vi.waitFor(() => expect(title(el)).toBe('other'));
+    });
+
+    test('defaults changed in place are loaded again with update, not half applied before', async () => {
+        const defaults = { axis: { tickMarks: { size: 4 } } };
+        const { el, vis } = await mountVis({ def: lineDef(), data, defaults });
+        expect(tickSize(el)).toBe('4');
+        // changed in place without update: the chart keeps the ones loaded, also when drawn again
+        defaults.axis.tickMarks.size = 2;
+        vis.showTable(true);
+        await nextTick();
+        vis.showTable(false);
+        await vi.waitFor(() => expect(el.querySelector('.vis-axis-bottom .tick line')).not.toBeNull());
+        expect(tickSize(el)).toBe('4');
+        vis.update({ defaults });
+        await vi.waitFor(() => expect(tickSize(el)).toBe('2'));
+    });
+
+    test('defaults of Vue changed in place (reactive, watched deeply)', async () => {
+        const defaults = reactive({ axis: { tickMarks: { size: 4 } } });
+        const { el } = await mountApp(() => h(GenVis, { def: lineDef(), data, defaults }));
+        expect(tickSize(el)).toBe('4');
+        defaults.axis.tickMarks.size = 2;
+        await vueTick();
+        await vi.waitFor(() => expect(tickSize(el)).toBe('2'));
     });
 });

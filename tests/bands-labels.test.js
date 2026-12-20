@@ -6,9 +6,11 @@
 // without a canvas (jsdom) a character of a text is 0.55 em wide, see
 // utils/measure.js
 import { describe, test, expect } from 'vitest';
-import { errors, useDom, mount, pointer, nextTick } from './dom.js';
+import { useDom, mount, pointer, nextTick, move, errors } from './dom.js';
+import { translate } from '@/utils/language.js';
+import { validateDef } from '@/utils/validate.js';
 
-useDom();
+useDom({ strict: true });
 
 const margins = { top: 10, right: 10, bottom: 30, left: 40 };
 const barData = 'region,value,year\nNorth,60,2024\nSouth,40,2024\nNorth,50,2025\nSouth,45,2025';
@@ -22,10 +24,6 @@ const barDef = (options = {}) => ({
     marks: [{ type: 'bar', by: 'year', dodge: true }],
     ...options,
 });
-const move = async (el, x, y = 100) => {
-    el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: x, clientY: y }));
-    await nextTick();
-};
 const tickLines = (el, position) => el.querySelectorAll(`.vis-axis-${position} .tick line`).length;
 
 describe('the axes of bands (bars, cells) have no tick marks', () => {
@@ -34,7 +32,6 @@ describe('the axes of bands (bars, cells) have no tick marks', () => {
         expect(tickLines(el, 'bottom')).toBe(0);
         expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['North', 'South']);
         expect(tickLines(el, 'left')).toBeGreaterThan(0);
-        expect(errors).toEqual([]);
     });
 
     test('tickMarks of the axis or of the defaults show them again', async () => {
@@ -158,7 +155,6 @@ describe('labels inside their bars (anchor inside)', () => {
         ]);
         const narrow = await mount({ def: { ...stackDef(), width: 300 }, data: shares });
         expect(labels(narrow).map(l => l.text)).toEqual(['30%', '60%', '20%']);
-        expect(errors).toEqual([]);
     });
 
     test('"text-overflow": "outside": beyond the end of a bar', async () => {
@@ -207,7 +203,6 @@ describe('labels inside the slices of a pie', () => {
         expect(a.getAttribute('text-anchor')).toBe('middle');
         expect(a.hasAttribute('fill')).toBe(false);
         expect(b.textContent).toBe('b');
-        expect(errors).toEqual([]);
     });
 
     test('"text-overflow": "outside": beyond the slice, horizontal, the ones of a side apart', async () => {
@@ -256,10 +251,98 @@ describe('the projections of maps', () => {
     test('a conic or an azimuthal projection without a rotate is centered on the map', async () => {
         expect(Math.abs(await tilt({ type: 'conicConformal', parallels: [46, 49] }))).toBeLessThan(0.01);
         expect(Math.abs(await tilt({ type: 'azimuthalEqualArea' }))).toBeLessThan(0.01);
-        expect(errors).toEqual([]);
     });
 
     test('a rotate of the definition is kept, e.g. of the meridian 0', async () => {
         expect(Math.abs(await tilt({ type: 'conicConformal', parallels: [46, 49], rotate: [0, 0] }))).toBeGreaterThan(5);
+    });
+});
+
+describe('the bars and the labels inside them (review of 5.1)', () => {
+    test('an inside label starts at the start of its bar (y0, x0), ends at y1', () => {
+        const def = translate({ dims: { x: 'c', y: 'v' }, marks: [{ type: 'bar', y0: 'lo' }, { type: 'text', y0: 'lo', anchor: 'inside', text: '@y' }] });
+        expect(def.marks[1].props.inside).toMatchObject({ start: '@lo:scaled', end: '@y:scaled', horizontal: false });
+        // a number is a value of the scale, as of the bar
+        const fixed = translate({ dims: { x: 'c', y: 'v' }, marks: [{ type: 'bar', y0: 10 }, { type: 'text', y0: 10, anchor: 'inside', text: '@y' }] });
+        expect(fixed.marks[1].props.inside.start).toBe(fixed.marks[0].props.y0);
+        const h = translate({ dims: { y: { column: 'c', type: 'categorical' }, x: 'v' }, marks: [{ type: 'text', x0: 'lo', x1: 'hi', anchor: 'inside', text: '@x' }] });
+        expect(h.marks[0].props.inside).toMatchObject({ start: '@lo:scaled', end: '@hi:scaled', horizontal: true });
+    });
+
+    test('horizontal bars of x0 and x1 (a Gantt chart) are ranges, vertical ones the classes of a bin', () => {
+        const gantt = translate({ dims: { y: { column: 'task', type: 'categorical' } }, marks: [{ type: 'bar', x0: 'start', x1: 'end' }] });
+        expect(gantt.marks[0].props).toEqual({ y: '@y:scaled', x0: '@start:scaled', x1: '@end:scaled' });
+        const bins = translate({ dims: { y: { column: 'n', zero: true } }, marks: [{ type: 'bar', x0: 'lo', x1: 'hi' }] });
+        expect(bins.marks[0].props).toEqual({ x0: '@lo:scaled', x1: '@hi:scaled', y1: '@y:scaled' });
+        // horizontal bars of x1: their end
+        const h = translate({ dims: { y: { column: 'c', type: 'categorical' }, x: 'v' }, marks: [{ type: 'bar', x1: 'hi' }] });
+        expect(h.marks[0].props).toEqual({ y: '@y:scaled', x1: '@hi:scaled' });
+    });
+
+    test('a Gantt chart draws its bars from x0 to x1', async () => {
+        const data = [{ task: 'A', start: 1, end: 4 }, { task: 'B', start: 3, end: 9 }];
+        const el = await mount({ def: { dims: { y: { column: 'task', type: 'categorical' }, x: { column: 'start', zero: true } },
+            marks: { type: 'bar', x0: 'start', x1: 'end' } }, data });
+        const rects = [...el.querySelectorAll('.vis-mark rect')];
+        expect(rects.length).toBe(2);
+        expect(rects.every(r => Number(r.getAttribute('width')) > 0 && Number(r.getAttribute('height')) > 0)).toBe(true);
+    });
+
+    test('a value of the scale in a reference has no exponent', () => {
+        const def = translate({ dims: { x: 'c', y: 'v' }, marks: [{ type: 'rule', y: 1e-7 }, { type: 'rule', y: 1e21 }] });
+        expect(def.marks.map(m => m.props.y)).toEqual(['@y:scaled:0.0000001', '@y:scaled:1000000000000000000000']);
+    });
+});
+
+describe('labels inside bars (review of 5.1)', () => {
+    const data = 'k,v\nA,80\nB,60';
+    test('of a fixed domain without 0: from the base of the bars at the bottom of the plot area', async () => {
+        const def = { width: 400, height: 240, margins, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', domain: [50, 100] } },
+            marks: [{ type: 'bar' }, { type: 'label', anchor: 'inside', text: '@y', 'font-size': 10 }] };
+        const el = await mount({ def, data });
+        const bars = [...el.querySelectorAll('g.vis-mark.mark-0 rect')].map(r => [+r.getAttribute('y'), +r.getAttribute('height')]);
+        const ys = [...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => +t.getAttribute('y'));
+        expect(ys).toHaveLength(2);
+        ys.forEach((y, i) => expect(y).toBeCloseTo(bars[i][0] + bars[i][1]/2, 6));
+    });
+
+    test('of periods of dates (interval): within the period of the row', async () => {
+        const def = { width: 400, height: 240, margins, dims: { x: { column: 'd', interval: 'year' }, y: { column: 'v', zero: true } },
+            marks: [{ type: 'bar' }, { type: 'label', anchor: 'inside', text: '@y', 'font-size': 10 }] };
+        const el = await mount({ def, data: 'd,v\n2020,80\n2021,60' });
+        expect([...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => t.textContent)).toEqual(['80', '60']);
+    });
+
+    test('of periods of dates: left out if wider than the bar of the period', async () => {
+        const data = 'd,v\n' + Array.from({ length: 30 }, (_, k) => `${1990 + k},80`).join('\n');
+        const def = { width: 400, height: 240, margins, dims: { x: { column: 'd', interval: 'year' }, y: { column: 'v', zero: true } },
+            marks: [{ type: 'bar' }, { type: 'label', anchor: 'inside', text: '@y', 'font-size': 10 }] };
+        // bars of 80% of 350/30 pixels, 9.3, a text "80" of 11
+        expect((await mount({ def, data })).querySelectorAll('g.vis-mark.mark-1 text').length).toBe(0);
+        expect((await mount({ def: { ...def, width: 800 }, data })).querySelectorAll('g.vis-mark.mark-1 text').length).toBe(30);
+    });
+});
+
+describe('labels inside the bands of areas (place: {in}) (review of 5.2)', () => {
+    const rows = [];
+    for (let m = 1; m <= 12; m++)
+        for (const t of ['a', 'b'])
+            rows.push({ d: `2024-${String(m).padStart(2, '0')}-01`, n: m, t, v: 100 });
+    const def = (x, place, label = {}) => ({ dims: { x, y: 'v', t: 't' }, marks: [{ id: 'areas', type: 'area', by: 't', stack: true },
+        { type: 'text', by: 't', place: { in: 'areas', ...place }, text: '@t', fit: false, ...label }] });
+    const xs = async d => [...(await mount({ def: d, data: rows })).querySelectorAll('.vis-mark text')].map(t => Math.round(Number(t.getAttribute('x'))));
+
+    test('near of a date dim is a date as the ones of the data', async () => {
+        const [numbers] = await xs(def({ column: 'n' }, { near: 3 }));
+        const dates = await xs(def({ column: 'd', type: 'date' }, { near: '2024-03-01' }));
+        expect(dates.length).toBe(2);
+        dates.forEach(x => expect(Math.abs(x - numbers)).toBeLessThan(10));
+        expect(errors).toEqual([]);
+    });
+
+    test('the check warns of a label without the categories of the bands', () => {
+        const warnings = d => validateDef(d).filter(w => w.startsWith('marks[1].place'));
+        expect(warnings(def({ column: 'n' }, {}))).toEqual([]);
+        expect(warnings(def({ column: 'n' }, {}, { by: undefined }))).toEqual([`marks[1].place.in: a label per group of the mark in the band of the same categories of 'areas': without one of its dims of "by" (t) one label in its first band`]);
     });
 });

@@ -286,3 +286,14 @@ describe('objects of expressions (review of 5.0)', () => {
         expect(parseExpression(formatExpression({ literal: keys }))).toEqual({ literal: keys });
     });
 });
+
+describe('the string syntax (review of 5.1)', () => {
+    test('a ":" is a part of a name only before another part', () => {
+        expect(parseExpression('=@c ? @a: 0')).toEqual({ if: ['@c', '@a', 0] });
+        expect(parseExpression('=@c?@a:@b')).toEqual({ if: ['@c', '@a', '@b'] });
+        expect(parseExpression('@y:scaled:-5')).toBe('@y:scaled:-5');
+        expect(parseExpression('=@y:scaled:-5 + 1')).toEqual({ '+': ['@y:scaled:-5', 1] });
+        expect(parseExpression('=@a-1')).toEqual({ '-': ['@a', 1] });
+        expect(() => parseExpression('=@c ? @a:0')).toThrow(`expected ":", the ":" of "@a:0" is a part of the name, a space before it ends the name`);
+    });
+});

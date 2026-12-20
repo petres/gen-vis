@@ -9,7 +9,8 @@ import { layout } from '@/layout';
 import { translate } from '@/utils/language';
 import { validateDef } from '@/utils/validate';
 import { readFileSync } from 'node:fs';
-import { errors, useDom, mount, pointer, nextTick, root } from './dom.js';
+import { errors, useDom, mount, mountVis, settled, pointer, nextTick, root } from './dom.js';
+import { square as feature } from './helpers/fixtures.js';
 
 useDom();
 beforeAll(loadColors);
@@ -17,8 +18,7 @@ beforeAll(loadColors);
 // a row of squares: 1 and 2 of the size 4, the small ones 31 to 34 of the
 // size 1 in the square 3 (its quarters), e.g. a country and the districts
 // of its capital
-const square = (id, x, y, size, state) => ({ type: 'Feature', id, properties: { name: `Region ${id}`, state },
-    geometry: { type: 'Polygon', coordinates: [[[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]]] } });
+const square = (id, x, y, size, state) => feature(id, x, y, size, { state });
 const regions = { type: 'FeatureCollection', features: [
     square('1', 0, 0, 4, 'A'), square('2', 4, 0, 4, 'A'),
     square('31', 8, 0, 2, 'B'), square('32', 10, 0, 2, 'B'), square('33', 8, 2, 2, 'B'), square('34', 10, 2, 2, 'B'),
@@ -155,10 +155,15 @@ describe('the panels of a map', () => {
         expect(frame.parentNode.lastElementChild === frame || !frame.nextElementSibling?.matches('g.vis-mark')).toBe(true);
         expect([...frame.parentNode.children].indexOf(frame)).toBeGreaterThan([...frame.parentNode.children].indexOf(all.querySelector('g.vis-mark')));
         expect(zoom.querySelector('rect.vis-geo-frame')).toBeNull();
-        // the attributes of an object
-        const red = await mount({ def: zoomDef({ frame: { stroke: '#C00', 'stroke-dasharray': '2 2' } }), data });
+        // the attributes of an object; a new draw, e.g. of a global, keeps the frame above the marks
+        const { el: red, vis } = await mountVis({ def: zoomDef({ frame: { stroke: '#C00', 'stroke-dasharray': '2 2' } }, { globals: { n: 1 } }), data });
+        vis.update({ globals: { n: 2 } });
+        await nextTick();
+        await settled(red);
         const f = facetsOf(red)[0].querySelector('rect.vis-geo-frame');
         expect([f.getAttribute('stroke'), f.getAttribute('stroke-dasharray')]).toEqual(['#C00', '2 2']);
+        expect(facetsOf(red)[0].querySelectorAll('rect.vis-geo-frame')).toHaveLength(1);
+        expect(f.parentNode.lastElementChild === f || !f.nextElementSibling?.matches('g.vis-mark')).toBe(true);
     });
 
     test('no frame of features split by the edge of the other map, e.g. Fiji across the antimeridian of the world', async () => {

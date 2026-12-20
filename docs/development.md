@@ -8,9 +8,10 @@ npm run dev     # dev server with all definitions in data/, ?def=bev/def.json sh
 npm test        # unit tests, rendering and schema check of all definitions in data/
 npm run test:png  # the images of all definitions compared with tests/png/ (part of npm test, skipped in CI)
 npm run test:utc  # the tests in the time zone UTC (TEST_TZ, e.g. of a server), without the snapshots and the images
+npm run test:coverage  # npm test with the coverage of src/ (v8): a summary, coverage/index.html
 npm run schema  # schema.json and the types of the definitions (types/definition.d.ts) of src/schema/definition.js, a test checks both
 npm run types   # only the types of the definitions of schema.json
-npm run typecheck  # tsc of the types/ of the package as an application sees them (of the module resolutions bundler, nodenext and node10): tests/types/consumer.ts and every definition of data/ and of the site as a Definition (part of npm test), then typecheck:site
+npm run typecheck  # tsc of the types/ of the package as an application sees them (of the module resolutions bundler, nodenext and node10): tests/types/consumer.ts and every definition of data/ and of the site as a Definition (not part of npm test, CI runs it), then typecheck:site
 npm run typecheck:site  # vue-tsc of the Vue components of the site (site/*.vue, site/components/), their templates and scripts as JS of checkJs, see site/tsconfig.json
 npm run lib     # the package in dist-lib/esm/: gen-vis.js (the module), vue.js (the Vue adapter), check.js, the parts in chunks/, and the export page dist-lib/export.html, then its size budget
 npm run watch   # rebuilds dist-lib/esm/ on changes, e.g. for `npm link`
@@ -44,9 +45,10 @@ ones without an example, is `docs/features/gallery.md`; the data of a new
 entry is real, with its source in `data/SOURCES.md`. The tests check and draw
 the examples, as the ones of `data/`.
 
-`tests/cli.test.js` draws a chart with the CLI of the static export in a
-Chromium, Chrome or Edge of the system (it builds the export page if it is
-older than `src/`), it is skipped without one. `tests/png.test.js` draws
+`tests/cli-export*.test.js` draw charts with the CLI of the static export in a
+Chromium, Chrome or Edge of the system (they build the export page if it is
+older than `src/`), they are skipped without one; `tests/cli-check.test.js`
+is the one of `gen-vis check`. `tests/png.test.js` draws
 every definition of `data/` and of the site with it, in one browser, 720 px
 wide, and compares the images pixel by pixel with the ones of `tests/png/`
 (pixelmatch): a test fails when the size differs or more than 0.2% of the
@@ -84,17 +86,29 @@ the language is a change of the source, `npm run schema`, the translator
 (`src/utils/language.js`) and its tests (`tests/language.test.js`).
 
 `tests/snapshots/` has the html of every definition in `data/`, drawn,
-hovered and with the first entry of the legend toggled, so changes of the
+hovered and with the first entry of the legend toggled (`tests/examples.test.js`,
+which also checks, hovers and draws each without data), so changes of the
 code which change the charts are seen in the diff, `npx vitest -u` takes
 intended ones. The tests run in the time zone of Vienna (`vite.config.js`),
 the positions of the days of time scales differ a little in other zones, by
 their changes of the daylight saving time, so the snapshots and the images
-are the ones of Vienna. The other tests hold in any zone: `TEST_TZ` sets
-another one, e.g. `TEST_TZ=America/New_York npx vitest run --exclude
-tests/png.test.js --exclude tests/snapshots.test.js`, `npm run test:utc` is
+are the ones of Vienna (in another zone the snapshots are not compared).
+The other tests hold in any zone: `TEST_TZ` sets another one, e.g.
+`TEST_TZ=America/New_York npx vitest run --exclude tests/png.test.js`, `npm run test:utc` is
 the one of UTC (as an export on a server). A test of a change of the
 display waits for its condition (`rendered`, `settled`, `until` of
 `tests/dom.js`, `vi.waitFor`), not for a fixed time.
+
+The tests of a module are in its file (`tests/<module>.test.js`), the ones
+of a review round too, with "(review of x.y)" in the name of their
+describe. The fixtures (the examples of `data/`, small definitions and
+their data, e.g. `lineDef`, `pointDef`, `polarDef`) are in
+`tests/helpers/fixtures.js`, the page of jsdom (`useDom`, its stubs of the
+measures, of fetch and of the observers, `mount`, `settled`, `until`) is
+`tests/dom.js`; `useDom({ strict: true })` fails a test which logs an
+error or warning it does not empty from `errors`. `.github/workflows/test.yml`
+runs `npm test`, `npm run test:utc` and `npm run typecheck` on every push
+and pull request.
 
 The page of the dev server (`index.html`, `src/dev/`) shows the definitions in
 `data/`, also of directories linked there locally (none are in the

@@ -1,23 +1,16 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import { loadColors, registerScheme } from '@/utils/d3';
 import { validateDef, curveNames } from '@/utils/validate';
-import { prepareDef } from '@/utils/def';
 import { normalize } from '@/utils/normalize';
-import { rowFilter, parseData, dataFormat } from '@/utils/data';
+import { rowFilter, parseData, withoutConditions } from '@/utils/data';
 import { loadTransforms } from '@/utils/transform';
 import { markTypes, registerMarkType } from '@/marks';
 import { coords, registerCoord } from '@/coords';
 import { resolveParents } from '@/utils/load';
 import { translate } from '@/utils/language';
-import { resolve, namesOf } from '@/utils/resolve';
-import { definitions } from '@/dev/definitions.js';
-import { readFileSync, existsSync } from 'node:fs';
 
 // the colors of d3 are loaded by the store, see loadColors
 beforeAll(loadColors);
-
-const examples = Object.fromEntries(definitions(import.meta.glob('../data/**/*.json', { eager: true, import: 'default' }))
-    .map(d => [`../data/${d.path}`, d.def]));
 
 const base = () => ({
     dims: {
@@ -101,33 +94,6 @@ test('the names of 1.x and 4.x are unknown', () => {
     ]);
     // a top-level key of 4.x: the definition is not read, see 'a definition of the keys of gen-vis 4' below
     expect(validateDef({ ...base(), options: { title: 'A' } })).toEqual([expect.stringMatching(/^the definition is a definition of gen-vis 4 \(its "options"\): /)]);
-});
-
-describe('the example definitions', () => {
-    test('are found', () => {
-        expect(Object.keys(examples).length).toBeGreaterThan(10);
-    });
-
-    // merged with their parents, as by a check before a deploy, resolved
-    // with their globals, translated (the form the engine reads), normalized
-    // and prepared, as by the load
-    test.each(Object.entries(examples))('%s is valid', async (file, org) => {
-        const url = new URL(file, import.meta.url).href;
-        const source = await resolveParents(JSON.parse(JSON.stringify(org)), url, u => readFileSync(new URL(u), 'utf8'));
-        expect(validateDef(source)).toEqual([]);
-        // with the rows of its data, as gen-vis check does
-        if (typeof source.data == 'string' && !source.data.includes('{')) {
-            const data = new URL(source.data, url);
-            const format = dataFormat(data.href, source.dataFormat);
-            if (existsSync(data)) {
-                await loadTransforms();
-                const rows = await parseData(format == 'parquet' ? readFileSync(data) : readFileSync(data, 'utf8'), format);
-                expect(validateDef(source, rows)).toEqual([]);
-            }
-        }
-        const def = translate(resolve(source, namesOf(source)));
-        expect(() => prepareDef(normalize(def, { markTypes }))).not.toThrow();
-    });
 });
 
 describe('validateDef', () => {
@@ -1367,5 +1333,110 @@ describe('the messages', () => {
             .toEqual([`controls[0].label: unknown key, the label of a control is 'name'`]);
         // a typo is still one
         expect(validateDef({ ...base(), dims: { ...base().dims, x: { column: 'a', axis: { titel: 'Jahr' } } } })).toEqual([`dims.x.axis.titel: unknown key, did you mean 'title'?`]);
+    });
+});
+
+describe('the check (review of 5.1)', () => {
+    const dims = { x: 'a', y: 'b' };
+
+    test('a filter of a reference or a boolean is an expression', () => {
+        expect(validateDef({ dims, globals: { keep: true }, marks: { type: 'line', filter: '@keep' } })).toEqual([]);
+        expect(validateDef({ dims, globals: { keep: true }, marks: { type: 'line', filter: '=@keep' } })).toEqual([]);
+        expect(validateDef({ dims, marks: { type: 'line', filter: false } })).toEqual([]);
+        expect(validateDef({ dims, globals: { keep: true }, marks: { type: 'bar', stack: true, filter: '@keep' } })).toEqual([]);
+        expect(validateDef({ dims, marks: { type: 'line', filter: '@y:nope' } })).toEqual([`marks[0].filter: unknown reference 'y:nope'`]);
+    });
+
+    test('a computed format', () => {
+        expect(validateDef({ dims, globals: { pct: 'yes' }, marks: { type: 'text', text: "=format(@y, @globals.pct == 'yes' ? '.0%' : '.2f')" } })).toEqual([]);
+        expect(validateDef({ dims, marks: { type: 'text', text: '=format(@y, @nope)' } }))
+            .toEqual([`marks[0].text: expression "=format(@y, @nope)": unknown reference 'nope'`]);
+        expect(validateDef({ dims, marks: { type: 'text', text: '=format(@y)' } }))
+            .toEqual([`marks[0].text: expression "=format(@y)": expected a value and a d3 format, e.g. ["@y", ",.1f"]`]);
+        expect(validateDef({ dims, marks: { type: 'text', text: '=format(@y, 2)' } }))
+            .toEqual([`marks[0].text: expression "=format(@y, 2)": expected a value and a d3 format, e.g. ["@y", ",.1f"]`]);
+    });
+
+    test('the width of a reference, the globals of the text of a mark, the bounds of numbers of the schema', () => {
+        expect(validateDef({ dims, width: '@wq', marks: { type: 'line' } })).toEqual([`width: unknown reference 'wq', expected one of 'totalWidth'`]);
+        expect(validateDef({ dims, globals: { yr: 2024 }, marks: { type: 'text', text: 'in {yr}, {yrr}' } })).toEqual([`marks[0].text: unknown global 'yrr' in the text`]);
+        expect(validateDef({ dims, marks: { type: 'tick', size: 0 } })).toEqual([`marks[0].size: expected more than 0`]);
+    });
+});
+
+describe('a stacked label of another filter than its bars (review of 5.2)', () => {
+    const bars = { type: 'bar', by: 'type', stack: true, filter: '@year == 2024' };
+    const dims = { x: 'cat', y: 'v', type: 'type', year: 'year' };
+    const stackWarnings = def => validateDef(def).filter(w => w.includes('reads the stacks'));
+
+    test('a label without the filter of its bars is warned, naming both marks', () => {
+        const warnings = stackWarnings({ dims, marks: [bars, { type: 'label', by: 'type', stack: true, anchor: 'inside', text: '@y' }] });
+        expect(warnings).toEqual([expect.stringMatching(/^marks\[1\]\.stack: the label reads the stacks of 'y' of the bars of marks\[0\], which have another filter/)]);
+        // another filter, also of a point or a line
+        const other = stackWarnings({ dims, marks: [bars, { type: 'point', by: 'type', stack: true, filter: '@year == 2023' },
+            { type: 'line', by: 'type', stack: true, filter: { year: 2024 } }] });
+        expect(other).toEqual([expect.stringMatching(/^marks\[1\]\.filter: the point reads the stacks of 'y' of the bars of marks\[0\]/),
+            expect.stringMatching(/^marks\[2\]\.filter: the line/)]);
+    });
+
+    test('the same filter, one of more conditions, a filter of the chart, or bars without a filter: no warning', () => {
+        expect(stackWarnings({ dims, marks: [bars, { type: 'label', by: 'type', stack: true, text: '@y', filter: '@year == 2024' }] })).toEqual([]);
+        // a label of the larger segments only
+        expect(stackWarnings({ dims, marks: [bars, { type: 'label', by: 'type', stack: true, text: '@y', filter: '@year == 2024 and @v > 10' }] })).toEqual([]);
+        expect(stackWarnings({ dims, marks: [{ ...bars, filter: { year: 2024 } }, { type: 'label', by: 'type', stack: true, text: '@y', filter: { year: 2024, type: 'a' } }] })).toEqual([]);
+        expect(stackWarnings({ dims, filter: '@year == 2024', marks: [{ ...bars, filter: undefined }, { type: 'label', by: 'type', stack: true, text: '@y', filter: '@v > 10' }] })).toEqual([]);
+        // a polar pie and its labels, stacked lines without bars
+        expect(stackWarnings({ coord: 'polar', dims: { x: 'v', type: 'type' }, marks: [{ type: 'arc', by: 'type', stack: true },
+            { type: 'text', by: 'type', stack: true, anchor: 'inside', text: '@x' }] })).toEqual([]);
+        expect(stackWarnings({ dims, marks: [{ type: 'line', by: 'type', stack: true, filter: '@year == 2024' }, { type: 'point', by: 'type', stack: true }] })).toEqual([]);
+    });
+
+    test('one of several stacked marks of the filter is enough', () => {
+        expect(stackWarnings({ dims, marks: [bars, { ...bars, filter: '@year == 2023', dodge: false }, { type: 'label', by: 'type', stack: true, text: '@y', filter: '@year == 2023' }] })).toEqual([]);
+    });
+});
+
+describe('domainIgnores (review of 5.2)', () => {
+    const def = (filter, ignores) => ({ filter, dims: { month: { column: 'month', type: 'categorical' }, keep: 'keep', x: 'zone', y: { column: 'price', scale: { domainIgnores: ignores } } },
+        marks: [{ type: 'point' }] });
+    const warnings = d => validateDef(d).filter(w => w.includes('domainIgnores'));
+
+    test('a reference of a dim of the filter is one of its conditions, as a comparison', () => {
+        expect(withoutConditions('@keep', ['keep'])).toBe(true);
+        expect(withoutConditions({ and: ['@keep', { '==': ['@month', 7] }] }, ['keep'])).toEqual({ and: [true, { '==': ['@month', 7] }] });
+        expect(withoutConditions({ var: 'keep' }, ['keep'])).toBe(true);
+        expect(withoutConditions('@month', ['keep'])).toBe('@month');
+    });
+
+    test('the check warns of a dim which is no condition of the filter of the definition', () => {
+        expect(warnings(def({ month: 7 }, ['month']))).toEqual([]);
+        expect(warnings(def('@month == 7 and @keep', ['month', 'keep']))).toEqual([]);
+        expect(warnings(def({ month: 7 }, ['keep'])))
+            .toEqual([`dims.y.scale.domainIgnores: 'keep' is no condition of the 'filter' of the definition (its dims: month), it has no effect`]);
+        // a column of the filter is not the dim of the column
+        expect(warnings(def('@zone == "AT"', ['x'])))
+            .toEqual([`dims.y.scale.domainIgnores: 'x' is no condition of the 'filter' of the definition (it names the column 'zone' of the dim, the dim is '@x'), it has no effect`]);
+        expect(warnings(def(undefined, true))).toEqual([`dims.y.scale.domainIgnores: the definition has no 'filter', it has no effect (the 'filter' of a mark is not ignored)`]);
+    });
+});
+
+describe('the check of labels inside the wedges of a rose (review of 5.2)', () => {
+    test('no warning of anchor inside of a categorical x without a stack', () => {
+        const marks = [{ type: 'arc' }, { type: 'label', anchor: 'inside', text: '@y' }];
+        expect(validateDef({ coord: 'polar', dims: { x: { column: 'dir', type: 'categorical' }, y: 'v' }, marks })).toEqual([]);
+        // (an x without a type may be one of names, see review3-lang)
+        expect(validateDef({ coord: 'polar', dims: { x: 'dir', y: 'v' }, marks })).toEqual([]);
+        expect(validateDef({ coord: 'polar', dims: { x: { column: 'dir', type: 'numeric' }, y: 'v' }, marks })).toHaveLength(1);
+    });
+});
+
+describe('hover.columns are dims (review of 5.2)', () => {
+    test('the check warns of a name which is no dim, of a column of the data with the fix', () => {
+        const def = { dims: { x: 'c', y: 'v' }, hover: { columns: ['note', 'x', 'yy'] }, marks: [{ type: 'point' }] };
+        expect(validateDef(def, [{ c: 1, v: 2, note: 'a' }])).toEqual([
+            `hover.columns: unknown dim 'note', a column of the data: the hover lists dims, a dim of it is needed, e.g. "dims": { "note": "note" }`,
+            expect.stringMatching(/^hover\.columns: unknown dim 'yy'/),
+        ]);
+        expect(validateDef({ ...def, hover: { columns: ['x', 'y'] } })).toEqual([]);
     });
 });

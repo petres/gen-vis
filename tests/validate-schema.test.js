@@ -9,7 +9,7 @@ import Ajv from 'ajv';
 import { loadColors } from '@/utils/d3';
 import { validateDef } from '@/utils/validate';
 import { loadTransforms } from '@/utils/transform';
-import { definitions } from '@/dev/definitions.js';
+import { exampleDefs } from './helpers/fixtures.js';
 import { schema } from '@/schema/definition.js';
 
 const ajv = new Ajv({ allErrors: true, strict: false }).compile(schema);
@@ -19,8 +19,7 @@ beforeAll(async () => {
     await loadTransforms();
 });
 
-const examples = definitions(import.meta.glob('../data/**/*.json', { eager: true, import: 'default' }))
-    .filter(({ def }) => def.parent === undefined);
+const examples = exampleDefs.filter(({ def }) => def.parent === undefined);
 
 const isObject = v => v !== null && typeof v == 'object' && !Array.isArray(v);
 

@@ -1,84 +1,20 @@
 // @vitest-environment jsdom
-import { describe, test, expect, vi, beforeEach, onTestFinished } from 'vitest';
+import { describe, test, expect, vi, onTestFinished } from 'vitest';
 import { createGenVis, mountGenVisElement, mountGenVisByClass, unmountGenVisElement, registerMarkType, registerScheme, perRow } from '@/index.js';
 import { markTypes } from '@/marks';
-import { parquetWriteBuffer } from 'hyparquet-writer';
-import * as d3 from 'd3-scale-chromatic';
-import { prepareDef } from '@/utils/def';
+import { mergeAll } from '@/utils/def';
 import { createStore } from '@/store';
-import { clearCache } from '@/utils/load';
-import { selection } from '@/utils/export';
 import { itemOf } from '@/utils/dom';
 import { rowOf } from '@/utils/draw';
-import { examples, errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, resize, highlighted, highlightCss } from './dom.js';
-
-// the image of the copy of the visualisation, the copy (the last chart of
-// the page, see placeNear of utils/export.js) and the width of its
-// container are kept for the tests
-const screenshot = vi.hoisted(() => ({ copy: null, width: null, scale: null }));
-vi.mock('@/utils/raster.js', () => ({
-    rasterize: async options => {
-        const node = [...document.querySelectorAll('.vis')].at(-1);
-        screenshot.copy = node.cloneNode(true);
-        screenshot.width = node.parentElement.style.width;
-        screenshot.scale = options.scale;
-        screenshot.svg = options.svg;
-        return new Blob(['png'], { type: 'image/png' });
-    },
-}));
+import { errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, highlighted, highlightCss, until, move as moveTo } from './dom.js';
+import { lineDef, lineData, stackDef, stackData, pointDef, tinyCsv, tinyLineDef } from './helpers/fixtures.js';
+import { layout } from '@/layout';
+import { validateDef } from '@/utils/validate.js';
+import { withoutConditions } from '@/utils/data.js';
 
 useDom();
 
 const plotElements = el => el.querySelectorAll('g.vis-mark path, g.vis-mark circle, g.vis-mark rect, g.vis-mark text').length;
-
-const lineDef = (options = {}) => ({
-    width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 }, ...options,
-    dims: {
-        x: { column: 'year', type: 'numeric', ticks: 5, grid: true, axis: { title: { name: 'Jahr', offset: 30 } } },
-        y: { column: 'value', type: 'numeric', ticks: 5, hover: { format: ',.1f' } },
-        c: { column: 'land', type: 'categorical', legend: {}, hover: {}, categories: { Wien: 'red', Tirol: 'blue' } },
-    },
-    marks: [{ type: 'line', by: 'c' }, { type: 'point', by: 'c' }],
-});
-
-const lineData = `year,value,other,land
-2020,1,10,Wien
-2021,,20,Wien
-2022,3,30,Wien
-2023,4,40,Wien
-2020,2,20,Tirol
-2021,2,20,Tirol
-2022,2,20,Tirol
-2023,2,20,Tirol`;
-
-describe('the example definitions', () => {
-    test('are found', () => {
-        expect(examples.length).toBeGreaterThan(10);
-    });
-
-    test.each(examples)('%s renders, hovers and filters', async file => {
-        const el = await mount({ defFile: file });
-        expect(el.querySelector('.vis-error')).toBeNull();
-        expect(plotElements(el)).toBeGreaterThan(0);
-        expect(await hover(el)).toBeGreaterThan(0);
-
-        // hide all entries of the legends, the hover has nothing to show
-        for (const entry of el.querySelectorAll('.vis-legend .vis-legend-entries > div[data-visible="true"]'))
-            entry.click();
-        await nextTick();
-        await hover(el);
-
-        expect(errors).toEqual([]);
-    }, 60000);
-
-    // a column without values is of no type, e.g. a time format of its axis
-    test.each(examples)('%s renders without data', async file => {
-        const el = await mount({ defFile: file, data: [] });
-        expect(el.querySelector('.vis-error')?.textContent ?? null).toBeNull();
-        await hover(el);
-        expect(errors).toEqual([]);
-    }, 60000);
-});
 
 describe('rendering', () => {
     test('missing values are gaps in lines and are not drawn as points', async () => {
@@ -886,6 +822,25 @@ describe('annotations', () => {
         expect([num(text, 'x'), num(text, 'y')].map(Math.round)).toEqual([150, 0]);
         expect(errors).toEqual([]);
     });
+
+    const margins = { top: 10, right: 10, bottom: 30, left: 40 };
+
+    const view = async (def, data, width = 400, setup = () => {}) => {
+        const store = createStore();
+        await store.init({ def, data });
+        setup(store);
+        return layout(store, width);
+    };
+    test('a band of a date of an interval covers its period (review of 5.1)', async () => {
+        const def = { width: 400, height: 200, margins, dims: { x: { column: 'd', interval: 'year' }, y: { column: 'v', zero: true } },
+            marks: [{ type: 'bar' }], annotations: [{ type: 'band', x: '2020' }] };
+        const el = await mount({ def, data: 'd,v\n2020,1\n2021,2' });
+        const band = el.querySelector('rect.vis-band');
+        const v = await view({ height: 200, margins, dims: def.dims, marks: def.marks }, 'd,v\n2020,1\n2021,2', 400);
+        const s = v.facets[0].scales.x;
+        expect(+band.getAttribute('x')).toBeCloseTo(s(new Date(2020, 0, 1)), 6);
+        expect(+band.getAttribute('width')).toBeCloseTo(s(new Date(2021, 0, 1)) - s(new Date(2020, 0, 1)), 6);
+    });
 });
 
 describe('the highlight of a row', () => {
@@ -1070,417 +1025,6 @@ describe('the layers and facets of marks', () => {
     });
 });
 
-describe('maps', () => {
-    // two squares next to each other, the rings are counterclockwise as of GeoJSON (RFC 7946)
-    const square = (id, x) => ({ type: 'Feature', id, properties: { name: `Region ${id}`, code: id.toLowerCase() },
-        geometry: { type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] } });
-    const regions = { type: 'FeatureCollection', features: [square('A', 0), square('B', 1), square('C', 2)] };
-    const mapData = 'region,year,value\nA,2020,1\nB,2020,3\nA,2021,2\nB,2021,4';
-    const mapDef = () => ({
-        coord: 'geo', width: 300, height: 100, margins: { top: 0, right: 0, bottom: 0, left: 0 },
-        geo: { data: regions, join: 'region' },
-        globals: { year: '2020' },
-        filter: { year: '@globals.year' },
-        controls: [{ type: 'select', global: 'year', name: 'Jahr', values: ['2020', '2021'] }],
-        dims: {
-            region: { column: 'region', type: 'categorical' },
-            year: { column: 'year', type: 'categorical' },
-            value: { name: 'Wert', column: 'value', type: 'numeric', scale: { type: 'sequential', interpolator: 'Blues' }, legend: {}, hover: { format: '.1f' } },
-        },
-        marks: [
-            { type: 'base', fill: '#EEE' },
-            { type: 'region', by: 'region', fill: 'value', stroke: 'none', highlight: { stroke: 'black' } },
-            { type: 'point', by: 'region', r: 3, fill: 'red' },
-        ],
-    });
-    const num = (e, a) => parseFloat(e.getAttribute(a));
-    const fills = el => [...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => [p.getAttribute('data-geo-key'), p.getAttribute('fill')]);
-
-    test('the features and the rows joined to them, colored by a scale', async () => {
-        const el = await mount({ def: mapDef(), data: mapData });
-        // all features, also the ones without rows
-        expect(el.querySelectorAll('g.vis-mark.mark-0 path')).toHaveLength(3);
-        // the domain of the colors is the one of the rows, not extended
-        expect(fills(el)).toEqual([['A', d3.interpolateBlues(0)], ['B', d3.interpolateBlues(1)]]);
-        // the rings are in the order of d3, the squares are fitted to the facet
-        const [a, b] = [...el.querySelectorAll('g.vis-mark.mark-0 path')].map(p => p.getAttribute('d'));
-        expect(a).toMatch(/^M0[.\d]*,100L/);
-        expect(b).not.toBe(a);
-        // the circles at the centers
-        const circles = [...el.querySelectorAll('g.vis-mark.mark-2 circle')].map(c => Math.round(num(c, 'cx')));
-        expect(circles).toEqual([50, 150]);
-        expect(errors).toEqual([]);
-    });
-
-    test('the rows of a global of a select', async () => {
-        const el = await mount({ def: mapDef(), data: mapData });
-        const select = el.querySelector('.vis-control select');
-        expect(select.value).toBe('2020');
-        select.selectedIndex = 1;
-        select.dispatchEvent(new Event('change'));
-        await nextTick();
-        expect(fills(el)).toEqual([['A', d3.interpolateBlues(0)], ['B', d3.interpolateBlues(1)]]);
-        expect(el.querySelector('.vis-color-legend .vis-legend-title').textContent).toBe('Wert');
-        // 2 to 4 now
-        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toContain('3,0');
-        expect(errors).toEqual([]);
-    });
-
-    test('a slider over the values of a column of the data', async () => {
-        const def = mapDef();
-        def.controls = [{ type: 'slider', global: 'year', name: 'Jahr', values: { column: 'year' } }];
-        // without the global the last value, the latest year
-        delete def.globals;
-        const updates = [];
-        const el = await mount({ def, data: mapData, 'onUpdate:state': s => updates.push(s) });
-        const slider = el.querySelector('.vis-control input[type="range"]');
-        const legend = () => [...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent);
-        expect([slider.min, slider.max, slider.value]).toEqual(['0', '1', '1']);
-        expect(el.querySelector('.vis-control .vis-slider .vis-slider-value').textContent).toBe('2021');
-        // 2 to 4
-        expect(legend()).toContain('3,0');
-        // moved to 2020, while it is moved, in the next frame
-        slider.value = '0';
-        slider.dispatchEvent(new Event('input'));
-        await nextTick();
-        expect(updates).toEqual([]);
-        await new Promise(r => requestAnimationFrame(r));
-        await nextTick();
-        expect(el.querySelector('.vis-control .vis-slider .vis-slider-value').textContent).toBe('2020');
-        expect(legend()).toContain('2,0');
-        expect(updates).toEqual([{ globals: { year: '2020' } }]);
-
-        // the moves of a frame are drawn once, the end of the move at once
-        for (const v of ['1', '0', '1'])
-            slider.value = v, slider.dispatchEvent(new Event('input'));
-        slider.dispatchEvent(new Event('change'));
-        await nextTick();
-        expect(updates).toEqual([{ globals: { year: '2020' } }, {}]);
-        await new Promise(r => requestAnimationFrame(r));
-        expect(updates).toHaveLength(2);
-        expect(errors).toEqual([]);
-    });
-
-    test('the region of a feature is the element of the draw before, also of another row', async () => {
-        const el = await mount({ def: mapDef(), data: mapData });
-        const paths = () => [...el.querySelectorAll('g.vis-mark.mark-1 path')];
-        const before = paths();
-        const select = el.querySelector('.vis-control select');
-        select.selectedIndex = 1;
-        select.dispatchEvent(new Event('change'));
-        await nextTick();
-        // the same elements, not equal new ones
-        expect(paths().map((p, i) => p === before[i])).toEqual([true, true]);
-        expect(errors).toEqual([]);
-    });
-
-    test('the projection and the paths are computed once for the same facet', async () => {
-        const vm = createGenVis(document.body.appendChild(document.createElement('div')), { def: mapDef(), data: mapData });
-        await rendered(vm.el);
-        const paths = () => [...vm.el.querySelectorAll('g.vis-mark.mark-0 path')].map(p => p.getAttribute('d'));
-        const before = paths();
-        const select = vm.el.querySelector('.vis-control select');
-        for (const year of ['1', '0', '1']) {
-            select.selectedIndex = +year;
-            select.dispatchEvent(new Event('change'));
-            await nextTick();
-        }
-        expect(paths()).toEqual(before);
-        expect(vm.store.geo.projections.size).toBe(1);
-    });
-
-    test('the values of the data and a given state', async () => {
-        const def = mapDef();
-        def.controls = [{ type: 'select', global: 'year', name: 'Jahr', values: { column: 'year' } }];
-        // a global which is none of the values is the last one, the state is applied
-        def.globals = { year: '1999' };
-        const options = el => [...el.querySelectorAll('.vis-control option')].map(o => o.textContent);
-        expect(options(await mount({ def, data: mapData }))).toEqual(['2020', '2021']);
-        expect((await mount({ def, data: mapData })).querySelector('.vis-control select').value).toBe('2021');
-        const el = await mount({ def, data: mapData, state: { globals: { year: '2020' } } });
-        expect(el.querySelector('.vis-control select').value).toBe('2020');
-        // numbers by their value
-        expect(options(await mount({ def, data: 'region,year,value\nA,10,1\nA,9,2\nB,100,3' }))).toEqual(['9', '10', '100']);
-        expect(errors).toEqual([]);
-    });
-
-    test('the hover of the region under the pointer', async () => {
-        const el = await mount({ def: mapDef(), data: mapData });
-        const events = el.querySelector('rect.vis-events');
-        const at = async x => {
-            events.dispatchEvent(pointer('pointermove', { clientX: x, clientY: 50 }));
-            await nextTick();
-            return el.querySelector('.vis-hover .vis-hover-title')?.textContent;
-        };
-        expect(await at(150)).toBe('Region B');
-        expect([...el.querySelectorAll('.vis-hover td')].map(t => t.textContent)).toEqual(['3.0'.replace('.', ',')]);
-        // the region is highlighted
-        expect(highlighted(el, 'g.vis-mark.mark-1 path')).toHaveLength(1);
-        expect(highlightCss(el)).toContain('[data-mark="mark-1"] .vis-highlight:not(g)');
-        // a region without rows has no hover, with `empty` its name
-        expect(await at(250)).toBeUndefined();
-        expect(highlighted(el, 'g.vis-mark.mark-1 path')).toHaveLength(0);
-        const def = mapDef();
-        def.hover = { empty: true };
-        const all = await mount({ def, data: mapData });
-        all.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 250, clientY: 50 }));
-        await nextTick();
-        expect(all.querySelector('.vis-hover .vis-hover-title').textContent).toBe('Region C');
-        expect(all.querySelectorAll('.vis-hover tr.vis-hover-entry')).toHaveLength(0);
-        expect(errors).toEqual([]);
-    });
-
-    test('no hover where there is no region', async () => {
-        const def = mapDef();
-        // a and b in the center (50 to 250), nothing left of them
-        def.geo = { data: { type: 'FeatureCollection', features: [square('A', 0), square('B', 1)] }, join: 'region' };
-        const el = await mount({ def, data: mapData });
-        const events = el.querySelector('rect.vis-events');
-        const move = async x => {
-            events.dispatchEvent(pointer('pointermove', { clientX: x, clientY: 50 }));
-            await nextTick();
-        };
-        // first outside, then a region and outside again
-        await move(25);
-        expect(el.querySelector('.vis-hover')).toBeNull();
-        await move(200);
-        expect(el.querySelector('.vis-hover .vis-hover-title').textContent).toBe('Region B');
-        await move(25);
-        expect(el.querySelector('.vis-hover')).toBeNull();
-        expect(el.querySelector('g.vis-mark.mark-1 path.vis-highlight')).toBeNull();
-        expect(errors).toEqual([]);
-    });
-
-    test('the key, the name and the fit of the features', async () => {
-        const def = mapDef();
-        def.geo = { data: regions, join: 'region', key: 'code', name: 'code', fit: 'data' };
-        const el = await mount({ def, data: mapData.replace(/\n([AB])/g, (m, r) => `\n${r.toLowerCase()}`) });
-        expect(fills(el).map(f => f[0])).toEqual(['a', 'b']);
-        // a and b fill the height in the center, c is outside
-        const circles = [...el.querySelectorAll('g.vis-mark.mark-2 circle')].map(c => Math.round(num(c, 'cx')));
-        expect(circles).toEqual([100, 200]);
-        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 225, clientY: 50 }));
-        await nextTick();
-        expect(el.querySelector('.vis-hover .vis-hover-title').textContent).toBe('b');
-    });
-
-    test('the borders of an object of TopoJSON, all, inner or outer, every border once', async () => {
-        // the squares A, B and C as TopoJSON, the groups AB and C of them
-        const topology = {
-            type: 'Topology',
-            objects: {
-                regions: { type: 'GeometryCollection', geometries: [
-                    { type: 'Polygon', id: 'A', arcs: [[0, 2]] },
-                    { type: 'Polygon', id: 'B', arcs: [[3, -2, 4, 0]] },
-                    { type: 'Polygon', id: 'C', arcs: [[1, 5]] }] },
-                groups: { type: 'GeometryCollection', geometries: [
-                    { type: 'Polygon', id: 'AB', arcs: [[2, -5, 1, -4]] },
-                    { type: 'Polygon', id: 'C', arcs: [[1, 5]] }] },
-            },
-            arcs: [
-                [[1, 0], [1, 1]], [[2, 0], [2, 1]], [[1, 1], [0, 1], [0, 0], [1, 0]],
-                [[1, 1], [2, 1]], [[2, 0], [1, 0]], [[2, 1], [3, 1], [3, 0], [2, 0]],
-            ],
-        };
-        const def = mapDef();
-        def.geo = { data: topology, join: 'region' };
-        def.marks = [
-            ...def.marks,
-            { type: 'mesh', stroke: 'black' },
-            { type: 'mesh', borders: 'inner', stroke: 'black' },
-            { type: 'mesh', object: 'groups', borders: 'inner', stroke: 'black', 'stroke-width': 2 },
-            { type: 'mesh', object: 'groups', borders: 'outer', stroke: 'black' },
-        ];
-        let el = await mount({ def, data: mapData });
-        const mesh = i => el.querySelectorAll(`g.vis-mark.mark-${i} path`);
-        const lines = i => mesh(i)[0].getAttribute('d').match(/M/g).length;
-        // the features of the TopoJSON
-        expect(el.querySelectorAll('g.vis-mark.mark-0 path')).toHaveLength(3);
-        // one path, not filled
-        expect(mesh(3)).toHaveLength(1);
-        expect(mesh(3)[0].getAttribute('fill')).toBe('none');
-        expect(mesh(3)[0].closest('g').classList.contains('vis-mesh')).toBe(true);
-        // the borders between A and B and between B and C, of the groups only the one of AB and C
-        expect(lines(4)).toBe(2);
-        expect(lines(5)).toBe(1);
-        expect(mesh(5)[0].getAttribute('stroke-width')).toBe('2');
-        // the outline of the groups
-        expect(lines(6)).toBeGreaterThan(0);
-        expect(mesh(6)[0].getAttribute('d')).not.toBe(mesh(5)[0].getAttribute('d'));
-        expect(errors).toEqual([]);
-
-        // without the features left out of the object of the geometry, not of others
-        def.geo.exclude = ['C'];
-        el = await mount({ def, data: mapData });
-        expect(lines(4)).toBe(1);
-        expect(lines(5)).toBe(1);
-        expect(errors).toEqual([]);
-    });
-
-    test('an entry of the missing values beside the colors', async () => {
-        const def = mapDef();
-        expect((await mount({ def, data: mapData })).querySelector('.vis-color-legend .vis-legend-missing')).toBeNull();
-        def.dims.value.legend = { missing: { name: 'keine Daten', color: 'grey' } };
-        const el = await mount({ def, data: mapData });
-        expect(el.querySelector('.vis-color-legend .vis-legend-missing').textContent.trim()).toBe('keine Daten');
-        expect(el.querySelector('.vis-color-legend .vis-legend-missing .vis-swatch').style.background).toBe('grey');
-        expect(errors).toEqual([]);
-    });
-
-    test('the legend of a sqrt scale at the positions of its colors', async () => {
-        const def = mapDef();
-        def.dims.value.scale = { type: 'sequentialSqrt', interpolator: 'Blues', domain: [0, 1] };
-        def.dims.value.legend = { format: '.0%' };
-        const el = await mount({ def, data: 'region,year,value\nA,2020,0.04\nB,2020,1' });
-        // A is at 20% of the colors
-        expect(fills(el)).toEqual([['A', d3.interpolateBlues(0.2)], ['B', d3.interpolateBlues(1)]]);
-        const stops = [...el.querySelectorAll('.vis-color-legend stop')].map(s => s.getAttribute('stop-color'));
-        expect(stops[5]).toBe(d3.interpolateBlues(0.5));
-        // 1, 2, 5 steps, at least 30 pixels apart, at their positions
-        const ticks = [...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent);
-        expect(ticks).toEqual(['0%', '2%', '10%', '20%', '50%', '100%']);
-        const x = [...el.querySelectorAll('.vis-color-legend line')].map(l => Math.round(num(l, 'x1')));
-        expect(x).toEqual([0, 34, 76, 107, 170, 240]);
-        // without a format the digits of the smallest tick
-        delete def.dims.value.legend.format;
-        delete def.dims.value.hover;
-        const plain = await mount({ def, data: 'region,year,value\nA,2020,0.04\nB,2020,1' });
-        expect([...plain.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['0', '0,02', '0,1', '0,2', '0,5', '1']);
-        expect(errors).toEqual([]);
-    });
-
-    test('the ends of a domain of the data rounded by nice', async () => {
-        const def = mapDef();
-        def.dims.value.scale = { type: 'sequentialSqrt', interpolator: 'Blues', domain: [0, null], nice: true };
-        def.dims.value.legend = { format: '.0%' };
-        const data = 'region,year,value\nA,2020,0.04\nB,2020,0.951';
-        const el = await mount({ def, data });
-        expect(fills(el)).toEqual([['A', d3.interpolateBlues(0.2)], ['B', d3.interpolateBlues(Math.sqrt(0.951))]]);
-        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent).at(-1)).toBe('100%');
-        // without it the end is the one of the data, a fixed end is kept
-        def.dims.value.scale.nice = false;
-        expect([...(await mount({ def, data })).querySelectorAll('.vis-color-legend text')].map(t => t.textContent).at(-1)).toBe('50%');
-        def.dims.value.scale = { type: 'sequential', interpolator: 'Blues', domain: [0.03, null], nice: 5 };
-        // 0.03 is kept, 0.951 is 1
-        expect(fills(await mount({ def, data })).map(f => f[1])).toEqual([d3.interpolateBlues(0.01/0.97), d3.interpolateBlues(0.921/0.97)]);
-        expect(errors).toEqual([]);
-    });
-
-    test('the legend of a diverging scale, its middle is in the center', async () => {
-        const def = mapDef();
-        def.dims.value.scale = { type: 'diverging', interpolator: 'RdBu', domain: [-1, 0, 3] };
-        const el = await mount({ def, data: mapData });
-        const ticks = [...el.querySelectorAll('.vis-color-legend line')].map(l => [Math.round(num(l, 'x1')), l.nextSibling.textContent]);
-        expect(ticks).toEqual([[0, '−1,0'], [60, '−0,5'], [120, '0,0'], [160, '1,0'], [200, '2,0']]);
-        expect(errors).toEqual([]);
-    });
-
-    test('a diverging scale with only a middle of 0 and positive values: colors, the legend of the upper half', async () => {
-        const def = mapDef();
-        def.dims.value.scale = { type: 'diverging', interpolator: 'RdBu', domain: [null, 0, null] };
-        const el = await mount({ def, data: mapData });
-        expect(fills(el)).toEqual([['A', d3.interpolateRdBu(0.5 + 0.5/3)], ['B', d3.interpolateRdBu(1)]]);
-        // the gradient of the colors of the domain, 0 at the start
-        const stops = [...el.querySelectorAll('.vis-color-legend stop')].map(s => s.getAttribute('stop-color'));
-        expect([stops[0], stops.at(-1)]).toEqual([d3.interpolateRdBu(0.5), d3.interpolateRdBu(1)]);
-        const ticks = [...el.querySelectorAll('.vis-color-legend line')].map(l => [Math.round(num(l, 'x1')), l.nextSibling.textContent]);
-        expect(ticks[0]).toEqual([0, '0,0']);
-        expect(ticks.at(-1)).toEqual([160, '2,0']);
-        expect(errors).toEqual([]);
-    });
-
-    test('classes of a threshold scale and their legend', async () => {
-        const def = mapDef();
-        def.dims.value.scale = { type: 'threshold', domain: [2, 3.5], scheme: 'Greens' };
-        const el = await mount({ def, data: mapData });
-        expect(fills(el)).toEqual([['A', d3.schemeGreens[3][0]], ['B', d3.schemeGreens[3][1]]]);
-        expect(el.querySelectorAll('.vis-color-legend rect')).toHaveLength(3);
-        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['2,0', '3,5']);
-    });
-
-    test('the limits of a threshold scale as given, with the digits to tell them apart (0,25 was 0,3)', async () => {
-        const labels = async (scale, legend = {}) => {
-            const def = mapDef();
-            def.dims.value.scale = scale;
-            def.dims.value.legend = { ...def.dims.value.legend, ...legend };
-            // (no format of the hover, which is the one of the legend then)
-            delete def.dims.value.hover;
-            return [...(await mount({ def, data: mapData })).querySelectorAll('.vis-color-legend text')].map(t => t.textContent);
-        };
-        expect(await labels({ type: 'threshold', domain: [0.25, 0.5, 0.75], scheme: 'Greens' })).toEqual(['0,25', '0,50', '0,75']);
-        expect(await labels({ type: 'threshold', domain: [1, 1.5, 12000], scheme: 'Greens' })).toEqual(['1,0', '1,5', '12.000,0']);
-        expect(await labels({ type: 'threshold', domain: [0.125, 0.25], scheme: 'Greens' }, { classes: true })).toEqual(['< 0,125', '0,125–0,250', '≥ 0,250']);
-        // a format of the legend is the one given
-        expect(await labels({ type: 'threshold', domain: [0.25, 0.5], scheme: 'Greens' }, { format: '.0%' })).toEqual(['25%', '50%']);
-        expect(errors).toEqual([]);
-    });
-
-    test('a label per class of a threshold scale, open ends', async () => {
-        const def = mapDef();
-        def.dims.value.scale = { type: 'threshold', domain: [2, 3.5], scheme: 'Greens' };
-        def.dims.value.legend = { ...def.dims.value.legend, classes: true };
-        const el = await mount({ def, data: mapData });
-        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['< 2,0', '2,0–3,5', '≥ 3,5']);
-        expect(el.querySelectorAll('.vis-color-legend line')).toHaveLength(0);
-        def.dims.value.scale.closed = 'right';
-        const right = await mount({ def, data: mapData });
-        expect([...right.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['≤ 2,0', '2,0–3,5', '> 3,5']);
-        // a vertical legend as wide as the labels, after or before the scale
-        def.dims.value.scale.domain = [2000, 3500];
-        def.dims.value.legend = { ...def.dims.value.legend, orientation: 'vertical' };
-        const vertical = await mount({ def, data: mapData });
-        const breadth = el => +el.querySelector('.vis-color-legend svg').getAttribute('width');
-        // the longest label in characters of 6 pixels, after the scale at 18
-        const longest = el => Math.max(...[...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent.length));
-        expect(longest(vertical)).toBeGreaterThan(10);
-        expect(breadth(vertical)).toBeGreaterThanOrEqual(18 + 6*longest(vertical));
-        def.dims.value.legend.labels = 'before';
-        const before = await mount({ def, data: mapData });
-        // the scale right of the labels
-        const shift = +before.querySelector('.vis-color-legend svg g').getAttribute('transform').match(/translate\(([\d.]+)/)[1];
-        expect(shift).toBeGreaterThanOrEqual(6*longest(before) + 6);
-        expect(breadth(before)).toBeGreaterThan(shift + 10);
-        expect(errors).toEqual([]);
-    });
-
-    test('topojson and its objects', async () => {
-        const topo = { type: 'Topology', objects: { squares: { type: 'GeometryCollection', geometries: [
-            { type: 'Polygon', id: 'A', properties: { name: 'A' }, arcs: [[0]] },
-        ] } }, arcs: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] };
-        const def = mapDef();
-        def.geo = { data: topo, join: 'region' };
-        let el = await mount({ def, data: mapData });
-        // B has no feature, it is not drawn
-        expect([...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => p.getAttribute('data-geo-key'))).toEqual(['A']);
-
-        def.geo.object = 'circles';
-        el = await mount({ def, data: mapData });
-        expect(el.querySelector('.vis-error').textContent).toBe(`Unknown object 'circles' of the TopoJSON, expected one of 'squares'`);
-    });
-
-    test('only the features of include, without the ones of exclude, and annotations', async () => {
-        const def = mapDef();
-        def.geo.include = ['A', 'B'];
-        def.geo.exclude = ['B'];
-        def.annotations = [{ type: 'text', lon: 0.5, lat: 0.5, text: 'A' }, { type: 'circle', lon: 0.5, lat: 0.5, above: true }];
-        const el = await mount({ def, data: mapData });
-        expect([...el.querySelectorAll('g.vis-mark.mark-0 path')].map(p => p.getAttribute('data-geo-key'))).toEqual(['A']);
-        // A fills the facet, B has no feature, it is not drawn
-        expect([...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => p.getAttribute('data-geo-key'))).toEqual(['A']);
-        const text = el.querySelector('g.vis-annotations text.vis-text');
-        expect([num(text, 'x'), num(text, 'y')].map(Math.round)).toEqual([150, 50]);
-        expect(el.querySelector('g.vis-annotations.vis-above circle')).not.toBeNull();
-        expect(errors).toEqual([]);
-    });
-
-    test('a map needs a geometry', async () => {
-        const def = mapDef();
-        delete def.geo;
-        const el = await mount({ def, data: mapData });
-        expect(el.querySelector('.vis-error').textContent).toBe('geo.data: a map needs a geometry, e.g. "geo": { "data": "regions.json" }');
-    });
-});
-
 describe('highlight', () => {
     test('the elements of a group of elements per row, e.g. circles', async () => {
         const def = lineDef();
@@ -1552,201 +1096,6 @@ describe('a content security policy', () => {
         await mount({ def, data: lineData });
         expect(sheet.nonce).toBe('xyz');
         expect(errors).toEqual([]);
-    });
-});
-
-describe('data formats', () => {
-    test('parquet as data, integers as categories', async () => {
-        const def = lineDef();
-        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, categories: { 2020: 'red', 2021: 'blue' } };
-        def.dims.x.column = 'month';
-        const data = parquetWriteBuffer({ columnData: [
-            { name: 'year', data: [2020n, 2020n, 2021n, 2021n, 2022n], type: 'INT64' },
-            { name: 'month', data: [1, 2, 1, 2, 1], type: 'INT32' },
-            { name: 'value', data: [1.5, 2.5, 3, null, 4], type: 'DOUBLE' },
-        ] });
-        const el = await mount({ def, data });
-        // 2022 has no props, it is not shown
-        expect(el.querySelectorAll('g.vis-mark.mark-0 path')).toHaveLength(2);
-        expect(el.querySelectorAll('g.vis-mark.mark-1 circle')).toHaveLength(3);
-        expect(await hover(el)).toBe(2);
-
-        el.querySelector('.vis-legend .vis-legend-entries > div').click();
-        await nextTick();
-        expect(el.querySelectorAll('g.vis-mark.mark-1 circle')).toHaveLength(1);
-        expect(errors).toEqual([]);
-    });
-
-    test('the data of an url without an extension by its content, parquet or text, also of the export page', async () => {
-        const parquet = parquetWriteBuffer({ columnData: [
-            { name: 'year', data: [2020, 2021, 2022], type: 'INT32' },
-            { name: 'value', data: [1, 2, 3], type: 'DOUBLE' },
-            { name: 'land', data: [1, 1, 1], type: 'INT32' },
-        ] });
-        // the lands of the parquet are numbers, as categories "1" and "2"
-        const def = () => {
-            const d = lineDef();
-            d.dims.c.categories = { 1: 'red', 2: 'blue', Wien: 'red', Tirol: 'blue' };
-            return d;
-        };
-        const files = { 'http://h/api/parquet': parquet, 'http://h/api/csv': new TextEncoder().encode(lineData) };
-        vi.stubGlobal('fetch', async url => url in files ? new Response(files[url]) : new Response('', { status: 404, statusText: 'Not Found' }));
-        const circles = el => el.querySelectorAll('g.vis-mark.mark-1 circle').length;
-        expect(circles(await mount({ def: { ...def(), data: 'http://h/api/parquet' } }))).toBe(3);
-        expect(circles(await mount({ def: { ...def(), data: 'http://h/api/csv' } }))).toBe(7);
-        document.body.innerHTML = '';
-        await import('@/export.js');
-        for (const [url, n] of [['http://h/api/parquet', 3], ['http://h/api/csv', 7]]) {
-            await window.genVisExport({ def: def(), dataUrl: url });
-            expect(circles(document)).toBe(n);
-        }
-        await expect(window.genVisExport({ def: def(), dataUrl: 'http://h/api/none' }))
-            .rejects.toThrow("genVisExport: Could not load 'http://h/api/none': 404 Not Found");
-        expect(errors).toEqual([]);
-    });
-
-    test('tsv by the format of the definition', async () => {
-        const def = { ...lineDef(), dataFormat: 'tsv' };
-        const el = await mount({ def, data: lineData.replaceAll(',', '\t') });
-        expect(el.querySelectorAll('g.vis-mark.mark-1 circle')).toHaveLength(7);
-        expect(errors).toEqual([]);
-    });
-});
-
-describe('the hover by the keyboard', () => {
-    const press = async (el, key) => {
-        el.querySelector('svg.vis-svg').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
-        await nextTick();
-    };
-    const shown = el => [el.querySelector('.vis-hover-title')?.textContent, el.querySelector('.vis-hover tr.vis-nearest')?.textContent];
-
-    test('the arrows move the hover over the positions and the rows, escape hides it', async () => {
-        const el = await mount({ def: lineDef(), data: lineData });
-        expect(el.querySelector('svg.vis-svg').getAttribute('tabindex')).toBe('0');
-        await press(el, 'ArrowRight');
-        // the first position, the top row
-        expect(shown(el)).toEqual(['2020', 'Tirol2,0']);
-        await press(el, 'ArrowDown');
-        expect(shown(el)).toEqual(['2020', 'Wien1,0']);
-        await press(el, 'ArrowDown');
-        expect(shown(el)).toEqual(['2020', 'Wien1,0']);
-        await press(el, 'ArrowRight');
-        // 2021 has no value of Wien
-        expect(shown(el)).toEqual(['2021', 'Tirol2,0']);
-        await press(el, 'End');
-        expect(shown(el)).toEqual(['2023', 'Wien4,0']);
-        await press(el, 'ArrowRight');
-        expect(shown(el)).toEqual(['2023', 'Wien4,0']);
-        expect(el.querySelector('[aria-live="polite"] .vis-hover')).not.toBeNull();
-
-        // a toggle by the keyboard keeps the position
-        el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-        await nextTick();
-        expect(shown(el)).toEqual(['2023', 'Tirol2,0']);
-
-        await press(el, 'Escape');
-        expect(el.querySelector('.vis-hover')).toBeNull();
-        await press(el, 'ArrowLeft');
-        expect(shown(el)).toEqual(['2023', 'Tirol2,0']);
-        el.querySelector('svg.vis-svg').dispatchEvent(new FocusEvent('blur'));
-        await nextTick();
-        expect(el.querySelector('.vis-hover')).toBeNull();
-    });
-
-    test('enter and space select the rows of the hover, as a click', async () => {
-        const selected = [];
-        const el = await mount({ def: lineDef(), data: lineData, onSelect: e => selected.push(e) });
-        await press(el, 'Enter');
-        expect(selected).toEqual([]);
-        await press(el, 'ArrowRight');
-        await press(el, 'Enter');
-        await press(el, 'ArrowDown');
-        await press(el, ' ');
-        expect(selected.map(s => [s.key, s.nearest.c])).toEqual([[2020, 'Tirol'], [2020, 'Wien']]);
-    });
-
-    test('after a change the hover is at the same position or hidden without any', async () => {
-        const vm = createGenVis(document.body.appendChild(document.createElement('div')), { def: lineDef(), data: lineData });
-        await rendered(vm.el);
-        const el = vm.el.parentNode;
-        await press(el, 'End');
-        await press(el, 'ArrowLeft');
-        expect(shown(el)).toEqual(['2022', 'Wien3,0']);
-        // without the values of 2021, the position is the one of 2022
-        vm.store.setState({ visible: { c: { Tirol: false } } });
-        await nextTick();
-        expect(shown(el)).toEqual(['2022', 'Wien3,0']);
-        vm.store.setState({ visible: { c: { Tirol: false, Wien: false } } });
-        await nextTick();
-        expect(el.querySelector('.vis-hover')).toBeNull();
-        expect(el.querySelector('.vis-hover-marker line').hasAttribute('x1')).toBe(false);
-        expect(errors).toEqual([]);
-    });
-
-    test('no motion if the user prefers it', async () => {
-        vi.stubGlobal('matchMedia', query => ({ matches: query == '(prefers-reduced-motion: reduce)' }));
-        const el = await mount({ def: lineDef({ transition: 500 }), data: lineData });
-        const circle = el.querySelector('g.vis-group[data-group-c="Tirol"] circle');
-        const cy = circle.getAttribute('cy');
-        el.querySelector('.vis-legend-entry[data-key="Wien"]').click();
-        await nextTick();
-        expect(circle.getAttribute('cy')).not.toBe(cy);
-    });
-
-    test('the regions of a map by their names', async () => {
-        const el = await mount({ defFile: '/data/bev/def-map.json' });
-        await press(el, 'Home');
-        const first = shown(el)[0];
-        await press(el, 'ArrowRight');
-        const second = shown(el)[0];
-        expect([first, second].every(Boolean)).toBe(true);
-        expect(first.localeCompare(second)).toBeLessThan(0);
-    });
-
-    test('a facet without a hover is not in the order of the tab key', async () => {
-        const def = lineDef();
-        def.dims.y.scale = { orientation: null };
-        def.dims.y.axis = false;
-        delete def.dims.y.ticks;
-        const el = await mount({ def, data: lineData });
-        expect(el.querySelector('svg.vis-svg').hasAttribute('tabindex')).toBe(false);
-    });
-});
-
-describe('the hover of the nearest point', () => {
-    test('the row of the nearest point within the radius, in cartesian and polar charts', async () => {
-        const def = lineDef({ hover: { mode: 'point', radius: 20 } });
-        def.marks = def.marks.slice(1);
-        const el = await mount({ def, data: lineData });
-        const circle = el.querySelector('g.vis-group[data-group-c="Wien"] circle:last-child');
-        const [cx, cy] = [+circle.getAttribute('cx'), +circle.getAttribute('cy')];
-        const events = el.querySelector('rect.vis-events');
-        // the plot area is at 0, 0 in jsdom, see tests/dom.js
-        events.dispatchEvent(pointer('pointermove', { clientX: cx + 5, clientY: cy - 5 }));
-        await nextTick();
-        // the title of a point is its category, its values are the cells, under their names
-        expect(el.querySelector('.vis-hover-title').textContent).toBe('Wien');
-        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Jahry', '20234,0']);
-        expect(el.querySelector('.vis-hover-marker line').hasAttribute('x1')).toBe(false);
-        // too far from every point
-        events.dispatchEvent(pointer('pointermove', { clientX: cx - 60, clientY: cy }));
-        await nextTick();
-        expect(el.querySelector('.vis-hover')).toBeNull();
-        // a point of the cell beside the one of the pointer, the points are in
-        // cells of the size of the radius
-        const across = cx % 20 > 0 ? cx + 20 - cx % 20 + 0.5 : cx - 0.5;
-        expect(Math.floor(across/20)).not.toBe(Math.floor(cx/20));
-        events.dispatchEvent(pointer('pointermove', { clientX: across, clientY: cy + 1 }));
-        await nextTick();
-        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Jahry', '20234,0']);
-
-        const { default: polar } = await import('@/coords/polar');
-        const { scaleLinear } = await import('d3-scale');
-        const orientations = { a: 'angular', r: 'radial' };
-        const ctx = { scales: { a: scaleLinear([0, 4], [0, Math.PI*2]), r: scaleLinear([0, 10], [0, 100]) }, stackOf: null,
-            store: { dim: n => ({ scale: { orientation: orientations[n] } }) } };
-        const [x, y] = polar.hover.point(ctx, { a: 1, r: 5 }, { h: 'a', v: 'r' });
-        expect([Math.round(x), Math.round(y)]).toEqual([50, 0]);
     });
 });
 
@@ -2009,169 +1358,6 @@ describe('the order and the ranks of categories', () => {
 // the svg of a chart without the ids of its page, e.g. to compare it with a new one
 const svgHtml = el => el.querySelector('svg.vis-svg').outerHTML.replace(/gen-vis-facet-\d+/g, 'gen-vis-facet-N');
 
-describe('the update of the facets', () => {
-    const toggle = async (el, key) => {
-        el.querySelector(`.vis-legend-entry[data-key="${key}"]`).click();
-        await nextTick();
-    };
-
-    test('a toggle draws into the elements of the draw before', async () => {
-        const el = await mount({ def: lineDef(), data: lineData });
-        const svg = el.querySelector('svg.vis-svg');
-        const tirol = [...el.querySelectorAll('g.vis-group[data-group-c="Tirol"] circle')];
-        const line = el.querySelector('path[data-group-c="Tirol"]');
-        const y = tirol.map(c => c.getAttribute('cy'));
-        await toggle(el, 'Wien');
-        expect(el.querySelector('svg.vis-svg')).toBe(svg);
-        expect([...el.querySelectorAll('g.vis-group[data-group-c="Tirol"] circle')]).toEqual(tirol);
-        expect(el.querySelector('path[data-group-c="Tirol"]')).toBe(line);
-        expect(el.querySelectorAll('g.vis-group[data-group-c="Wien"]')).toHaveLength(0);
-        // the scale of the values of Tirol only
-        expect(tirol.map(c => c.getAttribute('cy'))).not.toEqual(y);
-
-        await toggle(el, 'Wien');
-        expect(tirol.map(c => c.getAttribute('cy'))).toEqual(y);
-        // the groups in the order of the categories, as in a new draw
-        expect([...el.querySelectorAll('g.mark-1 g.vis-group')].map(g => g.dataset.groupC)).toEqual(['Wien', 'Tirol']);
-        const fresh = await mount({ def: lineDef(), data: lineData });
-        expect(svgHtml(el)).toBe(svgHtml(fresh));
-        expect(errors).toEqual([]);
-    });
-
-    test('the elements of a mark type without update are drawn anew', async () => {
-        registerMarkType('test:append', {
-            marks: groups => ({ element: 'rect', items: groups.flatMap(g => g.rows.filter(g.complete).map(row => ({ x: g.at(row).x }))) }),
-        });
-        const def = lineDef();
-        def.marks = { type: 'test:append', by: 'c', x: '@x:scaled' };
-        const el = await mount({ def, data: lineData });
-        expect(el.querySelectorAll('g.vis-mark rect')).toHaveLength(8);
-        await toggle(el, 'Tirol');
-        expect(el.querySelectorAll('g.vis-mark rect')).toHaveLength(4);
-        await toggle(el, 'Tirol');
-        expect(el.querySelectorAll('g.vis-mark rect')).toHaveLength(8);
-        delete markTypes['test:append'];
-    });
-
-    // jsdom has no transforms of svg, d3 interpolates the translations of the ticks of axes by them
-    const svgTransforms = () => {
-        Object.defineProperty(SVGElement.prototype, 'transform', { configurable: true, get() {
-            const [x = 0, y = 0] = (this.getAttribute('transform')?.match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number);
-            return { baseVal: { consolidate: () => ({ matrix: { a: 1, b: 0, c: 0, d: 1, e: x, f: y } }) } };
-        } });
-        onTestFinished(() => delete SVGElement.prototype.transform);
-    };
-
-    test('a transition moves the elements of a change, its end is the one of a new chart', async () => {
-        svgTransforms();
-        const el = await mount({ def: lineDef({ transition: 80 }), data: lineData });
-        const circle = el.querySelector('g.vis-group[data-group-c="Tirol"] circle');
-        const line = el.querySelector('path[data-group-c="Tirol"]');
-        const [cy, d] = [circle.getAttribute('cy'), line.getAttribute('d')];
-        await toggle(el, 'Wien');
-        // the elements of the draw before, not moved yet
-        expect(el.querySelector('g.vis-group[data-group-c="Tirol"] circle')).toBe(circle);
-        expect(circle.getAttribute('cy')).toBe(cy);
-        expect(line.getAttribute('d')).toBe(d);
-        await vi.waitFor(() => expect(circle.getAttribute('cy')).not.toBe(cy), { timeout: 2000, interval: 5 });
-        await new Promise(resolve => setTimeout(resolve, 250));
-        const fresh = await mount({ def: lineDef(), data: lineData, state: { visible: { c: { Wien: false } } } });
-        // the end values of the animations are the ones of a draw without one
-        expect(svgHtml(el)).toBe(svgHtml(fresh));
-        expect(errors).toEqual([]);
-    });
-
-    test('a line of another number of points is set at once, its path does not move to other commands', async () => {
-        svgTransforms();
-        const def = transition => ({ transition, globals: { from: 2020 }, filter: '=@x >= @from',
-            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: 'land' }, marks: [{ type: 'line', by: 'c' }] });
-        const { el, vis } = await mountVis({ def: def(80), data: lineData });
-        const line = el.querySelector('path[data-group-c="Tirol"]');
-        const points = d => d.match(/[ML]/g).length;
-        expect(points(line.getAttribute('d'))).toBe(4);
-        vis.update({ globals: { from: 2021 } });
-        await nextTick();
-        expect(el.querySelector('path[data-group-c="Tirol"]')).toBe(line);
-        const fresh = await mount({ def: def(0), data: lineData, globals: { from: 2021 } });
-        expect(points(line.getAttribute('d'))).toBe(3);
-        expect(line.getAttribute('d')).toBe(fresh.querySelector('path[data-group-c="Tirol"]').getAttribute('d'));
-        await new Promise(resolve => setTimeout(resolve, 150));
-        expect(errors).toEqual([]);
-    });
-
-    test('a highlight during a transition keeps the values of its end', async () => {
-        svgTransforms();
-        const def = lineDef({ transition: 80 });
-        def.marks[1].highlight = { cy: 5 };
-        const el = await mount({ def, data: lineData });
-        await toggle(el, 'Wien');
-        const tirol = el.querySelector('.vis-legend-entry[data-key="Tirol"]');
-        tirol.dispatchEvent(pointer('pointerenter'));
-        await new Promise(resolve => setTimeout(resolve, 250));
-        // the highlight is a class, the transition of the attribute goes on
-        expect(highlighted(el, 'g.vis-group[data-group-c="Tirol"] circle').length).toBeGreaterThan(0);
-        tirol.dispatchEvent(pointer('pointerleave'));
-        const fresh = await mount({ def: lineDef(), data: lineData, state: { visible: { c: { Wien: false } } } });
-        const cys = el => [...el.querySelectorAll('g.vis-group[data-group-c="Tirol"] circle')].map(c => c.getAttribute('cy'));
-        expect(cys(el)).toEqual(cys(fresh));
-        expect(errors).toEqual([]);
-    });
-
-    test('a new width moves the marks before they are drawn, e.g. the center of a polar chart', async () => {
-        const seen = [];
-        registerMarkType('test:origin', { marks: (groups, mark, ctx) => { seen.push(ctx.inner.getAttribute('transform')); return null; } });
-        onTestFinished(() => delete markTypes['test:origin']);
-        const def = lineDef({ coord: 'polar', width: undefined, margins: { top: 0, right: 0, bottom: 0, left: 0 } });
-        def.dims.x = { column: 'year', type: 'numeric', axis: false };
-        def.dims.y = { column: 'value', type: 'numeric', axis: false, hover: { format: ',.1f' } };
-        def.marks = { type: 'test:origin' };
-        const el = await mount({ def, data: lineData });
-        expect(seen).toEqual(['translate(400 150)']);
-        const measure = Element.prototype.getBoundingClientRect;
-        Element.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width: 600, height: 400, right: 600, bottom: 400 });
-        onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
-        resize();
-        await new Promise(resolve => setTimeout(resolve, 150));
-        await nextTick();
-        expect(seen).toEqual(['translate(400 150)', 'translate(300 150)']);
-    });
-
-    test('the width of the ResizeObserver is the one of the chart, it is not measured again', async () => {
-        const def = lineDef({ width: undefined });
-        const { el } = await mountVis({ def, data: lineData });
-        const svg = () => el.querySelector('svg.vis-svg').getAttribute('width');
-        expect(svg()).toBe('800');
-        const measure = Element.prototype.getBoundingClientRect;
-        const measured = [];
-        Element.prototype.getBoundingClientRect = function () {
-            measured.push(this);
-            return measure.call(this);
-        };
-        onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
-        resize(500);
-        await new Promise(resolve => setTimeout(resolve, 150));
-        await nextTick();
-        expect(svg()).toBe('500');
-        expect(measured).not.toContain(el.querySelector('.vis'));
-    });
-
-    test('the built-in mark types update their elements, the annotations are drawn anew', () => {
-        const types = Object.entries(markTypes).filter(([, t]) => !t.update).map(([n]) => n);
-        expect(types).toEqual(['annotation:band', 'annotation:line', 'annotation:text', 'annotation:circle']);
-    });
-
-    test('an open hover shows the rows of the new draw, e.g. of a toggle by the keyboard', async () => {
-        const el = await mount({ def: lineDef(), data: lineData });
-        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 40, clientY: 150 }));
-        await nextTick();
-        expect(el.querySelectorAll('.vis-hover tr.vis-hover-entry')).toHaveLength(2);
-        el.querySelector('.vis-legend-entry[data-key="Tirol"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-        await nextTick();
-        expect(el.querySelectorAll('.vis-hover tr.vis-hover-entry')).toHaveLength(1);
-        expect(el.querySelector('.vis-hover td:not(.vis-swatch)').textContent).toBe('Wien');
-    });
-});
-
 describe('extensions', () => {
     test('a registered mark type', async () => {
         registerMarkType('test:square', {
@@ -2269,242 +1455,6 @@ describe('extensions', () => {
         expect(circles.map(c => c.getAttribute('r'))).toContain('1');
         expect(circles.map(c => c.getAttribute('fill'))).toContain('rgb(255, 0, 0)');
         expect(errors).toEqual([]);
-    });
-});
-
-describe('polar', () => {
-    // a month (0 to 11) per row, the angle is cyclic, 12 is at the angle of 0
-    const months = Array.from({ length: 12 }, (_, m) => m);
-    const polarData = 'month,value,land\n' + months.flatMap(m => [`${m},${m + 1},Wien`, `${m},2,Tirol`]).join('\n');
-    const polarDef = () => {
-        const def = lineDef({ coord: 'polar', width: 400, height: 400, margins: { top: 50, right: 50, bottom: 50, left: 50 } });
-        def.dims.x = { column: 'month', type: 'numeric', domain: [0, 12], grid: true, axis: { values: [0, 3, 6, 9, 12] } };
-        def.dims.y = { column: 'value', type: 'numeric', domain: [0, 12], ticks: 3, grid: true, hover: {} };
-        def.marks = [{ type: 'line', by: 'c', curve: 'linearClosed' }, { type: 'point', by: 'c' }];
-        return def;
-    };
-    const num = (e, a) => parseFloat(e.getAttribute(a));
-
-    test('lines and points around the center of the facet', async () => {
-        const el = await mount({ def: polarDef(), data: polarData });
-        // inner size 300, the radius is 150
-        expect(el.querySelector('svg.vis-svg > g').getAttribute('transform')).toBe('translate(200 200)');
-        expect(el.querySelectorAll('g.vis-mark.mark-0 path')).toHaveLength(2);
-        expect(el.querySelector('g.vis-mark.mark-0 path').getAttribute('d')).toMatch(/Z$/);
-
-        // month 3 of Tirol (radius 2 of 12) is on the right of the center
-        const circles = [...el.querySelectorAll('g.vis-mark.mark-1 g.vis-group[data-group-c="Tirol"] circle')];
-        expect(circles).toHaveLength(12);
-        expect(num(circles[3], 'cx')).toBeCloseTo(25);
-        expect(num(circles[3], 'cy')).toBeCloseTo(0);
-        expect(errors).toEqual([]);
-    });
-
-    test('texts at the angle and the radius, with a halo', async () => {
-        const def = polarDef();
-        def.marks[1] = { type: 'text', by: 'c', halo: true, filter: { x: 3 }, text: '@name' };
-        const el = await mount({ def, data: polarData });
-        const texts = [...el.querySelectorAll('g.vis-mark.mark-1 text')];
-        expect(texts.map(t => [t.textContent, Math.round(num(t, 'x')), Math.round(num(t, 'y'))])).toEqual([['Wien', 50], ['Tirol', 25]].map(([n, x]) => [n, x, 0]));
-        expect(texts[0].getAttribute('stroke-width')).toBe('3');
-        expect(errors).toEqual([]);
-    });
-
-    test('texts of the same angle moved apart along the radius', async () => {
-        const def = polarDef();
-        def.marks[1] = { type: 'text', by: 'c', dodge: 20, filter: { x: [2, 3] }, text: '@name' };
-        // month 2: Wien 3, Tirol 2 (radii 37.5 and 25), month 3: Wien 4 (50), Tirol 2 (25)
-        const el = await mount({ def, data: polarData });
-        const at = month => [...el.querySelectorAll('g.vis-mark.mark-1 text')].filter(t => t[itemOf][rowOf].x == month)
-            .map(t => Math.hypot(num(t, 'x'), num(t, 'y')));
-        expect(at(2).map(Math.round)).toEqual([41, 21]);
-        expect(at(3).map(Math.round)).toEqual([50, 25]);
-        // on the right, month 3 at its angle
-        const right = [...el.querySelectorAll('g.vis-mark.mark-1 text')].filter(t => Math.abs(num(t, 'y')) < 1e-6);
-        expect(right).toHaveLength(2);
-        expect(errors).toEqual([]);
-    });
-
-    test('the axes, the end of the cycle is not a tick of its own', async () => {
-        const el = await mount({ def: polarDef(), data: polarData });
-        const angular = [...el.querySelectorAll('g.vis-axis-angular g.tick text')];
-        expect(angular.map(t => t.textContent)).toEqual(['0', '3', '6', '9']);
-        // 3 is on the right, 6 at the bottom
-        expect(num(angular[1], 'x')).toBeGreaterThan(150);
-        expect(angular[1].getAttribute('text-anchor')).toBe('start');
-        expect(num(angular[2], 'y')).toBeGreaterThan(150);
-        expect(el.querySelectorAll('g.vis-grid line')).toHaveLength(4);
-
-        const radial = [...el.querySelectorAll('g.vis-axis-radial g.tick text')];
-        expect(radial.length).toBeGreaterThan(1);
-        expect(el.querySelectorAll('g.vis-grid circle')).toHaveLength(radial.length);
-        // above the marks
-        expect(el.querySelector('svg.vis-svg > g').lastElementChild.previousElementSibling.getAttribute('class')).toMatch(/vis-axis-radial/);
-    });
-
-    test('labels along the circle, at the ticks or between them, the lower ones not upside down', async () => {
-        const def = polarDef();
-        def.dims.x.axis.labels = { curved: true, props: { 'font-weight': 'bold' } };
-        let el = await mount({ def, data: polarData });
-        const ticks = () => [...el.querySelectorAll('g.vis-axis-angular g.tick')];
-        // 0 at the top, 3 on the right, 6 at the bottom, 9 on the left
-        expect(ticks().map(t => t.querySelector('textPath').textContent)).toEqual(['0', '3', '6', '9']);
-        const paths = ticks().map(t => t.querySelector('path'));
-        const ids = paths.map(p => p.id);
-        expect(new Set(ids).size).toBe(4);
-        expect(ids[0]).toMatch(/^gen-vis-facet-\d+-x-0$/);
-        ticks().forEach((t, i) => expect(t.querySelector('textPath').getAttribute('href')).toBe(`#${ids[i]}`));
-        expect(ticks()[0].querySelector('text').getAttribute('font-weight')).toBe('bold');
-        // the path through the tick, outside of the circle (150 + 6 + the padding)
-        const middle = d => d.match(/A[^A]* (-?[\d.e-]+),(-?[\d.e-]+)A/).slice(1).map(Number);
-        expect(middle(paths[0].getAttribute('d'))[0]).toBeCloseTo(0);
-        expect(middle(paths[0].getAttribute('d'))[1]).toBeLessThan(-150);
-        expect(middle(paths[1].getAttribute('d'))[0]).toBeGreaterThan(150);
-        // clockwise at the top, counterclockwise at the bottom, the text below the path
-        expect(paths[0].getAttribute('d')).toMatch(/0 0,1 /);
-        expect(paths[2].getAttribute('d')).toMatch(/0 0,0 /);
-        expect(ticks().map(t => t.querySelector('text').getAttribute('dominant-baseline'))).toEqual(['auto', 'auto', 'hanging', 'auto']);
-
-        // between the tick and the next one: 0 at 1.5 of 12 (upper right), 9 at 10.5 (upper left)
-        def.dims.x.axis.labels = { curved: 'between' };
-        el = await mount({ def, data: polarData });
-        const [x0, y0] = middle(ticks()[0].querySelector('path').getAttribute('d'));
-        const [x9, y9] = middle(ticks()[3].querySelector('path').getAttribute('d'));
-        expect(Math.atan2(x0, -y0)).toBeCloseTo(Math.PI/4);
-        expect(Math.atan2(x9, -y9)).toBeCloseTo(-Math.PI/4);
-        expect(errors).toEqual([]);
-    });
-
-    test('polygons as grid lines', async () => {
-        const def = polarDef();
-        def.dims.y.axis = { gridShape: 'polygon' };
-        const el = await mount({ def, data: polarData });
-        const grid = [...el.querySelectorAll('g.vis-grid path')];
-        expect(grid.length).toBeGreaterThan(1);
-        // through the 4 ticks of the angle
-        expect(grid[1].getAttribute('d').match(/L/g)).toHaveLength(3);
-    });
-
-    test('the hover takes the nearest angle, also across the top', async () => {
-        const el = await mount({ def: polarDef(), data: polarData });
-        const events = el.querySelector('rect.vis-events');
-        // the pointer relative to the center, jsdom has no transforms
-        const at = async (x, y) => {
-            events.dispatchEvent(pointer('pointermove', { clientX: x, clientY: y }));
-            await nextTick();
-            return el.querySelector('.vis-hover .vis-hover-title').textContent;
-        };
-        expect(await at(100, 0)).toBe('3');
-        expect(await at(0, 100)).toBe('6');
-        // just left of the top, 11 is at 330 degrees, 0 at 0 degrees
-        expect(await at(-5, -100)).toBe('0');
-        expect(el.querySelectorAll('.vis-hover tr.vis-hover-entry')).toHaveLength(2);
-        // the marker from the center to the outer radius
-        const line = el.querySelector('.vis-hover-marker line');
-        expect([num(line, 'x1'), num(line, 'y1'), num(line, 'x2'), num(line, 'y2')].map(Math.round)).toEqual([0, 0, 0, -150]);
-        expect(errors).toEqual([]);
-    });
-
-    test('the hover beside the center or on it, side center', async () => {
-        const def = polarDef();
-        const shown = async def => {
-            const el = await mount({ def, data: polarData });
-            el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 0 }));
-            await nextTick();
-            return el.querySelector('.vis-hover');
-        };
-        // 3 on the right, the hover left of the center
-        expect((await shown(def)).style.transform).toBe('translate(-100%, -50%)');
-        def.hover = { side: 'center' };
-        const hover = await shown(def);
-        expect([hover.style.left, hover.style.transform]).toEqual(['0px', 'translate(-50%, -50%)']);
-        expect(hover.parentElement.style.transform).toBe('translate(200px, 200px)');
-        expect(errors).toEqual([]);
-    });
-
-    test('stacked arcs of a band scale', async () => {
-        const def = polarDef();
-        def.dims.x = { column: 'month', type: 'categorical', scale: { type: 'band' } };
-        def.dims.y.domain = [0, null];
-        def.marks = { type: 'arc', by: 'c', stack: true };
-        const el = await mount({ def, data: polarData });
-        const arcs = el.querySelectorAll('g.vis-mark path');
-        expect(arcs).toHaveLength(24);
-        arcs.forEach(a => expect(a.getAttribute('d')).toMatch(/^M.*A/));
-        expect(await hover(el)).toBe(2);
-
-        // the categories have the same distance, also the last and the first one
-        const angles = [...el.querySelectorAll('g.vis-axis-angular g.tick text')]
-            .map(t => Math.atan2(num(t, 'x'), -num(t, 'y')));
-        const step = 2*Math.PI/12;
-        expect(angles[0]).toBeCloseTo(step/2);
-        expect(angles[1] - angles[0]).toBeCloseTo(step);
-        expect(errors).toEqual([]);
-    });
-
-    test('pies and donuts: arcs of stacked angles, the hover of the slice under the pointer', async () => {
-        const def = lineDef({ coord: 'polar', width: 400, height: 400, margins: { top: 50, right: 50, bottom: 50, left: 50 } });
-        def.dims = {
-            share: { column: 'share', type: 'numeric', scale: { orientation: 'angular' }, hover: { format: '.0f' } },
-            c: { column: 'c', type: 'categorical', legend: {}, hover: {}, categories: { A: 'red', B: 'blue', C: 'green' } },
-        };
-        def.marks = { type: 'arc', by: 'c', x: 'share', stack: true, innerRadius: 50, highlight: { stroke: 'black' } };
-        const data = 'c,share\nA,1\nB,2\nC,1';
-        const el = await mount({ def, data });
-        const arcs = [...el.querySelectorAll('g.vis-mark path')];
-        expect(arcs).toHaveLength(3);
-        // the whole circle, A from the top to the right, B to the left, C to the top
-        const { arc } = await import('d3-shape');
-        const slice = (a0, a1) => arc()({ startAngle: a0*Math.PI, endAngle: a1*Math.PI, innerRadius: 50, outerRadius: 150 });
-        expect(arcs.map(a => a.getAttribute('d'))).toEqual([slice(0, 0.5), slice(0.5, 1.5), slice(1.5, 2)]);
-
-        // the pointer relative to the center, jsdom has no transforms
-        const events = el.querySelector('rect.vis-events');
-        const at = async (x, y) => {
-            events.dispatchEvent(pointer('pointermove', { clientX: x, clientY: y }));
-            await nextTick();
-            return el.querySelector('.vis-hover .vis-nearest')?.textContent ?? null;
-        };
-        expect(await at(-100, 10)).toBe('B2');
-        expect(el.querySelectorAll('.vis-hover tr.vis-hover-entry')).toHaveLength(3);
-        expect(highlighted(el, 'path').map(p => p.getAttribute('fill'))).toEqual(['blue']);
-        expect(highlightCss(el)).toContain('.vis-highlight *:not(g) { stroke: black; }');
-        expect(await at(-30, -100)).toBe('C1');
-        // outside of the circle
-        expect(await at(160, 0)).toBeNull();
-        expect(el.querySelector('.vis-hover')).toBeNull();
-
-        // a ring per year, the slices of the ring under the pointer
-        def.dims.year = { column: 'year', type: 'categorical', scale: { type: 'band', orientation: 'radial', padding: 0 } };
-        def.marks = { ...def.marks, innerRadius: '@year:scaled', outerRadius: '@year:group:end' };
-        const rings = await mount({ def, data: 'c,share,year\nA,1,2023\nB,1,2023\nA,1,2024\nB,3,2024' });
-        // the rings from the center, of 75 pixels, stacked per year, the circle
-        // is the largest sum (a share of every year closes every ring)
-        // the arcs of A, then the ones of B, of the years in their order
-        const ringArcs = [...rings.querySelectorAll('g.vis-mark path')];
-        expect(ringArcs.map(a => a.getAttribute('d'))).toEqual([
-            arc()({ startAngle: 0, endAngle: Math.PI/2, innerRadius: 0, outerRadius: 75 }),
-            arc()({ startAngle: 0, endAngle: Math.PI/2, innerRadius: 75, outerRadius: 150 }),
-            arc()({ startAngle: Math.PI/2, endAngle: Math.PI, innerRadius: 0, outerRadius: 75 }),
-            arc()({ startAngle: Math.PI/2, endAngle: 2*Math.PI, innerRadius: 75, outerRadius: 150 }),
-        ]);
-        const ringEvents = rings.querySelector('rect.vis-events');
-        ringEvents.dispatchEvent(pointer('pointermove', { clientX: -40, clientY: 10 }));
-        await nextTick();
-        expect(rings.querySelector('.vis-hover-title').textContent).toBe('2023');
-        expect(rings.querySelector('.vis-hover .vis-nearest').textContent).toBe('B1');
-        ringEvents.dispatchEvent(pointer('pointermove', { clientX: -120, clientY: 10 }));
-        await nextTick();
-        expect(rings.querySelector('.vis-hover-title').textContent).toBe('2024');
-        expect(rings.querySelector('.vis-hover .vis-nearest').textContent).toBe('B3');
-        expect(errors).toEqual([]);
-    });
-
-    test('cartesian mark types are not available', async () => {
-        const def = polarDef();
-        def.marks = { type: 'cartesian:bar', by: 'c' };
-        const el = await mount({ def, data: polarData });
-        expect(el.querySelector('.vis-error').textContent).toBe("marks[0].type: the mark type 'cartesian:bar' is not available in the coordinate system 'polar'");
     });
 });
 
@@ -2692,86 +1642,7 @@ describe('a web font loaded after the draw', () => {
     });
 });
 
-describe('touch', () => {
-    const touch = (type, init = {}) => pointer(type, { pointerType: 'touch', clientX: 300, clientY: 150, ...init });
-
-    test('a touch shows the hover until the next touch outside', async () => {
-        const el = await mount({ def: lineDef(), data: lineData });
-        const events = el.querySelector('rect.vis-events');
-        const rows = () => el.querySelectorAll('.vis-hover tr.vis-hover-entry').length;
-
-        events.dispatchEvent(touch('pointerdown'));
-        await nextTick();
-        expect(rows()).toBe(2);
-
-        // lifting the finger keeps the hover
-        events.dispatchEvent(touch('pointerup'));
-        events.dispatchEvent(touch('pointerleave'));
-        await nextTick();
-        expect(rows()).toBe(2);
-
-        // a touch in the facet moves it, outside it hides it
-        events.dispatchEvent(touch('pointerdown', { clientX: 500 }));
-        await nextTick();
-        expect(rows()).toBe(2);
-        document.body.dispatchEvent(touch('pointerdown'));
-        await nextTick();
-        expect(rows()).toBe(0);
-        expect(errors).toEqual([]);
-    });
-
-    test('scrolling hides the hover', async () => {
-        const el = await mount({ def: lineDef(), data: lineData });
-        const events = el.querySelector('rect.vis-events');
-        events.dispatchEvent(touch('pointerdown'));
-        await nextTick();
-        events.dispatchEvent(touch('pointercancel'));
-        await nextTick();
-        expect(el.querySelectorAll('.vis-hover tr.vis-hover-entry')).toHaveLength(0);
-    });
-
-    test('vertical swipes scroll the page', async () => {
-        const el = await mount({ def: lineDef(), data: lineData });
-        expect(el.querySelector('rect.vis-events').style.touchAction).toBe('pan-y');
-    });
-
-    test('the listener of the document is removed', async () => {
-        const remove = vi.spyOn(document, 'removeEventListener');
-        const el = document.body.appendChild(document.createElement('div'));
-        const vis = createGenVis(el, { def: lineDef(), data: lineData });
-        await rendered(el);
-        vis.destroy();
-        expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
-    });
-
-    // review of 5.0: the old facet emitted its null after the hover of the new one
-    test('a touch in another facet ends the hover of the first one before its own starts', async () => {
-        const hovers = [];
-        const el = document.body.appendChild(document.createElement('div'));
-        createGenVis(el, { def: { ...lineDef(), facets: { by: 'c', cols: 2 } }, data: lineData, onHover: h => hovers.push(h && h.title) });
-        await rendered(el);
-        await nextTick();
-        const [a, b] = el.querySelectorAll('rect.vis-events');
-        b.dispatchEvent(touch('pointerdown', { clientX: 50 }));
-        await nextTick();
-        a.dispatchEvent(touch('pointerdown', { clientX: 50 }));
-        await nextTick();
-        expect(hovers).toHaveLength(3);
-        expect(hovers[1]).toBeNull();
-        expect(hovers[2]).not.toBeNull();
-        expect(el.querySelectorAll('.vis-hover')).toHaveLength(1);
-        expect(errors).toEqual([]);
-    });
-});
-
 describe('fixed bugs', () => {
-    const stackDef = () => {
-        const def = lineDef();
-        def.dims.type = { column: 'type', type: 'categorical', categories: { a: {}, b: {} } };
-        def.marks = { type: 'bar', by: 'type', stack: true, width: 10, fill: 'red' };
-        return def;
-    };
-    const stackData = 'year,value,land,type\n2020,5,Wien,a\n2020,2,Wien,b\n2021,8,Wien,a\n2021,2,Wien,b';
     const rects = el => [...el.querySelectorAll('g.vis-mark rect')].map(r => ['x', 'y', 'width', 'height'].map(a => parseFloat(r.getAttribute(a))));
 
     test('the defaults of the height, the columns of the facets and the offset of the title of an axis', async () => {
@@ -3130,758 +2001,6 @@ describe('fixed bugs', () => {
             expect(cy('a')).toBeGreaterThan(cy('b'));
         });
         expect(errors).toEqual([]);
-    });
-});
-
-describe('accessibility and the data', () => {
-    test('only the source is html, the names are text', async () => {
-        const def = lineDef({ title: '<b>Titel</b>', source: '<a href="#q">Quelle</a>' });
-        def.dims.c.categories.Wien = { color: 'red', name: '<i>Wien</i> & Umgebung' };
-        const el = await mount({ def, data: lineData });
-        expect(el.querySelector('.vis-footer-content a').textContent).toBe('Quelle');
-        expect(el.querySelector('.vis-title').textContent).toBe('<b>Titel</b>');
-        const entry = el.querySelector('.vis-legend-entry[data-key="Wien"] span');
-        expect(entry.textContent).toBe('<i>Wien</i> & Umgebung');
-        expect(entry.querySelector('i')).toBeNull();
-        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 40, clientY: 150 }));
-        await nextTick();
-        const cell = [...el.querySelectorAll('.vis-hover td')].find(td => td.textContent.includes('Wien'));
-        expect(cell.textContent).toBe('<i>Wien</i> & Umgebung');
-        expect(cell.querySelector('i')).toBeNull();
-    });
-
-    test('the html of the definition runs no script: only the tags, attributes, links and styles of text', async () => {
-        const def = lineDef({
-            source: '<img src=x onerror="window.pwned=1"><script>window.pwned=2</script><b onclick="window.pwned=3">Quelle</b> '
-                + '<a href="javascript:window.pwned=4">a</a> <a href=" JaVa\tScript:x">b</a> <a href="https://example.org" target="_blank" id="x">c</a> '
-                + '<a href="mailto:a@b.at">d</a> <a href="data.csv">e</a> <svg><a href="javascript:x">f</a></svg><font color="red">g</font>'
-                + '<span style="font-weight: normal; position: fixed; color: red; background-image: url(https://example.org/x.png)">h</span>',
-            hover: { title: '<img src=x onerror="window.pwned=5">{title}', row: '<style>body { display: none }</style><em title="t" onmouseover="x">{c}</em>' },
-        });
-        const el = await mount({ def, data: lineData });
-        const footer = el.querySelector('.vis-footer-content span');
-        expect(footer.querySelector('img, script, svg, font, [onclick], [id]')).toBeNull();
-        expect(footer.textContent).toBe('Quelle a b c d e gh');
-        expect([...footer.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual([null, null, 'https://example.org', 'mailto:a@b.at', 'data.csv']);
-        expect(footer.querySelector('a[target]').getAttribute('rel')).toBe('noopener');
-        const span = footer.querySelector('span');
-        expect(span.style.fontWeight).toBe('normal');
-        expect(span.style.color).toBe('red');
-        expect(span.style.position).toBe('');
-        expect(span.getAttribute('style')).not.toContain('url(');
-        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 40, clientY: 150 }));
-        await nextTick();
-        expect(el.querySelector('.vis-hover-title').innerHTML).toBe('2020');
-        expect([...el.querySelectorAll('.vis-hover-row')].map(r => r.innerHTML)).toEqual(['<em title="t">Tirol</em>', '<em title="t">Wien</em>']);
-        expect(window.pwned).toBeUndefined();
-        expect(errors).toEqual([]);
-    });
-
-    test('tables and lists of the html of the definition are kept, e.g. a table of the hover', async () => {
-        const def = lineDef({
-            source: '<ul><li>a</li><li onclick="x">b</li></ul><ol start="3"><li>c</li></ol>',
-            hover: { row: '<table class="vis-hover-table"><tr><th scope="row" colspan="1">{c}</th><td style="text-align:right" rowspan="1" onclick="x">{y}</td></tr></table>' },
-        });
-        const el = await mount({ def, data: lineData });
-        expect(el.querySelector('.vis-footer-content span').innerHTML).toBe('<ul><li>a</li><li>b</li></ul><ol start="3"><li>c</li></ol>');
-        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 40, clientY: 150 }));
-        await nextTick();
-        const row = el.querySelector('.vis-hover-row');
-        expect(row.querySelectorAll('table.vis-hover-table tr th, table.vis-hover-table tr td')).toHaveLength(2);
-        expect(row.querySelector('th').getAttribute('scope')).toBe('row');
-        expect(row.querySelector('td').style.textAlign).toBe('right');
-        expect(row.querySelector('td').getAttribute('rowspan')).toBe('1');
-        expect(row.querySelector('[onclick]')).toBeNull();
-        expect(errors).toEqual([]);
-    });
-
-    test('the footer of the slot is the cleaned html', async () => {
-        let given = null;
-        await mount({ def: lineDef({ source: '<b onclick="x">Quelle</b><img src=x>' }), data: lineData, slots: { footer: ({ footer }) => { given = footer; return null; } } });
-        expect(given).toBe('<b>Quelle</b>');
-    });
-
-    test('the props of marks and legends set no handlers and no links of javascript, a symbol has no script', async () => {
-        const def = lineDef();
-        def.marks[1] = { ...def.marks[1], onclick: 'window.pwned=1', 'xlink:href': 'javascript:x', href: 'javascript:x' };
-        def.dims.c.legend = { props: { onmouseover: 'window.pwned=2', title: 'Land' } };
-        const el = await mount({ def, data: lineData });
-        expect(el.querySelectorAll('g.vis-mark circle').length).toBeGreaterThan(0);
-        expect(el.querySelector('[onclick], [onmouseover], [href]')).toBeNull();
-        expect(el.querySelector('.vis-legend-entry').getAttribute('title')).toBe('Land');
-        expect(errors).toEqual([]);
-
-        const symbol = lineDef();
-        symbol.dims.c.legend = { symbol: { elements: [{ type: 'script', props: { text: 'window.pwned=3' } }] } };
-        const failed = await mount({ def: symbol, data: lineData });
-        expect(failed.querySelector('script')).toBeNull();
-        expect(failed.querySelector('.vis-error').textContent).toContain('gen-vis does not draw script elements');
-        expect(window.pwned).toBeUndefined();
-        errors.length = 0;
-    });
-
-    test('the props of a highlight are css: other names and unsafe values are left out with a warning', async () => {
-        const def = lineDef();
-        def.marks[0].highlight = { 'opacity: 1 } body { display: none } x': 1, stroke: 'red /*', 'stroke-width': 3, fill: 'url(https://example.org/x)' };
-        def.marks[1].highlight = { fill: 'url(#pattern)', r: 5 };
-        const el = await mount({ def, data: lineData });
-        const css = highlightCss(el);
-        expect(css).not.toContain('body');
-        expect(css).not.toContain('/*');
-        expect(css).not.toContain('example.org');
-        expect(css).toContain('stroke-width: 3');
-        expect(css).toContain('fill: url(#pattern); r: 5');
-        expect(errors).toHaveLength(3);
-        expect(errors[0]).toContain('marks[0].highlight: "opacity: 1 } body { display: none } x" is no name of a property of css');
-        expect(errors[1]).toContain('marks[0].highlight.stroke: "red /*" is no value');
-        expect(errors[2]).toContain('marks[0].highlight.fill');
-        errors.length = 0;
-    });
-
-    test('the values of the globals in the footer are text, e.g. of the data', async () => {
-        const def = lineDef({ source: '<b>Land</b>: {land}' });
-        def.controls = [{ type: 'select', global: 'land', name: 'Land', values: { column: 'land' } }];
-        const data = `${lineData}\n2020,5,1,<img src=x onerror=alert(1)>`;
-        const el = await mount({ def, data, state: { globals: { land: '<img src=x onerror=alert(1)>' } } });
-        const footer = el.querySelector('.vis-footer-content span');
-        expect(footer.querySelector('b').textContent).toBe('Land');
-        expect(footer.querySelector('img')).toBeNull();
-        expect(footer.textContent).toBe('Land: <img src=x onerror=alert(1)>');
-    });
-
-    test('the ids of the elements are unique, also of charts with the same controls', async () => {
-        const def = lineDef();
-        def.globals = { col: 'value' };
-        def.controls = [{ type: 'radio', global: 'col', name: 'Wert', values: [{ value: 'value', name: 'Wert' }, { value: 'other', name: 'Anderer' }] }];
-        def.dims.y.column = "=match(@col, {other: 'other'}, 'value')";
-        await mount({ def, data: lineData });
-        await mount({ def, data: lineData });
-        const ids = [...document.querySelectorAll('[id]')].map(e => e.id);
-        expect(ids.length).toBeGreaterThan(0);
-        expect(new Set(ids).size).toBe(ids.length);
-        expect([...document.querySelectorAll('.vis-control')].map(e => e.dataset.id)).toEqual(['col', 'col']);
-        expect([...document.querySelectorAll('.vis-radio > div')].map(e => e.dataset.id)).toEqual(['value', 'other', 'value', 'other']);
-    });
-
-    test('the svg is an application of the keys named by the title and the facet, the controls have labels', async () => {
-        const def = { ...lineDef({ title: 'Bevölkerung {unit}' }), globals: { unit: 'Personen', year: 'a' }, facets: { by: 'c', cols: 2 } };
-        def.controls = [
-            { type: 'select', global: 'year', name: 'Jahr', values: [{ value: 'a', name: 'A' }] },
-            { type: 'radio', global: 'unit', name: 'Einheit', values: [{ id: 'p', name: 'Personen', value: 'Personen' }] },
-        ];
-        const el = await mount({ def, data: lineData });
-        expect([...el.querySelectorAll('svg.vis-svg')].map(s => [s.getAttribute('role'), s.getAttribute('aria-label'), s.getAttribute('aria-roledescription')]))
-            .toEqual([['application', 'Bevölkerung Personen: Wien', 'Diagramm'], ['application', 'Bevölkerung Personen: Tirol', 'Diagramm']]);
-        // the description of the keys, of the language of the locale
-        const svg = el.querySelector('svg.vis-svg');
-        expect(document.getElementById(svg.getAttribute('aria-describedby')).textContent).toMatch(/^Die Pfeiltasten/);
-        // without a hover an image
-        def.dims.y.scale = { orientation: null };
-        def.dims.y.axis = false;
-        delete def.dims.y.ticks;
-        const image = await mount({ def, data: lineData });
-        expect(image.querySelector('svg.vis-svg').getAttribute('role')).toBe('img');
-        expect(image.querySelector('svg.vis-svg').hasAttribute('aria-describedby')).toBe(false);
-        const [select, radio] = el.querySelectorAll('.vis-control');
-        expect(select.querySelector('label').getAttribute('for')).toBe(select.querySelector('select').id);
-        const group = radio.querySelector('[role="radiogroup"]');
-        expect(radio.querySelector(`#${group.getAttribute('aria-labelledby')}`).textContent).toBe('Einheit:');
-    });
-
-    test('the rows shown as CSV, in the columns of the dims', async () => {
-        const saved = {};
-        URL.createObjectURL = blob => { saved.blob = blob; return 'blob:csv'; };
-        URL.revokeObjectURL = () => {};
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { saved.name = this.download; });
-        const def = lineDef({ title: 'Bevölkerung' });
-        def.dims.c.categories.Tirol = { color: 'blue', visible: false };
-        const el = await mount({ def, data: lineData, csv: true });
-        el.querySelector('.vis-buttons .vis-csv').click();
-        await vi.waitFor(() => expect(saved.name).toBe('Bevölkerung.csv'));
-        expect(await saved.blob.text()).toBe('year,value,land\n2020,1,Wien\n2021,,Wien\n2022,3,Wien\n2023,4,Wien');
-        expect(el.querySelector('.vis-csv').title).toBe('Die Daten als CSV speichern');
-    });
-
-    // the rows of the table, the texts of the header and of the cells
-    const tableRows = el => [...el.querySelectorAll('table.vis-table tr')].map(tr => [...tr.children].map(c => c.textContent));
-
-    test('the button `table` shows the rows shown as a table instead of the marks and the chart again', async () => {
-        const def = lineDef({ title: 'Bevölkerung' });
-        def.dims.c.categories = { Wien: { color: 'red', name: 'Vienna' }, Tirol: { color: 'blue', visible: false } };
-        const { el, vis } = await mountVis({ def, data: lineData, table: true, csv: true });
-        const button = el.querySelector('.vis-buttons .vis-table');
-        // the first one of the buttons, a toggle of a constant name
-        expect([...el.querySelectorAll('.vis-buttons > button')].map(b => b.classList[1])).toEqual(['vis-table', 'vis-csv']);
-        expect([button.title, button.getAttribute('aria-label'), button.getAttribute('aria-pressed')]).toEqual(['Als Tabelle zeigen', 'Als Tabelle zeigen', 'false']);
-        expect(el.querySelector('.vis-table-wrapper')).toBeNull();
-
-        button.click();
-        await vi.waitFor(() => expect(el.querySelector('table.vis-table')).not.toBeNull());
-        expect([button.title, button.getAttribute('aria-pressed')]).toEqual(['Als Diagramm zeigen', 'true']);
-        // the marks are hidden, the title, the legend and the footer stay
-        expect(el.querySelector('.vis-body').hidden).toBe(true);
-        expect(el.querySelector('.vis-legend')).not.toBeNull();
-        const wrapper = el.querySelector('.vis-table-wrapper');
-        expect([wrapper.getAttribute('tabindex'), wrapper.getAttribute('role'), wrapper.getAttribute('aria-label')]).toEqual(['0', 'region', 'Bevölkerung']);
-        expect(wrapper.nextElementSibling.classList.contains('vis-footer')).toBe(true);
-        expect(el.querySelector('table.vis-table caption').textContent).toBe('Bevölkerung');
-        // the columns of the CSV, the values as the hover has them, numbers at the right
-        expect(tableRows(el)).toEqual([['year', 'value', 'land'], ['2020', '1,0', 'Vienna'], ['2021', '', 'Vienna'], ['2022', '3,0', 'Vienna'], ['2023', '4,0', 'Vienna']]);
-        expect([...el.querySelectorAll('thead th')].map(th => [th.scope, th.className])).toEqual([['col', 'vis-number'], ['col', 'vis-number'], ['col', '']]);
-
-        // a change of the legend changes the rows
-        el.querySelector('.vis-legend-entry[data-key="Tirol"]').click();
-        await nextTick();
-        expect(tableRows(el).length).toBe(9);
-        expect(tableRows(el)[5]).toEqual(['2020', '2,0', 'Tirol']);
-
-        // the chart again, with the marks of the rows of now
-        button.click();
-        await nextTick();
-        expect(el.querySelector('.vis-table-wrapper')).toBeNull();
-        expect(el.querySelector('.vis-body').hidden).toBe(false);
-        expect(el.querySelectorAll('g.vis-mark circle').length).toBe(7);
-        expect(button.getAttribute('aria-pressed')).toBe('false');
-
-        // of the page, and without the prop the chart
-        vis.showTable(true);
-        await vi.waitFor(() => expect(el.querySelector('table.vis-table')).not.toBeNull());
-        vis.update({ table: false });
-        await nextTick();
-        expect(el.querySelector('.vis-table-wrapper')).toBeNull();
-        expect(el.querySelector('.vis-buttons .vis-table')).toBeNull();
-        expect(errors).toEqual([]);
-    });
-
-    test('the table of many rows draws the first ones, the CSV and the images are the ones of the chart', async () => {
-        const rows = Array.from({ length: 1205 }, (_, i) => ({ year: 2000 + (i % 20), value: i * 100, land: i % 2 ? 'Wien' : 'Tirol' }));
-        const def = lineDef({ title: 'Viele', locale: 'en' });
-        def.dims.y.hover = {};
-        const saved = {};
-        URL.createObjectURL = blob => { saved.blob = blob; return 'blob:csv'; };
-        URL.revokeObjectURL = () => {};
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { saved.name = this.download; });
-        const { el, vis } = await mountVis({ def, data: rows, table: true, csv: true });
-        vis.showTable();
-        await vi.waitFor(() => expect(el.querySelector('table.vis-table')).not.toBeNull());
-        expect(el.querySelectorAll('table.vis-table tbody tr').length).toBe(1000);
-        expect(el.querySelector('.vis-table-more').textContent).toBe('… and 205 more rows');
-        expect(el.querySelector('.vis-buttons .vis-table').title).toBe('Show chart');
-        // numbers of the column with thousands separators, as the hover of its scale
-        expect(tableRows(el)[2]).toEqual(['2001', '100', 'Wien']);
-        expect(tableRows(el)[1000]).toEqual(['2019', '99,900', 'Wien']);
-        // the CSV has the values of the data
-        el.querySelector('.vis-csv').click();
-        await vi.waitFor(() => expect(saved.name).toBe('Viele.csv'));
-        const csv = (await saved.blob.text()).split('\n');
-        expect([csv.length, csv[0], csv[1000]]).toEqual([1206, 'year,value,land', '2019,99900,Wien']);
-        // the image is a copy without the table
-        await vis.image();
-        expect(screenshot.copy.querySelector('.vis-table-wrapper, table')).toBeNull();
-        expect(screenshot.copy.querySelector('.vis-body').hidden).toBe(false);
-        expect(screenshot.copy.querySelectorAll('g.vis-mark circle').length).toBeGreaterThan(0);
-    });
-
-    test('the slot `buttons` toggles the table, data-table is a flag', async () => {
-        const seen = [];
-        const { el } = await mountVis({ def: lineDef(), data: lineData, slots: { buttons: ({ table, tableShown }) => {
-            seen.push(tableShown);
-            return Object.assign(document.createElement('button'), { className: 'own', onclick: () => table() });
-        } } });
-        expect(el.querySelector('.vis-buttons .vis-table')).toBeNull();
-        el.querySelector('.own').click();
-        await vi.waitFor(() => expect(el.querySelector('table.vis-table')).not.toBeNull());
-        // without a title the caption is the kind of the chart
-        expect(el.querySelector('table.vis-table caption').textContent).toBe('Diagramm');
-        expect(seen).toEqual([false, true]);
-        el.querySelector('.own').click();
-        await nextTick();
-        expect(el.querySelector('.vis-table-wrapper')).toBeNull();
-
-        const element = document.body.appendChild(document.createElement('div'));
-        element.dataset.table = 'false';
-        expect(mountGenVisElement(element, { def: lineDef(), data: lineData }).props.table).toBe(false);
-        element.dataset.table = '';
-        expect(mountGenVisElement(element, { def: lineDef(), data: lineData }).props.table).toBe(true);
-    });
-});
-
-describe('layout shifts', () => {
-    const outer = el => el.querySelector('.vis-outer');
-
-    test('the space of a visualisation drawn before is kept while it is loaded', async () => {
-        const def = lineDef({ title: 'Höhe' });
-        // jsdom has no layout, the height of the drawn one is 400
-        const el = document.body.appendChild(document.createElement('div'));
-        const first = createGenVis(el, { def, data: lineData });
-        expect(outer(el).classList.contains('vis-loading')).toBe(true);
-        expect(outer(el).style.minHeight).toBe('');
-        await rendered(el);
-        await nextTick();
-        expect(outer(el).classList.contains('vis-loading')).toBe(false);
-        first.destroy();
-
-        // drawn again, e.g. after a navigation of the page
-        const again = document.body.appendChild(document.createElement('div'));
-        createGenVis(again, { def, data: lineData });
-        // after the mount, before the browser paints
-        await nextTick();
-        expect(outer(again).classList.contains('vis-loading')).toBe(true);
-        expect(outer(again).style.minHeight).toBe('400px');
-        await rendered(again);
-        await nextTick();
-        expect(outer(again).style.minHeight).toBe('');
-
-        // the same definition as a text (the key is a hash of the text)
-        const text = document.body.appendChild(document.createElement('div'));
-        createGenVis(text, { def: JSON.stringify(def), data: lineData });
-        await nextTick();
-        expect(outer(text).style.minHeight).toBe('400px');
-
-        // another definition has no space of its own
-        const other = document.body.appendChild(document.createElement('div'));
-        createGenVis(other, { def: lineDef({ title: 'Andere' }), data: lineData });
-        expect(outer(other).style.minHeight).toBe('');
-    });
-
-    test('the height is measured in the frame after a draw, the destroy measures only a draw not measured yet', async () => {
-        const measured = [];
-        const measure = Element.prototype.getBoundingClientRect;
-        Element.prototype.getBoundingClientRect = function () {
-            measured.push(this);
-            return measure.call(this);
-        };
-        onTestFinished(() => Element.prototype.getBoundingClientRect = measure);
-        const frame = () => new Promise(r => requestAnimationFrame(r));
-        const def = lineDef({ title: 'Gemessen' });
-        const el = document.body.appendChild(document.createElement('div'));
-        const vis = createGenVis(el, { def, data: lineData });
-        await rendered(el);
-        await nextTick();
-        await frame();
-        const node = outer(el);
-        expect(measured).toContain(node);
-        measured.length = 0;
-        vis.destroy();
-        expect(measured).toEqual([]);
-
-        // a draw (a legend toggled) is measured in its frame
-        const again = document.body.appendChild(document.createElement('div'));
-        const shown = createGenVis(again, { def, data: lineData });
-        await rendered(again);
-        await nextTick();
-        await frame();
-        measured.length = 0;
-        again.querySelector('.vis-legend-entry').click();
-        await nextTick();
-        await frame();
-        expect(measured).toContain(outer(again));
-        measured.length = 0;
-        shown.destroy();
-        expect(measured).toEqual([]);
-    });
-
-    test('a definition loaded after a newer one was given is not shown, also not instead of its error', async () => {
-        const serve = fetch;
-        let release;
-        const slow = new Promise(resolve => release = resolve);
-        vi.stubGlobal('fetch', async url => {
-            if (url.endsWith('/data/bev/def-bar.json'))
-                await slow;
-            return serve(url);
-        });
-        const el = document.body.appendChild(document.createElement('div'));
-        const vis = createGenVis(el, { defFile: '/data/bev/def-bar.json' });
-        await nextTick();
-        vis.update({ defFile: '/data/missing.json' });
-        await vi.waitFor(() => expect(el.querySelector('.vis-error')).not.toBeNull());
-        release();
-        await new Promise(resolve => setTimeout(resolve, 50));
-        await nextTick();
-        expect(el.querySelector('.vis-error').textContent).toMatch(/missing\.json/);
-        expect(el.querySelector('.vis-outer').classList.contains('vis-loading')).toBe(false);
-        expect(el.querySelector('svg.vis-svg')).toBeNull();
-    });
-
-    test('a new definition is drawn when it is loaded, the one before is shown until then', async () => {
-        const { el, vis } = await mountVis({ defFile: '/data/bev/def.json' });
-        expect(el.querySelector('.vis-title').textContent).toBe('Bevölkerung');
-        vis.update({ defFile: '/data/bev/def-bar.json' });
-        await nextTick();
-        // the old one while the new one is loaded
-        expect(el.querySelector('.vis-title')?.textContent).toBe('Bevölkerung');
-        await vi.waitFor(() => expect(el.querySelector('g.vis-mark rect')).not.toBeNull());
-        expect(el.querySelectorAll('.vis')).toHaveLength(1);
-    });
-});
-
-describe('lazy', () => {
-    // the observers of the visualisations, `show()` brings their elements near the viewport
-    // (the observer of drawing), `come()` within the margin of the load ahead
-    let observers;
-    const near = () => observers.filter(o => o.options.rootMargin != '300% 0px');
-    const show = (o = near().at(-1)) => o.callback([{ isIntersecting: true, target: o.targets[0] }]);
-    const come = (o = observers.filter(o => o.options.rootMargin == '300% 0px').at(-1)) => o.callback([{ isIntersecting: true, target: o.targets[0] }]);
-    let fetched;
-    beforeEach(() => {
-        observers = [];
-        vi.stubGlobal('IntersectionObserver', class {
-            constructor(callback, options) {
-                Object.assign(this, { callback, options, targets: [], disconnected: false });
-                observers.push(this);
-            }
-            observe(el) { this.targets.push(el) }
-            disconnect() { this.disconnected = true }
-        });
-        fetched = [];
-        const serve = fetch;
-        vi.stubGlobal('fetch', url => {
-            fetched.push(new URL(url).pathname);
-            return serve(url);
-        });
-    });
-    const wait = async () => {
-        await new Promise(resolve => setTimeout(resolve, 30));
-        await nextTick();
-    };
-
-    test('nothing is loaded before it is near the viewport, then it is loaded once and stays', async () => {
-        const el = document.body.appendChild(document.createElement('div'));
-        createGenVis(el, { defFile: '/data/bev/def.json', lazy: true, download: true, csv: true });
-        await wait();
-        expect(fetched).toEqual([]);
-        // near: one height of the viewport, ahead: three
-        expect(observers.map(o => o.options.rootMargin)).toEqual(['100% 0px', '300% 0px']);
-        expect(observers[0].targets[0]).toBe(el.querySelector('.vis-outer'));
-        // the space while it waits, no buttons
-        expect(el.querySelector('.vis-outer').classList.contains('vis-loading')).toBe(true);
-        expect(el.querySelector('.vis-buttons')).toBeNull();
-
-        // not near the viewport
-        observers[0].callback([{ isIntersecting: false }]);
-        await wait();
-        expect(fetched).toEqual([]);
-
-        show();
-        await rendered(el);
-        expect(observers[0].disconnected).toBe(true);
-        expect(fetched).toEqual(['/data/bev/def.json', '/data/bev/data.csv']);
-        expect(el.querySelectorAll('.vis-buttons button')).toHaveLength(2);
-        show();
-        await wait();
-        expect(fetched).toHaveLength(2);
-        expect(errors).toEqual([]);
-    });
-
-    test('a margin without a unit is pixels, one the browser refuses is the default one with a warning', async () => {
-        // as Chromium: lengths of pixels or percents
-        const Stub = IntersectionObserver;
-        vi.stubGlobal('IntersectionObserver', class extends Stub {
-            constructor(callback, options) {
-                if (!(options.rootMargin ?? '').split(' ').every(m => /^-?\d*\.?\d+(px|%)$/.test(m)))
-                    throw new DOMException("Failed to construct 'IntersectionObserver': rootMargin must be specified in pixels or percent.", 'SyntaxError');
-                super(callback, options);
-            }
-        });
-        const margins = lazy => {
-            observers = [];
-            const el = document.body.appendChild(document.createElement('div'));
-            const vis = createGenVis(el, { defFile: '/data/bev/def.json', lazy });
-            expect(vis.el.parentNode).toBe(el);
-            return observers.map(o => o.options.rootMargin)[0];
-        };
-        expect(margins(800)).toBe('800px');
-        expect(margins('800')).toBe('800px');
-        expect(margins('800 0')).toBe('800px 0px');
-        expect(margins('50% 0px')).toBe('50% 0px');
-        expect(errors).toEqual([]);
-        expect(margins('800em')).toBe('100% 0px');
-        expect(errors).toEqual([expect.stringContaining("lazy: the margin '800em'")]);
-        await wait();
-        expect(fetched).toEqual([]);
-    });
-
-    test('changes of the props before are used when it is near the viewport', async () => {
-        const el = document.body.appendChild(document.createElement('div'));
-        const vis = createGenVis(el, { defFile: '/data/bev/def.json', state: null, lazy: '800px 0px' });
-        await wait();
-        vis.update({ defFile: '/data/bev/def-bar.json', state: { globals: {} } });
-        await wait();
-        expect(fetched).toEqual([]);
-        expect(observers.map(o => o.options.rootMargin)).toEqual(['800px 0px', '300% 0px']);
-        show();
-        await vi.waitFor(() => expect(el.querySelector('g.vis-mark rect')).not.toBeNull());
-        expect(fetched[0]).toBe('/data/bev/def-bar.json');
-        expect(fetched).not.toContain('/data/bev/def.json');
-        // after it is loaded a change loads it again, as without lazy
-        vis.update({ defFile: '/data/bev/def.json' });
-        await vi.waitFor(() => expect(el.querySelector('.vis-title').textContent).toBe('Bevölkerung'));
-        expect(errors).toEqual([]);
-    });
-
-    test('ahead of the viewport its files are loaded when the browser is idle, it is drawn near it without loading them again', async () => {
-        const el = document.body.appendChild(document.createElement('div'));
-        const vis = createGenVis(el, { defFile: '/data/bev/def.json', lazy: true });
-        await wait();
-        come();
-        await new Promise(resolve => setTimeout(resolve, 200));
-        expect(fetched).toEqual(['/data/bev/def.json', '/data/bev/data.csv']);
-        // loaded, not drawn
-        expect(el.querySelector('svg.vis-svg')).toBeNull();
-        show();
-        await rendered(el);
-        expect(fetched).toHaveLength(2);
-        expect(observers.every(o => o.disconnected)).toBe(true);
-
-        // a definition given after the load ahead is the one drawn
-        const other = document.body.appendChild(document.createElement('div'));
-        const changed = createGenVis(other, { defFile: '/data/bev/def.json', lazy: true });
-        await wait();
-        come();
-        await new Promise(resolve => setTimeout(resolve, 200));
-        changed.update({ defFile: '/data/bev/def-bar.json' });
-        show();
-        await vi.waitFor(() => expect(other.querySelector('g.vis-mark rect')).not.toBeNull());
-        vis.destroy?.();
-        expect(errors).toEqual([]);
-    });
-
-    test('without an IntersectionObserver or with lazy false it is loaded at once', async () => {
-        await mount({ def: lineDef(), data: lineData, lazy: false });
-        expect(observers).toHaveLength(0);
-        vi.stubGlobal('IntersectionObserver', undefined);
-        const el = await mount({ defFile: '/data/bev/def.json', lazy: true });
-        expect(el.querySelector('svg.vis-svg')).not.toBeNull();
-
-        // lazy turned off while it waits
-        vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() { this.done = true } });
-        const other = document.body.appendChild(document.createElement('div'));
-        const vis = createGenVis(other, { def: lineDef(), data: lineData, lazy: true });
-        await wait();
-        expect(other.querySelector('svg.vis-svg')).toBeNull();
-        vis.update({ lazy: false });
-        await rendered(other);
-    });
-
-    test('the observer is disconnected on unmount, the methods of the files need it loaded', async () => {
-        const vm = createGenVis(document.body.appendChild(document.createElement('div')), { def: lineDef(), data: lineData, lazy: true });
-        await expect(vm.image()).rejects.toThrow('not loaded yet');
-        await expect(vm.exportCsv()).rejects.toThrow('not loaded yet');
-        vm.destroy();
-        expect(observers[0].disconnected).toBe(true);
-        expect(errors).toEqual([]);
-    });
-
-    test('the attribute data-lazy, a margin or true', async () => {
-        const el = document.body.appendChild(document.createElement('div'));
-        el.dataset.defFile = '/data/bev/def.json';
-        el.dataset.lazy = '';
-        mountGenVisElement(el);
-        const margin = document.body.appendChild(document.createElement('div'));
-        margin.dataset.defFile = '/data/bev/def.json';
-        margin.dataset.lazy = '1000px';
-        mountGenVisElement(margin);
-        await wait();
-        expect(observers.map(o => o.options.rootMargin)).toEqual(['100% 0px', '300% 0px', '1000px', '300% 0px']);
-        expect(fetched).toEqual([]);
-        show(observers[2]);
-        await rendered(margin);
-        expect(el.querySelector('svg.vis-svg')).toBeNull();
-    });
-});
-
-describe('images', () => {
-    const def = () => ({
-        ...lineDef({ title: 'Titel', subtitle: 'Untertitel', source: 'Quelle' }),
-        globals: { unit: 'a' },
-        controls: [{ type: 'radio', global: 'unit', name: 'Einheit', values: [{ value: 'a', name: 'Absolut' }, { value: 'b', name: 'Anteil' }] }],
-    });
-
-    // without the size of the definition, the images have their own width
-    const fluid = () => {
-        const d = def();
-        delete d.width;
-        return d;
-    };
-
-    const clipboard = () => {
-        const write = vi.fn(async items => { await items[0].items['image/png']; });
-        vi.stubGlobal('ClipboardItem', class { constructor(items) { this.items = items; } });
-        vi.stubGlobal('navigator', { ...navigator, clipboard: { write } });
-        return write;
-    };
-
-    beforeEach(() => {
-        screenshot.copy = screenshot.width = null;
-        URL.createObjectURL = () => 'blob:png';
-        URL.revokeObjectURL = () => {};
-    });
-
-    test('the image takes the rows already loaded, the data is not loaded again', async () => {
-        const vm = createGenVis(document.body.appendChild(document.createElement('div')), { defFile: '/data/bev/def.json' });
-        await rendered(vm.el);
-        const fetched = [];
-        const serve = fetch;
-        vi.stubGlobal('fetch', url => {
-            fetched.push(new URL(url).pathname);
-            return serve(url);
-        });
-        clearCache();
-        await vm.image();
-        expect(fetched).toEqual(['/data/bev/def.json']);
-        expect(screenshot.copy.querySelectorAll('g.vis-mark path').length).toBeGreaterThan(0);
-    });
-
-    test('the buttons are only shown with the props', async () => {
-        clipboard();
-        expect((await mount({ def: def(), data: lineData })).querySelector('.vis-buttons')).toBeNull();
-        const el = await mount({ def: def(), data: lineData, download: true, copy: true });
-        expect([...el.querySelectorAll('.vis-footer .vis-buttons button')].map(b => b.className)).toEqual(['vis-button vis-copy', 'vis-button vis-download']);
-        expect(el.querySelector('.vis-download').title).toBe('Als PNG speichern');
-        // a button of the page in the slot with the class vis-button has the styles of them
-        const slotted = await mount({ def: def(), data: lineData, download: true, slots: {
-            buttons: () => Object.assign(document.createElement('button'), { className: 'vis-button own', disabled: true }),
-        } });
-        expect([...slotted.querySelectorAll('.vis-buttons button')].map(b => b.className)).toEqual(['vis-button own', 'vis-button vis-download']);
-        const { readFileSync } = await import('node:fs');
-        const { root } = await import('./dom.js');
-        const css = readFileSync(`${root}/src/styles.css`, 'utf8');
-        expect(css).toMatch(/\.vis-button svg \{[^}]*stroke: var\(--gen-vis-button-color/);
-        expect(css).toMatch(/\.vis-button:disabled svg \{[^}]*--gen-vis-button-disabled-color/);
-    });
-
-    test('no copy button without the clipboard', async () => {
-        vi.stubGlobal('ClipboardItem', undefined);
-        const el = await mount({ def: def(), data: lineData, copy: true });
-        expect(el.querySelector('.vis-buttons')).toBeNull();
-    });
-
-    test('the image has the selection but not the controls and the hidden entries', async () => {
-        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { screenshot.file = this.download; });
-        const el = await mount({ def: def(), data: lineData, download: 'chart' });
-
-        el.querySelector('.vis-control input[value="b"]').click();
-        el.querySelector('.vis-legend [data-key="Tirol"]').click();
-        await nextTick();
-        el.querySelector('.vis-download').click();
-        await vi.waitFor(() => expect(click).toHaveBeenCalled());
-
-        const copy = screenshot.copy;
-        expect(screenshot.file).toBe('chart.png');
-        expect([...copy.querySelectorAll('.vis-header > div')].map(e => [e.className, e.textContent])).toEqual([
-            ['vis-title', 'Titel'], ['vis-subtitle', 'Untertitel'], ['vis-selection', 'Einheit: Anteil'],
-        ]);
-        expect(copy.querySelector('.vis-controls, .vis-buttons')).toBeNull();
-        expect([...copy.querySelectorAll('.vis-legend .vis-legend-entries > div')].map(e => e.dataset.key)).toEqual(['Wien']);
-        // the copy is removed again, the visualisation keeps its state
-        expect(document.querySelectorAll('.vis')).toHaveLength(1);
-        expect(el.querySelector('.vis-control input[value="b"]').checked).toBe(true);
-        expect(errors).toEqual([]);
-    });
-
-    test('the title and the subtitle with the globals, also of the image and its file', async () => {
-        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { screenshot.file = this.download; });
-        const d = def();
-        d.title = 'Titel {unit}';
-        d.subtitle = 'Einheit {unit}, Untertitel';
-        const el = await mount({ def: d, data: lineData, download: true });
-        const header = e => [...e.querySelectorAll('.vis-header > div')].map(e => e.textContent);
-        expect(header(el)).toEqual(['Titel a', 'Einheit a, Untertitel']);
-
-        el.querySelector('.vis-control input[value="b"]').click();
-        await nextTick();
-        expect(header(el)).toEqual(['Titel b', 'Einheit b, Untertitel']);
-        el.querySelector('.vis-download').click();
-        await vi.waitFor(() => expect(click).toHaveBeenCalled());
-        expect(screenshot.file).toBe('Titel b.png');
-        // the title names the unit: no line of the selection, which would name it twice
-        expect(header(screenshot.copy)).toEqual(['Titel b', 'Einheit b, Untertitel']);
-        expect(errors).toEqual([]);
-    });
-
-    test('the width of the images', async () => {
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-        // of the definition, the default, the prop and the screen (800 in the
-        // tests), with the padding, narrow ones of a larger scale
-        const images = [];
-        const sizes = [{ def: def() }, { def: fluid() }, { def: fluid(), imageWidth: 1600 }, { def: fluid(), imageWidth: 'screen' }, { def: fluid(), imageWidth: 360 }];
-        for (const props of sizes) {
-            const vm = createGenVis(document.body.appendChild(document.createElement('div')), { ...props, data: lineData });
-            await rendered(vm.el);
-            await vm.exportPng('chart');
-            images.push([screenshot.width, screenshot.scale]);
-            vm.destroy();
-        }
-        expect(images).toEqual([['630px', 2], ['830px', 2], ['1630px', 2], ['830px', 2], ['390px', 3]]);
-        expect(errors).toEqual([]);
-    });
-
-    test('the copy button writes the image to the clipboard', async () => {
-        const write = clipboard();
-        const el = await mount({ def: def(), data: lineData, copy: true });
-        el.querySelector('.vis-copy').click();
-        await vi.waitFor(() => expect(el.querySelector('.vis-copy').title).toBe('Kopiert'));
-        expect(write).toHaveBeenCalledTimes(1);
-        expect(await write.mock.calls[0][0][0].items['image/png']).toBeInstanceOf(Blob);
-        expect(errors).toEqual([]);
-    });
-
-    test('an error of the copy rejects the image', async () => {
-        registerMarkType('test:once', markTypes['cartesian:line']);
-        const vm = createGenVis(document.body.appendChild(document.createElement('div')), { def: { ...def(), marks: [{ ...def().marks[0], type: 'test:once' }] }, data: lineData });
-        await rendered(vm.el);
-        // the copy is drawn again, without the mark type
-        delete markTypes['test:once'];
-        await expect(vm.image()).rejects.toThrow("marks[0].type: unknown mark type 'test:once'");
-        expect(document.querySelectorAll('.vis')).toHaveLength(1);
-        vm.destroy();
-        errors.length = 0;
-    });
-
-    test('controls of the presentation are not in the selection', async () => {
-        const d = def();
-        d.globals.scale = 'shared';
-        d.controls.push({ type: 'radio', global: 'scale', name: 'Skala', inImage: false, values: [{ value: 'shared', name: 'Geteilt' }, { value: 'free', name: 'Getrennt' }] });
-        expect(selection(prepareDef(d))).toBe('Einheit: Absolut');
-    });
-
-    test('the image has no legend of the facets, their titles name them', async () => {
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-        const el = await mount({ def: { ...def(), facets: { by: 'c', cols: 2 } }, data: lineData, download: true });
-        expect(el.querySelector('.vis-legend[data-dim="c"]')).not.toBeNull();
-
-        el.querySelector('.vis-download').click();
-        await vi.waitFor(() => expect(screenshot.copy).not.toBeNull());
-        expect(screenshot.copy.querySelector('.vis-legend[data-dim="c"]')).toBeNull();
-        expect([...screenshot.copy.querySelectorAll('.vis-facet-title')].map(e => e.textContent)).toEqual(['Wien', 'Tirol']);
-        expect(errors).toEqual([]);
-    });
-
-    test('the buttons of the slot are before the others and not in the image', async () => {
-        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { screenshot.file = this.download; });
-        const el = await mount({ def: def(), data: lineData, download: true, slots: {
-            buttons: ({ save, canCopy }) => html('button', { class: 'own', 'data-copy': String(canCopy), onClick: save }),
-        } });
-        expect([...el.querySelectorAll('.vis-buttons button')].map(b => b.className)).toEqual(['own', 'vis-button vis-download']);
-        expect(el.querySelector('.own').dataset.copy).toBe('false');
-
-        // the own button saves the image too, without the buttons
-        el.querySelector('.own').click();
-        await vi.waitFor(() => expect(screenshot.file).toBe('Titel.png'));
-        expect(screenshot.copy.querySelector('.vis-buttons, .own')).toBeNull();
-        expect(errors).toEqual([]);
-    });
-
-    test('only the buttons of the slot', async () => {
-        const el = await mount({ def: def(), data: lineData, slots: { buttons: () => html('button', { class: 'own' }) } });
-        expect([...el.querySelectorAll('.vis-buttons button')].map(b => b.className)).toEqual(['own']);
-    });
-
-    test('rendered once it is drawn', async () => {
-        const onRendered = vi.fn();
-        const el = await mount({ def: def(), data: lineData, onRendered });
-        expect(el.querySelector('svg.vis-svg path')).not.toBeNull();
-        expect(onRendered).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -4399,54 +2518,6 @@ describe('grids of facets: edge cases', () => {
     });
 });
 
-describe('the total of the stacked values in the hover', () => {
-    const stackDef = () => {
-        const def = lineDef();
-        def.dims.type = { column: 'type', type: 'categorical', categories: { a: {}, b: {} } };
-        def.marks = { type: 'bar', by: 'type', stack: true, width: 10, fill: 'red' };
-        return def;
-    };
-    test('a row of the sum below the rows, {total} of the title, values for templates without a cell', async () => {
-        const def = stackDef();
-        def.dims.type.hover = {};
-        def.dims.type.categories = { a: {}, b: {}, n: {}, sum: {} };
-        def.marks.stack = "@type != 'sum'";
-        def.dims.half = { column: 'half', type: 'categorical', fromData: true, hover: { cell: false } };
-        def.hover = { total: 'Gesamt', title: '{half}: {total}' };
-        const data = 'year,value,land,type,half\n2020,5,Wien,a,H1\n2020,2,Wien,b,H1\n2020,-1,Wien,n,H1\n2020,6,Wien,sum,H1';
-        const el = await mount({ def, data });
-        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }));
-        await nextTick();
-        const total = el.querySelector('.vis-hover tr.vis-hover-total');
-        expect([...total.querySelectorAll('td')].map(t => t.textContent).filter(Boolean)).toEqual(['Gesamt', '6,0']);
-        expect(el.querySelector('.vis-hover-title').textContent).toBe('H1: 6,0');
-        expect(el.querySelectorAll('.vis-hover td[data-dim="half"]')).toHaveLength(0);
-        // the rows of the table are the rows before the total
-        expect(total.previousElementSibling.classList.contains('vis-hover-entry')).toBe(true);
-        // the name is in the column of the names of the rows, after their swatches
-        const entry = [...total.previousElementSibling.querySelectorAll('td')];
-        expect(entry[0].classList.contains('vis-swatch')).toBe(true);
-        expect([...total.querySelectorAll('td')].findIndex(t => t.textContent == 'Gesamt')).toBe(1);
-        // true: the name of the locale
-        def.hover.total = true;
-        const named = await mount({ def, data });
-        named.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }));
-        await nextTick();
-        expect(named.querySelectorAll('.vis-hover tr.vis-hover-total td')[1].textContent).toBe('Gesamt');
-    });
-
-    test('a row which is not stacked is not the nearest one in a segment of a stack', async () => {
-        const { nearestRow } = await import('@/comp/facet-hover');
-        const rows = [{ y: 6, t: 'sum' }, { y: 5, t: 'a' }, { y: 2, t: 'b' }];
-        const stacks = new Map([[rows[1], [0, 5]], [rows[2], [5, 7]]]);
-        const stackOf = r => stacks.get(r) ?? [r.y, r.y];
-        const isStacked = r => stacks.has(r);
-        expect(nearestRow(rows, 6, 'y', stackOf, isStacked).t).toBe('b');
-        expect(nearestRow(rows, 8, 'y', stackOf, isStacked).t).toBe('b');
-        expect(nearestRow(rows, 6, 'y', stackOf).t).toBe('sum');
-    });
-});
-
 describe('periods of dates (interval)', () => {
     const def = () => ({
         width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 }, locale: 'de',
@@ -4632,35 +2703,6 @@ describe('the categories of band and point scales in the order of the categories
             const xs = [...d.matchAll(/[ML]([\d.]+),/g)].map(m => +m[1]).slice(0, 3);
             expect(xs.map(Math.round)).toEqual([...cx].sort((a, b) => a - b).map(Math.round));
         }
-        expect(errors).toEqual([]);
-    });
-});
-
-describe('the hover of the stacks of stackBy', () => {
-    test('the class under the pointer, its marker in the middle of the class', async () => {
-        const def = {
-            width: 440, height: 240, margins: { top: 10, right: 20, bottom: 30, left: 20 },
-            transform: { type: 'bin', column: 'v', edges: [0, 5, 10], by: 'g', start: 'lo', end: 'hi' },
-            dims: {
-                x: { column: 'v', type: 'numeric', domain: [0, 10], pad: 0 },
-                lo: { column: 'lo', type: 'numeric', hover: {} },
-                y: { column: 'count', type: 'numeric', zero: true, hover: {} },
-                g: { column: 'g', type: 'categorical', categories: { a: {}, b: {} }, hover: {} },
-            },
-            marks: { type: 'bar', by: 'g', stack: true, x0: 'lo', x1: 'hi' },
-        };
-        const el = await mount({ def, data: 'v,g\n1,a\n2,b\n3,b\n7,a' });
-        const at = async x => {
-            el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: x, clientY: 100 }));
-            await nextTick();
-            return [el.querySelector('.vis-hover-title').textContent, Math.floor(+el.querySelector('g.vis-hover-marker line').getAttribute('x1'))];
-        };
-        // 400 pixels of 0 to 10 (the pointer in the coordinates of the plot
-        // area here): the right half of the first class is the first one
-        expect(await at(180)).toEqual(['0', 100]);
-        expect(await at(220)).toEqual(['5', 300]);
-        expect(await at(390)).toEqual(['5', 300]);
-        expect(await at(5)).toEqual(['0', 100]);
         expect(errors).toEqual([]);
     });
 });
@@ -4922,5 +2964,376 @@ describe('gaps: lines and areas break where a step is missing', () => {
         expect(gaps({ type: 'bar', gaps: 1 }, x)).toEqual([
             `marks[0].gaps: the step of the points of a line or an area (of cartesian charts): a number of a numeric dim, e.g. 1, an interval of a date one, e.g. "month" or "3 months"`,
         ]);
+    });
+});
+
+describe('the headers of the rows of a grid (review of 5.1)', () => {
+    test('a prop of the titles which is none anymore is removed, also of the vertical headers', async () => {
+        const def = {
+            width: 600, height: 400, globals: { tint: 'red' },
+            facets: { by: { rows: 'r', cols: 'k' }, title: { props: { color: '@tint' } } },
+            dims: { x: { column: 'x', type: 'numeric' }, y: { column: 'y', type: 'numeric' }, r: { column: 'r' }, k: { column: 'k' } },
+            marks: { type: 'line' },
+        };
+        const rows = 'x,y,r,k\n1,1,a,c\n2,2,a,c\n1,1,a,d\n2,2,a,d\n1,1,b,c\n2,2,b,c\n1,1,b,d\n2,2,b,d';
+        const { el, vis } = await mountVis({ def, data: rows });
+        const colors = () => [...el.querySelectorAll('.vis-facet-row-title text, .vis-facet-col-title')].map(e => e.style.color);
+        expect(colors()).toEqual(['red', 'red', 'red', 'red']);
+        expect(el.querySelectorAll('.vis-facet-row-title-vertical text')).toHaveLength(2);
+        vis.update({ globals: { tint: null } });
+        await vi.waitFor(() => expect(colors()).toEqual(['', '', '', '']));
+        vis.update({ globals: { tint: 'blue' } });
+        await vi.waitFor(() => expect(colors()).toEqual(['blue', 'blue', 'blue', 'blue']));
+    });
+});
+
+const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien\n2020,2,Tirol\n2021,3,Tirol\n2022,1,Tirol\n2020,3,Salzburg\n2021,1,Salzburg\n2022,2,Salzburg';
+
+describe('the legend of the keyboard (review of 5.1)', () => {
+    // the points of the fixtures of three lands, a title of a global
+    const lineDef = (options = {}) => {
+        const def = pointDef({ title: '{col}', globals: { col: 'value' } });
+        def.dims.c.categories.Salzburg = 'green';
+        return { ...def, ...options };
+    };
+
+    test('shift with enter or space shows only the entry, again all of them', async () => {
+        const el = await mount({ def: lineDef(), data });
+        const entry = k => el.querySelector(`.vis-legend-entry[data-key="${k}"]`);
+        const visible = () => [...el.querySelectorAll('.vis-legend-entry')].map(e => e.dataset.visible);
+        const press = async (k, init) => {
+            entry(k).dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+            await nextTick();
+        };
+        // a click before on the entry (its visibility before is the one of a double click) is not the one of the keys
+        entry('Tirol').click();
+        await nextTick();
+        expect(visible()).toEqual(['true', 'false', 'true']);
+        await press('Tirol', { key: 'Enter', shiftKey: true });
+        expect(visible()).toEqual(['false', 'true', 'false']);
+        await press('Tirol', { key: ' ', shiftKey: true });
+        expect(visible()).toEqual(['true', 'true', 'true']);
+        // without shift a toggle
+        await press('Wien', { key: ' ' });
+        expect(visible()).toEqual(['false', 'true', 'true']);
+    });
+});
+
+describe('the highlight of a dim whose name has a space (review of 5.1)', () => {
+    test('the groups get an attribute of the encoded name, the highlight finds them', async () => {
+        const def = {
+            width: 400, height: 200,
+            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', 'my land': { column: 'land', legend: {}, hover: {} } },
+            marks: [{ type: 'line', by: 'my land', highlight: { 'stroke-width': 4 } }],
+        };
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,3,Tirol\n2021,4,Tirol' });
+        expect(el.querySelector('.vis-error')).toBe(null);
+        const paths = [...el.querySelectorAll('g.vis-mark path')];
+        expect(paths).toHaveLength(2);
+        const names = paths.flatMap(p => [...p.attributes].map(a => a.name).filter(n => n.startsWith('data-group-')));
+        expect(names).toEqual(['data-group-my.20.land', 'data-group-my.20.land']);
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+        await nextTick();
+        expect(highlighted(el, 'path').map(p => p.getAttribute('data-group-my.20.land'))).toEqual(['Wien']);
+    });
+});
+
+describe('the slots of the core without Vue (review of 5.2)', () => {
+    const lineDef = tinyLineDef();
+    const lineData = tinyCsv;
+
+    test('a new slot of the hover draws the hover of the same row (at the next move)', async () => {
+        const { el, vis } = await mountVis({ def: lineDef, data: lineData, slots: { hover: ({ title }) => `A ${title}` } });
+        const move = () => moveTo(el, 10, 50);
+        await move();
+        expect(el.querySelector('.vis-hover').textContent).toBe('A 2020');
+        vis.update({ slots: { hover: ({ title }) => `B ${title}` } });
+        await nextTick();
+        await move();
+        expect(el.querySelector('.vis-hover').textContent).toBe('B 2020');
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('legends of onlyData (review of 5.2)', () => {
+    test('a double click (and shift+enter) hides the categories not shown too, they stay hidden when they are in the rows again', async () => {
+        const def = {
+            width: 400, height: 200, globals: { from: 2020 }, filter: '@x >= @from',
+            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: { column: 'land', legend: { onlyData: true }, categories: { Wien: 'red', Tirol: 'blue', Salzburg: 'green' } } },
+            controls: [{ type: 'radio', global: 'from', name: 'Ab', values: [{ id: 'a', name: '2020', value: 2020 }, { id: 'b', name: '2022', value: 2022 }] }],
+            marks: [{ type: 'line', by: 'c' }],
+        };
+        const data = 'year,value,land\n2020,1,Salzburg\n2021,2,Salzburg\n2022,1,Wien\n2023,2,Wien\n2022,3,Tirol\n2023,4,Tirol';
+        const el = await mount({ def, data });
+        const entries = () => [...el.querySelectorAll('.vis-legend-entry')].map(e => [e.dataset.key, e.dataset.visible]);
+        const control = async id => {
+            el.querySelector(`.vis-control input[value="${id}"]`).click();
+            await nextTick();
+        };
+        await control('b');
+        expect(entries()).toEqual([['Wien', 'true'], ['Tirol', 'true']]);
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        await nextTick();
+        expect(entries()).toEqual([['Wien', 'true'], ['Tirol', 'false']]);
+        await control('a');
+        expect(entries()).toEqual([['Wien', 'true'], ['Tirol', 'false'], ['Salzburg', 'false']]);
+        // again: all of them
+        el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
+        await nextTick();
+        expect(entries()).toEqual([['Wien', 'true'], ['Tirol', 'true'], ['Salzburg', 'true']]);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('a `style` of the props of a mark is set through the CSSOM (a strict content security policy of styles) (review of 5.2)', () => {
+    const def = style => ({ width: 300, height: 200, globals: { s: style ?? '' }, dims: { x: 'x', y: 'y' },
+        marks: [{ type: 'point', fill: 'var(--own-fill, red)', style: '@s' }] });
+    const data = 'x,y\n1,2\n2,3';
+    const circles = el => [...el.querySelectorAll('g.vis-mark circle')];
+    // a draw of another style, `drawn` holds after it
+    const redraw = async (vis, style, drawn) => {
+        vis.update({ globals: { s: style } });
+        await until(drawn);
+        await nextTick();
+    };
+
+    test('its declarations as properties, no style attribute written, the styles of css variables kept', async () => {
+        const written = [];
+        const set = Element.prototype.setAttribute;
+        Element.prototype.setAttribute = function(name, value) {
+            if (name == 'style')
+                written.push(value);
+            return set.call(this, name, value);
+        };
+        try {
+            const { el, vis } = await mountVis({ def: def('font-weight: bold; --size: 3; stroke: rgb(0, 0, 0) !important'), data });
+            const [c] = circles(el);
+            expect(c.style.getPropertyValue('font-weight')).toBe('bold');
+            expect(c.style.getPropertyValue('--size').trim()).toBe('3');
+            expect(c.style.getPropertyPriority('stroke')).toBe('important');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+            // another style: the declarations of before which it has not are removed, the fill stays
+            await redraw(vis, 'opacity: 0.5', () => c.style.getPropertyValue('opacity') == '0.5');
+            expect(c.isConnected).toBe(true);
+            expect(c.style.getPropertyValue('font-weight')).toBe('');
+            expect(c.style.getPropertyValue('opacity')).toBe('0.5');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+            await redraw(vis, '', () => c.style.getPropertyValue('opacity') == '');
+            expect(c.style.getPropertyValue('opacity')).toBe('');
+            expect(c.style.getPropertyValue('fill')).toBe('var(--own-fill, red)');
+        } finally {
+            Element.prototype.setAttribute = set;
+        }
+        expect(written).toEqual([]);
+    });
+
+    test('a style which loads from elsewhere is not set', async () => {
+        const el = await mount({ def: def('fill: url(http://evil.example/a.png); opacity: 0.5'), data });
+        expect(circles(el)[0].style.getPropertyValue('opacity')).toBe('');
+    });
+});
+
+describe('the texts of html of an expression (review of 5.2)', () => {
+    test('format() of the source (of a name which is no global, evaluated in the scope of the chart) is in the locale of the chart', async () => {
+        const el = await mount({ def: { locale: 'de', globals: { h: '<b>' }, subtitle: "=format(@totalWidth / 3, '.1f')",
+            source: "=cat('Q: ', format(@totalWidth / 3, '.1f'), ' ', @h)", dims: { x: 'a', y: 'b' }, marks: [{ type: 'point' }] }, data: 'a,b\n1,2' });
+        const width = el.querySelector('.vis-subtitle').textContent;
+        expect(width).toMatch(/^\d+,\d$/);
+        // (the globals are texts in html)
+        expect(el.querySelector('.vis-footer').textContent).toContain(`Q: ${width} <b>`);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('format() of an expression of only globals (review of 5.2)', () => {
+    test('is in the locale of the chart (it was the plain value)', async () => {
+        const def = { title: "=format(@g, '.1f')", globals: { g: 1.25 }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
+        const el = await mount({ def, data: [{ x: 1, y: 1 }, { x: 2, y: 2 }] });
+        expect(el.querySelector('.vis-title').textContent).toBe('1,3');
+    });
+    test('of a locale of a global', async () => {
+        const def = { locale: '=@lang', title: "=format(@g, '.1f')", globals: { g: 1.25, lang: 'en' }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
+        const el = await mount({ def, data: [{ x: 1, y: 1 }, { x: 2, y: 2 }] });
+        expect(el.querySelector('.vis-title').textContent).toBe('1.3');
+    });
+});
+
+describe('single marks and annotations of a parent and a child (review of 5.2)', () => {
+    test('two objects of the same type (or one without a type) are merged key by key', () => {
+        expect(mergeAll([{ annotations: { type: 'line', y: 3 } }, { annotations: { type: 'line', stroke: 'red' } }]).annotations)
+            .toEqual({ type: 'line', y: 3, stroke: 'red' });
+        expect(mergeAll([{ marks: { type: 'line', stroke: 'red' } }, { marks: { 'stroke-width': 2 } }]).marks)
+            .toEqual({ type: 'line', stroke: 'red', 'stroke-width': 2 });
+    });
+
+    test('two objects of different types: the later one replaces the earlier one', () => {
+        expect(mergeAll([{ annotations: { type: 'line', y: 3, label: 'a' } }, { annotations: { type: 'band', x: [1, 2] } }]).annotations)
+            .toEqual({ type: 'band', x: [1, 2] });
+        expect(mergeAll([{ marks: { type: 'line', stroke: 'red' } }, { marks: { type: 'bar' } }]).marks).toEqual({ type: 'bar' });
+    });
+
+    test('two objects of different ids are both, of the same id merged', () => {
+        expect(mergeAll([{ marks: { id: 'a', type: 'line' } }, { marks: { id: 'b', type: 'point' } }]).marks)
+            .toEqual([{ id: 'a', type: 'line' }, { id: 'b', type: 'point' }]);
+        expect(mergeAll([{ marks: { id: 'a', type: 'line' } }, { marks: { id: 'a', stroke: 'red' } }]).marks)
+            .toEqual({ id: 'a', type: 'line', stroke: 'red' });
+    });
+
+    test('"type": null of an id removes the mark (the annotation) of the id', () => {
+        const parent = { marks: [{ id: 'bars', type: 'bar' }, { id: 'labels', type: 'label', text: '@y' }], annotations: [{ id: 'zero', type: 'line', y: 0 }] };
+        expect(mergeAll([parent, { marks: { id: 'labels', type: null }, annotations: [{ id: 'zero', type: null }] }]))
+            .toEqual({ marks: [{ id: 'bars', type: 'bar' }], annotations: [] });
+        // of a single mark of the id, and of an id the parent has not
+        expect(mergeAll([{ marks: { id: 'a', type: 'line' } }, { marks: { id: 'a', type: null } }]).marks).toEqual([]);
+        expect(mergeAll([parent, { marks: [{ id: 'x', type: null }] }]).marks).toEqual(parent.marks);
+    });
+
+    test('a child without the mark of the parent is drawn without it, no warning', async () => {
+        const parent = { dims: { x: 'c', y: 'v' }, marks: [{ id: 'bars', type: 'bar' }, { id: 'labels', type: 'label', text: '@y' }] };
+        const def = mergeAll([parent, { marks: { id: 'labels', type: null } }]);
+        expect(validateDef(def)).toEqual([]);
+        const el = await mount({ def, data: [{ c: 'a', v: 1 }, { c: 'b', v: 2 }] });
+        expect(el.querySelectorAll('.vis-mark text')).toHaveLength(0);
+        expect(el.querySelectorAll('.vis-mark rect')).toHaveLength(2);
+    });
+});
+
+describe('domainIgnores in an or, an if and a match (review of 5.2)', () => {
+    const month = { '==': ['@month', '@globals.month'] };
+    const big = { '>': ['@v', 10] };
+    const small = { '<': ['@v', 3] };
+
+    test('or: true, all rows (the union over the months)', () => {
+        expect(withoutConditions({ or: [month, big] }, ['month'])).toEqual({ or: [true, big] });
+    });
+
+    test('if of a condition of an ignored dim: the rows of either branch', () => {
+        expect(withoutConditions({ if: [month, big, small] }, ['month'])).toEqual({ or: [big, small] });
+        // without an else no row of it, a later condition of other dims stays
+        expect(withoutConditions({ if: [month, big] }, ['month'])).toEqual({ or: [big, false] });
+        const zone = { '==': ['@zone', 'AT'] };
+        expect(withoutConditions({ if: [zone, { and: [month, big] }, month, small, true] }, ['month']))
+            .toEqual({ if: [zone, { and: [true, big] }, { or: [small, true] }] });
+    });
+
+    test('match of an ignored dim: the rows of any case or of its default', () => {
+        expect(withoutConditions({ match: ['@month', { 1: big, 2: small }] }, ['month'])).toEqual({ or: [big, small, false] });
+        expect(withoutConditions({ match: ['@zone', { AT: month }, small] }, ['month'])).toEqual({ match: ['@zone', { AT: true }, small] });
+    });
+
+    test('the domain of an if of the month is the one of both branches', async () => {
+        const rows = [{ m: 1, v: 100 }, { m: 1, v: 5 }, { m: 2, v: 50 }, { m: 2, v: 1 }];
+        // in month 1 the large values, in the others the small ones
+        const def = { globals: { month: 2 }, filter: '=if(@month == @globals.month, @v > 10, @v < 10)',
+            dims: { month: 'm', x: 'm', y: { column: 'v', scale: { domainIgnores: ['month'], zero: false, nice: false } } }, marks: [{ type: 'point' }] };
+        const el = await mount({ def, data: rows });
+        const labels = [...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent);
+        // the domain of 1 to 100, not of the first branch only (50 and 100)
+        expect(Number(labels[0])).toBeLessThan(10);
+    });
+});
+
+describe('fields of the entries of the controls in the text of a mark (review of 5.2)', () => {
+    test('{group:name} is filled as {group}, of the selected entry', async () => {
+        const def = { globals: { unit: 'kg', group: 'a' },
+            controls: [{ global: 'group', type: 'select', values: [{ value: 'a', name: 'Alpha', short: 'Al' }, { value: 'b', name: 'Beta' }] }],
+            dims: { x: 'c', y: 'v' }, marks: [{ type: 'bar' }, { type: 'label', text: '{group:name} ({group}, {group:short}) {unit} {other}', filter: '@c == "p"' }] };
+        const el = await mount({ def, data: [{ c: 'p', v: 1 }, { c: 'q', v: 2 }] });
+        const texts = () => [...el.querySelectorAll('.vis-mark text')].map(t => t.textContent);
+        // (an unknown name stays as it is)
+        expect(texts()).toEqual(['Alpha (a, Al) kg {other}']);
+        expect(errors.filter(e => !e.includes('other'))).toEqual([]);
+        expect(validateDef(def).filter(w => !w.includes('other'))).toEqual([]);
+    });
+});
+
+describe('a reference of a template of a global in a transform (documented) (review of 5.2)', () => {
+    test('"@{v}" of an object and var(\'{v}\') of the string syntax are the column the global names', async () => {
+        for (const expr of [{ '*': ['@{v}', 2] }, "=var('{v}') * 2"]) {
+            const def = { globals: { v: 'a' }, transform: [{ type: 'calc', as: 't', expr }], dims: { x: 'c', y: 't' }, marks: [{ type: 'text', text: '@y' }] };
+            const el = await mount({ def, data: [{ c: 1, a: 5 }, { c: 2, a: 6 }] });
+            expect([...el.querySelectorAll('.vis-mark text')].map(t => t.textContent)).toEqual(['10', '12']);
+        }
+    });
+});
+
+describe('the legend (review of 5.2)', () => {
+    test('measures each name in its own font (an entry of a font size of its own)', async () => {
+        const def = {
+            width: 400, height: 200,
+            dims: { x: { column: 'year', type: 'numeric' }, y: 'value', land: { column: 'land', legend: { props: { style: "=match(@name, {Wien: 'font-size: 30px'}, 'font-size: 10px')" } } } },
+            marks: [{ type: 'line', by: 'land' }],
+        };
+        const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,3,Graz\n2021,4,Graz' });
+        const widths = Object.fromEntries([...el.querySelectorAll('.vis-legend-entry')].map(e => [e.dataset.key, parseFloat(e.querySelector('span').style.minWidth)]));
+        // 0.55 of the font size per character without a canvas (see textWidth)
+        expect(widths).toEqual({ Wien: Math.ceil(0.55*30*4), Graz: Math.ceil(0.55*10*4) });
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('a content security policy of styles (review of 5.2)', () => {
+    const lineDef = tinyLineDef();
+    const lineData = tinyCsv;
+
+    test('the styles of the html of a definition are properties of its elements, no attributes the page parses', async () => {
+        const imported = [];
+        const importNode = document.importNode;
+        document.importNode = function (node, deep) {
+            imported.push(node.querySelectorAll?.('[style]').length ?? 0);
+            return importNode.call(this, node, deep);
+        };
+        onTestFinished(() => document.importNode = importNode);
+        const { el, vis } = await mountVis({ def: { ...lineDef, source: 'Quelle: <span style="color: red; position: fixed">Statistik</span> <b>2024</b>' }, data: lineData });
+        const span = el.querySelector('.vis-footer span span');
+        expect(span.style.color).toBe('red');
+        // (not of the position, see cleanAttributes)
+        expect(span.style.position).toBe('');
+        expect(imported.length).toBeGreaterThan(0);
+        expect(imported.every(n => n == 0)).toBe(true);
+        // the same html again (a draw of a new prop) is not drawn anew
+        const count = imported.length;
+        vis.update({ csv: true });
+        await nextTick();
+        expect(el.querySelector('.vis-csv')).not.toBeNull();
+        expect(el.querySelector('.vis-footer span span')).toBe(span);
+        expect(imported.length).toBe(count);
+        expect(errors).toEqual([]);
+    });
+
+    test('the stylesheets of the exports have the nonce of the chart', async () => {
+        const styles = [];
+        const append = document.head.appendChild;
+        document.head.appendChild = function (node) {
+            if (node.localName == 'style')
+                styles.push(node);
+            return append.call(this, node);
+        };
+        onTestFinished(() => document.head.appendChild = append);
+        const { vis } = await mountVis({ def: lineDef, data: lineData, nonce: 'abc' });
+        await vis.exportSvg();
+        // the one of the pseudo-elements of the copy, see utils/export-svg.js
+        expect(styles.length).toBeGreaterThan(0);
+        styles.forEach(s => expect(s.nonce).toBe('abc'));
+        expect(errors).toEqual([]);
+    });
+
+    test('genVisExport: the stylesheets of css and of gen-vis have the nonce of the options', async () => {
+        await import('@/export.js');
+        const styles = [];
+        const append = document.head.appendChild;
+        document.head.appendChild = function (node) {
+            if (node.localName == 'style' || node.localName == 'link')
+                styles.push(node);
+            return append.call(this, node);
+        };
+        onTestFinished(() => document.head.appendChild = append);
+        const { svg } = await window.genVisExport({ def: lineDef, data: lineData, css: '.vis-title { color: red; }', nonce: 'abc' });
+        expect(svg).toMatch(/^<svg/);
+        expect(styles.map(s => s.className)).toContain('gen-vis-export');
+        styles.forEach(s => expect(s.nonce).toBe('abc'));
+        // and the one of the highlights of the chart
+        expect(document.querySelector('.vis > style').nonce).toBe('abc');
+        expect(errors).toEqual([]);
     });
 });

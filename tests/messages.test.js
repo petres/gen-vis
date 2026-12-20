@@ -4,6 +4,7 @@
 // 4 is not read
 import { describe, test, expect, vi } from 'vitest';
 import { errors, useDom, mount } from './dom.js';
+import { validateDef } from '@/utils/validate.js';
 
 useDom();
 
@@ -158,5 +159,42 @@ describe('a definition of gen-vis 4 is not read, the chart shows the one error',
             .toBe(`'http://h/def.json' is no definition of gen-vis 5: its $schema is the one of gen-vis 4, ${hint}`);
         // the keys of 4.x with their $schema: the error of the keys
         expect(await errorOf(old({ $schema: schema4 }))).toBe(`the inline definition is a definition of gen-vis 4 (its "mapping", "plot", "options"): ${reads}`);
+    });
+});
+
+describe('keys the code reads and the schema has (review of 5.2)', () => {
+    test('the id of an annotation is no dim: no warning, also beside a dim id', async () => {
+        const def = { dims: { x: 'c', y: 'v', id: 'c' }, marks: [{ type: 'line' }], annotations: [{ id: 'target', type: 'line', y: 15, label: 'Ziel' }] };
+        expect(validateDef(def)).toEqual([]);
+        const el = await mount({ def, data: [{ c: 1, v: 10 }, { c: 2, v: 20 }] });
+        expect(el.querySelectorAll('line.vis-annotation').length).toBe(1);
+        expect(errors).toEqual([]);
+    });
+});
+
+describe('the hints of the warnings of values which are no numbers or dates (review of 5.2)', () => {
+    const warnings = async (def, data) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            await mount({ def, data });
+            return warn.mock.calls.map(c => c.join(' '));
+        } finally {
+            warn.mockRestore();
+        }
+    };
+    test('dataFormat of separators of thousands only of CSV, not of JSON', async () => {
+        const def = { dims: { x: 'x', y: { column: 'y', type: 'numeric' } }, marks: [{ type: 'line' }] };
+        const csv = await warnings(def, 'x,y\n1,"1,234"\n2,"2,345"\n');
+        expect(csv.some(w => w.includes('"dataFormat": {"thousands": ","}'))).toBe(true);
+        const json = await warnings(def, [{ x: 1, y: '1,234' }, { x: 2, y: '2,345' }]);
+        expect(json.some(w => w.includes('no numbers'))).toBe(true);
+        expect(json.some(w => w.includes('dataFormat'))).toBe(false);
+    });
+    test('the format of a parse also of a column of a transform, which is read in it (and as usual)', async () => {
+        const def = { dims: { x: { column: 'd', parse: '%Y%m%d' }, y: 'y' }, marks: [{ type: 'line' }],
+            transform: [{ type: 'calc', expr: "=cat('x', @d)", as: 'd' }] };
+        const ws = await warnings(def, [{ d: '20240101', y: 1 }, { d: '20240102', y: 2 }]);
+        const w = ws.find(w => w.includes("column 'd'"));
+        expect(w).toContain(`no dates of the format '%Y%m%d'`);
     });
 });

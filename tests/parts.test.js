@@ -6,7 +6,8 @@ import { describe, test, expect, vi, onTestFinished } from 'vitest';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { fitText } from '@/utils/draw';
 import { tickValues } from '@/coords/ticks';
-import { errors, useDom, mount, mountVis, nextTick, rendered, highlighted, highlightCss, settled } from './dom.js';
+import { errors, useDom, mount, mountVis, nextTick, rendered, highlighted, highlightCss, settled, svgTransforms, move, frame } from './dom.js';
+import { lineDef as linesAndPoints, lineData } from './helpers/fixtures.js';
 
 // the ticks computed, see 'fixed ticks of dates'
 vi.mock('@/coords/ticks', async original => {
@@ -14,30 +15,10 @@ vi.mock('@/coords/ticks', async original => {
     return { ...module, tickValues: vi.fn(module.tickValues) };
 });
 
-useDom();
+useDom({ strict: true });
 
-const lineDef = (options = {}) => ({
-    width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 }, ...options,
-    dims: {
-        x: { column: 'year', type: 'numeric', ticks: 5 },
-        y: { column: 'value', type: 'numeric', ticks: 5, hover: { format: ',.1f' } },
-        c: { column: 'land', legend: {}, hover: {}, categories: { Wien: 'red', Tirol: 'blue' } },
-    },
-    marks: [
-        { id: 'lines', type: 'line', by: 'c' },
-        { id: 'dots', type: 'point', by: 'c' },
-    ],
-});
-
-const lineData = `year,value,other,land
-2020,1,10,Wien
-2021,,20,Wien
-2022,3,30,Wien
-2023,4,40,Wien
-2020,2,20,Tirol
-2021,2,20,Tirol
-2022,2,20,Tirol
-2023,2,20,Tirol`;
+// the marks of lineDef of the fixtures with ids
+const lineDef = (options = {}) => linesAndPoints({ marks: [{ id: 'lines', type: 'line', by: 'c' }, { id: 'dots', type: 'point', by: 'c' }], ...options });
 
 const select = async (el, id) => {
     el.querySelector(`.vis-control input[value="${id}"]`).click();
@@ -78,7 +59,6 @@ describe('the parts of a definition as expressions of the global of a control', 
         expect(el.querySelectorAll('g.vis-mark circle')).toHaveLength(7);
         expect(el.querySelector('g.vis-mark circle').getAttribute('r')).toBe('3');
         expect(el.querySelector('.vis-subtitle').textContent).toBe('');
-        expect(errors).toEqual([]);
     });
 
     test('the geometry of a map of a global, e.g. other features', async () => {
@@ -100,7 +80,6 @@ describe('the parts of a definition as expressions of the global of a control', 
         expect(el.querySelectorAll('.vis-features path')).toHaveLength(3);
         await select(el, 'ab');
         expect(el.querySelectorAll('.vis-features path')).toHaveLength(2);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -135,7 +114,6 @@ describe('globals of the page', () => {
         expect(el.querySelector('.vis-title').textContent).toBe('Werte!');
         // not a change of the user
         expect(states).toEqual([]);
-        expect(errors).toEqual([]);
     });
 
     test('data-globals of the standalone script', async () => {
@@ -182,7 +160,6 @@ describe('filters of rows', () => {
         el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }));
         await nextTick();
         expect([...el.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(r => r.textContent)).toEqual(['Tirol2,0']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -198,7 +175,6 @@ describe('props', () => {
         const wien = el.querySelector('g.vis-group[data-group-c="Wien"] circle');
         const tirol = el.querySelector('g.vis-group[data-group-c="Tirol"] circle');
         expect([wien.getAttribute('cx'), wien.getAttribute('r'), tirol.getAttribute('r')]).toEqual(['-5', '6', '2']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -234,7 +210,6 @@ describe('scales', () => {
         const rect = el.querySelector('g.vis-mark[data-mark="zero"] rect');
         expect(['x', 'height', 'width'].map(a => Math.round(rect.getAttribute(a)))).toEqual([183, 125, 125]);
         expect(el.querySelector('.vis-annotation.vis-text').getAttribute('dy')).toBe('125');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -285,16 +260,10 @@ describe('groups of band scales', () => {
         expect([...el.querySelectorAll('g.vis-axis-left .tick')].map(t => t.getAttribute('transform'))).toEqual(['translate(0,32.5)', 'translate(0,97.5)', 'translate(0,227.5)']);
         expect([...el.querySelectorAll('g.vis-mark[data-mark="zero"] line')].map(l => [l.getAttribute('y1'), l.getAttribute('y2')]))
             .toEqual([['0', '130'], ['0', '130'], ['195', '260']]);
-        expect(errors).toEqual([]);
     });
 });
 
 describe('the hover', () => {
-    const move = async (el, x, y) => {
-        const { pointer } = await import('./dom.js');
-        el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: x, clientY: y }));
-        await nextTick();
-    };
 
     test('without the box and the marker, the highlight and the events stay', async () => {
         const def = lineDef();
@@ -307,7 +276,6 @@ describe('the hover', () => {
         expect(el.querySelector('.vis-hover-marker').getAttribute('visibility')).toBe('hidden');
         expect(highlighted(el, 'circle').length).toBeGreaterThan(0);
         expect(hovers.at(-1).key).toBe(2021);
-        expect(errors).toEqual([]);
     });
 
     test('at the pointer, on a side, moved by an offset', async () => {
@@ -334,7 +302,6 @@ describe('the hover', () => {
         const el = await mount({ def, data: lineData });
         const area = el.querySelector('rect.vis-events');
         expect(['x', 'y', 'width', 'height'].map(a => area.getAttribute(a))).toEqual(['-40', '-10', '600', '300']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -350,7 +317,6 @@ describe('the highlight', () => {
         // only the props a symbol shows, not a font-weight
         const rule = highlightCss(el).split('\n').find(r => r.includes('[data-symbol-of="mark-0"]'));
         expect(rule).toMatch(/\.vis-legend-highlight \[data-symbol-of="mark-0"\], .* \.vis-hover \.vis-nearest \[data-symbol-of="mark-0"\] \{ stroke-width: var\(--vis-hl-stroke-width\); opacity: 1; \}$/);
-        expect(errors).toEqual([]);
     });
 
     test('a highlight value of the rows is none of the symbols; the hover of default colors has swatches, unless another dim of the row has a color of its own', async () => {
@@ -373,7 +339,6 @@ describe('the highlight', () => {
             marks: [{ type: 'line', by: ['c', 't'] }] }, data: 'year,v,c,t\n2020,1,a,u\n2021,2,a,u\n2020,2,b,u\n2021,3,b,u' });
         expect(await swatches(other)).toBe(0);
         expect(other.querySelectorAll('.vis-hover .vis-hover-entry').length).toBe(2);
-        expect(errors).toEqual([]);
     });
 
     test('the props of the others, the elements which are not highlighted, also of marks without categories', async () => {
@@ -407,7 +372,6 @@ describe('the highlight', () => {
         expect(highlighted(el, 'g.vis-group[data-group-c="Wien"] circle')).toHaveLength(3);
         expect(highlighted(el, 'g.vis-group[data-group-c="Tirol"] circle')).toHaveLength(0);
         expect(el.querySelector('g.vis-highlighting g.vis-mark[data-mark="dots"]')).not.toBeNull();
-        expect(errors).toEqual([]);
     });
 
     test('a highlight of the same elements changes nothing, others- props also without highlight- props', async () => {
@@ -450,7 +414,6 @@ describe('the highlight', () => {
         await nextTick();
         expect(el2.querySelector('g.vis-highlighting g.vis-mark[data-mark="dots"]')).not.toBeNull();
         expect(highlightCss(el2)).toContain('[data-mark="dots"] *:not(g):not(.vis-highlight):not(.vis-highlight *) { opacity: 0.3; }');
-        expect(errors).toEqual([]);
     });
 
     test('the transitions of quick changes of the highlight end at the values of the definition', async () => {
@@ -464,13 +427,12 @@ describe('the highlight', () => {
         // other rows, back to the first one and away, while the transitions run
         for (const x of [100, 300, 500, 100, 300, 100, 500]) {
             events.dispatchEvent(pointer('pointermove', { clientX: x, clientY: 100 }));
-            await new Promise(r => setTimeout(r, 15));
+            await frame();
         }
         events.dispatchEvent(pointer('pointerleave'));
         const circles = [...el.querySelectorAll('g.vis-mark[data-mark="dots"] circle')];
         await vi.waitFor(() => expect(circles.map(c => [c.getAttribute('fill'), c.getAttribute('opacity')]).filter(([f, o]) => !['red', 'rgb(255, 0, 0)'].includes(f) || o !== null)).toEqual([]));
         expect(circles.every(c => !c.hasAttribute('default-fill'))).toBe(true);
-        expect(errors).toEqual([]);
     });
 
     test('a transition of the highlight', async () => {
@@ -484,7 +446,6 @@ describe('the highlight', () => {
         expect(highlighted(el, 'circle').length).toBeGreaterThan(0);
         // the transition is the one of the stylesheet
         expect(highlightCss(el)).toContain('[data-mark] *:not(g) { transition-property: r; transition-duration: 50ms; }');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -510,7 +471,6 @@ describe('legends', () => {
         expect(labels.map(t => t.getAttribute('text-anchor'))).toEqual(['end', 'end', 'end']);
         expect(+labels[0].getAttribute('y')).toBeGreaterThan(+labels[2].getAttribute('y'));
         expect(svg.querySelector('linearGradient').getAttribute('y1')).toBe('1');
-        expect(errors).toEqual([]);
     });
 
     test('the labels of a color legend without a format: the precision and the separators of the domain of the values', async () => {
@@ -521,7 +481,6 @@ describe('legends', () => {
         expect(await texts([10000, 50000])).toContain('10.000');
         expect(await texts([1, 5])).toContain('2');
         expect(await texts([1, 50000], { type: 'threshold', domain: [1000, 25000], range: ['#eee', '#999', '#333'] })).toEqual(['1.000', '25.000']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -546,7 +505,6 @@ describe('texts', () => {
         // 30 pixels of 12 pixels per character are 4 characters, estimated without layout
         expect(labels.map(t => t.childNodes[0].textContent)).toEqual(['A l…', 'B']);
         expect(labels[0].querySelector('title').textContent).toBe('A long');
-        expect(errors).toEqual([]);
     });
 
     test('texts of a text mark cut or wrapped in a width', async () => {
@@ -562,7 +520,6 @@ describe('texts', () => {
         expect(lines.map(t => t.textContent)).toEqual(['a long', 'label', 'of a', 'line']);
         expect(lines.map(t => t.getAttribute('dy'))).toEqual(['-1.8em', '1.2em', '1.2em', '1.2em']);
         expect(lines.every(t => t.getAttribute('x') == '5')).toBe(true);
-        expect(errors).toEqual([]);
     });
 
     test('a cut text is the longest start which fits, near it by the canvas, checked in the element in a few reads', () => {
@@ -659,7 +616,6 @@ describe('messages and the classes of the root', () => {
         const narrow = lineDef({ width: 300, message: `=${narrowMessage}` });
         const small = await mount({ def: narrow, data: lineData });
         expect(small.querySelector('.vis-message').textContent).toBe('Zu schmal');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -696,7 +652,6 @@ describe('linked charts', () => {
         await nextTick();
         await nextTick();
         expect(marked()).toEqual([]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -716,7 +671,6 @@ describe('the marks of a global', () => {
         expect(el.querySelectorAll('g.vis-mark[data-mark="dots"] rect')).toHaveLength(7);
         await select(el, 'dots');
         expect(el.querySelectorAll('g.vis-mark[data-mark="dots"] circle')).toHaveLength(7);
-        expect(errors).toEqual([]);
     });
 
     test('the legend symbol "auto" is the one of the marks of the global', async () => {
@@ -735,7 +689,6 @@ describe('the marks of a global', () => {
         expect(symbols()).toEqual(['rect', 'rect']);
         await select(el, 'lines');
         expect(symbols()).toEqual(['line', 'line']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -750,7 +703,6 @@ describe('the locale of a global', () => {
         expect(await labels('log', 'k,v\na,0.002\nb,1500000')).toEqual(['0,01', '0,1', '1', '10', '100', '1.000', '10.000', '100.000', '1.000.000']);
         expect(await labels('log', 'k,v\na,0.002\nb,1500000', 'en')).toContain('1,000,000');
         expect(await labels('symlog', 'k,v\na,-2000.5\nb,0.5\nc,15000')).toEqual(expect.arrayContaining(['−2.000', '0', '20.000']));
-        expect(errors).toEqual([]);
     });
 
     test('a control of the language changes the formats', async () => {
@@ -771,7 +723,6 @@ describe('the locale of a global', () => {
         expect(await value()).toBe('2,0');
         await select(el, 'en');
         expect(await value()).toBe('2.0');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -826,7 +777,6 @@ describe('a format of a dim as an expression of the value', () => {
         const own = await mount({ def, data: lineData });
         expect(own.querySelector('g.vis-mark-text text').textContent).toBe('10 Pers.');
         expect(own.querySelector('.vis-axis-left .tick text').textContent).toBe('1,0');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -849,7 +799,6 @@ describe('the full text of a cut text', () => {
         area.dispatchEvent(pointer('pointermove', { clientX: 200, clientY: 50 }));
         expect(area.querySelector('title').textContent).toBe('');
         delete document.elementsFromPoint;
-        expect(errors).toEqual([]);
     });
 });
 
@@ -861,7 +810,6 @@ describe('fixed ticks of dates', () => {
         const el = await mount({ def, data: 'day,value,land\n2020-01-01,1,Wien\n2020-04-01,2,Wien' });
         expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['Feb', 'Mrz']);
         expect(el.querySelectorAll('.vis-grid line')).toHaveLength(2);
-        expect(errors).toEqual([]);
     });
 
     test('the grid lines are at the ticks of the axis, computed once', async () => {
@@ -881,7 +829,6 @@ describe('fixed ticks of dates', () => {
         const lines = [...el.querySelectorAll('.vis-grid line')].filter(l => l.getAttribute('x1') == l.getAttribute('x2')).map(l => +l.getAttribute('x1'));
         expect(lines).toHaveLength(ticks.length);
         lines.forEach((x, j) => expect(Math.abs(x - ticks[j])).toBeLessThanOrEqual(0.5));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -893,7 +840,6 @@ describe('ticks of null', () => {
         const el = await mount({ def, data: lineData });
         // 550 pixels, about 2 ticks
         expect(el.querySelectorAll('.vis-axis-bottom .tick').length).toBeLessThanOrEqual(3);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -915,7 +861,6 @@ describe('labels of a horizontal axis which overlap', () => {
         expect(texts.every((t, i) => (i % step == 0) == (t !== ''))).toBe(true);
         const wide = await mount({ def: { ...def, width: 2000 }, data: rows });
         expect(labels(wide).filter(Boolean)).toHaveLength(21);
-        expect(errors).toEqual([]);
     });
 
     test('of numbers of many ticks, not of values given; rotated labels by the distance across them', async () => {
@@ -930,7 +875,6 @@ describe('labels of a horizontal axis which overlap', () => {
         const turned = labels(await mount({ def: rotated, data: rows }));
         expect(turned.filter(Boolean).length).toBeGreaterThan(1);
         expect(turned.filter(Boolean).length).toBeLessThan(turned.length);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -941,7 +885,6 @@ describe('fixed ticks as a prop', () => {
         def.dims.x.axis = { format: 'd', values: '=steps(@totalWidth, {0: literal([2020, 2023]), 500: literal([2020, 2021, 2022, 2023])})' };
         const el = await mount({ def, data: lineData });
         expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['2020', '2023']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -956,7 +899,6 @@ describe('default colors', () => {
         expect([...el.querySelectorAll('g.vis-mark[data-mark="lines"] path')].map(p => p.getAttribute('stroke'))).toEqual(['#4269D0', '#EFB118']);
         expect([...el.querySelectorAll('g.vis-mark[data-mark="dots"] g.vis-group')].map(g => g.querySelector('circle').getAttribute('fill'))).toEqual(['black', '#EFB118']);
         expect(el.querySelector('.vis-legend-entry[data-key="Tirol"]').textContent).toBe('Tirol');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -975,7 +917,6 @@ describe('the step of a band scale', () => {
         const less = await mount({ def, data });
         expect(less.querySelector('svg.vis-svg').getAttribute('height')).toBe('90');
         expect(less.querySelector('g.vis-mark rect').getAttribute('height')).toBe('20');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1010,7 +951,6 @@ describe('the props of the labels and of the line of an axis, the titles of face
         expect(radial.map(t => [t.getAttribute('fill'), t.getAttribute('stroke-width'), t.getAttribute('stroke-opacity')]))
             .toEqual(Array(3).fill(['#777', '2', '0.5']));
         expect(el.querySelector('.vis-axis-radial line.domain').getAttribute('stroke-opacity')).toBe('0.4');
-        expect(errors).toEqual([]);
     });
 
     test('the line of a cartesian axis and the size of its labels', async () => {
@@ -1027,7 +967,6 @@ describe('the props of the labels and of the line of an axis, the titles of face
             `dims.x.axis.domain: expected the props of the line of the axis, e.g. { "props": { "stroke-opacity": 0.4 } }`,
             "dims.y.axis.domain.props.stroke: unknown reference 'colour', expected one of 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
         ]);
-        expect(errors).toEqual([]);
     });
 
     test('the titles of the facets span their plot areas, the ones of polar plots are centered', async () => {
@@ -1044,7 +983,6 @@ describe('the props of the labels and of the line of an axis, the titles of face
         polar.facets = { by: 'c', cols: 2 };
         const circles = await mount({ def: polar, data: lineData });
         expect([...circles.querySelectorAll('.vis-facet-title')].map(t => t.classList.contains('vis-facet-title-center'))).toEqual([true, true]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1066,7 +1004,6 @@ describe('parquet: the columns read', () => {
         const el = await mount({ def, data });
         expect(el.querySelectorAll('g.vis-mark.mark-0 rect')).toHaveLength(2);
         expect([...el.querySelectorAll('g.vis-mark.mark-1 text')].map(t => t.textContent)).toEqual(['2']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1130,7 +1067,6 @@ describe('the categories of every format of the data', () => {
         expect(new Set(csv.bars).size).toBe(9);
         // the categories of the events are strings of every format
         expect(Object.values(hovers).map(e => [e.key, e.rows[0].x])).toEqual(Array(3).fill(['2004', '2004']));
-        expect(errors).toEqual([]);
     });
 
     test('ranges and the most of categories by their numbers, the values of controls as strings', async () => {
@@ -1164,18 +1100,12 @@ describe('the categories of every format of the data', () => {
         select.dispatchEvent(new Event('change'));
         await nextTick();
         expect(state.globals.year).toBe('2020');
-        expect(errors).toEqual([]);
     });
 });
 
 describe('the labels of an axis with a transition', () => {
     test('the ticks of the same positions have the texts of their new values, also with props of the labels', async () => {
-        // jsdom has no transforms of svg, d3 interpolates the translations of the ticks by them
-        Object.defineProperty(SVGElement.prototype, 'transform', { configurable: true, get() {
-            const [x = 0, y = 0] = (this.getAttribute('transform')?.match(/-?\d*\.?\d+(?:e-?\d+)?/g) ?? []).map(Number);
-            return { baseVal: { consolidate: () => ({ matrix: { a: 1, b: 0, c: 0, d: 1, e: x, f: y } }) } };
-        } });
-        onTestFinished(() => delete SVGElement.prototype.transform);
+        svgTransforms();
         const def = lineDef({ transition: 40 });
         def.globals = { col: 'a' };
         def.dims.x = { column: '{col}', type: 'categorical', axis: { labels: { props: { 'font-weight': 'bold' } } } };
@@ -1190,7 +1120,6 @@ describe('the labels of an axis with a transition', () => {
         // and at the end of the transition
         await settled(el);
         expect(labels()).toEqual([['C', 'bold'], ['D', 'bold']]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1233,7 +1162,6 @@ describe('the scale of another dim', () => {
             `dims.lo.scale.type: not used, the scale is the one of 'hi'`,
             `dims.hi.scale.of: expected a dim with a scale of its own, e.g. "y"`,
         ]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1276,7 +1204,6 @@ describe('the tick marks of axes', () => {
             "dims.x.axis.tickMarks.props.stroke: unknown reference 'colour', expected one of 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'radius', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
             'dims.y.axis.tickMarks: a radial axis has no tick marks, the circles of the grid mark its values',
         ]);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1386,7 +1313,6 @@ describe('the defaults of the parts', () => {
         ownPolar.dims.x.axis = { ...ownPolar.dims.x.axis, padding: 0, tickMarks: { size: 10 } };
         ownPolar.dims.y.axis = { ...ownPolar.dims.y.axis, padding: 2, title: { name: 'Wert', offset: 30 } };
         expect(polarAxes(await mount({ def: ownPolar, data: lineData, defaults }))).toEqual({ mark: [-150, -160], label: -160, radial: -2, title: -180 });
-        expect(errors).toEqual([]);
     });
 
     test('of the type of the scale (`bandAxis`, ...) between all axes and a position, `tickMarks: false` of the defaults', async () => {
@@ -1419,7 +1345,6 @@ describe('the defaults of the parts', () => {
         const p = await mount({ def: points, data: lineData, defaults: { bandAxis: { tickMarks: false }, pointAxis: { tickMarks: { size: 2 } }, linearAxis: { padding: 0 } } });
         expect(new Set(marks(p, 'bottom', 'y'))).toEqual(new Set(['2']));
         expect(label(p, 'left', 'x')).toBe('-4');
-        expect(errors).toEqual([]);
     });
 
     test('of the attributes of marks by type (`marks`), below the props of a mark, a reference of no category is none', async () => {
@@ -1450,7 +1375,6 @@ describe('the defaults of the parts', () => {
         registerDefaults({ marks: { line: { 'stroke-width': 0.5, opacity: 0.8 } } });
         const page = await mount({ def: lineDef(), data: lineData, defaults: { marks: { line: { 'stroke-width': 2 } } } });
         expect([path(page).getAttribute('stroke-width'), path(page).getAttribute('opacity')]).toEqual(['2', '0.8']);
-        expect(errors).toEqual([]);
     });
 
     test('named lists of ranks (`ranks`), of the page and of the chart, with the mark defaults the dashes of a house style', async () => {
@@ -1506,7 +1430,6 @@ describe('the defaults of the parts', () => {
         vis.update({ defaults: { axis: { tickMarks: { size: 6 } } } });
         await vi.waitFor(() => expect(label(el, 'bottom', 'y')).toBe('5'));
         expect(new Set(marks(el, 'bottom', 'y'))).toEqual(new Set(['6']));
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1543,7 +1466,6 @@ describe('css variables in props', () => {
         await nextTick();
         expect(highlighted(el, 'circle')).toHaveLength(0);
         expect([circle.getAttribute('stroke'), style(circle, 'stroke'), style(circle, 'fill')]).toEqual([null, 'var(--line-color)', 'var(--wien-color)']);
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1566,7 +1488,6 @@ describe('radar charts', () => {
         el.querySelector('rect.vis-events').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true, clientX: 100, clientY: -2 }));
         await nextTick();
         expect(el.querySelector('.vis-hover-title').innerHTML).toBe('<b>2021</b> <i>20</i>');
-        expect(errors).toEqual([]);
     });
 });
 
@@ -1639,6 +1560,5 @@ describe('rows which are not stacked', () => {
         expect(validateDef(wrong)).toEqual([
             `dims.x.stacked: expected true or the conditions of the rows which are stacked, e.g. { "type": { "not": "load" } }`,
         ]);
-        expect(errors).toEqual([]);
     });
 });
