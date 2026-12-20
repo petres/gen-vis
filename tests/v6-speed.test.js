@@ -1,7 +1,9 @@
+// @vitest-environment jsdom
 // the changes of the speed of 6.0 (S1-S8 of docs/todo/review-6.0.md): the
 // work they save is not done, the results are the ones of before
 import { describe, test, expect, vi } from 'vitest';
 import { getLocale } from '@/utils/locale';
+import { scriptAttr } from '@/utils/dom';
 import { dateReader, inferType, oddValues, prepareData, toDate, updateData } from '@/utils/data';
 
 describe('the default format of dates reads their times at the first value (S1)', () => {
@@ -107,5 +109,34 @@ describe('the texts of dates are read once, of the time zone of their reading (S
         for (let i = 0; i < 100010; i++)
             read(day(i));
         expect([0, 5, 100005].map(i => read(day(i)))).toEqual([0, 5, 100005].map(i => Date.UTC(1800, 0, 1) + i * 864e5));
+    });
+});
+
+describe('the names of attributes are classified once, the rule is the same (S4)', () => {
+    // [name, value, tag, not set]
+    const cases = [
+        // handlers, of every case and namespace
+        ['onclick', 'x()', 'rect', true], ['ONLOAD', 'x()', 'svg', true], ['xlink:onmouseover', 'x()', 'a', true], ['onfocusin', '', 'g', true],
+        // links which run script, or load a file of another origin (not of a link `a`)
+        ['href', 'javascript:alert(1)', 'a', true], ['href', ' JaVa\tscript:alert(1)', 'a', true], ['xlink:href', 'vbscript:x', 'a', true],
+        ['href', 'data:text/html,<script>alert(1)</script>', 'a', true], ['src', 'data:image/svg+xml,<svg/>', 'img', false],
+        ['href', 'data:image/png;base64,AAAA', 'image', false], ['href', 'http://evil.example/a.png', 'image', true],
+        ['xlink:href', 'https://evil.example/u.svg#x', 'use', true], ['href', 'https://example.org/', 'a', false], ['href', '#clip', 'use', false],
+        ['action', 'javascript:x', 'form', true], ['formaction', 'https://evil.example/', 'button', true], ['src', 'img/a.png', 'img', false],
+        // url() and the other functions of css which load, escapes of css
+        ['style', 'fill: url(http://evil.example/a.png)', 'rect', true], ['fill', 'url(#gradient)', 'rect', false],
+        ['stroke', "url( 'https://evil.example/a.svg#x' )", 'path', true], ['style', 'background: u\\72l(http://evil.example/a.png)', 'div', true],
+        ['style', 'background: image-set("http://evil.example/a.png" 1x)', 'div', true], ['filter', 'url("data:image/png;base64,AAAA")', 'g', false],
+        ['style', 'content: "\\26"', 'div', false], ['transform', 'translate(10, 20) rotate(5)', 'g', false],
+        ['opacity', 'javascript:x', 'rect', false], ['r', 5, 'circle', false], ['class', 'url(http://evil.example/a.png)', 'g', true],
+        // texts are no styles
+        ['title', 'url(http://evil.example/a.png)', 'g', false], ['data-x', 'url(http://evil.example/a.png)', 'g', false],
+        ['aria-label', 'image(http://evil.example/a.png)', 'g', false], ['ondata-x', 'x', 'g', true],
+    ];
+    test.each(cases)('%s="%s" of %s: %s', (name, value, tag, expected) => {
+        // twice, the second time of the classified name, between them another value of the name
+        expect(scriptAttr(name, value, tag)).toBe(expected);
+        scriptAttr(name, 'red', tag);
+        expect(scriptAttr(name, value, tag)).toBe(expected);
     });
 });

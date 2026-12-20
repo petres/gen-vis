@@ -25,6 +25,9 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   `format`, ...) and the rows of the dims, of every chart: one memo of the times of the texts of UTC and
   of the local time zone (at most 100,000 texts each; the local ones of one time zone, read again when
   it changes).
+- S4: the name of an attribute which is written is classified once (a handler, a link, a text or
+  another value), not by three patterns at every write; the rule of what is not set is the same, a
+  test of its cases (`on*`, links of `javascript:` and `data:`, `url(` and escapes of CSS).
 
 ### Engine
 
