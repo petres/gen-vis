@@ -106,7 +106,7 @@ createApp(App).use(GenVis).mount('#app');
                     The module also sets <code>mountGenVisByClass</code>, <code>mountGenVisElement</code> and
                     <code>unmountGenVisElement</code> as globals of the window, for the scripts of a page which
                     run after it is loaded. Pages with Vue as a script get the component of their Vue from it,
-                    <code>vuePlugin(Vue)</code>, see the <a :href="`${docs}/usage.md#browser-module`">usage</a>.
+                    <code>vuePlugin(Vue)</code> of <code>vue-adapter.js</code> next to it, see the <a :href="`${docs}/usage.md#browser-module`">usage</a>.
                 </p>
             </section>
 

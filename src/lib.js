@@ -1,7 +1,7 @@
 // the module of the browser (dist-lib/esm/gen-vis.js), see docs/usage.md, the
 // component of the Vue of the page is vuePlugin(Vue) or createVueComponent(Vue)
+// of the module of the Vue adapter (dist-lib/esm/vue-adapter.js)
 export { createGenVis, mountGenVisElement, mountGenVisByClass, unmountGenVisElement, registerMarkType, registerCoord, registerScheme, registerDefaults, perRow, perGroup } from '@/index.js';
-export { createVueComponent, vuePlugin } from '@/vue-adapter.js';
 import { mountGenVisElement, mountGenVisByClass, unmountGenVisElement } from '@/index.js';
 
 // the globals of a page without a bundler; an import outside a browser (e.g. the

@@ -13,8 +13,6 @@ The bar: a change must not make the first load bigger or the mount slower, unles
 - **The hover loaded with the first pointer or key event** (`comp/facet-hover.js`, `comp/hover.js`,
   `coords/hover.js`). Measured with a stub: −4.9 kB gzip, −3.1 % of the cold mount. A real version
   keeps a small proxy which takes the first event. (Medium.)
-- **The Vue adapter as an entry of its own** (`src/lib.js`): −0.8 kB gzip. Breaks pages which import
-  `vuePlugin` from `gen-vis.js`.
 - About a quarter of the base is d3. The size of 4.1 (79.8 kB) is not in reach without dropping
   features.
 

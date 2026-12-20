@@ -38,14 +38,16 @@ user; a page loads the module.)
 
 It contains no Vue. A page that loads Vue 3 as a script (the global
 `Vue` from `vue.global.prod.js`, or `vue` in its import map) gets a
-component for its own Vue from the module: `vuePlugin(Vue)` is the
+component for its own Vue from the file of the Vue adapter next to it,
+`vue-adapter.js` (it imports the module, 1.2 kB more; since 6.0 the module
+itself has not the adapter): `vuePlugin(Vue)` is the
 plugin which registers `<GenVis>` (its `component` is the component),
 `createVueComponent(Vue)` the component itself, the same as the [Vue
 component](#vue-component):
 
 ```js
 import * as Vue from 'vue';
-import { vuePlugin } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/dist-lib/esm/gen-vis.js';
+import { vuePlugin } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/vue-adapter.js';
 Vue.createApp(App).use(vuePlugin(Vue)).mount('#app');
 ```
 
@@ -53,9 +55,8 @@ With a bundler it is the same module: `@preschen/gen-vis` is
 `dist-lib/esm/gen-vis.js`, the Vue adapter `dist-lib/esm/vue.js`, `/check`
 `dist-lib/esm/check.js` (the package has one build since 6.0, with d3 and its
 other dependencies inside, so an application resolves none of them).
-`@preschen/gen-vis/esm` is the module too, with its types (`types/esm.d.ts`:
-the ones of the main entry and `createVueComponent` and `vuePlugin` of the
-Vue of the page).
+`@preschen/gen-vis/esm` is the module too, with its types (`types/esm.d.ts`,
+the ones of the main entry).
 
 `npm run lib` builds it in `dist-lib/esm/`, with the [export
 page](export.md#export-page). `npm run upload` copies all of `dist-lib/`

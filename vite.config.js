@@ -164,8 +164,9 @@ const inlineRuntime = () => ({
 // the build (`npm run lib`): the package is the module of the browser
 // (dist-lib/esm/, with the export page), for pages and for the bundlers of
 // applications alike, see docs/usage.md: its entries are the module
-// (gen-vis.js), the Vue adapter (vue.js, it imports the vue of the page or
-// the application, see src/vue.js), the rules of the definitions for scripts
+// (gen-vis.js), the Vue adapter (vue.js, it imports the vue of the
+// application, see src/vue.js), the factories of the component of the Vue of
+// a page (vue-adapter.js, which vue.js imports), the rules of the definitions for scripts
 // outside the browser (check.js, see src/check.js) and the module of the
 // export page (export.js); the Vue plugin is the one of the pages of the dev
 // server (src/dev/)
@@ -198,7 +199,7 @@ export default defineConfig(({ command }) => {
             outDir: 'dist-lib/esm',
             emptyOutDir: true,
             lib: {
-                entry: { 'gen-vis': 'src/lib.js', vue: 'src/vue.js', check: 'src/check.js', export: 'src/export.js' },
+                entry: { 'gen-vis': 'src/lib.js', vue: 'src/vue.js', 'vue-adapter': 'src/vue-adapter.js', check: 'src/check.js', export: 'src/export.js' },
                 formats: ['es'],
                 fileName: (format, name) => `${name}.js`,
             },

@@ -1,7 +1,7 @@
 {
     "firstLoad": {
-        "gzip": 117.3,
-        "brotli": 103.3,
+        "gzip": 116.6,
+        "brotli": 102.6,
         "files": 1
     },
     "parts": {
@@ -26,7 +26,8 @@
         "locale-intl": 0.9,
         "lz4": null,
         "check.js": 0.3,
-        "vue.js": 0.2
+        "vue.js": 0.2,
+        "vue-adapter.js": 1.2
     },
     "otherPart": 3,
     "package": {

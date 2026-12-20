@@ -85,7 +85,6 @@ const mounted: GenVisInstance = mountGenVisElement(element, { onSelect: e => loc
 const all: GenVisInstance[] = mountGenVisByClass('genVis');
 const removed: boolean = unmountGenVisElement(element);
 const esmMounted: GenVisInstance[] = esm.mountGenVisByClass('genVis');
-esm.vuePlugin(Vue);
 
 // defaults and schemes, see docs/definition.md "Defaults" and docs/extensions.md
 const defaults: GenVisDefaults = { axis: { padding: 2, tickMarks: { size: 4, inset: 0 } }, margins: { left: 60 }, marks: { line: { 'stroke-width': 1.33 } } };

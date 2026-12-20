@@ -52,6 +52,11 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   the window, as a page does. The check part is 0.14 kB larger (it exports what `check.js`
   imports; budget 48.6 → 48.7), the part of the rare scales 0.15 kB (`validate`, which `check.js`
   imports, imports it too; budget 3.0 → 3.2).
+- Z6: the Vue adapter is no part of the module: `vuePlugin(Vue)` and `createVueComponent(Vue)` of a
+  page with Vue as a script are imported from `dist-lib/esm/vue-adapter.js` (1.15 kB gzip, it
+  imports `gen-vis.js`), no more from `gen-vis.js`; `@preschen/gen-vis/vue` is as before and
+  imports it. The first load is 0.71 kB gzip / 0.72 kB brotli smaller: 116.5 / 102.6 kB. The types
+  of `@preschen/gen-vis/esm` have no factories any more (they are the ones of `/vue`).
 
 ### Speed
 
