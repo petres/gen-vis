@@ -63,7 +63,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
         });
         const widths = texts.map((t, j) => {
             const max = Number(props[j]?.['max-width']);
-            return Math.min(textWidth(t, textFont(props[j], labelFontSize, store.fontFamily)), max > 0 ? max : Infinity);
+            return Math.min(textWidth(t, textFont(props[j], labelFontSize, f.env?.fontFamily)), max > 0 ? max : Infinity);
         });
         const widest = Math.max(0, ...widths);
         // the height of the labels, of the largest font size of their props
@@ -262,7 +262,7 @@ const markContext = (store, f) => {
 };
 
 const textBoxes = (store, f) => {
-    const family = store.fontFamily;
+    const family = f.env?.fontFamily;
     // of cartesian and polar charts (maps have no margins)
     const coord = store.def.coord ?? 'cartesian';
     if (coord != 'cartesian' && coord != 'polar')
@@ -303,7 +303,7 @@ const textBoxes = (store, f) => {
             const text = v.text;
             if (text === null || text === undefined || text === '' || v.transform || v.visibility == 'hidden')
                 return null;
-            const size = parseFloat(v['font-size']) || store.fontSize || 12;
+            const size = parseFloat(v['font-size']) || f.env?.fontSize || 12;
             const max = parseFloat(v['max-width']);
             const width = Math.min(textWidth(String(text), textFont(v, size, family)), max > 0 ? max : Infinity);
             const x = parseFloat(v.x) + lengthOf(v.dx, size), y = parseFloat(v.y) + lengthOf(v.dy, size);

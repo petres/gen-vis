@@ -336,8 +336,7 @@ describe('grids of facets', () => {
     const view = async (facets, width = 400) => {
         const store = createStore();
         await store.init({ def: def(facets), data });
-        store.rowHeaderWidth = 40;
-        return layout(store, width);
+        return layout(store, { width, rowHeaderWidth: 40 });
     };
 
     test('a cell per row and column in the order of their categories, empty ones, the width without the headers of the rows', async () => {

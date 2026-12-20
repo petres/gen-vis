@@ -311,8 +311,8 @@ const element = type => ({ update: true, marks: groups => perRow(groups, type) }
 // the width and the height of the text of the props `v` of a text in pixels,
 // in the font of the visualisation, see textWidth of utils/measure.js
 const labelSize = (v, ctx) => {
-    const size = parseFloat(v['font-size']) || ctx.store.fontSize || 12;
-    return [textWidth(v.text === null || v.text === undefined ? '' : String(v.text), textFont(v, size, ctx.store.fontFamily)), size];
+    const size = parseFloat(v['font-size']) || ctx.env?.fontSize || 12;
+    return [textWidth(v.text === null || v.text === undefined ? '' : String(v.text), textFont(v, size, ctx.env?.fontFamily)), size];
 };
 
 // the space between a label and the edges of its bar or slice, of a label

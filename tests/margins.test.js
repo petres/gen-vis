@@ -398,18 +398,18 @@ describe('fixed values of an axis are labelled in the locale (review of 5.1)', (
 
 describe('the auto margins and the axes (review of 5.1)', () => {
     const margins = { top: 10, right: 10, bottom: 30, left: 40 };
-    const view = async (def, data, width = 400, setup = () => {}) => {
+    // (`env`: the environment of the page, see comp/env.js)
+    const view = async (def, data, width = 400, env = {}) => {
         const store = createStore();
         await store.init({ def, data });
-        setup(store);
-        return layout(store, width);
+        return layout(store, { width, ...env });
     };
 
     const data = 'x,y\n1,1000\n2,2000';
     const def = { height: 200, dims: { x: 'x', y: { column: 'y', format: ',.0f' } }, marks: { type: 'line' } };
     test('the tick inset of the styles of the page (--gen-vis-tick-inset)', async () => {
         const plain = await view(def, data);
-        const inset = await view(def, data, 400, store => store.tickInset = 0);
+        const inset = await view(def, data, 400, { tickInset: 0 });
         // the marks of 9 pixels outside of the plot area, not 9 - 5
         expect(inset.facets[0].margins.left).toBe(plain.facets[0].margins.left + 5);
     });

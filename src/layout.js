@@ -320,6 +320,11 @@ const domainRows = (store, def, axis, scope, stacked, shown, stackOrder) => {
     return domains;
 };
 
+// the environment of a layout (see measureEnv of comp/env.js), a number is
+// the one of that width alone, e.g. of a layout without a page (a test, the
+// CSV of the rows shown)
+const envOf = env => typeof env == 'number' || env === null || env === undefined ? { width: env ?? null } : env;
+
 // the parts of a view which do not depend on the width, see layout
 const rowsKept = Symbol('rowsKept');
 
@@ -330,19 +335,24 @@ const ofWidth = raw => raw !== undefined && raw !== null && typeof raw != 'boole
     && refNames(raw).some(n => widthNames.includes(n));
 
 /**
- * The view of the store in the `width` of the visualisation, the globals
- * and the width are the references of the definition, e.g. of the height.
+ * The view of the store in the environment `env` (the width of the plots and
+ * of the visualisation, the font, ..., see comp/env.js; a number is a width
+ * alone), the globals and the width are the references of the definition,
+ * e.g. of the height. The view and its facets have the environment (`env`),
+ * e.g. for the font of the measure of texts.
  * The rows of the view `before` of the same store are kept, e.g. of a new
  * width (only of a resize, not of a change of the store, e.g. of the state,
  * the data or the definition, as these change parts of it in place), the
  * scales of the same rows keep their values, see valuesOf of utils/scales.js.
  */
-const layout = (store, width, before = null) => {
+const layout = (store, environment, before = null) => {
+    const env = envOf(environment);
+    const width = env.width;
     const def = store.def;
     const axis = axisNames(store);
     // (`totalWidth` is the width of the visualisation, not the one of plots
     // beside legends; without a visualisation the width given)
-    const scope = store.scopeAt(store.visWidth ?? width);
+    const scope = store.scopeAt(env.visWidth ?? width);
     // (the stacks of panels are their own, see rowsOf)
     const stacked = axis.v && !def.facets?.panels ? store.dim(axis.v).stacked : undefined;
     const kept = before?.[rowsKept];
@@ -393,7 +403,7 @@ const layout = (store, width, before = null) => {
         return e === undefined || e === null || e === 'auto' ? e : Number(e) || 0;
     };
     const given = Object.fromEntries(['top', 'right', 'bottom', 'left'].map(k =>
-        [k, side(def.margins?.[k]) ?? store.styleMargins?.[k] ?? side(marginDefaults[k]) ?? 'auto']));
+        [k, side(def.margins?.[k]) ?? env.styleMargins?.[k] ?? side(marginDefaults[k]) ?? 'auto']));
     const auto = Object.values(given).includes('auto');
     const grid = faceted ? gridOf(def) : null;
     // (at least one column, e.g. of 0 or of an expression without a number);
@@ -407,7 +417,7 @@ const layout = (store, width, before = null) => {
         : asked;
     // the width of the facets of a grid without the one of the headers of
     // its rows, see facets.js
-    const usable = grid ? Math.max(0, width - (store.rowHeaderWidth ?? 0)) : width;
+    const usable = grid ? Math.max(0, width - (env.rowHeaderWidth ?? 0)) : width;
     // the scales of all facets (a list of dims) or of each row or column
     // of a grid (`{ "y": "row", "x": "all" }`)
     const raw = faceted && def.facets.scales ? evaluate(def.facets.scales, scope) : [];
@@ -538,6 +548,7 @@ const layout = (store, width, before = null) => {
             return {
                 ...f,
                 ...z.size,
+                env,
                 margins: z.margins,
                 dims: z.dims,
                 axis: own?.axis ?? axis,
@@ -578,6 +589,7 @@ const layout = (store, width, before = null) => {
         colors: built.colors,
         inData: parts.inData,
         height: size.height,
+        env,
         [rowsKept]: parts,
     };
 };

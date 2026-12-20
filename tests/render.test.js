@@ -2486,10 +2486,10 @@ describe('grids of facets: edge cases', () => {
         const el = await mount({ def: gridDef({ by: { rows: 'c', cols: 'half' }, rowHeaders: 'left' }), data });
         const header = el.querySelector('div.vis-facet-row-title-horizontal');
         expect(header.style.width).toBe('240px');
-        // the headers wrap (measured in one line, see rowHeaderWidth of comp/vis.js), checked in Chromium
+        // the headers wrap (measured in one line, see rowHeaderWidth of comp/env.js), checked in Chromium
         const rule = /\.vis-facet-row-title-horizontal \{([^}]*)\}/.exec(readFileSync(`${root}/src/styles.css`, 'utf8'))[1];
         expect(rule).not.toMatch(/nowrap/);
-        expect(readFileSync(`${root}/src/comp/vis.js`, 'utf8')).toMatch(/visibility: hidden;[^']*white-space: nowrap;/);
+        expect(readFileSync(`${root}/src/comp/env.js`, 'utf8')).toMatch(/visibility: hidden;[^']*white-space: nowrap;/);
         expect(errors).toEqual([]);
     });
 

@@ -210,7 +210,7 @@ const axes = ctx => {
                 const t = format(v);
                 return t === null || t === undefined ? '' : String(t);
             });
-            const font = j => textFont(labelsOf ? labelsOf(values[j]) : null, 12, store.fontFamily);
+            const font = j => textFont(labelsOf ? labelsOf(values[j]) : null, 12, ctx.env?.fontFamily);
             const height = j => (size => size > 0 ? size : 12)(parseFloat(labelsOf?.(values[j])?.['font-size']));
             const keep = m?.type == 'numeric' ? values.flatMap((v, j) => +v === 0 ? [j] : []) : [];
             const shown = shownLabels(texts, values.map(labels.along), font, { height, rotate, vertical, keep });

@@ -126,13 +126,11 @@ const staticCopy = async (place, mount, { width, space = padding, visible = fals
     try {
         await new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error('The image was not rendered in time.')), wait);
+            // (of `fixed` the width of the chart, see ownWidth of comp/vis.js)
             shown = mount(holder, {
                 resolve: () => { clearTimeout(timer); resolve(); },
                 reject: message => { clearTimeout(timer); reject(new Error(message)); },
-            });
-            // before the first draw, the load is asynchronous, see vis.js
-            if (fixed)
-                shown.store.fixedWidth = width;
+            }, fixed ? width : null);
         });
         // the texts in their fonts, e.g. of a stylesheet of the page
         await document.fonts?.ready;
@@ -141,7 +139,7 @@ const staticCopy = async (place, mount, { width, space = padding, visible = fals
         const root = holder.firstElementChild;
         const shot = wrapper.appendChild(root.cloneNode(false));
         // the width of a chart of a width of its own (of the definition)
-        const own = fixed ? width : (shown.store.visWidth || width);
+        const own = fixed ? width : (shown.store.env?.visWidth || width);
         shot.style.cssText = `margin: 0; width: ${own + 2*space}px;`;
         const def = shown.store.def;
         const copy = shot.appendChild(prepare(root.querySelector('.vis'), { text: selection(def, shown.store.authored), facets: facetBy(def.facets).all, space }));

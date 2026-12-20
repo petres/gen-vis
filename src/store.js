@@ -73,16 +73,11 @@ class Store {
     // the definition of the page as it was applied (a copy of an object, or
     // its text), see init
     givenDef = null;
-    // the width of the plots and of the visualisation, set by its measure,
-    // they differ with legends beside the plots
-    totalWidth = null;
-    visWidth = null;
-    // the font of the visualisation, of the measure of its texts, e.g. of the margins of the axes
-    fontFamily = null;
-    // the margins of the styles of the page (--gen-vis-margin-left, ...), set by the measure of the visualisation
-    styleMargins = null;
-    // the part of the tick marks inside the plot area of the styles of the page (--gen-vis-tick-inset), null without one
-    tickInset = null;
+    // the environment of the view drawn (the width of the plots and of the
+    // visualisation, the font, ...), a value set whole by the visualisation,
+    // see comp/env.js; the layout gets its own as an argument, the scope of
+    // the texts has its width (`totalWidth`)
+    env = null;
     runs = 0;
     // the number of the definitions loaded, a new one is drawn anew, while it
     // is loaded the one before is shown, see comp/app.js
@@ -129,8 +124,9 @@ class Store {
     // props of the categories and the row, see docs/definition.md "Expressions" > "Names"
     get scope() {
         const names = this.names;
-        if (this.scopeCache?.names !== names || this.scopeCache.totalWidth !== this.visWidth)
-            this.scopeCache = { names, totalWidth: this.visWidth, scope: Object.freeze(this.scopeAt(this.visWidth)) };
+        const totalWidth = this.env?.visWidth ?? null;
+        if (this.scopeCache?.names !== names || this.scopeCache.totalWidth !== totalWidth)
+            this.scopeCache = { names, totalWidth, scope: Object.freeze(this.scopeAt(totalWidth)) };
         return this.scopeCache.scope;
     }
     // the scope of a width of the visualisation, e.g. of a layout without one (a test)

@@ -1,9 +1,7 @@
 export { createVis };
 
 import { layout } from "@/layout";
-import { gridOf } from "@/utils/rows";
 import { clearMeasures } from '@/utils/measure';
-import { rowHeadersOf } from "@/utils/normalize";
 import { evaluate } from "@/utils/expr";
 import { markPath, sizeOf, warnOnce } from "@/utils/warn";
 import { dataAttribute, reducedMotion } from "@/utils/draw";
@@ -15,15 +13,7 @@ import { createLegends, annotationsLegend } from "@/comp/legends";
 import { createControl } from "@/comp/control";
 import { highlightStyle } from "@/utils/highlight";
 import { lazy } from "@/utils/lazy";
-
-// the width of the visualisation inside its padding and border, e.g. of a card
-// styled by the page, the svg fills only this part
-const innerWidth = el => {
-    const style = getComputedStyle(el);
-    const sides = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
-        .reduce((sum, p) => sum + (parseFloat(style[p]) || 0), 0);
-    return el.getBoundingClientRect().width - sides;
-};
+import { innerWidth, measureEnv } from "@/comp/env";
 
 // the icons of the buttons, copy, check, file-text, image and download of
 // the feather icons, table of the lucide icons
@@ -88,21 +78,6 @@ const slotPart = () => {
     };
 };
 
-// a length of css in pixels, e.g. of a variable of the margins: a number
-// or of the units px, rem (of the font size of the page), em (of the one of
-// the chart, `styles`) or pt, undefined otherwise
-const cssPixels = (value, styles) => {
-    const m = /^(-?\d*\.?\d+(?:e[-+]?\d+)?)\s*(px|rem|em|pt)?$/i.exec(value ?? '');
-    if (!m)
-        return undefined;
-    const n = Number(m[1]);
-    const unit = (m[2] ?? 'px').toLowerCase();
-    const fontSize = element => parseFloat(element ? getComputedStyle(element).fontSize : NaN) || 16;
-    return unit == 'px' ? n : unit == 'pt' ? n*4/3
-        : unit == 'rem' ? n*fontSize(typeof document != 'undefined' ? document.documentElement : null)
-        : n*(parseFloat(styles?.fontSize) || 16);
-};
-
 /**
  * The visualisation of a loaded definition (the element `.vis`): the
  * header, the controls, the legends, the facets and the footer. `app`
@@ -121,10 +96,11 @@ const createVis = (app, failed = null) => {
     const slots = () => app.slots() ?? {};
     const texts = () => store.locale.texts;
 
-    // the rows, facets and scales, see layout.js, the width of the plots and
-    // of the visualisation, see measure
+    // the rows, facets and scales, see layout.js, of the environment `env`
+    // (the width of the plots and of the visualisation, the font, ...), see
+    // measure
     let view = null;
-    let width = null;
+    let env = null;
     let controls = [];
     // the check instead of the icon of the copy for a while
     let copied = false;
@@ -145,11 +121,12 @@ const createVis = (app, failed = null) => {
     };
 
     // the dims of the legends by their position, `top` by default, a
-    // global can change them
-    const legendsAt = () => {
+    // global can change them, of the width of the visualisation `total`
+    // (the one of the view drawn by default)
+    const legendsAt = total => {
         const at = { top: [], bottom: [], left: [], right: [] };
         // a prop of the width of the visualisation, e.g. below the plots of a phone
-        const scope = store.scope;
+        const scope = total === undefined ? store.scope : store.scopeAt(total);
         // the legends of the width of the visualisation, see color-legend.js
         store.dimNamesWithKey('legend').forEach(n => at[evaluate(store.dim(n).legend.position, scope) ?? 'top']?.push(n));
         // the annotations with a name after the legends of the dims, at
@@ -228,7 +205,7 @@ const createVis = (app, failed = null) => {
     // the definition, not the ones of a new width, a new width (`resize`)
     // keeps the rows of the view, see layout
     const update = (animated = false, resize = false) => {
-        const next = layout(store, width, resize ? view : null);
+        const next = layout(store, env, resize ? view : null);
         const transition = store.def.transition;
         // no motion if the user prefers it, a setting of the system
         const duration = animated && !reducedMotion() ? (transition === true ? 300 : (Number(transition) || 0)) : 0;
@@ -251,76 +228,45 @@ const createVis = (app, failed = null) => {
         changeSelected();
     };
 
-    // the width of the plots, of the visualisation or of the definition,
-    // beside legends the rest of it, `rootWidth` the one inside the padding
-    // of the visualisation if it is known, e.g. of the ResizeObserver, it
-    // is measured otherwise
-    // the width of the chart of its own: of an export (`store.fixedWidth`,
-    // see staticCopy of utils/export.js), else of the definition
-    const ownWidth = () => store.fixedWidth || sizeOf(store, store.def.width, 'width', null);
+    // the width of the plots (`width`) and of the visualisation (`visWidth`):
+    // of the visualisation or of the definition, beside legends the rest of
+    // it, `rootWidth` the one inside the padding of the visualisation if it
+    // is known, e.g. of the ResizeObserver, it is measured otherwise
+    // the width of the chart of its own: of an export (`fixedWidth`, see
+    // staticCopy of utils/export.js), else of the definition
+    const ownWidth = () => app.fixedWidth || sizeOf(store, store.def.width, 'width', null);
     const plotsWidth = (rootWidth = undefined) => {
         const total = ownWidth() || (rootWidth ?? innerWidth(root));
-        store.visWidth = total;
-        if (!sidesOf(legendsAt()))
-            return total;
+        // (the legends of the new width of the visualisation)
+        if (!sidesOf(legendsAt(total)))
+            return { width: total, visWidth: total };
         const besides = [...root.querySelectorAll(':scope > .vis-body-sides > .vis-legends')]
             .reduce((sum, e) => sum + e.getBoundingClientRect().width + 10, 0);
-        return ownWidth() || !plots ? Math.max(0, total - besides) : innerWidth(plots);
+        return { width: ownWidth() || !plots ? Math.max(0, total - besides) : innerWidth(plots), visWidth: total };
     };
-    // the width of the headers of the rows of a grid of facets: of the
-    // longest one left of them, of a line of rotated text right of them,
-    // measured in elements of their class, see facets.js
-    const rowHeaderWidth = () => {
-        const grid = store.def?.facets ? gridOf(store.def) : null;
-        const m = grid?.rows ? store.def.dims[grid.rows] : null;
-        // (of panels their titles, see utils/panels.js)
-        const titles = grid?.panels && store.panels.headers(store);
-        if (!m?.categoryProps && !titles?.length)
-            return 0;
-        const { side, vertical } = rowHeadersOf(store.def.facets);
-        const probe = root.appendChild(el('div', { class: `vis-facet-row-title vis-facet-row-title-${side} vis-facet-row-title-${vertical ? 'vertical' : 'horizontal'}`,
-            style: 'position: absolute; visibility: hidden; height: auto; padding-top: 0; padding-bottom: 0; white-space: nowrap;' }));
-        const names = (titles ?? m.keys.map(k => m.categoryProps[k].name)).map(t => store.text(t));
-        const size = !vertical
-            ? Math.max(0, ...names.map(n => { setText(probe, n); return probe.getBoundingClientRect().width; }))
-            : (setText(probe, names[0] ?? ''), probe.getBoundingClientRect().height + 4);
-        probe.remove();
-        // at most 40% of the width, the rest is the one of the facets
-        return Math.ceil(Math.min(size, 0.4*width));
+    // the environment of the chart, see comp/env.js, the one of the view
+    // drawn is the one of the store (`totalWidth` of its texts)
+    const setEnv = next => {
+        env = next;
+        store.env = next;
     };
     // an element of the texts of the chart, of their font, see measure
     const fontProbe = root.appendChild(el('span', { 'aria-hidden': 'true', style: 'position: absolute; visibility: hidden; width: 0; height: 0; overflow: hidden;' }));
-    const measure = (rootWidth = undefined) => {
-        width = plotsWidth(rootWidth);
-        store.totalWidth = width;
-        store.rowHeaderWidth = rowHeaderWidth();
-        const styles = typeof getComputedStyle == 'function' ? getComputedStyle(root) : null;
-        // the font of the texts of the chart (`.vis span`, see styles.css: the
-        // variable of the page or Inter), not the one of the page around it
-        store.fontFamily = typeof getComputedStyle == 'function' ? getComputedStyle(fontProbe).fontFamily || null : null;
-        // the size of the texts of the marks without one of their own (they inherit it), see textBoxes of utils/margins.js
-        store.fontSize = parseFloat(styles?.fontSize) || null;
-        // the part of the tick marks inside the plot area of the styles of the
-        // page (--gen-vis-tick-inset), null without one, see drawAxis of utils/axis.js
-        const inset = parseFloat(styles?.getPropertyValue('--gen-vis-tick-inset'));
-        store.tickInset = Number.isFinite(inset) ? inset : null;
-        // the margins of the styles of the page, a length in pixels or "auto"
-        // (measured), e.g. --gen-vis-margin-left: 60px of a house style
-        store.styleMargins = styles ? Object.fromEntries(['top', 'right', 'bottom', 'left'].map(side => {
-            const value = styles.getPropertyValue(`--gen-vis-margin-${side}`).trim();
-            return [side, value == 'auto' ? 'auto' : cssPixels(value, styles)];
-        }).filter(([, v]) => v !== undefined)) : null;
-    };
+    const measure = (rootWidth = undefined) => setEnv(measureEnv(store, root, fontProbe, plotsWidth(rootWidth)));
     // `rootWidth` is the one of the ResizeObserver, see plotsWidth
     const resized = (rootWidth = undefined) => {
         if (removed)
             return;
-        const full = store.visWidth;
-        const w = plotsWidth(rootWidth);
+        const widths = plotsWidth(rootWidth);
         // (`totalWidth` is the width of the visualisation: a new one is drawn
         // anew, also with the plots of the same width beside legends)
-        if (!w || (w == width && store.visWidth == full))
+        if (widths.width == env?.width && widths.visWidth == env?.visWidth)
             return;
+        // (no plots, e.g. of a hidden chart: the texts of its width)
+        if (!widths.width) {
+            setEnv({ ...env, visWidth: widths.visWidth });
+            return;
+        }
         measure(rootWidth);
         update(false, true);
     };
@@ -675,8 +621,8 @@ const createVis = (app, failed = null) => {
             render();
             if (beforeWidth) {
                 beforeWidth = false;
-                const w = plotsWidth();
-                if (w && w != width) {
+                const w = plotsWidth().width;
+                if (w && w != env.width) {
                     measure();
                     update(false, true);
                     queued = false;

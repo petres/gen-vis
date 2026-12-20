@@ -118,7 +118,7 @@ const facetItems = ctx => {
             if (type)
                 ctx.groupsOf(mark.id).forEach(g => g.rows.forEach(row => items.set(row, rowItems(ctx, mark, row, type))));
         });
-        dodgeLabels([...items.values()].filter(placed).flat().filter(item => item[directOf]?.class == 'vis-annotation-label'), ctx.store.fontFamily);
+        dodgeLabels([...items.values()].filter(placed).flat().filter(item => item[directOf]?.class == 'vis-annotation-label'), ctx.env?.fontFamily);
         drawn.set(ctx, items);
     }
     return drawn.get(ctx);

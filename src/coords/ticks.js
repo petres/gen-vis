@@ -425,7 +425,7 @@ const axisLabels = (ctx, n) => {
     const fits = (d, t, to) => {
         const props = labelsOf?.(d);
         const height = (size => size > 0 ? size : 12)(parseFloat(props?.['font-size']));
-        const width = textWidth(String(t), textFont(props, 12, store.fontFamily));
+        const width = textWidth(String(t), textFont(props, 12, ctx.env?.fontFamily));
         const after = !rotate ? width/2 : rotate > 0 ? 0 : height/2*Math.abs(Math.sin(angle)) + width*Math.cos(angle);
         return Math.abs(s(to) - s(d))/2 >= after + 1;
     };
@@ -471,7 +471,7 @@ const axisLabels = (ctx, n) => {
         marks: tickMarks(ctx, i, defaults.tickMarks),
         markSize: defaults.tickMarks?.size,
         markInset: defaults.tickMarks?.inset,
-        styleInset: store.tickInset,
+        styleInset: ctx.env?.tickInset ?? null,
         defaults,
     };
 };

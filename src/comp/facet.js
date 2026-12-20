@@ -267,7 +267,7 @@ const createFacet = (vis, initial, ruler = null) => {
 
         // the context of the mark types and the coordinate system, see
         // marks/index.js, the scales are only replaced with the facet
-        const { key, rows, scales, axis, axes, stackOf, isStacked, stackOrder, scope, dims, innerWidth, innerHeight, margins, outer, cell, sharing, slotKeys } = facet;
+        const { key, rows, scales, axis, axes, stackOf, isStacked, stackOrder, scope, dims, innerWidth, innerHeight, margins, outer, cell, sharing, slotKeys, env } = facet;
         // the marks of the facet, the ones below the axes and grid lines, e.g.
         // the bands of annotations, the ones above the other marks, e.g. labels
         const marks = store.def.marks.filter(p => inFacet(store.def, p, facet));
@@ -292,6 +292,8 @@ const createFacet = (vis, initial, ruler = null) => {
             innerWidth,
             innerHeight,
             margins,
+            // the environment of the page, e.g. the font of the texts, see comp/env.js
+            env,
             // the edges of the grid of facets the facet is at, its cell of a
             // grid and the sharing of the scales, see layout.js
             outer,

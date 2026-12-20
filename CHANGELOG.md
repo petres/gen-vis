@@ -172,6 +172,18 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   are most of it. The tables of the transforms the check shares with their computation
   (`utils/transform-details.js`) moved from the part of the check into the one of the transforms,
   which the check loads with it: validate 48.7 → 48.3 kB, transform-types 6.7 → 7.2 kB.
+- D12, the first half of D10: the environment of a chart is a value of its own, measured by
+  `measureEnv` of `comp/env.js` (out of `comp/vis.js`): the width of the plots and of the
+  visualisation, the width of the headers of the rows of a grid, the font family and size, the
+  tick inset and the margins of the styles of the page. `layout(store, env)` gets it as an argument
+  (a number is a width alone, as before) and gives it to the view, its facets and the context of
+  the marks and the coordinate systems (`ctx.env`); the view no longer writes seven fields of the
+  store (`totalWidth`, `visWidth`, `rowHeaderWidth`, `fontFamily`, `fontSize`, `tickInset`,
+  `styleMargins`), the store keeps the environment of the view drawn (`store.env`, for the
+  `totalWidth` of its texts), set whole in one place. The width of the chart of an image is an
+  option of the mount (`fixedWidth`), not a field the export writes into the store of the copy.
+  The first load +0.14 kB gzip / +0.28 kB brotli (113.79 / 100.22 kB; budget 113.7 → 113.8,
+  100.0 → 100.3).
 
 ### Check and messages
 

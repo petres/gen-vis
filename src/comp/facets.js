@@ -42,10 +42,10 @@ const createFacets = (vis, parent) => {
     // area of its facets, left or right of them (`-left`, `-right`):
     // horizontal text (html, `-horizontal`) or vertical (svg, `-vertical`,
     // the export keeps it as a text, upwards at the left, downwards at the
-    // right), of the width of the headers, see the measure of vis.js
+    // right), of the width of the headers, see measureEnv of comp/env.js
     const rowHeader = (node, f, { side, vertical }) => {
         const { cell, margins } = f;
-        const width = store.rowHeaderWidth ?? 0;
+        const width = f.env?.rowHeaderWidth ?? 0;
         const props = titleProps(f, gridOf(store.def).rows, cell.row);
         const classes = `vis-facet-row-title vis-facet-row-title-${side} vis-facet-row-title-${vertical ? 'vertical' : 'horizontal'}`;
         if (!vertical) {
@@ -104,7 +104,7 @@ const createFacets = (vis, parent) => {
         // the row of a grid, the container of its headers and facets
         const rowOf = cell => next.get(`rows ${cell.rowIndex}`)?.el ?? extra(`rows ${cell.rowIndex}`, () => el('div', { class: 'vis-facet-row' }));
         // (panels without titles have no headers)
-        const headed = cell => cell?.row !== undefined && (!grid.panels || store.rowHeaderWidth > 0);
+        const headed = cell => cell?.row !== undefined && (!grid.panels || view.env?.rowHeaderWidth > 0);
         facets.forEach(f => {
             const key = view.faceted ? String(f.key) : '';
             const cell = grid ? f.cell : null;

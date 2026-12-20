@@ -100,7 +100,8 @@ const rootMarginOf = lazy => typeof lazy == 'number' && Number.isFinite(lazy) ? 
  * A visualisation in `element` (in a new element `.vis-outer` at its end,
  * with `{ root: true }` the element is the one of the visualisation), see
  * docs/usage.md. `props` are the props of docs/usage.md "Props", `slots` and the
- * listeners of the events (e.g. `onSelect`). Returns the visualisation:
+ * listeners of the events (e.g. `onSelect`); `fixedWidth` is the width of
+ * the chart of an image, see staticCopy of utils/export.js. Returns the visualisation:
  * `update(props)` changes props (together in a microtask, a new
  * definition or new data is loaded again, a new state, globals and
  * highlight are applied), `on(event, fn)` and `off(event, fn)` of the
@@ -109,7 +110,7 @@ const rootMarginOf = lazy => typeof lazy == 'number' && Number.isFinite(lazy) ? 
  * `copyPng`, `image`, `exportSvg`, `exportCsv`), `showTable(on)`, `setHighlight(entry)`, `state` (the
  * changes of the user) and `el`, its element.
  */
-const createGenVis = (element, given = {}, { root = false } = {}) => {
+const createGenVis = (element, given = {}, { root = false, fixedWidth = null } = {}) => {
     const props = { ...defaults };
     const bus = emitter();
     const store = createStore();
@@ -282,6 +283,9 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
     // the parts of the visualisation of the props, the slots and the files
     const visApp = {
         store,
+        // the width of an image (see staticCopy of utils/export.js), else the
+        // one of the definition or of the page
+        fixedWidth,
         props: () => props,
         slots: () => props.slots,
         emit,
@@ -556,8 +560,8 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
         const fixed = Boolean(props.imageWidth);
         const screen = props.imageWidth == 'screen' ? outer.querySelector('.vis')?.getBoundingClientRect().width : null;
         const width = screen || Number((props.imageWidth != 'screen' && props.imageWidth) || pixelsOf(def.width) || exporting.defaultWidth);
-        const mount = (holder, done) => {
-            const shown = createGenVis(holder, { ...copy, onRendered: done.resolve, onError: done.reject });
+        const mount = (holder, done, fixedWidth) => {
+            const shown = createGenVis(holder, { ...copy, onRendered: done.resolve, onError: done.reject }, { fixedWidth });
             shown.el.classList.add(...classes);
             return shown;
         };
@@ -599,7 +603,7 @@ const createGenVis = (element, given = {}, { root = false } = {}) => {
     const exportCsv = async name => {
         assertLoaded();
         const { csvOf } = await lazy.exporting();
-        const rows = layout(store, store.totalWidth).rows;
+        const rows = layout(store, store.env).rows;
         await saveAs(new Blob([csvOf(store, rows)], { type: 'text/csv' }), 'csv', props.csv, name);
     };
     const saveSvg = async name => saveAs(new Blob([await exportSvg()], { type: 'image/svg+xml' }), 'svg', props.svg, name);

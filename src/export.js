@@ -206,12 +206,12 @@ const genVisExport = async (options = {}) => {
     const data = await dataOf(options);
     const classes = listOf(options.classes).flatMap(c => String(c).split(/\s+/)).filter(Boolean);
 
-    const mount = (holder, done) => {
+    const mount = (holder, done, fixedWidth) => {
         const shown = createGenVis(holder, {
             def: options.def ?? null, defFile: options.defUrl ?? null, data,
             globals: options.globals ?? null, state: options.state ?? null, defaults, nonce: options.nonce ?? null,
             onRendered: done.resolve, onError: done.reject,
-        });
+        }, { fixedWidth });
         shown.el.classList.add(...classes);
         return shown;
     };
