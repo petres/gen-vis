@@ -4,6 +4,23 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
 commits.
 
+## 6.0.0 (branch v6, not released)
+
+The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their evidence
+[docs/todo/review-6.0.md](docs/todo/review-6.0.md); the ids (S, Z, E, D with a number) are theirs.
+
+### Definitions
+
+### Package and loading
+
+### Speed
+
+### Engine
+
+### Check and messages
+
+### Tests and tools
+
 ## Unreleased (main)
 
 Nothing of the package changes.
