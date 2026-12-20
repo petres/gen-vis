@@ -51,11 +51,12 @@ for what `prepare` adds (the projection of a map) which is not the context of th
 
 ## The components are large closures (medium)
 
-From the general review of 2026-12-13: `createGenVis` (`comp/app.js`, about 610 lines, some 25 `let`s),
-`createVis` (`comp/vis.js`, about 590), `createFacetHover` (`comp/facet-hover.js`, about 560, its
-`init` 430) and `createFacet` (about 350). The seams of `app.js`: the load and its lifecycle (observe,
-prefetch, init, retry), the sync of the state, the exports; each of them testable on its own. Goes with
-"the state in the prepared definition".
+From the general review of 2026-12-13 and D12 of the review of 6.0: `createGenVis` and `createVis` are
+split (the environment, the files, the wait of a lazy chart, the buttons and the slots are parts of
+their own, see the CHANGELOG of 6.0). Left: `createFacetHover` (`comp/facet-hover.js`, about 800 lines,
+its `init` 460: the rows of a position, the entries of the box, the keyboard) and `createFacet`
+(about 400). Left alone in 6.0 while the hover box is updated in place (S7) and its formats made at
+the first hover (S1), which change the same lines.
 
 ## Smaller ones
 
