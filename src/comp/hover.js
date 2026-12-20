@@ -1,7 +1,7 @@
 export { createHover, byOrder, fitted };
 
 import { create, join, setAttr } from "@/utils/dom";
-import { fillHtml } from "@/utils/def";
+import { fillHtml } from "@/utils/templates";
 import { drawSymbol } from "@/comp/legend";
 import { el, patch, setHtml, setText, slotNodes, takeRange } from "@/comp/html";
 

@@ -4,9 +4,23 @@ import * as d3 from "@/utils/d3";
 import { bandCenter } from "@/utils/scales";
 import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, once, dodge, halo, inside, centered, labelSize } from "@/marks/elements";
 import { barScale, barWidth } from "@/marks/cartesian";
-import { radiusRange } from "@/coords/polar-plot";
 import { defaults } from "@/marks/defaults";
 import { shapeOf } from "@/utils/draw";
+import { kindOf } from "@/marks/names";
+
+export { nameOf, radiusRange };
+
+// the dim of an orientation, `angular` or `radial`, the one of the
+// positions or the values (e.g. of a stacked angle) or another one
+const nameOf = (ctx, orientation) => [ctx.axis.v, ctx.axis.h, ...Object.keys(ctx.scales)]
+    .find(n => n !== undefined && ctx.store.dim(n).scale?.orientation == orientation);
+
+// the inner and outer radius of the radius scale, the circle of the facet
+// without it (also of the coordinate system, see coords/polar-plot.js)
+const radiusRange = ctx => {
+    const r = nameOf(ctx, 'radial');
+    return r ? d3.extent(ctx.scales[r].range()) : [0, ctx.dims.radius];
+};
 
 // the angles of a band scale are in the center of the band, as the ones of the axis
 const angleOffset = (mark, ctx, path) => {
@@ -177,7 +191,7 @@ const positioned = (name, type, x, y) => ({
         const radii = text && mark.dodge ? dodgedRadii(groups, mark.dodge, r0) : null;
         return perRow(groups, type, (v, row) => {
             if (!('angle' in v && 'radius' in v))
-                throw new Error(`a ${name.split(':')[1]} of a polar chart needs an angle and a radius, the channels x and y (or the attributes angle and radius)`);
+                throw new Error(`a ${kindOf(name)} of a polar chart needs an angle and a radius, the channels x and y (or the attributes angle and radius)`);
             const [px, py] = pointRadial(v.angle + offset, radii ? radii.get(row) : clampRadius(v.radius, r0));
             const { angle, radius, ...props } = v;
             return { ...below, ...props, [x]: px, [y]: py };
@@ -213,6 +227,7 @@ const types = {
     // an area per group, `d` with `angle`, `innerRadius` and `outerRadius`
     'polar:area': {
         curve: true,
+        filled: true,
         coords: ['polar'],
         update: true,
         marks(groups, mark, ctx) {
@@ -237,6 +252,7 @@ const types = {
     // slices of a pie of stacked angles, `innerRadius` defaults to the inner
     // radius of the mark, `outerRadius` to its outer radius
     'polar:arc': {
+        filled: true,
         coords: ['polar'],
         update: true,
         marks(groups, mark, ctx) {

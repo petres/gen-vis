@@ -1,9 +1,12 @@
 export { createStore };
 
-import { distinctValues, prepareData, scaleDef, sourceRows, updateData, updateDataValues } from "@/utils/data";
+import { distinctValues, prepareData, sourceRows, updateData, updateDataValues } from "@/utils/data";
+import { scaleDef } from "@/utils/normalize";
 import { warnOnce } from "@/utils/warn";
 import { applyTransforms, dateColumns } from "@/utils/transform";
-import { applyResolved, fillHtml, fillText, formatOf, languageOf, templateNames } from "@/utils/def";
+import { applyResolved, formatOf, languageOf } from "@/utils/def";
+import { fillHtml, fillText } from "@/utils/templates";
+import { namesOf } from "@/utils/resolve";
 import { inferTypes } from "@/utils/data";
 import { escapeHtml } from "@/utils/values";
 import { markTypes } from "@/marks";
@@ -172,7 +175,7 @@ class Store {
     marginDefaults() { return marginDefaults(this.chartDefaults) }
 
     // the names of the templates, the globals and the fields of the selected
-    // entries of the controls, e.g. `group:name`, see templateNames
+    // entries of the controls, e.g. `group:name`, see namesOf of utils/resolve.js
     // (built again only of another definition or other values of its
     // globals, which are set in place from many places, e.g. a control or
     // the state, so they are compared; and after applyControls, which sets
@@ -181,7 +184,7 @@ class Store {
         const globals = this.def?.globals;
         const cached = this.namesCache;
         if (!cached || cached.def !== this.def || cached.globals !== globals || !sameGlobals(cached.values, globals))
-            this.namesCache = { def: this.def, globals, values: { ...globals }, names: Object.freeze(templateNames(this.def)) };
+            this.namesCache = { def: this.def, globals, values: { ...globals }, names: Object.freeze(namesOf(this.def)) };
         return this.namesCache.names;
     }
     namesCache = null;

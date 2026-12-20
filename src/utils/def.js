@@ -1,15 +1,17 @@
-export { mergeAll, sameValue, prepareDef, applyResolved, variants, variantsOf, selectedEntry, templateNames, templateRefs, templateKeys, fillTemplate, fillText, fillHtml, formatOf, symbolOf, symbolShape, inLanguage, languageOf };
+export { mergeAll, sameValue, prepareDef, applyResolved, variants, variantsOf, selectedEntry, formatOf, symbolOf, symbolShape, inLanguage, languageOf };
 
 import { deepMerge, mergeAll as mergeParts } from '@/utils/merge';
 import { ownColors, schemeColors } from '@/utils/d3';
-import { comparison, escapeHtml, isObject, sameValue } from '@/utils/values';
+import { comparison, isObject, sameValue } from '@/utils/values';
 import { defaultScaleType, hasCategories } from '@/utils/normalize';
 import { isMatch, operators, refNames } from '@/utils/expr';
-import { isExpressionText, parseExpression } from '@/utils/expr-parse';
+import { isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { hasLocale } from '@/utils/locale';
 import { entryOf, optionKeys } from '@/utils/language';
-import { namesOfGlobals } from '@/utils/resolve';
+import { namesOf } from '@/utils/resolve';
+import { fillTemplate } from '@/utils/templates';
 import { compile } from '@/utils/compile';
+import { height as defaultHeight } from '@/schema/defaults';
 
 // arrays whose entries all have a key, an `id`, the `global` of controls or
 // the `value` of their entries, are merged by it, the first of these which
@@ -110,14 +112,7 @@ const globalOfRef = ref => ref.slice(1).replace(/^globals\./, '').split(':')[0];
 // e.g. not a match of the categories in `legend.props` or of the rows in
 // `stacked`, it is a value
 const matchOf = (v, globals) => {
-    let ast = v;
-    if (typeof v == 'string' && /^=\s*match\s*\(/.test(v)) {
-        try {
-            ast = parseExpression(v);
-        } catch {
-            return null;
-        }
-    }
+    const ast = typeof v == 'string' && /^=\s*match\s*\(/.test(v) ? parsedOr(v, null) : v;
     if (!isMatch(ast) || !isObject(ast.match[1]))
         return null;
     const [ref, cases, ...rest] = ast.match;
@@ -147,13 +142,8 @@ const asDefault = (v, globals) => {
     const m = matchOf(v, globals);
     if (m)
         return matchExpression(m.ref, m.cases, m.hasDefault, m.hasDefault ? asDefault(m.default, globals) : undefined);
-    if (typeof v == 'string' && isExpressionText(v)) {
-        try {
-            return parseExpression(v);
-        } catch {
-            return v;
-        }
-    }
+    if (typeof v == 'string' && isExpressionText(v))
+        return parsedOr(v, v);
     return v !== null && typeof v == 'object' && !isLiteral(v) && !isMatch(v) ? { literal: structuredClone(v) } : structuredClone(v);
 };
 // a value as the default of a match, of the innermost one of nested
@@ -529,7 +519,7 @@ const prepareOptions = options => {
     // "auto" is the same as no margins: the styles or the defaults of the
     // page, else measured; a side of "auto" is measured
     const margins = isObject(given.margins) ? given.margins : {};
-    return { height: 400, ...given, margins };
+    return { height: defaultHeight, ...given, margins };
 };
 
 // the props of a highlight or of the others of a mark, without the mode of
@@ -727,7 +717,7 @@ const resolvedParts = (def, defOrg, authored = null, markTypes = {}, kept = []) 
     const pick = d => Object.fromEntries(patchable.filter(k => d?.[k] !== undefined).map(k => [k, d[k]]));
     if (!authored)
         return pick(JSON.parse(JSON.stringify(pick(defOrg))));
-    const names = namesOfGlobals(def.globals, authored.controls);
+    const names = namesOf(authored, def.globals);
     return pick(compile(authored, names, markTypes));
 };
 
@@ -815,7 +805,7 @@ const applyResolved = (def, defOrg, { dataKeys = () => [], keepVisible = true, t
 
     const changed = [];
     const dims = {};
-    const names = templateNames(def);
+    const names = namesOf(def);
     Object.entries(patched.dims ?? {}).forEach(([n, raw]) => {
         if (raw === null || raw === undefined)
             return;
@@ -864,47 +854,3 @@ const formatOf = (m, part) => {
         return m.legend?.format ?? hover;
     return hover;
 };
-
-// a name of a template, a global or a field of the entry of a control
-// selected by it, e.g. `group` or `group:name`, of letters of any language,
-// digits and _, e.g. {größe}
-const templateName = /\{([\p{L}\p{N}_]+(?::[\p{L}\p{N}_]+)?)\}/gu;
-
-// the names of the globals in a column template, e.g. `values` and `share` of
-// "{values}{share}", `group` of "{group:name}"
-const templateRefs = column => typeof column == 'string' ?
-    [...column.matchAll(templateName)].map(m => m[1].split(':')[0]) : [];
-
-// the names of a column template as they are, also of the field of an
-// entry, e.g. `group:name` of "{group:name}"
-const templateKeys = column => typeof column == 'string' ? [...column.matchAll(templateName)].map(m => m[1]) : [];
-
-// unknown names are kept as they are
-const fillTemplate = (column, names = {}) =>
-    column.replace(templateName, (t, n) => Object.hasOwn(names, n) ? String(names[n]) : t);
-
-// the names of the templates of a prepared definition: the globals and the
-// fields of the selected entries of the controls, e.g. `group:name` of
-// the name of the entry of the global `group`
-const templateNames = def => {
-    // also as `globals.<name>`, e.g. of a global which a dim of the same name shadows
-    const names = { ...def.globals, ...Object.fromEntries(Object.entries(def.globals ?? {}).map(([k, v]) => [`globals.${k}`, v])) };
-    (def.controls ?? []).forEach(e => {
-        // (also as `globals.<name>:<field>`, see the texts of marks of utils/language.js)
-        Object.entries(selectedEntry(def, e) ?? {}).filter(([, v]) => v === null || typeof v != 'object')
-            .forEach(([k, v]) => {
-                names[`${e.global}:${k}`] ??= v;
-                names[`globals.${e.global}:${k}`] ??= v;
-            });
-    });
-    return names;
-};
-
-// a text of the definition with the values of the globals, e.g. a title or
-// a name, other values are kept, e.g. undefined
-const fillText = (text, globals) => typeof text == 'string' ? fillTemplate(text, globals) : text;
-
-// a template of html, e.g. of the hover, with the values of `names` as text,
-// e.g. {land.unit}, unknown names are kept
-const fillHtml = (template, names) => template.replace(/\{([\p{L}\p{N}_.:-]+)\}/gu, (t, name) =>
-    Object.hasOwn(names, name) && names[name] !== null && names[name] !== undefined ? escapeHtml(names[name]) : t);

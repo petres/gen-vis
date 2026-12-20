@@ -3,7 +3,7 @@ import { describe, test, expect, vi, afterEach, onTestFinished } from 'vitest';
 import { createStore } from '@/store';
 import { resolveUrl, resolveParents, clearCache, requirements } from '@/utils/load';
 import { translate } from '@/utils/language';
-import { resolve, variants, namesOfGlobals } from '@/utils/resolve';
+import { resolve, variants, namesOf } from '@/utils/resolve';
 import { variantsOf } from '@/utils/def';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { coords, loadCoord, registerCoord } from '@/coords';
@@ -354,7 +354,7 @@ describe('Store.init', () => {
 describe('requirements', () => {
     // the definition of the engine with the ones of all values of its controls, as the load keeps them
     const engineOf = source => {
-        const engine = translate(resolve(source, namesOfGlobals(source.globals, source.controls)));
+        const engine = translate(resolve(source, namesOf(source)));
         engine[variantsOf] = variants(source).map(translate);
         return engine;
     };

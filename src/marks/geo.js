@@ -144,6 +144,7 @@ const types = {
     // before, also of another row, e.g. of another year of a slider, so its
     // color moves with a transition
     'geo:region': {
+        filled: true,
         coords: ['geo'],
         update: true,
             marks(groups, mark, ctx) {

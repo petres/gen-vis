@@ -57,21 +57,12 @@ From the general review of 2026-12-13: `createGenVis` (`comp/app.js`, about 610 
 prefetch, init, retry), the sync of the state, the exports; each of them testable on its own. Goes with
 "the state in the prepared definition".
 
-## A transform type is written in four places (medium)
-
-The code (`utils/transform-types.js`), the keys and the check (`transformKeys`, `windowOps` a copy of
-the one of the transforms, `checkTransforms` of `utils/validate.js`), the schema (`transformTypes` and
-one description of about 1,700 characters in `schema/definition.js`). One descriptor per type (keys,
-schema, check, apply).
-
 ## Smaller ones
 
 - **`validate.js` (~1,950 lines) and `data.js` (~1,330)** have clear seams: the schema walker, dims and
   scales, formats and dates, marks, transforms, the resolved context, the attribute warnings; of
-  `data.js` the parse, the dates, convert, the filters, the values, the types. Duplicates on the way:
-  the d3 format regex and `wholeNumber` in both, two `thousandsOf`, `templateNames` in `def.js` and
-  `validate.js`, two `checkDims` (`language.js` throws, `validate.js` warns), an import cycle of
-  `data.js` and `transform.js`. (Mechanical.)
+  `data.js` the parse, the dates, convert, the filters, the values, the types. A duplicate on the way:
+  two `checkDims` (`language.js` throws, `validate.js` warns). (Mechanical.)
 
 - **Two systems of messages**: the warnings of the draw (in the first load) and the check (a lazy
   chunk) say partly the same in different words.
@@ -79,10 +70,7 @@ schema, check, apply).
 - **About eleven caches keyed by identity** (WeakMaps) around a layout which is computed as a whole.
 - **A lazy part is wired by hand in five places** (`utils/lazy.js`, `requirements` and `loadParts` of
   `utils/load.js`, its registry, `vite.config.js`).
-- **The names of the globals** are collected by `namesOfGlobals` (`utils/resolve.js`) and by
-  `templateNames` (`utils/def.js`); the table of the props of a dim is kept in three files.
-- **The check resolves a definition by itself** (`checkResolved` of `utils/validate.js`): it needs the
-  forms between the steps, so it does not use `utils/compile.js`.
+- **The table of the props of a dim** is kept in three files.
 
 ## Tests
 

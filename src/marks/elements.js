@@ -5,10 +5,11 @@ import { refOf, refNames } from '@/utils/expr';
 import { curves, groupAttrs, groupKey, keyOf, rowOf } from "@/utils/draw";
 import { bandCenter, intervalOf } from "@/utils/scales";
 import { textFont, textWidth } from "@/utils/measure";
+import { markCurve } from "@/schema/defaults";
 
 const finite = (...values) => values.every(v => Number.isFinite(v));
 
-const curve = mark => curves[mark.curve ?? 'linear'] ?? d3.curveLinear;
+const curve = mark => curves[mark.curve ?? markCurve] ?? d3.curveLinear;
 
 // a value which is the same for all rows of a mark, computed at the first
 // row which needs it, e.g. the error of a missing width only with rows,
@@ -362,7 +363,7 @@ const inside = placed => ({ groups: placed.map(([g, row]) => ({ ...g, rows: [row
 export default {
     'svg:circle': element("circle"),
     'svg:line': element("line"),
-    'svg:rect': element("rect"),
+    'svg:rect': { ...element("rect"), filled: true },
     // `dodge` of the mark moves the texts apart vertically, to at least this
     // distance, e.g. labels at the ends of lines, `halo` draws a halo
     // `max-width` of the props cuts or wraps the texts, see fitText

@@ -11,7 +11,8 @@ in the CHANGELOG.
   categories (without the type), which the check says now. A real band scale of dates touches the
   normalization, the language, the scales, the formats and the hover. (Medium, a design question.)
 - **A second stacked dim draws nothing** (one stacked dim per chart): the check warns, naming the
-  stacks drawn and the fix (an axis of its own). Drawing the stacks of more than one dim is the large
+  stacks drawn and the fix (an axis of its own); the draw and the check choose the same dim
+  (`drawnStack` of `layout.js`, the one a mark stacks). Drawing the stacks of more than one dim is the large
   item "channels as strings" of [architecture.md](architecture.md) (`axisNames`, `stacksOf`, the rows
   of `start:scaled`).
 

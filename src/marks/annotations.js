@@ -3,6 +3,7 @@ import { directOf } from "@/utils/draw";
 import { convert } from "@/utils/data";
 import { textWidth } from "@/utils/measure";
 import { labelSize } from "@/coords/annotations";
+import { coordOf, kindOf } from "@/marks/names";
 import * as d3 from "@/utils/d3";
 
 // the annotations of the coordinate systems as mark types, a band, a line, a
@@ -75,7 +76,7 @@ const rowItems = (ctx, mark, row, type) => outsideOf(ctx, row).length > 0 ? [] :
 // the type of an annotation of a mark which the coordinate system draws, e.g.
 // "line" of annotation:line, else undefined
 const drawnType = (ctx, mark) => {
-    const type = /^annotation:(.+)$/.exec(String(mark.type))?.[1];
+    const type = coordOf(mark.type) == 'annotation' ? kindOf(mark.type) : undefined;
     return ctx.store.coord.annotate && (ctx.store.coord.annotations ?? []).includes(type) ? type : undefined;
 };
 

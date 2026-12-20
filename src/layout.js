@@ -1,4 +1,4 @@
-export { layout, axisNames, facetDims, stacksOf };
+export { layout, axisNames, drawnStack, stacks, facetDims, stacksOf };
 
 import { categoryOrder, filter, filterRows, groupBy, keptRows, stack, withoutConditions } from "@/utils/data";
 import { evaluate, isOperator, refNames } from "@/utils/expr";
@@ -8,6 +8,7 @@ import { logProblems, makeScale } from "@/utils/scales";
 import { facetBy } from "@/utils/normalize";
 import { sizeOf, warnOnce, withPath } from "@/utils/warn";
 import { distinctKeys, gridOf, inFacet, unknownOf } from "@/utils/rows";
+import { height as defaultHeight } from "@/schema/defaults";
 
 /**
  * The view of a visualisation, computed from its store without Vue: the rows
@@ -36,7 +37,7 @@ const axisNames = (store, panel) => {
     const dims = store.def.dims;
     const of = orientation => {
         const names = Object.keys(dims).filter(n => dims[n].scale?.orientation == orientation);
-        return names.find(n => dims[n].stacked) ?? names.find(n => dims[n].hover) ?? names[0];
+        return drawnStack(dims, store.def.marks, names) ?? names.find(n => dims[n].hover) ?? names[0];
     };
     let h = panel?.h ?? of(store.coord.axis.h);
     let v = !panel ? of(store.coord.axis.v) : Object.hasOwn(dims, panel.v) ? panel.v : undefined;
@@ -59,6 +60,19 @@ const axisNames = (store, panel) => {
     if (range && Object.hasOwn(dims, range.start) && Object.hasOwn(dims, range.end))
         return { h: range.start, v, end: range.end };
     return { ...(h === undefined ? {} : { h }), ...(v === undefined ? {} : { v }) };
+};
+
+// a mark stacks the values of the dim `n`: it reads their start or end,
+// e.g. "@w:end:scaled" of a bar
+const stacks = (mark, n) => refNames(mark.props).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`);
+
+// the stacked dim whose stacks a chart draws, of the dims `names` of an
+// axis of their own (e.g. the ones of an orientation): the first stacked one
+// which a mark stacks, else the first one, whatever the order of the dims;
+// also the one the check names (see checkStacks of utils/validate.js)
+const drawnStack = (dims, marks, names) => {
+    const stacked = names.filter(n => dims[n].stacked);
+    return stacked.find(n => marks.some(p => stacks(p, n))) ?? stacked[0];
 };
 
 // the dims of the start and the end of the first mark of vertical bars over
@@ -458,7 +472,7 @@ const layout = (store, width, before = null) => {
             const facetScope = { ...scope, ...size, ...(dims.radius === undefined ? {} : { radius: dims.radius }), ...plotArea(store.coord, size) };
             return { size, dims, facetScope, margins: m };
         };
-        const first = sizing(stepped === undefined ? sizeOf(store, evaluate(def.height, scope), 'height', 400) : stepped + margins.top + margins.bottom);
+        const first = sizing(stepped === undefined ? sizeOf(store, evaluate(def.height, scope), 'height', defaultHeight) : stepped + margins.top + margins.bottom);
         const sizes = panels && store.panels.sizes(store, scope, margins, usable, sizing);
 
         // the dims with the scale of another one (`"scale": { "of": "y" }`),

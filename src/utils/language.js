@@ -1,10 +1,13 @@
 export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, expressionKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims };
 
 import { isObject } from '@/utils/values';
-import { isExpressionText, parseExpression } from '@/utils/expr-parse';
+import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
 import { refNames } from '@/utils/expr';
 import { categoryKeys, isCategorical } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
+import { fieldOf, globalOf, template } from '@/utils/templates';
+import { coordOf, kindOf } from '@/marks/names';
+import { panelAxisTitles } from '@/schema/defaults';
 
 /**
  * The definition language of gen-vis 5 (see docs/definition.md) translated
@@ -86,7 +89,7 @@ const filterPath = /^(?:(?:panels(?:\[\d+\])?\.)?marks(?:\[\d+\])?\.|panels(?:\[
 // operands of other operators, e.g. 'b' of `@kind == 'b'`
 const filterResults = (v, path) => {
     if (typeof v == 'string')
-        return isExpressionText(v) && v.startsWith('@') && !/\s/.test(v) ? v : parsed(v, path);
+        return isReference(v) ? v : parsed(v, path);
     if (!isObject(v) || Object.keys(v).length != 1)
         return v;
     if (Array.isArray(v.match)) {
@@ -105,7 +108,7 @@ const parsed = (text, path) => {
         return parseExpression(text);
     } catch (error) {
         // a reference with a template, e.g. "@{smooth}", is one of the engine
-        if (text.startsWith('@') && !/\s/.test(text))
+        if (isReference(text))
             return text;
         throw new Error(`${path}: ${error.message}`);
     }
@@ -337,21 +340,21 @@ const mirrored = { end: 'start', start: 'end', top: 'bottom', bottom: 'top' };
 
 // `{name}` of a global in a text of a mark is its value, as in the titles,
 // `{name:field}` of the global of a control the field of its selected
-// entry, e.g. `{group:name}`: the text is the expression of its parts
-// (`@globals.name`, `@globals.name:field`, which no dim shadows), others
-// are kept, e.g. `{x}` of no global, so a text can have braces; `globals`
-// are the names of the globals, true of the ones of controls
-const templateName = /\{([\p{L}\p{N}_]+)(?::([\p{L}\p{N}_]+))?\}/gu;
+// entry, e.g. `{group:name}` (see utils/templates.js): the text is the
+// expression of its parts (`@globals.name`, `@globals.name:field`, which no
+// dim shadows), others are kept, e.g. `{x}` of no global, so a text can have
+// braces; `globals` are the names of the globals, true of the ones of controls
 const templated = (text, globals) => {
     const parts = [];
     // (a part of the text is no reference, e.g. "@" or "=")
     const add = t => t !== '' && parts.push(/^[@=]/.test(t) ? { literal: t } : t);
     let last = 0;
-    for (const m of text.matchAll(templateName)) {
-        if (!globals.has(m[1]) || (m[2] !== undefined && !globals.get(m[1])))
+    for (const m of text.matchAll(template)) {
+        const [g, field] = [globalOf(m[1]), fieldOf(m[1])];
+        if (!globals.has(g) || (field !== undefined && !globals.get(g)))
             continue;
         add(text.slice(last, m.index));
-        parts.push(`@globals.${m[1]}${m[2] === undefined ? '' : `:${m[2]}`}`);
+        parts.push(`@globals.${g}${field === undefined ? '' : `:${field}`}`);
         last = m.index + m[0].length;
     }
     if (last == 0)
@@ -394,7 +397,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         p.alias = p.type;
     p.type = type;
 
-    const kind = type.split(':')[1];
+    const kind = kindOf(type);
     const cartesian = coord == 'cartesian';
     const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, false, implicit, cartesian, vAxis, hAxis);
     // the dims of the positions the mark uses, e.g. of the hover by default
@@ -542,7 +545,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 bases.add(v);
         }
     });
-    const prefix = type.split(':')[0];
+    const prefix = coordOf(type);
     if (prefix == 'svg' && kind != 'circle' && kind != 'text' && raw.type != 'cell') {
         // an element of svg: its positions are the ones of the dims of the channels
         const x = given('x'), y = given('y'), x1 = given('x1'), y1 = given('y1'), x2 = given('x2', 'x'), y2 = given('y2', 'y');
@@ -900,9 +903,8 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
  * an object is the entry itself (the merge of the entries of a parent and
  * a child, see arrayMerge of utils/def.js). `entriesOf` are the entries of
  * a list of `values` with their `id` and `name`, the text of the value by
- * default, as the engine reads them (e.g. the fields
- * `@year:name` of the selected entry, see namesOfGlobals of
- * utils/resolve.js), other values (e.g. the column of the values of the
+ * default, as the engine reads them (e.g. the fields `@year:name` of the
+ * selected entry, see namesOf of utils/resolve.js), other values (e.g. the column of the values of the
  * data) as they are.
  */
 const entryOf = v => isObject(v) ? v : { value: v };
@@ -980,7 +982,7 @@ const colorDims = (dims, rawMarks, coord = 'cartesian') => {
  */
 const panelFacets = f => {
     const by = isObject(f?.by) ? f.by.cols : f?.by;
-    return { ...(isObject(f) ? f : {}), by: typeof by == 'string' ? { cols: by } : {}, axisTitles: f?.axisTitles ?? 'outer' };
+    return { ...(isObject(f) ? f : {}), by: typeof by == 'string' ? { cols: by } : {}, axisTitles: f?.axisTitles ?? panelAxisTitles };
 };
 
 // the value dim of the marks of a panel of the channel `c` (y or x): the

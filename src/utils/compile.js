@@ -1,10 +1,8 @@
-export { compile, implicitOf, pieTypes, typedOf, typedTranslation };
+export { compile, compileResolved, forms, implicitOf, typedOf };
 
-import { translated, checkDims, pieDims, typedDims } from '@/utils/language';
-import { inferTypes } from '@/utils/data';
-import { applyTransforms, dateColumns } from '@/utils/transform';
+import { translated, checkDims, typedDims } from '@/utils/language';
 import { normalize } from '@/utils/normalize';
-import { resolve, namesOf } from '@/utils/resolve';
+import { resolve, resolvedWith } from '@/utils/resolve';
 
 /**
  * The one way from a definition as written (`authored`, merged with its
@@ -32,19 +30,46 @@ const typedOf = Symbol('typed');
 
 // the translation of a definition resolved with the names of its globals
 // `names` (see translated of utils/language.js), again with the types of
-// the rows of its dims (`typer(def, names)`, see typedOf) if they decide one
-const typedTranslation = (resolved, typer, names = resolved?.[namesOf] ?? {}) => {
+// the rows of its dims (`typer(def, names)`, see typedOf, pieTypes of utils/data.js) if they decide one
+const typedTranslation = (resolved, typer, names = resolved?.[resolvedWith] ?? {}) => {
     const out = translated(resolved);
     const typed = typer ? typer(out.def, names) : null;
     return typed ? translated(typedDims(resolved, typed)) : out;
 };
 
 // the names by their values, also the ones which JSON does not keep, e.g. a
-// name without a value (still a name, see namesOfGlobals of utils/resolve.js)
+// name without a value (still a name, see namesOf of utils/resolve.js)
 const keyOf = names => JSON.stringify(names, function (k, v) {
     const own = this[k];
     return own === undefined ? '\0undefined' : typeof own == 'number' && !Number.isFinite(own) ? `\0${own}` : v;
 });
+
+/**
+ * The forms of the definition `authored` on its way, each of the one before:
+ * `resolved` with the names of its globals `names`, `engine` translated (its
+ * implicit dims `implicit` and the marks which read the stacks of others
+ * `readers`, see translated of utils/language.js; of the types of the rows of
+ * `typer`, see typedOf) and `def` normalized with the mark types `markTypes`,
+ * the engine's form (see utils/normalize.js; the props of a mark of `engine`
+ * are the ones without the defaults of its type). The load reads the last one
+ * (compile), the check all of them (see checkResolved of utils/validate.js).
+ * `resolvedForms` are the forms after a resolved definition, e.g. of a variant.
+ */
+const forms = (authored, names, markTypes, typer = authored[typedOf], check) => {
+    const resolved = resolve(authored, names);
+    return { resolved, ...resolvedForms(resolved, markTypes, typer, names, check) };
+};
+// (of the load `check`: the dims of `engine` checked before it is
+// normalized, an error of a mark of an unknown dim, see checkDims of
+// utils/language.js)
+const resolvedForms = (resolved, markTypes, typer, names, check) => {
+    const { def: engine, implicit, readers } = typedTranslation(resolved, typer, names);
+    if (check)
+        checkDims(engine);
+    return { engine, implicit, readers, def: normalize(engine, { markTypes }) };
+};
+// the engine's form of a resolved definition, e.g. of a variant (see utils/load.js)
+const compileResolved = (resolved, markTypes, typer) => resolvedForms(resolved, markTypes, typer, undefined, true).def;
 
 const kept = new WeakMap();
 
@@ -52,36 +77,12 @@ const compile = (authored, names, markTypes) => {
     const key = `${keyOf(names)}\0${authored[typedOf] ? 'typed' : ''}`;
     let last = kept.get(authored);
     if (last?.key !== key || last.markTypes !== markTypes) {
-        const { def, implicit } = typedTranslation(resolve(authored, names), authored[typedOf], names);
-        const text = JSON.stringify(normalize(checkDims(def), { markTypes }));
+        const { def, implicit } = forms(authored, names, markTypes, undefined, true);
+        const text = JSON.stringify(def);
         last = { key, markTypes, text, implicit: Object.freeze(implicit.map(d => Object.freeze(d))) };
         kept.set(authored, last);
     }
     const def = JSON.parse(last.text);
     def[implicitOf] = last.implicit;
     return def;
-};
-
-// the types of the rows of the dims of the stacked arcs without one of the
-// engine's form `def` (see pieDims of utils/language.js) with their columns,
-// null of none: of a column of names categorical, the arcs are a rose of
-// its categories, not a pie of its values, e.g. { "x": { "column": "dir",
-// "type": "categorical" } }; none if the transforms cannot be computed,
-// e.g. of a file not loaded (the check without it)
-const pieTypes = (def, rows, files, names = {}) => {
-    const dims = pieDims(def);
-    if (dims.length == 0 || !Array.isArray(rows) || rows.length == 0)
-        return null;
-    const globals = { ...def.globals, ...names };
-    let columns;
-    try {
-        columns = applyTransforms(rows, def.transform, globals, dateColumns(def), null, files, def.locale);
-    } catch {
-        return null;
-    }
-    // (a column template of the globals of the resolution, e.g. "{col}" of a control, see inferTypes)
-    const part = { globals, dims: Object.fromEntries(dims.map(n => [n, { column: def.dims[n].column }])) };
-    inferTypes(part, rows, columns);
-    const typed = Object.fromEntries(dims.filter(n => part.dims[n].type == 'categorical').map(n => [n, { column: def.dims[n].column, type: 'categorical' }]));
-    return Object.keys(typed).length > 0 ? typed : null;
 };

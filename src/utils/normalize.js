@@ -1,7 +1,8 @@
-export { normalize, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, facetBy, rowHeadersOf };
+export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, facetBy, rowHeadersOf };
 
 import { isObject } from '@/utils/values';
 import { isOperator, refNames } from '@/utils/expr';
+import { coordOf, kindOf, ofCoord } from '@/marks/names';
 
 /**
  * The normalization of the form the engine reads (of a definition of 5.0
@@ -81,10 +82,9 @@ const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
  */
 const resolveType = (n, coord, markTypes) => {
     for (const t of [`${coord}:${n}`, `svg:${n}`])
-        if (Object.hasOwn(markTypes, t) && (!markTypes[t].coords || markTypes[t].coords.includes(coord)))
+        if (Object.hasOwn(markTypes, t) && ofCoord(markTypes, t, coord))
             return t;
-    const named = Object.keys(markTypes).filter(t => t.endsWith(`:${n}`) && !t.startsWith('annotation:')
-        && (!markTypes[t].coords || markTypes[t].coords.includes(coord)));
+    const named = Object.keys(markTypes).filter(t => kindOf(t) == n && coordOf(t) != 'annotation' && ofCoord(markTypes, t, coord));
     return named.length == 1 ? named[0] : undefined;
 };
 
@@ -103,6 +103,11 @@ const withDefaults = (defaults, props) => {
     Object.keys(merged).filter(k => merged[k] === null).forEach(k => delete merged[k]);
     return merged;
 };
+
+// the definition of the scale of a dim, of a dim with the scale of
+// another one (`"scale": { "of": "y" }`) the one of the other one, of the
+// `dims` of the definition
+const scaleDef = (dims, m) => m?.scale?.of !== undefined ? dims?.[m.scale.of]?.scale : m?.scale;
 
 /**
  * The type of the scale of a dim of a type: `linear` of numeric ones,

@@ -3,9 +3,9 @@
 export { selection, staticCopy, selectParts, partsBox, backgroundOf, renderImage, renderSvg, saveFile, csvOf, csvCell, defaultWidth, padding };
 
 import { facetBy } from "@/utils/normalize";
-import { selectedEntry, templateRefs } from "@/utils/def";
+import { selectedEntry } from "@/utils/def";
+import { globalOf, templateRefs } from "@/utils/templates";
 import { isOperator, refNames } from "@/utils/expr";
-import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { isObject } from "@/utils/values";
 import { tableOf } from "@/utils/table";
 import { lazy } from "@/utils/lazy";
@@ -26,12 +26,11 @@ const timeout = 20000;
 // several languages too
 const titleGlobals = (...defs) => {
     const names = new Set();
-    const add = n => typeof n == 'string' && names.add(n.replace(/^globals\./, '').split(':')[0]);
+    const add = n => typeof n == 'string' && names.add(globalOf(n));
     const visit = t => {
         if (typeof t == 'string') {
             templateRefs(t).forEach(add);
-            if (isExpressionText(t))
-                try { refNames(parseExpression(t)).forEach(add); } catch { /* no expression */ }
+            refNames(t).forEach(add);
         } else if (isOperator(t))
             refNames(t).forEach(add);
         else if (isObject(t))

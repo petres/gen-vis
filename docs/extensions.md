@@ -72,7 +72,11 @@ stacked value), `scope` (the names of the references of the facet, see
 (the sizes of the coordinate system, e.g. its `radius`), of maps also the
 `projection` and the `path`. `curve: true` passes the `curve` of the mark,
 `coords` limits a type to coordinate systems, e.g. `cartesian:bar` to
-`cartesian`. The types of `MarkType`, `MarkGroup`, `MarkContext`,
+`cartesian`, `filled: true` says its marks are areas filled with the color of
+their category, as bars (see `markType`). `markType(name, coord)` of the
+package and of `/check` describes a mark type by its name as written, e.g.
+`markType('cell')` is `{ name: 'svg:rect', coord: 'svg', kind: 'rect', filled:
+true }`, e.g. for the colors of a house style. The types of `MarkType`, `MarkGroup`, `MarkContext`,
 `MarkStore` and `Layer` are in the package.
 
 The `store` of a registered mark type has the parts of the chart which are
@@ -188,7 +192,7 @@ stylesheet of a house style can give the margins instead of a script.
 ## The check and the browser module
 
 `validateDef` knows registered mark types, coordinate systems and
-schemes; `@preschen/gen-vis/check` exports `registerMarkType`,
+schemes; `@preschen/gen-vis/check` exports `registerMarkType`, `markType`,
 `registerCoord` and `registerScheme` too. The browser module exports
 `registerMarkType`, `registerCoord`, `registerScheme`, `registerDefaults`,
 `perRow` and `perGroup` as the package does. The schema only knows the

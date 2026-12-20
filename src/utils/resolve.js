@@ -1,8 +1,8 @@
-export { resolve, variants, namesOfGlobals, namesOf };
+export { resolve, variants, namesOf, resolvedWith };
 
-import { escapeHtml, isObject } from '@/utils/values';
+import { escapeHtml, isObject, sameValue } from '@/utils/values';
 import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
-import { isExpressionText, parseExpression } from '@/utils/expr-parse';
+import { isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { entriesOf, expressionKeys, nameKeys, markKeys } from '@/utils/language';
 
 /**
@@ -55,12 +55,9 @@ const resolveIn = (value, names, key, inside) => {
     if (typeof value == 'string') {
         if (!isExpressionText(value) || (key !== undefined && nameKeys.has(key) && value.startsWith('@')))
             return value;
-        let ast;
-        try {
-            ast = parseExpression(value);
-        } catch {
+        const ast = parsedOr(value, unresolved);
+        if (ast === unresolved)
             return value;
-        }
         // of html (the source below the chart) the texts of the names, e.g.
         // globals of the page, are text, the ones of the expression html
         const r = resolved(ast, key == 'source' ? escapedNames(names) : names);
@@ -121,26 +118,33 @@ const resolved = (ast, names) => {
     return v === undefined ? null : v;
 };
 
-// the names of the globals of a definition and the fields of the entries
-// of its controls selected by them, e.g. `year:name`
-const namesOfGlobals = (globals = {}, controls = []) => {
-    // also as `globals.<name>`, e.g. of a global a dim of the same name shadows
-    const names = { ...globals, ...Object.fromEntries(Object.entries(globals ?? {}).map(([k, v]) => [`globals.${k}`, v])) };
-    [controls ?? []].flat().forEach(c => {
-        if (!isObject(c))
+/**
+ * The names of the globals `globals` of a definition `def` (of its controls,
+ * as written or prepared), of its expressions and of the templates of its
+ * texts (see utils/templates.js): the globals, also as `globals.<name>` (of a
+ * global a dim of the same name shadows), the global of a control also
+ * without a value yet (e.g. a definition without globals: a match of it has
+ * no case, its default), and the fields of the entry of a control its
+ * global selects, `<name>:<field>` and `globals.<name>:<field>`, e.g.
+ * `year:name`.
+ */
+const namesOf = (def, globals = def?.globals) => {
+    const names = {};
+    const add = (n, v) => {
+        names[n] ??= v;
+        names[`globals.${n}`] ??= v;
+    };
+    Object.entries(isObject(globals) ? globals : {}).forEach(([k, v]) => names[k] = names[`globals.${k}`] = v);
+    [def?.controls ?? []].flat().forEach(c => {
+        if (!isObject(c) || typeof c.global != 'string')
             return;
         const g = c.global;
-        // the global of a control is a name, also without a value yet, e.g. a
-        // definition without globals: a match of it has no case, its default
-        if (typeof g == 'string' && !Object.hasOwn(names, g)) {
-            names[g] = undefined;
-            names[`globals.${g}`] = undefined;
-        }
+        if (!Object.hasOwn(names, g))
+            add(g, undefined);
         if (!Array.isArray(c.values))
             return;
-        const entry = entriesOf(c.values).find(v => String(v.value) === String(globals?.[g]));
-        Object.entries(entry ?? {}).filter(([, v]) => v === null || typeof v != 'object')
-            .forEach(([k, v]) => names[`${g}:${k}`] ??= v);
+        const entry = entriesOf(c.values).find(v => sameValue(v.value, globals?.[g]));
+        Object.entries(entry ?? {}).filter(([, v]) => v === null || typeof v != 'object').forEach(([k, v]) => add(`${g}:${k}`, v));
     });
     return names;
 };
@@ -152,7 +156,7 @@ const namesOfGlobals = (globals = {}, controls = []) => {
  * definition can need, see requirements of utils/load.js.
  */
 // the names of the globals a variant is resolved with, see variants
-const namesOf = Symbol('names');
+const resolvedWith = Symbol('names');
 const variants = def => {
     const globals = isObject(def.globals) ? def.globals : {};
     const controls = [def.controls ?? []].flat().filter(c => isObject(c) && Array.isArray(c.values));
@@ -165,10 +169,10 @@ const variants = def => {
         seen.add(key);
         return true;
     }).map(s => {
-        const names = namesOfGlobals(s, controls);
+        const names = namesOf({ controls }, s);
         const v = resolve(def, names);
         if (isObject(v))
-            v[namesOf] = names;
+            v[resolvedWith] = names;
         return v;
     });
 };

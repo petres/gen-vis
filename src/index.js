@@ -1,7 +1,7 @@
-export { createGenVis, mountGenVisElement, mountGenVisByClass, unmountGenVisElement, registerMarkType, registerCoord, registerScheme, registerDefaults, registerCompressors, perRow, perGroup };
+export { createGenVis, mountGenVisElement, mountGenVisByClass, unmountGenVisElement, registerMarkType, markType, registerCoord, registerScheme, registerDefaults, registerCompressors, perRow, perGroup };
 
 import { createGenVis } from '@/comp/app'
-import { registerMarkType } from '@/marks'
+import { registerMarkType, markType } from '@/marks'
 import { perRow, perGroup } from '@/marks/elements'
 import { registerCoord } from '@/coords'
 import { registerScheme } from '@/utils/d3'

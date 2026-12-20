@@ -101,9 +101,79 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Engine
 
+- D1: the stacked dim a chart draws is the one whose stacks a mark draws, whatever the order of the
+  dims (`drawnStack` of `layout.js`, used by the layout and the check). Before, of two stacked dims
+  `v, w` and a mark of the stacks of `w` the layout stacked `v` and nothing was drawn, while the check
+  said `w` was.
+- D2: one grammar of templates (`utils/templates.js`) for the texts, the columns, the texts of marks,
+  the hover and the check: `{name}` and `{name:field}` of the globals, also as `{globals.name}`, and
+  where there is a row (the hover) `{dim}` and `{dim.prop}`; one `namesOf(def, globals)` of
+  `utils/resolve.js` for the templates and the expressions instead of `templateNames` and
+  `namesOfGlobals`. A title `A {year} B {globals.year}` drew `A 2020 B {globals.year}`, the hover
+  filled it: both fill it now, a text of a mark too. A name of a row in a text (`{a.b}` in a title)
+  is a warning of the check. A global without a value (null) keeps its template in a text, as in the
+  hover (it was the text `null`), and the global of a control without a value is a name of the
+  texts as of the expressions.
+- D4: the patterns of formats and numbers of the data and the check in one module
+  (`utils/formats.js`: the d3 number format, the time format, a whole number, a number of
+  thousands); the check's `thousandsOf` of a column is `dotThousands`. No import cycle is left in
+  `src/`: `scaleDef` is in `utils/normalize.js` (`data.js` ↔ `transform.js`), `pieTypes` in
+  `utils/data.js` (`def.js` → `compile.js` → `data.js` → `def.js`), the radius of a polar plot in
+  `marks/polar.js` (`coords/polar-plot.js` ↔ `marks/polar.js`).
+- D13: the registry of mark types describes a type: `markType(name, coord)` (of the package and of
+  `/check`) is its full name, its coordinate system, its kind and `filled` (bars, areas, arcs,
+  regions, rects: areas filled with the color of their category; a registered type says so with
+  `filled: true`), also of a name as written, e.g. `markType('cell')`; a house style needs no list
+  of its own. One `shortNames(coord)` of the message of an unknown type of the draw and of the
+  check (written twice before); the parts of a name of a type are read by
+  `coordOf` and `kindOf` (`marks/names.js`) instead of 12 parsers of their own.
+- D6: one description per type of transform, in two parts: what the first load reads
+  (`utils/transform-descriptors.js`: the keys of the columns it reads, the columns it makes with the
+  defaults of their names, the columns of its rows) and the rest (`utils/transform-details.js`: the
+  names and the keys of the types, the ops, the methods, the defaults of the keys, whether the rows
+  replace the rows). The base (the columns of the data the transforms read and make), the
+  computation (`utils/transform-types.js`, still loaded with the first transform), the check (a
+  function per type, `transformChecks` of `utils/validate.js`) and the schema (the text of a type in
+  `transformDocs` of `schema/definition.js`) read them, instead of four lists of the names, two of
+  the keys, five places of the made columns and two of the ops of a window. A new type is its keys,
+  maybe a descriptor, its function and its text. The check imports the computation (6.6 kB gzip,
+  which it needed for the rows of a definition with transforms anyway). The check reads the `key` of
+  a `random` as a column of the rows (it was left out); the card lists the type `format` in the order
+  of the schema.
+- D8: `compile` and the check go one way: `forms` of `utils/compile.js` returns the definition
+  resolved, translated (with its implicit dims and the marks which read the stacks of others) and
+  normalized, the engine's form. The check reads the forms instead of resolving and translating by
+  itself with its own mark types without defaults; the props of a mark as written are the ones of
+  the translated form, its defaults the props of the engine's form which those have not (so the
+  check needs no form without the defaults of the mark types). The variants of a load use
+  `compileResolved`.
+- D14: the default values of a definition which the engine uses are written once, in
+  `src/schema/defaults.js` (constants, no imports, the schema reads it with node): `height` 400 (was
+  in the schema, `utils/def.js`, `layout.js` and `utils/panels.js`), `locale.base`, `hover.radius`,
+  `axis.padding` (the start of `builtInDefaults`), `axis.title.gap`, `legend.size`, `curve`,
+  `geo.key`, `geo.name`, `geo.projection.type` (also of a panel and of the check), `axisTitles` of
+  panels; the ones of the transforms (`min`, `seed`, `scale`, `offset`, `year`, `method`, `degree`)
+  in `utils/transform-details.js`. The schema reads its `default` and the number in its text from
+  there, so the reference and the card say what the engine does by construction. The other
+  defaults of the schema describe what the engine does without the key (e.g. `hover.box`: a box
+  unless it is false); the styles stay in `styles.css`.
+- `refNames` reads a text of the string syntax as written: `"@j * @count"` is `j` and `count` (it
+  was the one name `j * @count`), `"=@a + @b"` is `a` and `b` (it was none), with the rule of
+  translate, a reference without a space is one (`isReference` of `utils/expr-parse.js`). The
+  columns a definition as written reads (`transformColumns`, the check of the columns of a
+  transform) were missed of such a text; a load reads the translated definition, which had them.
+  The parser knows the operators by its syntax (a test checks every operator has a text), so
+  `utils/expr.js` reads it without an import cycle.
+- The titles of the axes of panels are at the outer facets by default, as documented; the schema
+  (and so the reference) said `all`, it says both now.
+- The first load (the base chunk, gzip) grows by 298 bytes for the whole set (117,479 to 117,777).
+
 ### Check and messages
 
 ### Tests and tools
+
+- The probes of the review (P1–P5 of D1, D2, D5, D7) are tests (`tests/v6-drift.test.js`), each
+  asserting the behaviour agreed on; a probe whose finding is open is a known failure (`test.fails`).
 
 ## Unreleased (main)
 

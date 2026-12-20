@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+// the probes of the review of 5.4.0 (docs/todo/review-6.0.md, section 6):
+// two copies of a concept which answered differently, each as the behaviour
+// agreed on; a probe whose finding is not fixed yet is a known failure
+import { describe, test, expect } from 'vitest';
+import { useDom, mount } from './dom.js';
+import { requirements } from '@/utils/load';
+import { validateDef } from '@/utils/validate';
+import { isContinuous } from '@/utils/language';
+
+useDom();
+
+const data = 'year,value\n2020,1\n2021,2';
+const lineDef = more => ({ height: 200, dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'value', type: 'numeric' } }, marks: { type: 'line' }, ...more });
+const textOf = (el, part) => el.querySelector(`.vis-${part}`)?.textContent;
+
+describe('the probes of the review of 5.4.0', () => {
+    // D7: the variants of the controls are resolved one control at a time,
+    // so a part which only two controls together need is never loaded (the
+    // work of the table of the lazy parts, D7, not of this round)
+    test.fails('P1: the parts a combination of two controls needs', () => {
+        const def = { globals: { a: 'off', b: 'off' }, coord: "=if(@a == 'on' and @b == 'on', 'polar', 'cartesian')",
+            controls: [{ global: 'a', type: 'radio', values: ['on', 'off'] }, { global: 'b', type: 'radio', values: ['on', 'off'] }],
+            dims: { x: 'x', y: 'y' }, marks: { type: 'line' } };
+        expect(requirements(def).coords).toContain('polar');
+    });
+
+    // D2: one grammar of templates, a title reads the names the hover reads
+    test('P2: a title fills the names of the globals as the hover does', async () => {
+        const el = await mount({ def: lineDef({ globals: { year: 2020 }, title: 'A {year} B {globals.year}' }), data });
+        expect(textOf(el, 'title')).toBe('A 2020 B 2020');
+    });
+
+    // D2: a name the title does not fill is a warning of the check
+    test('P2: the check warns of a name of a row in a title', () => {
+        const warnings = validateDef(lineDef({ title: 'Prices {globals.year} {a.b}', globals: { year: 2020 }, data: [{ year: 1, value: 2 }] }));
+        expect(warnings.filter(w => w.startsWith('title'))).toEqual(["title: unknown global 'a.b' in the text"]);
+    });
+
+    // D2: the names of the globals of a text and of an expression are the same
+    test('P3: a text and an expression know the same names of the globals', async () => {
+        const controls = [{ global: 'g', type: 'radio', values: [{ value: 'a', name: 'Alpha' }, { value: 'b', name: 'Beta' }] }];
+        const names = ['g', 'globals.g', 'g:name', 'globals.g:name', 'g:id'];
+        const el = await mount({ def: lineDef({ globals: { g: 'a' }, controls,
+            title: names.map(n => `{${n}}`).join(' '), subtitle: `=cat(${names.map(n => `@${n}`).join(", ' ', ")})` }), data });
+        expect(textOf(el, 'title')).toBe('a a Alpha Alpha a');
+        expect(textOf(el, 'subtitle')).toBe(textOf(el, 'title'));
+    });
+
+    // D5: "is this dim continuous" of the translation and of the type
+    // inference: `zero: false` says nothing of the type
+    test.fails('P4: a dim of "zero": false is not continuous by it', () => {
+        expect(isContinuous({ column: 'v', zero: false })).toBe(false);
+    });
+
+    // D1: the stacked dim drawn is the one whose stack marks exist, whatever
+    // the order of the dims, and the check names it
+    test('P5: the stacked dim drawn and the one of the check', async () => {
+        const dims = order => Object.fromEntries(order.map(n => [n, { column: n, stacked: true, scale: { orientation: 'vertical' } }]));
+        const def = order => ({ height: 200, dims: { x: { column: 'k' }, c: 'c', ...dims(order) },
+            marks: [{ type: 'svg:rect', by: 'c', x: '@x:scaled', y: '@w:end:scaled', height: '@w:height:scaled', width: 5 }] });
+        const rows = 'k,c,v,w\na,p,1,2\na,q,2,3';
+        for (const order of [['v', 'w'], ['w', 'v']]) {
+            const el = await mount({ def: def(order), data: rows });
+            expect(el.querySelectorAll('.vis-mark rect')).toHaveLength(2);
+            expect(validateDef({ ...def(order), data: [{ k: 'a', c: 'p', v: 1, w: 2 }, { k: 'a', c: 'q', v: 2, w: 3 }] }).filter(w => /stack/.test(w)))
+                .toEqual([expect.stringMatching(/^dims\.v\.stacked: the stacks of 'v' are not drawn: a chart draws the stacks of one dim \(of its values\), the ones of 'w' \(marks\[0\]\);/)]);
+        }
+    });
+});
+
+// refNames read a text of the string syntax as a reference with spaces, e.g.
+// "j * @count" of "@j * @count" (transformColumns of a definition as written)
+describe('the names of an expression as written', () => {
+    test('the columns of a transform of a string expression of a parquet file are read', async () => {
+        const { vi } = await import('vitest');
+        const { createStore } = await import('@/store');
+        const { clearCache } = await import('@/utils/load');
+        const { transformColumns } = await import('@/utils/transform');
+        const { parquetWriteBuffer } = await import('hyparquet-writer');
+        expect(transformColumns([{ type: 'calc', expr: '@j * @count', as: 'c' }, { type: 'filter', expr: '=@year > 2020' }])).toEqual(['j', 'count', 'year']);
+        const buffer = parquetWriteBuffer({ columnData: [
+            { name: 'year', data: [2020, 2021], type: 'DOUBLE' },
+            { name: 'j', data: [1, 2], type: 'DOUBLE' },
+            { name: 'count', data: [10, 20], type: 'DOUBLE' },
+            { name: 'other', data: [5, 6], type: 'DOUBLE' },
+        ] });
+        const url = new URL('data.parquet', document.baseURI).href;
+        vi.stubGlobal('fetch', async u => u == url ? new Response(buffer) : new Response('', { status: 404 }));
+        try {
+            const store = createStore();
+            await store.init({ def: { $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', data: url,
+                transform: [{ type: 'calc', expr: '@j * @count', as: 'c' }],
+                dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'c', type: 'numeric' } }, marks: { type: 'line' } } });
+            expect(Object.keys(store.rows[0])).toEqual(['year', 'j', 'count']);
+            expect(store.data.map(r => r.y)).toEqual([10, 40]);
+        } finally {
+            clearCache();
+            vi.unstubAllGlobals();
+        }
+    });
+});
+
+// the titles of the axes of panels are at the outer facets by default (see
+// docs/definition.md, panels), the schema said all of every facet
+describe('the default of facets.axisTitles', () => {
+    test('all of facets, outer of panels, as the schema says', async () => {
+        const { translate } = await import('@/utils/language');
+        const { schema } = await import('@/schema/definition.js');
+        const { panelAxisTitles } = await import('@/schema/defaults.js');
+        const dims = { x: 'year', y: 'value', g: 'land' };
+        expect(translate({ dims, facets: { by: 'g' }, marks: { type: 'line' } }).facets.axisTitles).toBeUndefined();
+        const panels = [{ marks: { type: 'line', y: 'value' } }, { marks: { type: 'bar', y: 'value' } }];
+        expect(translate({ dims, panels }).facets.axisTitles).toBe(panelAxisTitles);
+        expect(translate({ dims, panels, facets: { axisTitles: 'all' } }).facets.axisTitles).toBe('all');
+        expect(panelAxisTitles).toBe('outer');
+        const axisTitles = schema.definitions.facets.properties.axisTitles;
+        expect(axisTitles.default).toBe('all');
+        expect(axisTitles.description).toMatch(/all by default, outer of panels/);
+    });
+});

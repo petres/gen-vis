@@ -2,6 +2,7 @@ export { getLocale, loadLocale, checkLocale, localeNames, hasLocale };
 
 import * as d3 from "@/utils/d3";
 import { lazy } from "@/utils/lazy";
+import { localeBase } from "@/schema/defaults";
 
 // d3 locale definitions, see d3.formatLocale and d3.timeFormatLocale
 const locales = {
@@ -126,10 +127,10 @@ const checkLocale = tag => {
 const hasLocale = tag => typeof tag == 'string' && (Object.hasOwn(locales, tag) || intlLocales.has(tag));
 
 // the tag of the base of a locale, see getLocale
-const baseOf = locale => (typeof locale == 'string' ? locale : locale?.base) ?? 'de';
+const baseOf = locale => (typeof locale == 'string' ? locale : locale?.base) ?? localeBase;
 
 // the definitions of a language of Intl, loaded with the first one
-const loadLocale = async (locale = 'de') => {
+const loadLocale = async (locale = localeBase) => {
     const tag = baseOf(locale);
     checkLocale(tag);
     if (Object.hasOwn(locales, tag) || intlLocales.has(tag))
@@ -174,7 +175,7 @@ const withHalves = time => {
 const periodFormats = { minute: '%x %H:%M', hour: '%x %H:%M', month: '%b %Y', quarter: 'Q%q %Y', half: 'H%K %Y', year: '%Y' };
 const periodName = interval => typeof interval == 'string' ? /^\s*(?:1\s*)?([a-z]+?)s?\s*$/.exec(interval)?.[1] : undefined;
 
-const getLocale = (locale = 'de') => {
+const getLocale = (locale = localeBase) => {
     const custom = typeof locale == 'string' ? { base: locale } : (locale ?? {});
     const base = localeOf(baseOf(locale));
     const number = d3.formatLocale({ ...base.number, ...custom.number });

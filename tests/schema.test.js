@@ -11,7 +11,7 @@ import { definitions } from '@/dev/definitions.js';
 import { localeNames as locales } from '@/utils/locale';
 import { scaleNames } from '@/utils/d3';
 import { projectionNames as projections } from '@/coords/geo.js';
-import { transformNames } from '@/utils/transform';
+import { transformNames } from '@/utils/transform-details';
 import { markNames } from '@/schema/definition.js';
 import { typeOf } from '@/utils/language';
 
