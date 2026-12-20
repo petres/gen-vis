@@ -13,6 +13,12 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Package and loading
 
+- The size budget: `scripts/size-budget.js` measures the first load of the browser module (its entry
+  and what it imports statically, so a chain counts as well), every part loaded later and the tarball
+  (gzip -9, brotli -11) against `size-budget.json`, after `npm run lib`, in the tests
+  (`tests/size.test.js`) and before a publish. It started at the numbers of 5.4.0: 117.9 kB gzip /
+  103.6 kB brotli in 2 files, a tarball of 813 kB packed.
+
 ### Speed
 
 ### Engine

@@ -14,7 +14,7 @@ npm run typecheck  # tsc of the types/ of the package as an application sees the
 npm run typecheck:site  # vue-tsc of the Vue components of the site (site/*.vue, site/components/), their templates and scripts as JS of checkJs, see site/tsconfig.json
 npm run build   # es modules for bundlers in dist/: gen-vis.js (the core), vue.js (the Vue adapter), check.js
 npm run watch   # rebuilds dist/ on changes, e.g. for `npm link`
-npm run lib     # the browser module in dist-lib/esm/ and the export page dist-lib/export.html
+npm run lib     # the browser module in dist-lib/esm/ and the export page dist-lib/export.html, then its size budget
 node bin/gen-vis.js export data/bev/def.json bev.svg   # the CLI of the static export, of dist-lib/
 node bin/gen-vis.js check data/bev/def.json            # the check of definition files without a browser, of dist/check.js
 npm run upload  # compresses dist-lib/ and copies all of it to GEN_VIS_UPLOAD (user@host:/path) in .env
@@ -117,8 +117,17 @@ vite.
 
 ## Publishing
 
-Changes by version are in `CHANGELOG.md`. `npm publish` runs the tests and
-builds `dist/` and the browser module (`prepublishOnly`).
+Changes by version are in `CHANGELOG.md`. `npm publish` builds `dist/` and
+the browser module and runs the tests and the size budget with the tarball
+(`prepublishOnly`).
+
+The size budget (`scripts/size-budget.js`, `size-budget.json`) holds the
+gzip and brotli sizes of the first load of the browser module (its entry and
+the files it imports statically), of every part loaded later and, with
+`--pack`, of the tarball. It runs after `npm run lib` and in the tests
+(`tests/size.test.js`, skipped without a build) and fails if a file is over
+its line. A change which needs more bytes moves its line and says so in the
+CHANGELOG; the budget only goes down.
 
 A prerelease (e.g. `5.0.0-alpha.1`) must be published with a tag, `npm
 publish --tag alpha`; without one it becomes `latest`, the version that
