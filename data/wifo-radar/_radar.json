@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "values.csv",
     "transform": [
         {
@@ -73,11 +73,12 @@
     "dims": {
         "x": {
             "column": "name",
-            "scale": {"padding": 0, "order": {"by": "order"}},
+            "order": {"by": "order"},
+            "scale": {"padding": 0},
             "axis": {
                 "padding": 8,
                 "tickMarks": false,
-                "domain": {"props": {"stroke": "var(--gen-vis-grid-color, #CCC)"}},
+                "line": {"props": {"stroke": "var(--gen-vis-grid-color, #CCC)"}},
                 "labels": {
                     "props": {
                         "font-weight": "bold",
@@ -92,12 +93,12 @@
         "y": {
             "column": "value",
             "domain": [0, 100],
-            "scale": {"pad": [0, 0]},
+            "pad": [0, 0],
             "axis": {
                 "values": [20, 40, 60, 80, 100],
                 "format": "d",
                 "angle": 15,
-                "domain": {"props": {"stroke-opacity": 0}},
+                "line": {"props": {"stroke-opacity": 0}},
                 "labels": {"props": {"font-size": 10, "fill": "#777"}}
             },
             "hover": {"format": ".0f"},

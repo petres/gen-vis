@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "contributions.csv",
     "title": "Why Austria's economy shrank in 2024",
     "subtitle": "contributions to the real GDP growth of Austria 2024, in percentage points (the total differs from their sum by rounding)",
@@ -25,7 +25,7 @@
     "annotations": {"type": "line", "y": 0},
     "marks": [
         {"type": "bar", "y0": "from", "fill": "sign"},
-        {"type": "rule", "filter": "@total != 'yes'", "y": "end", "x1": "=@x:scaled + @x:bandwidth", "x2": "=@x:scaled + @x:step",
+        {"type": "rule", "filter": "@total != 'yes'", "y": "end", "x0": "=@x:scaled + @x:bandwidth", "x1": "=@x:scaled + @x:step",
          "stroke": "#5F6670", "stroke-dasharray": "2 2"},
         {"type": "label", "y": "top", "anchor": "top", "text": "=format(@value, '+.1f')", "font-size": 11}
     ]

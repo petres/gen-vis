@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "elections.csv",
     "title": "In 2024 the FPÖ came first in an election of the Nationalrat for the first time",
     "subtitle": "share of the valid votes at the elections of the Nationalrat since 1945, in %",
@@ -10,7 +10,8 @@
         "x": {"column": "date", "type": "date", "format": "%Y", "nice": "10 years", "hover": {"format": "%-d %B %Y"}},
         "y": {"column": "share", "name": "Share", "format": ".1f", "zero": true, "grid": true, "ticks": 6, "axis": {"format": "d"}},
         "party": {"column": "party", "categories": {
-            "ÖVP": "#3FB3C4", "SPÖ": "#B4201B", "FPÖ": "#0056A2", "Grüne": "#7FAE2A", "NEOS": "#E84188"}}
+            "ÖVP": "#3FB3C4", "SPÖ": "#B4201B", "FPÖ": "#0056A2", "Grüne": "#7FAE2A", "NEOS": "#E84188"},
+        "legend": false}
     },
     "annotations": [
         {"type": "band", "x": ["1947-01-01", "1966-04-19"], "label": "grand coalition"},
@@ -20,7 +21,7 @@
     "marks": [
         {"type": "line", "by": "party", "stroke-width": 2.5, "highlight": {"stroke-width": 4}, "others": {"opacity": 0.25}},
         {"type": "point", "by": "party", "r": 3, "stroke": "white", "stroke-width": 1, "others": {"opacity": 0.25}},
-        {"type": "text", "by": "party", "select": "last", "dodge": 14, "dx": 8, "dominant-baseline": "middle",
+        {"type": "text", "by": "party", "select": "last", "spread": 14, "dx": 8, "dominant-baseline": "middle",
          "text": "=cat(@name, '  ', format(@y, '.1f'))", "font-size": 12, "font-weight": 600, "others": {"opacity": 0.25}}
     ]
 }

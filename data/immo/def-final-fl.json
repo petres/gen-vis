@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "ind-full-final-l.csv",
     "title": "Mietpreis",
     "subtitle": "Preis in €/m²",
@@ -84,7 +84,8 @@
         },
         "quali": {
             "column": "quali",
-            "categories": {"A": {}, "B": {}, "C": {}, "D": {}, "NA": {}, "Alle": {"class": "bold"}}
+            "categories": {"A": {}, "B": {}, "C": {}, "D": {}, "NA": {}, "Alle": {"class": "bold"}},
+            "legend": false
         },
         "werr": {
             "column": "werr.label",
@@ -100,11 +101,13 @@
                 "2011 - 2020": {},
                 "NA": {},
                 "Alle": {"class": "bold"}
-            }
+            },
+            "legend": false
         },
         "wfrist": {
             "column": "wfrist.label",
-            "categories": {"unbefristet": {}, "befristet": {}, "NA": {}, "Alle": {}}
+            "categories": {"unbefristet": {}, "befristet": {}, "NA": {}, "Alle": {}},
+            "legend": false
         },
         "wrecht": {
             "column": "wrecht.miete",
@@ -114,7 +117,8 @@
                 "priv": {"name": "privat", "stroke-dasharray": 4},
                 "NA": {"stroke-dasharray": "2 4"},
                 "Alle": {"class": "bold"}
-            }
+            },
+            "legend": false
         },
         "bundesland": {
             "column": "xnuts2.label",

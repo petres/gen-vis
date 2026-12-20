@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "population.csv",
     "language": "@lang",
     "globals": {"lang": "en"},
@@ -31,7 +31,8 @@
         "pop2026": {"column": "pop2026", "name": {"en": "1 January 2026", "de": "1. Jänner 2026"}, "format": ",.0f", "hover": {}},
         "change": {
             "column": "change", "name": {"en": "Change, %", "de": "Veränderung in %"}, "format": "+,.1f", "hover": {},
-            "scale": {"type": "threshold", "domain": [-2, 0, 2, 5, 10], "range": ["#D6604D", "#FDDBC7", "#D1E5F0", "#92C5DE", "#4393C3", "#2166AC"]},
+            "domain": [-2, 0, 2, 5, 10],
+            "scale": {"type": "threshold", "range": ["#D6604D", "#FDDBC7", "#D1E5F0", "#92C5DE", "#4393C3", "#2166AC"]},
             "legend": {"classes": true, "format": ",.0f"}
         }
     },

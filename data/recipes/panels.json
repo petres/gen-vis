@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "gdp.csv",
     "title": "Austria's economy has stalled since 2022, Poland's keeps growing",
     "subtitle": "bn EUR of 2020 (a scale per country) and growth in %",
@@ -13,7 +13,7 @@
         "growth": {"column": "growth", "type": "numeric", "name": "Growth", "format": "+.1f", "grid": true, "ticks": 3},
         "country": {"column": "country", "categories": {"Austria": {}, "Germany": {}, "Poland": {}}}
     },
-    "facets": {"by": "country", "scales": {"x": "all", "growth": "row"}},
+    "facets": {"by": "country", "scales": {"x": "shared", "growth": "row"}},
     "panels": [
         {"title": "GDP", "height": 2, "marks": {"type": "line", "y": "gdp", "stroke": "#1E4F77", "stroke-width": 2}},
         {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#5BA3D0'"}}

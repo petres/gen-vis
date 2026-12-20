@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "../_europe-map.json",
     "data": "cars-map.csv",
     "title": "In Norwegen fahren fast alle neuen Pkw elektrisch",

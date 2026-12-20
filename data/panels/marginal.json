@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "pendler.csv",
     "transform": [
         { "type": "bin", "column": "jobs", "edges": [{ "from": 0, "to": 220, "step": 10 }], "start": "xlo", "end": "xhi", "as": "xcount" },

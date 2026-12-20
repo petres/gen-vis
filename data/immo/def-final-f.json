@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "ind-full-final.csv",
     "title": "Mietpreis",
     "subtitle": "Preis in €/m²",
@@ -66,7 +66,8 @@
         },
         "quali": {
             "column": "quali",
-            "categories": {"A": {}, "B": {}, "C": {}, "D": {}, "NA": {}, "Alle": {}}
+            "categories": {"A": {}, "B": {}, "C": {}, "D": {}, "NA": {}, "Alle": {}},
+            "legend": false
         },
         "werr": {
             "column": "werr.label",
@@ -82,11 +83,13 @@
                 "2011 - 2020": {},
                 "NA": {},
                 "Alle": {}
-            }
+            },
+            "legend": false
         },
         "wfrist": {
             "column": "wfrist.label",
-            "categories": {"unbefristet": {}, "befristet": {}, "NA": {}, "Alle": {}}
+            "categories": {"unbefristet": {}, "befristet": {}, "NA": {}, "Alle": {}},
+            "legend": false
         },
         "wrecht": {
             "column": "wrecht.miete",

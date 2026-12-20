@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "hot-days.csv",
     "title": "Vienna has more than twice as many hot days as it used to",
     "subtitle": "days per year by their highest temperature at Hohe Warte, in classes of 1 °C",
@@ -17,9 +17,9 @@
             "before": {"name": "1961–1990", "color": "#5BA3D0"}, "after": {"name": "1996–2025", "color": "#C3423F"}}}
     },
     "annotations": [
-        {"type": "line", "x": 25, "label": "summer day", "labelPosition": "outside", "props": {"stroke": "#999", "stroke-dasharray": "4 2"}},
-        {"type": "line", "x": 30, "label": "hot day", "labelPosition": "outside", "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
-        {"type": "line", "x": 35, "label": "35 °C", "labelPosition": "outside", "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}}
+        {"type": "line", "x": 25, "label": {"text": "summer day", "position": "outside"}, "props": {"stroke": "#999", "stroke-dasharray": "4 2"}},
+        {"type": "line", "x": 30, "label": {"text": "hot day", "position": "outside"}, "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
+        {"type": "line", "x": 35, "label": {"text": "35 °C", "position": "outside"}, "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}}
     ],
     "marks": {"type": "line", "by": "period", "x0": "lo", "x1": "hi", "stroke-width": 2}
 }

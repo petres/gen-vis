@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "temperature.csv",
     "title": "Vienna is warmer in every month than it used to be",
     "subtitle": "mean temperature at Hohe Warte in °C, the means of 30 years with their 95% confidence intervals",
@@ -16,6 +16,6 @@
     "hover": {"columns": ["period", "lo", "hi"]},
     "marks": [
         {"type": "bar", "by": "period", "dodge": true},
-        {"type": "rule", "by": "period", "dodge": true, "y1": "lo", "y2": "hi", "stroke": "#333", "stroke-width": 1.5}
+        {"type": "rule", "by": "period", "dodge": true, "y0": "lo", "y1": "hi", "stroke": "#333", "stroke-width": 1.5}
     ]
 }

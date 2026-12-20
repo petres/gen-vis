@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "energy.csv",
     "title": "Electricity generation of {country}, 2024",
     "subtitle": "shares by source: half of Austria's from hydro, two thirds of France's from nuclear, half of Poland's from coal",

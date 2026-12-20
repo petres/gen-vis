@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "parent": "_group.json",
     "subtitle": "Sub-indicators, Austria relative to the comparison group (= 100)",
     "margins": {"top": 34, "right": 50, "bottom": 6, "left": "=steps(@totalWidth, {0: 200, 760: 320})"},
@@ -80,7 +80,7 @@
             "type": "bar",
             "id": "bars",
             "by": "level",
-            "orient": "horizontal",
+            "orientation": "horizontal",
             "fill": "@bar",
             "highlight": {"mode": "row", "fill": "@barHover"}
         },

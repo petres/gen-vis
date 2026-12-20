@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "gemeinden.csv",
     "transform": [
         { "type": "filter", "expr": "@year == 2024" },
@@ -45,7 +45,7 @@
           "text": "=cat(@name, ' (n = ', format(@n, ',.0f'), ')')", "fill": "#121B21", "font-size": 9.33 }
     ],
     "annotations": [
-        { "type": "line", "y": 0, "above": true, "props": { "stroke": "#121B21", "stroke-width": 0.33 } },
+        { "type": "line", "y": 0, "layer": "above", "props": { "stroke": "#121B21", "stroke-width": 0.33 } },
         { "type": "line", "x": 17.6, "before": "labels", "props": { "stroke": "#404040", "stroke-width": 0.9, "stroke-dasharray": "1.5 2" } }
     ]
 }

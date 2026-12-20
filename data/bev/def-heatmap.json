@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
     "transform": {"type": "index", "column": "Einwohner", "as": "index", "by": "Bundesland", "base": {"Jahr": "2002"}},
     "title": "Bevölkerung",

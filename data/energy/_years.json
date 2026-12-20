@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "height": "=steps(@totalWidth, {0: 220, 550: 250, 600: 280})",
     "margins": {"top": 5, "right": 30, "bottom": 30, "left": 50},
     "dims": {
@@ -12,7 +12,7 @@
         "y": {
             "column": "value",
             "type": "numeric",
-            "scale": {"pad": [0, 0.1]},
+            "pad": [0, 0.1],
             "axis": {"ticks": 6, "format": ",.0f"},
             "hover": {"format": ",.1f"},
             "zero": true,

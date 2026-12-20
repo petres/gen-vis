@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "likert.csv",
     "title": "In Austria, the poorer report worse health",
     "subtitle": "self-perceived health by household income, people aged 16 and over, 2025; the answers 'fair' split around the middle",

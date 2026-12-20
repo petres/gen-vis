@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "electricity.csv",
     "title": "EU solar power grew by 77% a year until 2011, by 14% a year since 2015",
     "subtitle": "gross electricity production of the EU-27, in TWh; on a log scale a line of the same slope is the same growth rate",
@@ -13,10 +13,10 @@
         "x": {"column": "year", "format": "d"},
         "y": {"column": "twh", "name": "TWh", "format": ",.1f", "grid": true,
             "scale": {"type": "=match(@scale, {log: 'log'}, 'linear')"}, "axis": {"format": ",~g", "values": "=match(@scale, {log: literal([1, 2, 5, 10, 20, 50, 100, 200, 500])}, null)"}},
-        "source": {"column": "source", "categories": {"Wind": "#76B7B2", "Solar": "#E0A400"}}
+        "source": {"column": "source", "categories": {"Wind": "#76B7B2", "Solar": "#E0A400"}, "legend": false}
     },
     "marks": [
         {"type": "line", "by": "source", "stroke-width": 2.5},
-        {"type": "text", "by": "source", "select": "last", "dodge": 14, "dx": 6, "dominant-baseline": "middle", "text": "@source", "font-size": 12, "font-weight": "bold"}
+        {"type": "text", "by": "source", "select": "last", "spread": 14, "dx": 6, "dominant-baseline": "middle", "text": "@source", "font-size": 12, "font-weight": "bold"}
     ]
 }

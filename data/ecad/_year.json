@@ -1,7 +1,7 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "transform": [
-        {"type": "calc", "as": "v", "expr": {"*": [{"+": ["@value"]}, 0.1]}},
+        {"type": "calc", "as": "v", "expr": "=@value * 0.1"},
         {"type": "mean", "column": "v", "as": "avg"}
     ],
     "source": "Source: <a href=\"https://www.ecad.eu/\">ECA&amp;D</a>, the original charts on <a href=\"https://ecad.abteil.org/\">ecad.abteil.org</a>",
@@ -22,14 +22,14 @@
         "x": {
             "column": "date",
             "format": "d",
-            "scale": {"pad": [0, 0]},
+            "pad": [0, 0],
             "axis": {"position": "top", "ticks": 5},
             "grid": true
         },
         "y": {
             "column": "v",
             "format": "$.1f",
-            "scale": {"pad": [0, 0]},
+            "pad": [0, 0],
             "axis": {"ticks": 3},
             "grid": true
         },

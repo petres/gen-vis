@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "hot-days.csv",
     "title": "Vienna has three times as many hot days as in 1961–1990",
     "subtitle": "days of 30 °C or more per year at Hohe Warte, the line: the mean of ten years",

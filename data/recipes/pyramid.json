@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "pyramid.csv",
     "title": "Austria's largest age group is 55 to 59",
     "subtitle": "population on 1 January 2025 by age and sex, in thousands",

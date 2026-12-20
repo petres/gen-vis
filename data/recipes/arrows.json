@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "power.csv",
     "title": "Electricity prices are rising again",
     "subtitle": "Austria, monthly average of the day-ahead market until November 2026, EUR per MWh",
@@ -13,11 +13,11 @@
     "annotations": {"type": "line", "x": "2022-02-24", "label": "Invasion of Ukraine", "props": {"stroke": "#888", "stroke-dasharray": "3 3"}},
     "marks": [
         {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
-        {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x1": "start", "x2": "end",
+        {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x0": "start", "x1": "end",
             "stroke": "#C3423F", "stroke-width": 1.5, "marker-start": "arrow", "marker-end": "arrow"},
         {"type": "text", "data": [{"x": "2022-06-01", "y": 30, "note": "Energy crisis"}], "text": "@note", "anchor": "top",
             "fill": "#C3423F", "font-size": 12, "font-weight": "bold"},
-        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y1": "from", "y2": "to", "stroke": "#333", "marker-end": "arrow"},
+        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "marker-end": "arrow"},
         {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11}
     ]
 }

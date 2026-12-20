@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
     "title": "Spritpreis",
     "subtitle": "Durchschnitt der Tankstellen nach Bundesland, in €/l, die Farben sind die des Stichtags",

@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "balance.csv",
     "title": "Seit 2020 wächst Österreich nur durch Zuwanderung",
     "subtitle": "Veränderung der Bevölkerung in 1.000 Personen, die Achse der Jahre bei 0, ihre Beschriftung am Rand",

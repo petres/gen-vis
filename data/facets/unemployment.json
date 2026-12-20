@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "unemployment.csv",
     "title": "Young people in Sweden are now more often unemployed than in Italy",
     "subtitle": "unemployment rate by age, in % of the labour force, 2009–2025",
@@ -13,6 +13,6 @@
         "country": {"column": "country", "categories": {"Spain": {}, "Italy": {}, "Sweden": {}, "Austria": {}}},
         "age": {"column": "age", "categories": {"15–24": {"name": "aged 15–24"}, "25–74": {"name": "aged 25–74"}}}
     },
-    "facets": {"by": {"cols": "country", "rows": "age"}, "scales": {"x": "all", "y": "row"}, "rowHeaders": "left"},
+    "facets": {"by": {"cols": "country", "rows": "age"}, "scales": {"x": "shared", "y": "row"}, "rowHeaders": "left"},
     "marks": {"type": "line", "by": "sex", "stroke-width": 2}
 }

@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "gemeinden.csv",
     "transform": [
         { "type": "filter", "expr": "@year == 2024" },
@@ -27,7 +27,8 @@
         "trend": {
             "column": "trend",
             "categories": { "w": { "name": "wachsend", "color": "#1E4F77" }, "s": { "name": "schrumpfend", "color": "#C3423F" } },
-            "scale": { "type": "band", "padding": 0.08 }
+            "scale": { "type": "band", "padding": 0.08 },
+            "legend": false
         },
         "jitter": { "column": "jitter", "type": "numeric" },
         "n": { "column": "n", "type": "numeric" }
@@ -40,6 +41,6 @@
         ] }
     ],
     "annotations": [
-        { "type": "line", "x": 20.2, "above": true, "props": { "stroke": "#888", "stroke-dasharray": "2 2" } }
+        { "type": "line", "x": 20.2, "layer": "above", "props": { "stroke": "#888", "stroke-dasharray": "2 2" } }
     ]
 }

@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
     "transform": { "type": "index", "column": "Einwohner", "as": "index", "by": "Bundesland", "base": { "Jahr": "2002" } },
     "title": "Wien wächst doppelt so stark wie Österreich, Kärnten kaum",
@@ -20,11 +20,13 @@
         },
         "y": {
             "column": "Bundesland",
-            "scale": { "padding": 0.3, "order": { "by": "x", "descending": true } },
+            "order": { "by": "x", "descending": true },
+            "scale": { "padding": 0.3 },
             "axis": { "labels": { "props": { "font-weight": "@weight", "text": "@name" } } },
             "fromData": true,
             "common": { "color": "#4C9F70", "weight": "normal" },
-            "categories": { "ÖSTERREICH": { "name": "Österreich", "color": "#1F3A33", "weight": "bold" } }
+            "categories": { "ÖSTERREICH": { "name": "Österreich", "color": "#1F3A33", "weight": "bold" } },
+            "legend": false
         }
     },
     "marks": [

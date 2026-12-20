@@ -1,12 +1,12 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "transform": [
         {"type": "year", "column": "date", "as": "year"},
         {"type": "align", "column": "date", "as": "day"},
-        {"type": "calc", "as": "t", "expr": {"*": [{"+": ["@{smooth}"]}, 0.1]}},
+        {"type": "calc", "as": "t", "expr": "=var('{smooth}') * 0.1"},
         {"type": "mean", "column": "t", "by": "day", "as": "clim"},
         {"type": "calc", "as": "diff", "expr": "@t - @clim"},
-        {"type": "calc", "as": "zero", "expr": {"*": [{"+": ["@clim"]}, 0]}},
+        {"type": "calc", "as": "zero", "expr": "=@clim * 0"},
         {"type": "calc", "as": "hi", "expr": "=max(@t, @clim)"},
         {"type": "calc", "as": "lo", "expr": "=min(@t, @clim)"},
         {"type": "calc", "as": "hiRel", "expr": "=max(@diff, @zero)"},
