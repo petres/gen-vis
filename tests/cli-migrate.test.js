@@ -1,8 +1,8 @@
 // gen-vis migrate (bin/migrate.js, bin/json-text.js): the definitions of 5
 // as the ones of 6 in the look of their files, the legends of the charts of
-// 5 in the root-most file of their chains, --write, --check and --json, the corpus of 5
-// migrated passes the check of 6; the
-// package is built if it is missing or older than the sources
+// 5 in the root-most file of their chains, --write, --check and --json; the
+// corpus of 5 migrated passes the check of 6; the package is built if it is
+// missing or older than the sources
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, cpSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
