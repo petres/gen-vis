@@ -9,8 +9,6 @@ import { targetOf } from '@/utils/dom';
 
 useDom();
 
-// a legend of names only: the circles of the chart are the ones of the points
-const lineDef = pointDef;
 const title = el => el.querySelector('.vis-hover-title')?.textContent;
 
 describe('the crosshair of the hover (cross)', () => {
@@ -18,9 +16,9 @@ describe('the crosshair of the hover (cross)', () => {
     const at = (l, a) => Number(l.getAttribute(a));
     test('a horizontal and a vertical line through the point of the nearest row instead of the line of the position, none without', async () => {
         const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien\n2022,1,Tirol';
-        const plain = await mount({ def: lineDef(), data });
+        const plain = await mount({ def: pointDef(), data });
         expect(plain.querySelector('line.vis-hover-cross')).toBeNull();
-        const el = await mount({ def: lineDef({ hover: { cross: true } }), data });
+        const el = await mount({ def: pointDef({ hover: { cross: true } }), data });
         await move(el, 540, 20);
         const { h, v } = lines(el);
         const circle = [...el.querySelectorAll('circle')].find(c => c.getAttribute('fill') == 'red' && at(c, 'cx') > 500);
@@ -44,7 +42,7 @@ describe('the crosshair of the hover (cross)', () => {
     });
 
     test('also of the hover of points, with marker false', async () => {
-        const el = await mount({ def: lineDef({ hover: { cross: true, marker: false, mode: 'point' } }), data: 'year,value,land\n2020,1,Wien\n2022,3,Wien' });
+        const el = await mount({ def: pointDef({ hover: { cross: true, marker: false, mode: 'point' } }), data: 'year,value,land\n2020,1,Wien\n2022,3,Wien' });
         await move(el, 545, 5);
         const { h, v } = lines(el);
         expect(h.hasAttribute('y1')).toBe(true);
@@ -57,7 +55,7 @@ describe('the crosshair of the hover (cross)', () => {
 describe('the nearest position of the hover', () => {
     // 2020 at 0, 2021 at 275, 2022 at 550 of the inner width
     test('a position without a value is skipped', async () => {
-        const el = await mount({ def: lineDef(), data: 'year,value,land\n2020,1,Wien\n2021,,Wien\n2022,3,Wien' });
+        const el = await mount({ def: pointDef(), data: 'year,value,land\n2020,1,Wien\n2021,,Wien\n2022,3,Wien' });
         await move(el, 260);
         expect(title(el)).toBe('2020');
         await move(el, 290);
@@ -66,7 +64,7 @@ describe('the nearest position of the hover', () => {
     });
 
     test('a position of no values, e.g. of a column which is none of the data: no hover, no error', async () => {
-        const el = await mount({ def: { ...lineDef(), dims: undefined, marks: { type: 'point', x: 'yaer', y: 'value' } }, data: 'year,value\n2020,1\n2021,2' });
+        const el = await mount({ def: { ...pointDef(), dims: undefined, marks: { type: 'point', x: 'yaer', y: 'value' } }, data: 'year,value\n2020,1\n2021,2' });
         await move(el, 260);
         expect(title(el)).toBeUndefined();
         // the warnings of the draw, no error of the hover
@@ -74,7 +72,7 @@ describe('the nearest position of the hover', () => {
     });
 
     test('a position whose rows the filter of the hover removes is skipped', async () => {
-        const def = lineDef({ hover: { filter: { c: 'Wien' } } });
+        const def = pointDef({ hover: { filter: { c: 'Wien' } } });
         const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2021,2,Tirol\n2022,3,Wien' });
         await move(el, 260);
         expect(title(el)).toBe('2020');
@@ -84,7 +82,7 @@ describe('the nearest position of the hover', () => {
 
 describe('the legend', () => {
     test('only this entry hides the categories which are not in the data', async () => {
-        const def = lineDef();
+        const def = pointDef();
         def.globals = { from: 2020 };
         def.filter = { x: { range: ['@from', null] } };
         def.dims.c.legend = { onlyData: true };
@@ -183,7 +181,7 @@ describe('no hover', () => {
     test('"hover": false or null switches the hover off, also its keys', async () => {
         const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien';
         for (const hover of [false, null]) {
-            const el = await mount({ def: lineDef({ hover }), data });
+            const el = await mount({ def: pointDef({ hover }), data });
             el.querySelector('svg.vis-svg').dispatchEvent(pointer('pointermove', { clientX: 260, clientY: 100 }));
             await nextTick();
             expect(el.querySelector('.vis-hover')).toBeNull();
@@ -191,7 +189,7 @@ describe('no hover', () => {
             expect(el.querySelector('svg.vis-svg').getAttribute('role')).toBe('img');
             expect(el.querySelectorAll('circle').length).toBe(2);
         }
-        const el = await mount({ def: lineDef(), data });
+        const el = await mount({ def: pointDef(), data });
         await move(el, 260);
         expect(title(el)).toBe('2020');
         expect(errors).toEqual([]);
@@ -204,21 +202,21 @@ describe('accessibility', () => {
     const described = el => svg(el).getAttribute('aria-describedby').split(' ').map(id => el.querySelector(`[id="${id}"]`).textContent);
 
     test('the name of the chart without a title: the subtitle or the localized name of a chart', async () => {
-        const named = await mount({ def: lineDef({ title: 'Titel', subtitle: 'Untertitel' }), data });
+        const named = await mount({ def: pointDef({ title: 'Titel', subtitle: 'Untertitel' }), data });
         expect(svg(named).getAttribute('aria-label')).toBe('Titel');
         expect(described(named)).toEqual(['Untertitel', expect.stringMatching(/Pfeiltasten/)]);
 
-        const subtitle = await mount({ def: lineDef({ subtitle: 'Untertitel' }), data });
+        const subtitle = await mount({ def: pointDef({ subtitle: 'Untertitel' }), data });
         expect(svg(subtitle).getAttribute('aria-label')).toBe('Untertitel');
         expect(described(subtitle)).toEqual([expect.stringMatching(/Pfeiltasten/)]);
 
-        const none = await mount({ def: lineDef({ locale: 'en' }), data });
+        const none = await mount({ def: pointDef({ locale: 'en' }), data });
         expect(svg(none).getAttribute('aria-label')).toBe('chart');
         expect(errors).toEqual([]);
     });
 
     test('the hover is announced when the keyboard moves it, not the mouse', async () => {
-        const el = await mount({ def: lineDef(), data });
+        const el = await mount({ def: pointDef(), data });
         const live = () => el.querySelector('.vis-hover').parentElement.getAttribute('aria-live');
         await move(el, 10);
         expect(live()).toBe('off');
@@ -230,7 +228,7 @@ describe('accessibility', () => {
     });
 
     test('the scale of a color legend is an image with the name of the legend', async () => {
-        const def = lineDef();
+        const def = pointDef();
         def.dims.v = { name: 'Wert', column: 'value', type: 'numeric', scale: { type: 'sequential', interpolator: 'Blues' }, legend: {} };
         def.marks[0].fill = 'v';
         const el = await mount({ def, data });
@@ -242,7 +240,7 @@ describe('accessibility', () => {
 describe('the end of a facet', () => {
     test('its transitions are interrupted', async () => {
         svgTransforms();
-        const { el, vis } = await mountVis({ def: lineDef({ transition: 5000 }), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,2,Tirol\n2021,3,Tirol' });
+        const { el, vis } = await mountVis({ def: pointDef({ transition: 5000 }), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,2,Tirol\n2021,3,Tirol' });
         el.querySelector('.vis-legend-entry[data-key="Wien"]').click();
         await nextTick();
         const nodes = [...el.querySelectorAll('svg.vis-svg *')];
@@ -323,7 +321,7 @@ describe('the highlight of a mark without groups', () => {
 
 describe('the listeners of the page', () => {
     test('an error of a listener is reported, the chart stays and the other listeners run', async () => {
-        const { el, vis } = await mountVis({ def: lineDef(), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,2,Tirol\n2021,3,Tirol' });
+        const { el, vis } = await mountVis({ def: pointDef(), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,2,Tirol\n2021,3,Tirol' });
         const seen = [];
         ['update:state', 'select', 'hover'].forEach(name => {
             vis.on(name, () => { throw new Error(`bug of the page ${name}`) });
@@ -346,12 +344,12 @@ describe('the listeners of the page', () => {
 describe('the end of the hover', () => {
     const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien';
     test('a chart drawn anew while a hover is shown emits hover null once, also its destroy', async () => {
-        const { el, vis } = await mountVis({ def: lineDef(), data });
+        const { el, vis } = await mountVis({ def: pointDef(), data });
         const events = [];
         vis.on('hover', p => events.push(p?.key ?? null));
         await move(el, 10);
         expect(events).toEqual([2020]);
-        vis.update({ def: lineDef({ title: 'Andere' }) });
+        vis.update({ def: pointDef({ title: 'Andere' }) });
         await vi.waitFor(() => expect(el.querySelector('.vis-title').textContent).toBe('Andere'));
         await nextTick();
         expect(el.querySelector('.vis-hover')).toBeNull();
@@ -367,7 +365,7 @@ describe('the end of the hover', () => {
         vis.destroy();
         expect(events).toEqual([2020, null, 2020, null]);
         // none without a hover shown
-        const other = await mountVis({ def: lineDef(), data });
+        const other = await mountVis({ def: pointDef(), data });
         const none = [];
         other.vis.on('hover', p => none.push(p));
         other.vis.destroy();
@@ -378,7 +376,7 @@ describe('the end of the hover', () => {
 
 describe('the position of the pointer', () => {
     test('is read once per move', async () => {
-        const el = await mount({ def: lineDef(), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien' });
+        const el = await mount({ def: pointDef(), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien' });
         const inner = el.querySelector('svg.vis-svg > g');
         let reads = 0;
         measureWith(e => void (e === inner && reads++));
@@ -409,7 +407,7 @@ describe('the place of the box of the hover (review of 5.0: it widened narrow pa
     });
 
     test('the box is measured when its content changes, not on every move, and stays within the chart', async () => {
-        const el = await mount({ def: lineDef({ marks: [{ type: 'line', by: 'c' }] }), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien' });
+        const el = await mount({ def: pointDef({ marks: [{ type: 'line', by: 'c' }] }), data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2022,3,Wien' });
         // a box of 250 x 100 pixels, the chart and its facet at 0, 0, 600 x 300 pixels, of a viewport of 360 pixels
         let reads = 0;
         override(HTMLElement.prototype, 'offsetWidth', function () { return this.classList.contains('vis-hover') ? (reads++, 250) : 0 });

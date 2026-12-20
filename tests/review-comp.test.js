@@ -11,9 +11,7 @@ import { pointDef } from './helpers/fixtures.js';
 import { mountApp } from './helpers/vue.js';
 
 // the PNG without a canvas
-vi.mock('@/utils/raster.js', () => ({
-    rasterize: async () => new Blob(['png'], { type: 'image/png' }),
-}));
+vi.mock('@/utils/raster.js', () => import('./helpers/raster.js'));
 
 useDom({ strict: true });
 

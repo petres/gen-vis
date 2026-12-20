@@ -11,9 +11,7 @@ import { errors, useDom, rendered, mount, pointer, nextTick, stubIntersectionObs
 import { pointDef } from './helpers/fixtures.js';
 import { mountApp } from './helpers/vue.js';
 
-vi.mock('@/utils/raster.js', () => ({
-    rasterize: async () => new Blob(['png'], { type: 'image/png' }),
-}));
+vi.mock('@/utils/raster.js', () => import('./helpers/raster.js'));
 
 useDom({ strict: true });
 

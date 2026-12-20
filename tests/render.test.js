@@ -13,21 +13,10 @@ import { rowOf } from '@/utils/draw';
 import { errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, resize, highlighted, highlightCss,
     measureWith, withSize, svgTransforms, stubIntersectionObserver, stubFetch, projectFiles, settled, until, idle, deferred } from './dom.js';
 import { lineDef, lineData, stackDef, stackData, polarDef, polarData, square } from './helpers/fixtures.js';
+import { screenshot } from './helpers/raster.js';
 
-// the image of the copy of the visualisation, the copy (the last chart of
-// the page, see placeNear of utils/export.js) and the width of its
-// container are kept for the tests
-const screenshot = vi.hoisted(() => ({ copy: null, width: null, scale: null }));
-vi.mock('@/utils/raster.js', () => ({
-    rasterize: async options => {
-        const node = [...document.querySelectorAll('.vis')].at(-1);
-        screenshot.copy = node.cloneNode(true);
-        screenshot.width = node.parentElement.style.width;
-        screenshot.scale = options.scale;
-        screenshot.svg = options.svg;
-        return new Blob(['png'], { type: 'image/png' });
-    },
-}));
+// the PNG without a canvas, the copy of the chart drawn is kept in screenshot
+vi.mock('@/utils/raster.js', () => import('./helpers/raster.js'));
 
 useDom();
 

@@ -6,9 +6,7 @@ import { test, expect, vi, beforeEach, beforeAll, afterEach } from 'vitest';
 import { createGenVis, mountGenVisByClass, unmountGenVisElement } from '@/index.js';
 import { errors, useDom, rendered, nextTick, resize, until, idle, deferred } from './dom.js';
 
-vi.mock('@/utils/raster.js', () => ({
-    rasterize: async () => new Blob(['png'], { type: 'image/png' }),
-}));
+vi.mock('@/utils/raster.js', () => import('./helpers/raster.js'));
 
 useDom();
 
