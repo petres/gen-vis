@@ -21,6 +21,9 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Tests and tools
 
+- The probes of the review (P1–P5 of D1, D2, D5, D7) are tests (`tests/v6-drift.test.js`), each
+  asserting the behaviour agreed on; a probe whose finding is open is a known failure (`test.fails`).
+
 ## Unreleased (main)
 
 Nothing of the package changes.
