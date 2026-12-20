@@ -5,6 +5,7 @@ import { isExpressionText, parseExpression } from '@/utils/expr-parse';
 import { refNames } from '@/utils/expr';
 import { categoryKeys, isCategorical } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
+import { fieldOf, globalOf, template } from '@/utils/templates';
 
 /**
  * The definition language of gen-vis 5 (see docs/definition.md) translated
@@ -337,21 +338,21 @@ const mirrored = { end: 'start', start: 'end', top: 'bottom', bottom: 'top' };
 
 // `{name}` of a global in a text of a mark is its value, as in the titles,
 // `{name:field}` of the global of a control the field of its selected
-// entry, e.g. `{group:name}`: the text is the expression of its parts
-// (`@globals.name`, `@globals.name:field`, which no dim shadows), others
-// are kept, e.g. `{x}` of no global, so a text can have braces; `globals`
-// are the names of the globals, true of the ones of controls
-const templateName = /\{([\p{L}\p{N}_]+)(?::([\p{L}\p{N}_]+))?\}/gu;
+// entry, e.g. `{group:name}` (see utils/templates.js): the text is the
+// expression of its parts (`@globals.name`, `@globals.name:field`, which no
+// dim shadows), others are kept, e.g. `{x}` of no global, so a text can have
+// braces; `globals` are the names of the globals, true of the ones of controls
 const templated = (text, globals) => {
     const parts = [];
     // (a part of the text is no reference, e.g. "@" or "=")
     const add = t => t !== '' && parts.push(/^[@=]/.test(t) ? { literal: t } : t);
     let last = 0;
-    for (const m of text.matchAll(templateName)) {
-        if (!globals.has(m[1]) || (m[2] !== undefined && !globals.get(m[1])))
+    for (const m of text.matchAll(template)) {
+        const [g, field] = [globalOf(m[1]), fieldOf(m[1])];
+        if (!globals.has(g) || (field !== undefined && !globals.get(g)))
             continue;
         add(text.slice(last, m.index));
-        parts.push(`@globals.${m[1]}${m[2] === undefined ? '' : `:${m[2]}`}`);
+        parts.push(`@globals.${g}${field === undefined ? '' : `:${field}`}`);
         last = m.index + m[0].length;
     }
     if (last == 0)
@@ -900,9 +901,8 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
  * an object is the entry itself (the merge of the entries of a parent and
  * a child, see arrayMerge of utils/def.js). `entriesOf` are the entries of
  * a list of `values` with their `id` and `name`, the text of the value by
- * default, as the engine reads them (e.g. the fields
- * `@year:name` of the selected entry, see namesOfGlobals of
- * utils/resolve.js), other values (e.g. the column of the values of the
+ * default, as the engine reads them (e.g. the fields `@year:name` of the
+ * selected entry, see namesOf of utils/resolve.js), other values (e.g. the column of the values of the
  * data) as they are.
  */
 const entryOf = v => isObject(v) ? v : { value: v };

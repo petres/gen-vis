@@ -4,7 +4,7 @@ import { intervalOf, makeScale, scaledNumber } from "@/utils/scales";
 import * as d3 from "@/utils/d3";
 import { scales as moreScales } from "@/utils/more";
 import { checkLocale, getLocale } from "@/utils/locale";
-import { fillTemplate, templateRefs } from "@/utils/def";
+import { fillTemplate, globalOf, templateKeys, templateRefs } from "@/utils/templates";
 import { markTypes } from "@/marks";
 import { coords } from "@/coords";
 import { annotationKeys } from "@/coords/annotations.js";
@@ -18,7 +18,7 @@ import { pieTypes, typedTranslation } from "@/utils/compile";
 import { absent, continuous, convert, inferTypes, parsedDate, toDate } from "@/utils/data";
 import { versionError, languageError } from "@/utils/version";
 import { authoredPath, isContinuous, isFilterText, markAliases, markKeys, positionChannels, typeOf } from "@/utils/language";
-import { resolve, namesOfGlobals } from "@/utils/resolve";
+import { resolve, namesOf } from "@/utils/resolve";
 import { schema, markNames } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
 import { parentsOf } from "@/utils/load";
@@ -49,9 +49,6 @@ const withArticle = word => `${/^([aeio]|un)/i.test(word) ? 'an' : 'a'} ${word}`
 
 // the parts of a dim which are objects, see prepareDim of utils/def.js
 const dimParts = ['scale', 'axis', 'legend', 'hover'];
-
-// the names of a template of html, e.g. "land.unit" of "{land.unit}"
-const templateNames = text => typeof text == 'string' ? [...text.matchAll(/\{([\p{L}\p{N}_.:-]+)\}/gu)].map(m => m[1]) : [];
 
 // a reference to a name which is not known where it is used is undefined,
 // short lists of the known names are part of the warning
@@ -1341,10 +1338,10 @@ const checkTexts = ({ def, dims, globals, warn, annotations, authored }) => {
     checkText(def.message, 'message');
     // the templates of the hover, the names of the title and of a row, e.g. {land.unit}
     const hover = def.hover ?? {};
-    const checkHover = (template, path, known) => templateNames(template).filter(r => !known(r)).forEach(r =>
+    const checkHover = (template, path, known) => templateKeys(template).filter(r => !known(r)).forEach(r =>
         warn(path, `unknown name '${r}' in the template`));
     // a global or a field of its entry, e.g. `group:name`
-    const isGlobal = r => globals.has(r) || (r.includes(':') && globals.has(r.split(':')[0]));
+    const isGlobal = r => globals.has(globalOf(r));
     // the title has the names of the nearest row as well, e.g. {definition}
     checkHover(hover.title, 'hover.title', r => r == 'title' || r == 'total' || isGlobal(r) || Object.hasOwn(dims, r.split('.')[0]));
     checkHover(hover.row, 'hover.row', r => isGlobal(r) || Object.hasOwn(dims, r.split('.')[0]));
@@ -1411,7 +1408,7 @@ const transformKeys = {
 // 'a', 'b' or 'c'
 const or = names => names.length < 2 ? list(names) : `${list(names.slice(0, -1))} or ${show(names.at(-1))}`;
 // a template of the globals, e.g. "{op}", its value is known when it is computed
-const isTemplate = v => typeof v == 'string' && templateNames(v).length > 0;
+const isTemplate = v => templateKeys(v).length > 0;
 // the ops of a window of `size` rows, see windowOf of utils/transform-types.js
 const windowOps = ['sum', 'mean', 'min', 'max', 'median', 'q1', 'q3', 'quantile'];
 
@@ -1660,7 +1657,7 @@ const checkData = ctx => {
     const own = new Set([authored?.marks ?? []].flat().flatMap(m => isObject(m) && Array.isArray(m.data) ? m.data.flatMap(r => isObject(r) ? Object.keys(r) : []) : []));
     Object.entries(dims).forEach(([n, m]) => {
         const column = typeof m.column == 'string' ? fillTemplate(m.column, raw.globals ?? {}) : undefined;
-        if (column === undefined || templateNames(column).length > 0)
+        if (column === undefined || templateKeys(column).length > 0)
             return;
         if (!columns.has(column) && own.has(column))
             return;
@@ -1689,7 +1686,7 @@ const checkData = ctx => {
         const spec = isObject(e?.values) ? e.values : undefined;
         ['column', 'names', 'default'].forEach(k => {
             const c = spec?.[k];
-            if (typeof c == 'string' && templateNames(c).length == 0 && !columns.has(c) && !inRows(c))
+            if (typeof c == 'string' && templateKeys(c).length == 0 && !columns.has(c) && !inRows(c))
                 warn(`controls[${i}].values.${k}`, unknownColumn(c));
         });
     });
@@ -2308,7 +2305,7 @@ const validateDef = (raw, rows = null) => {
     const globals = isObject(authored.globals) ? authored.globals : {};
     let own, resolved;
     try {
-        ({ warnings: own, resolved } = checkResolved(authored, namesOfGlobals(globals, controls), rows));
+        ({ warnings: own, resolved } = checkResolved(authored, namesOf(authored, globals), rows));
     } catch (error) {
         // the shape of a part is none the engine reads, e.g. a dim of a number
         // (a mark of no list is the first one, as in the other warnings)
@@ -2339,7 +2336,7 @@ const validateDef = (raw, rows = null) => {
                 return;
             let variant;
             try {
-                variant = checkResolved(authored, namesOfGlobals({ ...globals, [g]: value }, controls), rows).warnings.map(([p, m]) => `${p}: ${m}`);
+                variant = checkResolved(authored, namesOf(authored, { ...globals, [g]: value }), rows).warnings.map(([p, m]) => `${p}: ${m}`);
             } catch (error) {
                 variant = [error.message];
             }

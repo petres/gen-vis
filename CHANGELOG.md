@@ -21,6 +21,15 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   dims (`drawnStack` of `layout.js`, used by the layout and the check). Before, of two stacked dims
   `v, w` and a mark of the stacks of `w` the layout stacked `v` and nothing was drawn, while the check
   said `w` was.
+- D2: one grammar of templates (`utils/templates.js`) for the texts, the columns, the texts of marks,
+  the hover and the check: `{name}` and `{name:field}` of the globals, also as `{globals.name}`, and
+  where there is a row (the hover) `{dim}` and `{dim.prop}`; one `namesOf(def, globals)` of
+  `utils/resolve.js` for the templates and the expressions instead of `templateNames` and
+  `namesOfGlobals`. A title `A {year} B {globals.year}` drew `A 2020 B {globals.year}`, the hover
+  filled it: both fill it now, a text of a mark too. A name of a row in a text (`{a.b}` in a title)
+  is a warning of the check. A global without a value (null) keeps its template in a text, as in the
+  hover (it was the text `null`), and the global of a control without a value is a name of the
+  texts as of the expressions.
 
 ### Check and messages
 

@@ -1,11 +1,12 @@
 import { loadColors } from '@/utils/d3';
 import { markTypes } from '@/marks';
 import { describe, test, expect, beforeAll } from 'vitest';
-import { resolve, namesOfGlobals } from '@/utils/resolve';
+import { resolve, namesOf } from '@/utils/resolve';
 import { translate, checkDims } from '@/utils/language';
 import { normalize } from '@/utils/normalize';
 import { evaluate } from '@/utils/expr';
-import { sameValue, applyResolved, variantsOf, fillTemplate, formatOf, mergeAll, prepareDef, selectedEntry, templateNames, templateRefs, variants } from '@/utils/def';
+import { sameValue, applyResolved, variantsOf, formatOf, mergeAll, prepareDef, selectedEntry, variants } from '@/utils/def';
+import { fillTemplate, templateRefs } from '@/utils/templates';
 
 // the colors of d3 are loaded by the store, see loadColors
 beforeAll(loadColors);
@@ -13,7 +14,7 @@ beforeAll(loadColors);
 // the definition the engine reads of a definition as written (`authored`,
 // with its expressions of the globals) and of its globals, as the load
 // makes it, see resolveDef of utils/load.js
-const engineOf = source => normalize(checkDims(translate(resolve(source, namesOfGlobals(source.globals, source.controls)))), { markTypes });
+const engineOf = source => normalize(checkDims(translate(resolve(source, namesOf(source)))), { markTypes });
 
 describe('prepareDef', () => {
     test('defaults', () => {
@@ -309,7 +310,7 @@ describe('column templates', () => {
             ] }],
             dims: {},
         });
-        const names = templateNames(def);
+        const names = namesOf(def);
         expect(names).toMatchObject({ group: 'eu', 'group:name': 'EU-27', 'group:id': 'eu', 'group:short': 'EU' });
         // only the fields which are values, not e.g. the globals of the entry
         expect(names).not.toHaveProperty('group:globals');
@@ -452,7 +453,7 @@ describe('languageOf (review of 4.1)', () => {
 });
 
 describe('the merge of switches and their resolution (review of 5.0)', () => {
-    const names = (def, globals) => namesOfGlobals({ ...def.globals, ...globals }, def.controls);
+    const names = (def, globals) => namesOf(def, { ...def.globals, ...globals });
     const switched = [
         { globals: { s: 'lin' }, controls: [{ type: 'radio', global: 's', values: ['lin', 'log'] }], dims: { y: { column: 'v', scale: { type: 'linear' } } } },
         { dims: { y: { scale: "=match(@s, {log: literal({type: 'log'})})" } } },
@@ -487,7 +488,7 @@ describe('the merge of switches and their resolution (review of 5.0)', () => {
 describe('the entries of controls (review of 5.0)', () => {
     test('a value and an entry without a name have the text of the value as their name and id, also as fields of the selected entry', () => {
         const controls = [{ type: 'radio', global: 'year', values: [{ value: 2024 }, '2025'] }];
-        expect(namesOfGlobals({ year: 2024 }, controls)).toMatchObject({ 'year:name': '2024', 'year:id': '2024', 'year:value': 2024 });
-        expect(namesOfGlobals({ year: '2025' }, controls)).toMatchObject({ 'year:name': '2025', 'year:id': '2025' });
+        expect(namesOf({ controls }, { year: 2024 })).toMatchObject({ 'year:name': '2024', 'year:id': '2024', 'year:value': 2024 });
+        expect(namesOf({ controls }, { year: '2025' })).toMatchObject({ 'year:name': '2025', 'year:id': '2025' });
     });
 });

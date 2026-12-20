@@ -1,7 +1,8 @@
 export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, scaleDef, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, timeFormat };
 
 import * as d3 from "@/utils/d3";
-import { fillTemplate, inLanguage, sameValue, templateKeys, variants } from "@/utils/def";
+import { inLanguage, sameValue, variants } from "@/utils/def";
+import { fillTemplate, templateKeys } from "@/utils/templates";
 import { transformColumns } from "@/utils/transform";
 import { lazy } from "@/utils/lazy";
 import { getLocale } from "@/utils/locale";

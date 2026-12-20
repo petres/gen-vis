@@ -4,7 +4,7 @@ import { translated, checkDims, pieDims, typedDims } from '@/utils/language';
 import { inferTypes } from '@/utils/data';
 import { applyTransforms, dateColumns } from '@/utils/transform';
 import { normalize } from '@/utils/normalize';
-import { resolve, namesOf } from '@/utils/resolve';
+import { resolve, resolvedWith } from '@/utils/resolve';
 
 /**
  * The one way from a definition as written (`authored`, merged with its
@@ -33,14 +33,14 @@ const typedOf = Symbol('typed');
 // the translation of a definition resolved with the names of its globals
 // `names` (see translated of utils/language.js), again with the types of
 // the rows of its dims (`typer(def, names)`, see typedOf) if they decide one
-const typedTranslation = (resolved, typer, names = resolved?.[namesOf] ?? {}) => {
+const typedTranslation = (resolved, typer, names = resolved?.[resolvedWith] ?? {}) => {
     const out = translated(resolved);
     const typed = typer ? typer(out.def, names) : null;
     return typed ? translated(typedDims(resolved, typed)) : out;
 };
 
 // the names by their values, also the ones which JSON does not keep, e.g. a
-// name without a value (still a name, see namesOfGlobals of utils/resolve.js)
+// name without a value (still a name, see namesOf of utils/resolve.js)
 const keyOf = names => JSON.stringify(names, function (k, v) {
     const own = this[k];
     return own === undefined ? '\0undefined' : typeof own == 'number' && !Number.isFinite(own) ? `\0${own}` : v;

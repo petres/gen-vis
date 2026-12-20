@@ -3060,7 +3060,11 @@ control of the kind of the chart:
 ### Templates
 
 `{name}` in a text is the value of the global (unknown globals are kept and
-reported as warnings), `{group:name}` a field of the entry selected. All
+reported as warnings), `{group:name}` a field of the entry selected, both also
+as `{globals.name}` (of a global a dim of the same name shadows, as
+`@globals.name` of an expression); a name of the rows, e.g. `{land.unit}`, is
+one of the templates of the hover only. A text without a value of a global
+(null) keeps its template. All
 texts of a definition are templates: the title, the subtitle and the source,
 the names of the dims and of their categories (e.g. of the legends, the
 hover and the facets), the titles of the axes, the labels and texts of

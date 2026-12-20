@@ -4,7 +4,7 @@ export { applyTransforms, transformTypes };
 
 import { quantile } from "d3-array";
 import { absent, columnNames, dateReader, parsedDate, toDate, toNumber } from "@/utils/data";
-import { fillTemplate } from "@/utils/def";
+import { fillTemplate } from "@/utils/templates";
 import { bind, constant, refNames } from "@/utils/expr";
 import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
 import { madeBy } from "@/utils/transform";

@@ -3,10 +3,11 @@ export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef
 
 import { addDataValues, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, prepareData, sourceRows, timeFormat, toDate, usedColumns } from "@/utils/data";
 import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
-import { applyResolved, fillTemplate, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
+import { applyResolved, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
+import { fillTemplate } from "@/utils/templates";
 import { checkDims, authoredPath, pieDims } from "@/utils/language";
 import { compile, implicitOf, pieTypes, typedOf, typedTranslation } from "@/utils/compile";
-import { namesOfGlobals, variants as resolvedVariants } from "@/utils/resolve";
+import { namesOf, variants as resolvedVariants } from "@/utils/resolve";
 import { applyGlobals, applyState, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
 import { loadCoord } from "@/coords";
@@ -371,7 +372,7 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
     // (an own copy, see compile, it is changed by prepare), again with the
     // types of the rows (`typedOf` of `authored`, see pieTypes)
     const build = () => {
-        const own = engine(() => compile(authored, namesOfGlobals(authored.globals, authored.controls), markTypes));
+        const own = engine(() => compile(authored, namesOf(authored), markTypes));
         own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => normalize(checkDims(typedTranslation(v, authored[typedOf]).def), { markTypes })));
         return own;
     };
@@ -534,7 +535,7 @@ const missingColumns = (authored, globals, rows, columns, markTypes) => {
     // the definition the prepared one is of, see compile
     let resolved;
     try {
-        resolved = compile(authored, namesOfGlobals(globals, authored.controls), markTypes);
+        resolved = compile(authored, namesOf(authored, globals), markTypes);
     } catch {
         return [];
     }

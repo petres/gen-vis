@@ -9,7 +9,7 @@ import { markTypes, registerMarkType } from '@/marks';
 import { coords, registerCoord } from '@/coords';
 import { resolveParents } from '@/utils/load';
 import { translate } from '@/utils/language';
-import { resolve, namesOfGlobals } from '@/utils/resolve';
+import { resolve, namesOf } from '@/utils/resolve';
 import { definitions } from '@/dev/definitions.js';
 import { readFileSync, existsSync } from 'node:fs';
 
@@ -125,7 +125,7 @@ describe('the example definitions', () => {
                 expect(validateDef(source, rows)).toEqual([]);
             }
         }
-        const def = translate(resolve(source, namesOfGlobals(source.globals, source.controls)));
+        const def = translate(resolve(source, namesOf(source)));
         expect(() => prepareDef(normalize(def, { markTypes }))).not.toThrow();
     });
 });

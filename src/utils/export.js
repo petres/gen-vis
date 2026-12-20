@@ -4,7 +4,8 @@ export { selection, staticCopy, selectParts, partsBox, backgroundOf, renderImage
 
 import { facetBy } from "@/utils/normalize";
 import * as d3 from "@/utils/d3";
-import { selectedEntry, templateRefs } from "@/utils/def";
+import { selectedEntry } from "@/utils/def";
+import { globalOf, templateRefs } from "@/utils/templates";
 import { isOperator, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { isObject } from "@/utils/values";
@@ -27,7 +28,7 @@ const timeout = 20000;
 // several languages too
 const titleGlobals = (...defs) => {
     const names = new Set();
-    const add = n => typeof n == 'string' && names.add(n.replace(/^globals\./, '').split(':')[0]);
+    const add = n => typeof n == 'string' && names.add(globalOf(n));
     const visit = t => {
         if (typeof t == 'string') {
             templateRefs(t).forEach(add);

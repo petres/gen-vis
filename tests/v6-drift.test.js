@@ -26,19 +26,19 @@ describe('the probes of the review of 5.4.0', () => {
     });
 
     // D2: one grammar of templates, a title reads the names the hover reads
-    test.fails('P2: a title fills the names of the globals as the hover does', async () => {
+    test('P2: a title fills the names of the globals as the hover does', async () => {
         const el = await mount({ def: lineDef({ globals: { year: 2020 }, title: 'A {year} B {globals.year}' }), data });
         expect(textOf(el, 'title')).toBe('A 2020 B 2020');
     });
 
     // D2: a name the title does not fill is a warning of the check
-    test.fails('P2: the check warns of a name of a row in a title', () => {
+    test('P2: the check warns of a name of a row in a title', () => {
         const warnings = validateDef(lineDef({ title: 'Prices {globals.year} {a.b}', globals: { year: 2020 }, data: [{ year: 1, value: 2 }] }));
         expect(warnings.filter(w => w.startsWith('title'))).toEqual(["title: unknown global 'a.b' in the text"]);
     });
 
     // D2: the names of the globals of a text and of an expression are the same
-    test.fails('P3: a text and an expression know the same names of the globals', async () => {
+    test('P3: a text and an expression know the same names of the globals', async () => {
         const controls = [{ global: 'g', type: 'radio', values: [{ value: 'a', name: 'Alpha' }, { value: 'b', name: 'Beta' }] }];
         const names = ['g', 'globals.g', 'g:name', 'globals.g:name', 'g:id'];
         const el = await mount({ def: lineDef({ globals: { g: 'a' }, controls,
