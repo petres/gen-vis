@@ -2,7 +2,7 @@ export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, catego
 
 import { isObject } from '@/utils/values';
 import { isOperator, refNames } from '@/utils/expr';
-import { coordOf, kindOf } from '@/marks/names';
+import { coordOf, kindOf, ofCoord } from '@/marks/names';
 
 /**
  * The normalization of the form the engine reads (of a definition of 5.0
@@ -81,11 +81,10 @@ const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
  * "cartesian:line" of "line", see normalize, undefined if there is none.
  */
 const resolveType = (n, coord, markTypes) => {
-    const ofCoord = t => !markTypes[t].coords || markTypes[t].coords.includes(coord);
     for (const t of [`${coord}:${n}`, `svg:${n}`])
-        if (Object.hasOwn(markTypes, t) && ofCoord(t))
+        if (Object.hasOwn(markTypes, t) && ofCoord(markTypes, t, coord))
             return t;
-    const named = Object.keys(markTypes).filter(t => kindOf(t) == n && coordOf(t) != 'annotation' && ofCoord(t));
+    const named = Object.keys(markTypes).filter(t => kindOf(t) == n && coordOf(t) != 'annotation' && ofCoord(markTypes, t, coord));
     return named.length == 1 ? named[0] : undefined;
 };
 

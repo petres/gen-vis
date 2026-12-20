@@ -35,7 +35,7 @@ const templateRefs = text => templateKeys(text).map(globalOf);
 // a text with the values of its names, `show` is the text of a value; a
 // name without a value (none of `names`, null or undefined) is kept
 const filled = (text, names, show) => text.replace(template, (t, n) =>
-    Object.hasOwn(names, n) && names[n] !== null && names[n] !== undefined ? show(names[n]) : t);
+    Object.hasOwn(names, n) && names[n] != null ? show(names[n]) : t);
 
 const fillTemplate = (text, names = {}) => filled(text, names, String);
 

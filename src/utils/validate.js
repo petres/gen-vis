@@ -1039,7 +1039,8 @@ const checkStacks = ({ dims, marks, warn }) => {
     const stacksOf = n => marks.filter(([, p]) => stacks(p, n)).map(([i]) => `marks[${i}]`);
     // (the dims of a valid `stacked`, true or a condition, see checkDims)
     const stacked = Object.keys(dims).filter(n => dims[n].stacked === true || isObject(dims[n].stacked));
-    const drawn = drawnStack(dims, marks.map(([, p]) => p), stacked);
+    // (of an axis of their own)
+    const drawn = drawnStack(dims, marks.map(([, p]) => p), stacked.filter(n => dims[n].scale?.orientation !== undefined && dims[n].scale?.of === undefined));
     stacked.filter(n => n != drawn).forEach(n => {
         const of = stacksOf(n);
         const why = drawn !== undefined

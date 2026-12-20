@@ -55,19 +55,21 @@ const keyOf = names => JSON.stringify(names, function (k, v) {
  * (compile), the check all of them (see checkResolved of utils/validate.js).
  * `resolvedForms` are the forms after a resolved definition, e.g. of a variant.
  */
-const forms = (authored, names, markTypes, typer = authored[typedOf]) => {
+const forms = (authored, names, markTypes, typer = authored[typedOf], check) => {
     const resolved = resolve(authored, names);
-    return { resolved, ...resolvedForms(resolved, markTypes, typer, names) };
+    return { resolved, ...resolvedForms(resolved, markTypes, typer, names, check) };
 };
-const resolvedForms = (resolved, markTypes, typer, names) => {
+// (of the load `check`: the dims of `engine` checked before it is
+// normalized, an error of a mark of an unknown dim, see checkDims of
+// utils/language.js)
+const resolvedForms = (resolved, markTypes, typer, names, check) => {
     const { def: engine, implicit, readers } = typedTranslation(resolved, typer, names);
+    if (check)
+        checkDims(engine);
     return { engine, implicit, readers, def: normalize(engine, { markTypes }) };
 };
-// the engine's form of the forms, its dims checked (an error of a mark of
-// an unknown dim, see checkDims of utils/language.js)
-const checked = ({ engine, def }) => (checkDims(engine), def);
 // the engine's form of a resolved definition, e.g. of a variant (see utils/load.js)
-const compileResolved = (resolved, markTypes, typer) => checked(resolvedForms(resolved, markTypes, typer));
+const compileResolved = (resolved, markTypes, typer) => resolvedForms(resolved, markTypes, typer, undefined, true).def;
 
 const kept = new WeakMap();
 
@@ -75,9 +77,8 @@ const compile = (authored, names, markTypes) => {
     const key = `${keyOf(names)}\0${authored[typedOf] ? 'typed' : ''}`;
     let last = kept.get(authored);
     if (last?.key !== key || last.markTypes !== markTypes) {
-        const f = forms(authored, names, markTypes);
-        const text = JSON.stringify(checked(f));
-        const implicit = f.implicit;
+        const { def, implicit } = forms(authored, names, markTypes, undefined, true);
+        const text = JSON.stringify(def);
         last = { key, markTypes, text, implicit: Object.freeze(implicit.map(d => Object.freeze(d))) };
         kept.set(authored, last);
     }

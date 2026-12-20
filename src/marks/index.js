@@ -6,7 +6,7 @@ import geo from "@/marks/geo";
 import annotations from "@/marks/annotations";
 import { defaults } from "@/marks/defaults";
 import { publicType } from "@/marks/public";
-import { coordOf, kindOf } from "@/marks/names";
+import { coordOf, kindOf, ofCoord } from "@/marks/names";
 import { markAliases, typeOf } from "@/utils/language";
 import { resolveType } from "@/utils/normalize";
 
@@ -67,9 +67,6 @@ const registerMarkType = (name, type) => {
     markTypes[name] = builtIn.has(type) || typeof type?.marks != 'function' ? type : publicType(type);
 };
 
-// the type is one of the coordinate system `coord`
-const ofCoord = (name, coord) => !markTypes[name].coords || markTypes[name].coords.includes(coord);
-
 /**
  * A mark type by its name, also as written in a definition of the
  * coordinate system `coord` (a kind, e.g. "bar", or a name of 5.0, e.g.
@@ -87,4 +84,4 @@ const markType = (written, coord = 'cartesian') => {
 
 // the names of the mark types of the coordinate system `coord` without it,
 // its kinds and the names of 5.0, e.g. "line" and "point", no annotations
-const shortNames = coord => [...new Set([...Object.keys(markTypes).filter(t => coordOf(t) != 'annotation' && ofCoord(t, coord)).map(kindOf), ...markAliases])];
+const shortNames = coord => [...new Set([...Object.keys(markTypes).filter(t => coordOf(t) != 'annotation' && ofCoord(markTypes, t, coord)).map(kindOf), ...markAliases])];

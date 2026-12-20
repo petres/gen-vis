@@ -31,20 +31,20 @@ const transformTypes = {
     bin: {
         columns: ['column', 'by', 'weight'],
         made: t => [t.start ?? 'start', t.end ?? 'end', t.as ?? 'count'],
-        rows: t => [...transformTypes.bin.made(t), ...groupsOf(t)],
+        rows: t => [...madeBy(t), ...groupsOf(t)],
     },
     fold: {
         // (the columns it folds, a list or a pattern, see foldColumns of utils/transform-types.js)
         columns: [],
         made: t => [t.key ?? 'key', t.value ?? 'value'],
-        rows: t => transformTypes.fold.made(t),
+        rows: t => madeBy(t),
     },
     aggregate: {
         // a column per op of a list (`as` the list of their names, by default
         // the names of the ops), of one op `as`, `column` or the op (of a
         // count without a column `count`)
         made: t => Array.isArray(t.op) ? t.op.map((op, j) => Array.isArray(t.as) ? t.as[j] : op) : [t.as ?? t.column ?? t.op],
-        rows: t => t.rows ? [...groupsOf(t), ...transformTypes.aggregate.made(t)] : undefined,
+        rows: t => t.rows ? [...groupsOf(t), ...madeBy(t)] : undefined,
     },
     regression: { columns: ['column', 'by', 'x'] },
 };
