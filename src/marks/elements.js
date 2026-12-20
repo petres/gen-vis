@@ -362,7 +362,7 @@ const inside = placed => ({ groups: placed.map(([g, row]) => ({ ...g, rows: [row
 export default {
     'svg:circle': element("circle"),
     'svg:line': element("line"),
-    'svg:rect': element("rect"),
+    'svg:rect': { ...element("rect"), filled: true },
     // `dodge` of the mark moves the texts apart vertically, to at least this
     // distance, e.g. labels at the ends of lines, `halo` draws a halo
     // `max-width` of the props cuts or wraps the texts, see fitText

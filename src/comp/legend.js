@@ -9,6 +9,7 @@ import { el, patch, setText } from "@/comp/html";
 import { symbolDefaults } from "@/utils/defaults";
 import { symbolOf, symbolShape } from "@/utils/def";
 import { symbolVars } from "@/utils/highlight";
+import { coordOf, kindOf } from "@/marks/names";
 
 // the class of a value of a prop, e.g. of the legend props, as Vue joins
 // them: a string, the names of an object with a true value, a list of them
@@ -225,12 +226,12 @@ const symbolBox = (svg, width, height) => patch(svg, { width, height,
 const annotationEntries = store => {
     const defaults = symbolDefaults(store.chartDefaults);
     const seen = new Set();
-    return store.def.marks.filter(p => p.type?.startsWith('annotation:') && p.legend !== undefined && p.legend !== null).flatMap(p => {
+    return store.def.marks.filter(p => coordOf(p.type) == 'annotation' && p.legend !== undefined && p.legend !== null).flatMap(p => {
         const name = store.text(String(p.legend));
         if (seen.has(name))
             return [];
         seen.add(name);
-        const type = p.type.split(':')[1];
+        const type = kindOf(p.type);
         const row = p.data?.[0] ?? {};
         const vertical = Object.keys(row).some(k => row[k] !== null && store.def.dims[k]?.scale?.orientation == 'horizontal');
         const kind = type == 'band' ? 'rect' : type == 'circle' ? 'circle' : 'line';

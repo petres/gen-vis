@@ -6,6 +6,7 @@ import { refNames } from '@/utils/expr';
 import { categoryKeys, isCategorical } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
+import { coordOf, kindOf } from '@/marks/names';
 
 /**
  * The definition language of gen-vis 5 (see docs/definition.md) translated
@@ -395,7 +396,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         p.alias = p.type;
     p.type = type;
 
-    const kind = type.split(':')[1];
+    const kind = kindOf(type);
     const cartesian = coord == 'cartesian';
     const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, false, implicit, cartesian, vAxis, hAxis);
     // the dims of the positions the mark uses, e.g. of the hover by default
@@ -543,7 +544,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 bases.add(v);
         }
     });
-    const prefix = type.split(':')[0];
+    const prefix = coordOf(type);
     if (prefix == 'svg' && kind != 'circle' && kind != 'text' && raw.type != 'cell') {
         // an element of svg: its positions are the ones of the dims of the channels
         const x = given('x'), y = given('y'), x1 = given('x1'), y1 = given('y1'), x2 = given('x2', 'x'), y2 = given('y2', 'y');

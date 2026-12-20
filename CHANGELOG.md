@@ -36,6 +36,13 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   `src/`: `scaleDef` is in `utils/normalize.js` (`data.js` ↔ `transform.js`), `pieTypes` in
   `utils/data.js` (`def.js` → `compile.js` → `data.js` → `def.js`), the radius of a polar plot in
   `marks/polar.js` (`coords/polar-plot.js` ↔ `marks/polar.js`).
+- D13: the registry of mark types describes a type: `markType(name, coord)` (of the package and of
+  `/check`) is its full name, its coordinate system, its kind and `filled` (bars, areas, arcs,
+  regions, rects: areas filled with the color of their category; a registered type says so with
+  `filled: true`), also of a name as written, e.g. `markType('cell')`; a house style needs no list
+  of its own. One `shortNames(coord)` of the message of an unknown type of the draw and of the
+  check (written twice before); the parts of a name of a type are read by
+  `coordOf` and `kindOf` (`marks/names.js`) instead of 12 parsers of their own.
 
 ### Check and messages
 

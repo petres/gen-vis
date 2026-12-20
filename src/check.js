@@ -5,7 +5,7 @@
 // (translate, normalize of utils/) is internal, see spec/normalize.md
 export { resolveParents } from '@/utils/load';
 export { validateDef } from '@/utils/validate';
-export { registerMarkType } from '@/marks';
+export { registerMarkType, markType } from '@/marks';
 export { registerCoord } from '@/coords';
 export { registerScheme } from '@/utils/d3';
 // the rows of data as the load reads them (CSV, TSV, JSON, parquet), the

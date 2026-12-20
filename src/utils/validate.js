@@ -5,7 +5,8 @@ import * as d3 from "@/utils/d3";
 import { scales as moreScales } from "@/utils/more";
 import { checkLocale, getLocale } from "@/utils/locale";
 import { fillTemplate, globalOf, templateKeys, templateRefs } from "@/utils/templates";
-import { markTypes } from "@/marks";
+import { markTypes, shortNames } from "@/marks";
+import { coordOf, kindOf } from "@/marks/names";
 import { coords } from "@/coords";
 import { annotationKeys } from "@/coords/annotations.js";
 import { projectionNames } from "@/coords/geo.js";
@@ -18,9 +19,9 @@ import { typedTranslation } from "@/utils/compile";
 import { absent, continuous, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError } from "@/utils/version";
-import { authoredPath, isContinuous, isFilterText, markAliases, markKeys, positionChannels, typeOf } from "@/utils/language";
+import { authoredPath, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
 import { resolve, namesOf } from "@/utils/resolve";
-import { schema, markNames } from "@/schema/definition.js";
+import { schema } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
 import { parentsOf } from "@/utils/load";
 import { drawnStack, stacks } from "@/layout";
@@ -856,9 +857,7 @@ const checkMarks = ctx => {
     ctx.marks.forEach(([i, p]) => {
         const path = `marks[${i}]`;
         // a type without the prefix of the coordinate system is one which normalize did not find
-        const short = typeof p.type == 'string' && !p.type.includes(':')
-            ? [...new Set([...types.filter(t => !t.startsWith('annotation:') && (!markTypes[t].coords || markTypes[t].coords.includes(coordName))).map(t => t.split(':')[1]),
-                ...markAliases.filter(n => markNames.includes(n))])] : null;
+        const short = typeof p.type == 'string' && !p.type.includes(':') ? shortNames(coordName) : null;
         if (short)
             warn(`${path}.type`, `unknown type '${p.type}' of the coordinate system '${coordName}'${choices(p.type, short)}`);
         else if (!types.includes(p.type))
@@ -915,7 +914,7 @@ const checkMarks = ctx => {
         if (p.borders !== undefined && p.type != 'geo:mesh')
             warn(`${path}.borders`, `the borders of a mark of 'geo:mesh', one of 'all', 'inner', 'outer'`);
         // the annotations of the coordinate system, e.g. no bands of maps
-        const annotation = typeof p.type == 'string' && p.type.startsWith('annotation:') && p.type.substring(11);
+        const annotation = typeof p.type == 'string' && coordOf(p.type) == 'annotation' && kindOf(p.type);
         if (annotation && types.includes(p.type) && !(coord.annotations ?? []).includes(annotation))
             warn(`${path}.type`, `not available in the coordinate system '${coordName}'`);
         // the names of the rows of a url are not known
@@ -2018,8 +2017,8 @@ const wishHint = (k, value, element, paint, dims, columns) => {
 // all of them, of a bar y, x0 and y0, of an area x0 and y0, of a point
 // and a text of cartesian charts x and y; other numbers are pixels
 const valueChannels = (type, raw, coord) => {
-    const [prefix, kind] = String(type).split(':');
-    if (prefix == 'svg' && !['circle', 'text'].includes(kind))
+    const kind = kindOf(type);
+    if (coordOf(type) == 'svg' && !['circle', 'text'].includes(kind))
         return [];
     if (kind == 'rule')
         return ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'];
@@ -2074,7 +2073,7 @@ const markKeyWarnings = (resolved, columns = null) => {
             return [];
         const type = typeOf(m.type, coord);
         const element = elementOf[type];
-        const kind = String(type).split(':')[1];
+        const kind = kindOf(type);
         const paint = ['line', 'rule'].includes(kind) || m.type == 'tick' ? 'stroke' : 'fill';
         // the attributes of the element of the mark
         const own = element ? new Set([...presentation, ...geometry[element], ...(type.startsWith('polar:') || coord == 'polar' ? polarAttributes : []), ...(m.type == 'tick' ? ['size'] : [])]) : null;

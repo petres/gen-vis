@@ -6,6 +6,7 @@ import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, prop
 import { barScale, barWidth } from "@/marks/cartesian";
 import { defaults } from "@/marks/defaults";
 import { shapeOf } from "@/utils/draw";
+import { kindOf } from "@/marks/names";
 
 export { nameOf, radiusRange };
 
@@ -190,7 +191,7 @@ const positioned = (name, type, x, y) => ({
         const radii = text && mark.dodge ? dodgedRadii(groups, mark.dodge, r0) : null;
         return perRow(groups, type, (v, row) => {
             if (!('angle' in v && 'radius' in v))
-                throw new Error(`a ${name.split(':')[1]} of a polar chart needs an angle and a radius, the channels x and y (or the attributes angle and radius)`);
+                throw new Error(`a ${kindOf(name)} of a polar chart needs an angle and a radius, the channels x and y (or the attributes angle and radius)`);
             const [px, py] = pointRadial(v.angle + offset, radii ? radii.get(row) : clampRadius(v.radius, r0));
             const { angle, radius, ...props } = v;
             return { ...below, ...props, [x]: px, [y]: py };
@@ -226,6 +227,7 @@ const types = {
     // an area per group, `d` with `angle`, `innerRadius` and `outerRadius`
     'polar:area': {
         curve: true,
+        filled: true,
         coords: ['polar'],
         update: true,
         marks(groups, mark, ctx) {
@@ -250,6 +252,7 @@ const types = {
     // slices of a pie of stacked angles, `innerRadius` defaults to the inner
     // radius of the mark, `outerRadius` to its outer radius
     'polar:arc': {
+        filled: true,
         coords: ['polar'],
         update: true,
         marks(groups, mark, ctx) {

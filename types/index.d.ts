@@ -328,6 +328,8 @@ export interface MarkType {
     update?: boolean;
     curve?: boolean;
     coords?: string[];
+    /** Its marks are areas filled with the color of their category, e.g. bars, not lines or points, see markType. */
+    filled?: boolean;
     /** The default props of the marks of the type, of its full name and without its prefix alike ("spike" of "my:spike"), or a function of the props of the mark; null of a mark removes one. */
     defaults?: Record<string, unknown> | ((props: Record<string, unknown>) => Record<string, unknown>);
 }
@@ -339,6 +341,8 @@ export declare function mountGenVisByClass(className: string): GenVisInstance[];
 /** Removes the visualisation of a mounted element, false if it is not mounted. */
 export declare function unmountGenVisElement(element: Element): boolean;
 export declare function registerMarkType(name: string, type: MarkType): void;
+/** A mark type by its name, also as written in a definition of the coordinate system `coord` ("cartesian" by default), e.g. "bar" or "cell": its full name, its coordinate system ("svg" of the elements of every one, "annotation"), its kind and whether its marks are areas filled with the color of their category (bars, areas, arcs, regions, rects), e.g. for the colors of a house style; undefined of an unknown type. */
+export declare function markType(name: string, coord?: string): { name: string, coord: string | undefined, kind: string, filled: boolean } | undefined;
 export declare function registerCoord(name: string, coord: Record<string, unknown>): void;
 /** A scheme of its own, e.g. the colors of a house style, for `scheme` of the categories and the scales as the ones of d3, `colors` are CSS colors, of a scheme of several sizes entry n the n colors (others null), `observable10` also the default colors; returns a function which restores the scheme registered before under that name. */
 export declare function registerScheme(name: string, colors: string[] | (string[] | null | undefined)[]): () => void;

@@ -5,8 +5,8 @@ import { arrowheads, defsOf, unused } from "@/utils/arrows";
 import { highlighter } from "@/utils/highlight";
 import { drawAxis } from "@/utils/axis";
 import { create, interruptAll, setAttr } from "@/utils/dom";
-import { markTypes } from "@/marks";
-import { markAliases } from "@/utils/language";
+import { markTypes, shortNames } from "@/marks";
+import { coordOf, kindOf } from "@/marks/names";
 import { markPath, similar, warnOnce, withPath } from "@/utils/warn";
 import { inFacet, markGroups, markRows } from "@/utils/rows";
 import { el, patch, place, setText } from "@/comp/html";
@@ -16,9 +16,7 @@ import { createFacetHover } from "@/comp/facet-hover";
 // e.g. "line" of "lines": the names of 5.0 (also point, label, cell and tick) of
 // the coordinate system, a full name of the ones of the registry
 const unknownType = (type, coord) => {
-    const full = Object.keys(markTypes).filter(t => !t.startsWith('annotation:'));
-    const names = String(type).includes(':') ? full : [...new Set([...full.filter(t => !markTypes[t].coords || markTypes[t].coords.includes(coord))
-        .map(t => t.split(':')[1]), ...markAliases])];
+    const names = String(type).includes(':') ? Object.keys(markTypes).filter(t => coordOf(t) != 'annotation') : shortNames(coord);
     const close = similar(type, names);
     return `unknown mark type '${type}'${close !== undefined ? `, did you mean '${close}'?` : `, e.g. 'line', 'bar' or 'point'`}`;
 };
@@ -219,7 +217,7 @@ const createFacet = (vis, initial, ruler = null) => {
                 // an id with spaces is several classes, e.g. "1st line"; the
                 // type without its coordinate system, e.g. vis-mark-line of
                 // "cartesian:line", for the styles of a house style
-                g.classList.add("vis-mark", `vis-mark-${String(mark.type).split(':').pop()}`, ...String(mark.id).trim().split(/^|\s+/));
+                g.classList.add("vis-mark", `vis-mark-${kindOf(mark.type)}`, ...String(mark.id).trim().split(/^|\s+/));
                 g.setAttribute("data-mark", mark.id);
                 if (mark.layer)
                     g.classList.add(`vis-${mark.layer}`);

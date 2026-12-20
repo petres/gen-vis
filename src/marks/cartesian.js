@@ -6,19 +6,20 @@ import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, with
 import { pixelOffset } from "@/utils/axis";
 import { refOf, refNames } from "@/utils/expr";
 import { markPath, warnOnce } from "@/utils/warn";
+import { kindOf } from "@/marks/names";
 
 // the scale of a prop of a bar, e.g. of "@x:scaled"
 const barScale = (mark, ctx, prop, type) => {
     const scale = propScale(mark, ctx, prop);
     if (!scale)
-        throw new Error(`the position of a ${type.split(':')[1]} is no value of the scale of a dim, e.g. "@x:scaled"`);
+        throw new Error(`the position of a ${kindOf(type)} is no value of the scale of a dim, e.g. "@x:scaled"`);
     return scale;
 };
 
 // the default width of the bars of a categorical scale
 const barWidth = (scale, type) => {
     if (!scale.step)
-        throw new Error(`the ${type.split(':')[1]}s of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orient": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
+        throw new Error(`the ${kindOf(type)}s of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orient": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
     return barBand(scale);
 };
 
@@ -89,6 +90,7 @@ export default {
     // an area per group, `d` with `x`, `y0` and `y1`
     'cartesian:area': {
         curve: true,
+        filled: true,
         coords: ['cartesian'],
         update: true,
         marks(groups, mark, ctx) {
@@ -148,6 +150,7 @@ export default {
     // of a band or the step of a point scale. With `x1` a horizontal bar from
     // `x0` to `x1` centered at `y`, `height` is its thickness.
     'cartesian:bar': {
+        filled: true,
         coords: ['cartesian'],
         update: true,
         marks(groups, mark, ctx) {

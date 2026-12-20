@@ -34,3 +34,26 @@ describe('D2: one grammar of templates', () => {
         expect(def.marks[0].props.text).toEqual({ cat: ['in ', '@globals.year', ' {x.y}'] });
     });
 });
+
+describe('D13: the registry of mark types', () => {
+    test('a mark type by its name as written, its coordinate system, its kind, filled or not', async () => {
+        const { markType, shortNames, registerMarkType, markTypes } = await import('@/marks');
+        expect(markType('cell')).toEqual({ name: 'svg:rect', coord: 'svg', kind: 'rect', filled: true });
+        expect(markType('bar')).toMatchObject({ name: 'cartesian:bar', filled: true });
+        expect(markType('line', 'polar')).toEqual({ name: 'polar:line', coord: 'polar', kind: 'line', filled: false });
+        expect(['area', 'arc', 'region'].map(t => markType(t, t == 'region' ? 'geo' : 'polar').filled)).toEqual([true, true, true]);
+        expect(['tick', 'point', 'text', 'rule'].map(t => markType(t).filled)).toEqual([false, false, false, false]);
+        expect(markType('wiggle')).toBeUndefined();
+        // the kinds of a coordinate system and the names of 5.0, no annotations
+        expect(shortNames('polar')).toEqual(expect.arrayContaining(['arc', 'line', 'circle', 'rect', 'point', 'cell']));
+        expect(shortNames('polar')).not.toContain('region');
+        expect(shortNames('cartesian')).not.toContain('band');
+        // a type of a page, by its short name too
+        registerMarkType('my:spike', { marks: () => null, filled: true });
+        try {
+            expect(markType('spike')).toEqual({ name: 'my:spike', coord: 'my', kind: 'spike', filled: true });
+        } finally {
+            delete markTypes['my:spike'];
+        }
+    });
+});
