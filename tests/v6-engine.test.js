@@ -96,3 +96,21 @@ describe('D6: one descriptor per type of transform', () => {
         expect(validateDef(def({ type: 'random', as: 'j', key: 'ids' }), [{ id: 1, v: 2 }])).toEqual([expect.stringMatching(/^transform\[0\]\.key: 'ids' is not a column of the data or of a transform before it, did you mean 'id'\?/)]);
     });
 });
+
+describe('D8: compile returns its forms, the check reads them', () => {
+    test('resolved, translated, normalized without and the engine\'s form with the defaults of the mark types', async () => {
+        const { forms, compile } = await import('@/utils/compile');
+        const { namesOf } = await import('@/utils/resolve');
+        const { markTypes } = await import('@/marks');
+        const authored = { globals: { c: 'v' }, data: [{ k: 'a', v: 1 }], dims: { x: 'k', y: '@c' }, marks: { type: 'bar' } };
+        const f = forms(authored, namesOf(authored), markTypes);
+        expect(f.resolved.dims.y).toBe('v');
+        expect(f.engine.marks[0].props).toEqual({ x: '@x:scaled', y1: '@y:scaled' });
+        expect(f.normalized.marks[0].type).toBe('cartesian:bar');
+        expect(f.normalized.marks[0].props.fill).toBeUndefined();
+        expect(f.def.marks[0].props.fill).toEqual({ or: ['@color', '#4269D0'] });
+        // the same form as the load's, the scales of the dims of both forms of the props with their defaults
+        expect(JSON.stringify(compile(authored, namesOf(authored), markTypes))).toBe(JSON.stringify(f.def));
+        expect(f.normalized.dims).toEqual(f.def.dims);
+    });
+});

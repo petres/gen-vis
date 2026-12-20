@@ -54,6 +54,13 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   its text. The check reads the `key` of a `random` as a column of the rows (it was left out); the
   card lists the type `format` in the order of the schema. The first load grows by 456 bytes (gzip):
   the keys and the ops, which only the check had, are in the table the base reads.
+- D8: `compile` and the check go one way: `forms` of `utils/compile.js` returns the definition
+  resolved, translated (with its implicit dims and the marks which read the stacks of others),
+  normalized and the engine's form; the default props of the mark types are the last step of
+  `normalize` (`typeDefaults`, left out with `"defaults": false`). The check reads the forms instead
+  of resolving and translating by itself with its own mark types without defaults, the variants of
+  a load use `compileResolved`. The defaults of a mark the check knows are the props of the
+  engine's form which the normalized one has not. The first load grows by 141 bytes (gzip).
 
 ### Check and messages
 

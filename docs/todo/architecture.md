@@ -71,8 +71,6 @@ prefetch, init, retry), the sync of the state, the exports; each of them testabl
 - **A lazy part is wired by hand in five places** (`utils/lazy.js`, `requirements` and `loadParts` of
   `utils/load.js`, its registry, `vite.config.js`).
 - **The table of the props of a dim** is kept in three files.
-- **The check resolves a definition by itself** (`checkResolved` of `utils/validate.js`): it needs the
-  forms between the steps, so it does not use `utils/compile.js`.
 
 ## Tests
 

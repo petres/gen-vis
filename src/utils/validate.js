@@ -15,13 +15,13 @@ import { columnKeys, madeBy, replacesRows, rowColumns, transformNames, transform
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
-import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
-import { typedTranslation } from "@/utils/compile";
+import { defaultScaleType, facetBy, hasCategories, isCategorical, scaleTypeOf } from "@/utils/normalize";
+import { forms } from "@/utils/compile";
 import { absent, continuous, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError } from "@/utils/version";
 import { authoredPath, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
-import { resolve, namesOf } from "@/utils/resolve";
+import { namesOf } from "@/utils/resolve";
 import { schema } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
 import { parentsOf } from "@/utils/load";
@@ -1847,9 +1847,6 @@ const checkDef = (def, normalized, rows, extra = {}) => {
     return warnings;
 };
 
-// the mark types without their default props, the props a definition writes
-const withoutDefaults = () => Object.fromEntries(Object.entries(markTypes).map(([n, t]) => [n, { ...t, defaults: undefined }]));
-
 // the positions of the marks of the built-in types which translate writes
 // of the dims of the axes (see mark of utils/language.js): a position the
 // mark has not, e.g. the y of a point without a dim y, is one of the dim of
@@ -1871,22 +1868,23 @@ const positions = {
 };
 
 // the marks of a registered type: their default props and positions (see
-// positions) which the mark does not write (`defaults`) and the type as it
-// is written (`written`, of the `marks` of the definition), by the index of
-// the mark
-const defaultProps = (def, normalized, marks = []) => {
+// positions) which the mark does not write (`defaults`, the props of the
+// engine's form `def` which the normalized one `normalized` has not, see
+// forms of utils/compile.js) and the type as it is written (`written`, of
+// the `marks` of the definition, else of the translated `engine`), by the
+// index of the mark
+const defaultProps = ({ engine, normalized, def }, marks = []) => {
     const written = new Map();
     const defaults = new Map();
-    const raw = [].concat(def.marks ?? []);
+    const raw = [].concat(engine.marks ?? []);
+    const full = [].concat(def.marks ?? []);
     [].concat(normalized.marks ?? []).forEach((p, i) => {
         const type = isObject(marks[i]) && typeof marks[i].type == 'string' ? marks[i].type : raw[i]?.type;
         if (typeof type != 'string' || !isObject(p) || !Object.hasOwn(markTypes, p.type))
             return;
         written.set(i, type);
-        const props = isObject(raw[i].props) ? raw[i].props : {};
-        const d = markTypes[p.type].defaults;
-        const typed = typeof d == 'function' ? d(props) : d;
-        const own = { ...positions[p.type]?.(props), ...(isObject(typed) ? typed : {}) };
+        const props = isObject(p.props) ? p.props : {};
+        const own = { ...positions[p.type]?.(props), ...full[i]?.props };
         // the defaults which the mark does not replace
         defaults.set(i, Object.fromEntries(Object.entries(own).filter(([k]) => !Object.hasOwn(props, k))));
     });
@@ -1928,14 +1926,14 @@ const inExpression = (resolved, [path, message]) => {
 // the warnings of the engine's form of a definition of 5.0 resolved with
 // the globals `names`, in the words of the definition
 const checkResolved = (authored, names, rows) => {
-    const resolved = resolve(authored, names);
     // a stacked arc of a column of names is a rose, as of the load (see typedOf of utils/compile.js)
-    const { def: engine, readers } = typedTranslation(resolved, Array.isArray(rows) ? (d, n) => pieTypes(d, rows, null, n) : null, names);
-    const normalized = withTypes(normalize(engine, { markTypes: withoutDefaults() }), rows);
+    const f = forms(authored, names, markTypes, Array.isArray(rows) ? (d, n) => pieTypes(d, rows, null, n) : null);
+    const { resolved, engine, readers } = f;
+    const normalized = withTypes(f.normalized, rows);
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
-    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(engine, normalized, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
+    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers),
         ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine)];
     return { resolved, warnings };

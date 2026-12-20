@@ -6,8 +6,8 @@ import { timeFormat } from "@/utils/formats";
 import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
 import { applyResolved, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
 import { fillTemplate } from "@/utils/templates";
-import { checkDims, authoredPath, pieDims } from "@/utils/language";
-import { compile, implicitOf, typedOf, typedTranslation } from "@/utils/compile";
+import { authoredPath, pieDims } from "@/utils/language";
+import { compile, compileResolved, implicitOf, typedOf } from "@/utils/compile";
 import { namesOf, variants as resolvedVariants } from "@/utils/resolve";
 import { applyGlobals, applyState, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
@@ -16,7 +16,7 @@ import { curveNames, later, loadColors, loadMore, ownScheme, scaleNames, scales 
 import { curves } from "@/utils/draw";
 import { lazy } from "@/utils/lazy";
 import { isObject } from "@/utils/values";
-import { hasCategories, normalize } from "@/utils/normalize";
+import { hasCategories } from "@/utils/normalize";
 import { versionError, languageError } from "@/utils/version";
 import { refNames } from "@/utils/expr";
 import { markTypes as builtInTypes } from "@/marks";
@@ -374,7 +374,7 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
     // types of the rows (`typedOf` of `authored`, see pieTypes)
     const build = () => {
         const own = engine(() => compile(authored, namesOf(authored), markTypes));
-        own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => normalize(checkDims(typedTranslation(v, authored[typedOf]).def), { markTypes })));
+        own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => compileResolved(v, markTypes, authored[typedOf])));
         return own;
     };
     // the check of the definition (as written) with the rows, e.g.

@@ -1,7 +1,7 @@
-export { compile, implicitOf, typedOf, typedTranslation };
+export { compile, compileResolved, forms, implicitOf, typedOf };
 
 import { translated, checkDims, typedDims } from '@/utils/language';
-import { normalize } from '@/utils/normalize';
+import { normalize, typeDefaults } from '@/utils/normalize';
 import { resolve, resolvedWith } from '@/utils/resolve';
 
 /**
@@ -44,14 +44,41 @@ const keyOf = names => JSON.stringify(names, function (k, v) {
     return own === undefined ? '\0undefined' : typeof own == 'number' && !Number.isFinite(own) ? `\0${own}` : v;
 });
 
+/**
+ * The forms of the definition `authored` on its way, each of the one before:
+ * `resolved` with the names of its globals `names`, `engine` translated (its
+ * implicit dims `implicit` and the marks which read the stacks of others
+ * `readers`, see translated of utils/language.js; of the types of the rows of
+ * `typer`, see typedOf), `normalized` without the default props of the mark
+ * types `markTypes` and `def` with them, the engine's form (see
+ * utils/normalize.js). The load reads the last one (compile), the check the
+ * ones between (see checkResolved of utils/validate.js). `resolvedForms`
+ * are the forms after a resolved definition, e.g. of a variant.
+ */
+const forms = (authored, names, markTypes, typer = authored[typedOf]) => {
+    const resolved = resolve(authored, names);
+    return { resolved, ...resolvedForms(resolved, markTypes, typer, names) };
+};
+const resolvedForms = (resolved, markTypes, typer, names) => {
+    const { def: engine, implicit, readers } = typedTranslation(resolved, typer, names);
+    const normalized = normalize(engine, { markTypes, defaults: false });
+    return { engine, implicit, readers, normalized, def: typeDefaults(normalized, markTypes) };
+};
+// the engine's form of the forms, its dims checked (an error of a mark of
+// an unknown dim, see checkDims of utils/language.js)
+const checked = ({ engine, def }) => (checkDims(engine), def);
+// the engine's form of a resolved definition, e.g. of a variant (see utils/load.js)
+const compileResolved = (resolved, markTypes, typer) => checked(resolvedForms(resolved, markTypes, typer));
+
 const kept = new WeakMap();
 
 const compile = (authored, names, markTypes) => {
     const key = `${keyOf(names)}\0${authored[typedOf] ? 'typed' : ''}`;
     let last = kept.get(authored);
     if (last?.key !== key || last.markTypes !== markTypes) {
-        const { def, implicit } = typedTranslation(resolve(authored, names), authored[typedOf], names);
-        const text = JSON.stringify(normalize(checkDims(def), { markTypes }));
+        const f = forms(authored, names, markTypes);
+        const text = JSON.stringify(checked(f));
+        const implicit = f.implicit;
         last = { key, markTypes, text, implicit: Object.freeze(implicit.map(d => Object.freeze(d))) };
         kept.set(authored, last);
     }
