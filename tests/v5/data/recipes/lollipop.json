@@ -1,0 +1,18 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "rd.csv",
+    "title": "Austria spends the second most on research in the EU",
+    "subtitle": "gross domestic expenditure on research and development 2024, in % of GDP",
+    "source": "Eurostat (rd_e_gerdtot)",
+    "locale": "en",
+    "height": 560,
+    "dims": {
+        "x": {"column": "rd", "name": "R&D", "format": ".2f", "zero": true, "grid": true, "axis": {"format": ".1f"}},
+        "y": {"column": "country", "scale": {"order": {"by": "x", "descending": true}}}
+    },
+    "marks": [
+        {"type": "rule", "y": "y", "x1": 0, "x2": "x", "stroke": "#9AA0A8", "stroke-width": 1.5},
+        {"type": "point", "r": 5, "fill": "=@y == 'Austria' ? '#C3423F' : '#1E4F77'"},
+        {"type": "label", "text": "@x:formatted", "anchor": "end", "dx": 9, "font-size": 11}
+    ]
+}

@@ -1,0 +1,24 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "inflation.csv",
+    "title": "In Österreich blieb die Inflation länger hoch als im Euroraum",
+    "subtitle": "Veränderung der Verbraucherpreise (HVPI) gegenüber dem Vorjahresmonat in %",
+    "source": "Q: Eurostat (prc_hicp_minr)",
+    "height": 340,
+    "locale": { "base": "de" },
+    "dims": {
+        "x": { "column": "date", "interval": "month", "nice": "year", "format": "%B %Y", "axis": { "format": "%Y", "ticks": 5 } },
+        "rate": { "column": "rate", "name": "Inflation", "format": ",.1f", "grid": true, "ticks": 6, "axis": { "format": ",.0f" } },
+        "country": { "column": "country", "legend": {},
+            "categories": { "Österreich": "#C3423F", "Deutschland": "#EFB118", "Euroraum": "#4269D0" } }
+    },
+    "panels": [
+        { "id": "series", "title": "Monatlich", "width": 1.6,
+          "marks": { "type": "line", "by": "country", "y": "rate", "stroke-width": 2 } },
+        { "id": "latest", "title": "Oktober 2026", "row": 0, "col": 1, "filter": { "x": "2026-10-01" },
+          "marks": [
+              { "type": "bar", "x": "country", "y": "rate", "fill": "country" },
+              { "type": "label", "x": "country", "y": "rate", "anchor": "top", "text": "@rate:formatted", "font-size": 12 }
+          ] }
+    ]
+}

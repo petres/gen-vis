@@ -1,0 +1,42 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "population.csv",
+    "language": "@lang",
+    "globals": {"lang": "en"},
+    "controls": [{"type": "radio", "global": "lang", "inImage": false, "name": {"en": "Language", "de": "Sprache"}, "values": [{"value": "en", "name": "English"}, {"value": "de", "name": "Deutsch"}]}],
+    "title": {
+        "en": "Vienna gained 200,000 people in ten years, 26 of 94 districts shrank",
+        "de": "Wien wuchs in zehn Jahren um 200.000 Menschen, 26 von 94 Bezirken schrumpften"
+    },
+    "subtitle": {
+        "en": "change of the population from 1 January 2016 to 1 January 2026 by political district, in %",
+        "de": "Veränderung der Bevölkerung vom 1. Jänner 2016 bis zum 1. Jänner 2026 nach politischem Bezirk, in %"
+    },
+    "source": {
+        "en": "Statistik Austria, population at the beginning of the year (CC BY 4.0); boundaries: Statistik Austria",
+        "de": "Q: Statistik Austria, Bevölkerung zu Jahresbeginn (CC BY 4.0); Grenzen: Statistik Austria"
+    },
+    "height": 320,
+    "coord": "geo",
+    "geo": {
+        "data": "../geo/austria-districts.json",
+        "object": "districts",
+        "join": "district",
+        "name": "NAME",
+        "projection": {"type": "conicConformal", "parallels": [46, 49]}
+    },
+    "dims": {
+        "district": {"column": "district", "type": "categorical"},
+        "pop2016": {"column": "pop2016", "name": {"en": "1 January 2016", "de": "1. Jänner 2016"}, "format": ",.0f", "hover": {}},
+        "pop2026": {"column": "pop2026", "name": {"en": "1 January 2026", "de": "1. Jänner 2026"}, "format": ",.0f", "hover": {}},
+        "change": {
+            "column": "change", "name": {"en": "Change, %", "de": "Veränderung in %"}, "format": "+,.1f", "hover": {},
+            "scale": {"type": "threshold", "domain": [-2, 0, 2, 5, 10], "range": ["#D6604D", "#FDDBC7", "#D1E5F0", "#92C5DE", "#4393C3", "#2166AC"]},
+            "legend": {"classes": true, "format": ",.0f"}
+        }
+    },
+    "marks": [
+        {"type": "region", "by": "district", "fill": "change", "stroke": "white", "stroke-width": 0.5, "highlight": {"stroke": "#222", "stroke-width": 1.2}},
+        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.5}
+    ]
+}

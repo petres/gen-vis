@@ -1,0 +1,18 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "data.csv",
+    "title": "Wohnungsbestände nach Rechtsform",
+    "subtitle": "Anzahl Wohnungen",
+    "source": "<strong>Q:</strong> GWZ/HWZ 1971-2001, RZ 2011, MZ 2020",
+    "height": 400,
+    "dims": {
+        "x": { "column": "Jahr", "type": "categorical", "scale": { "padding": 0.2 } },
+        "y": { "column": "Anzahl", "format": ",.0f", "zero": true, "ticks": 8, "grid": true },
+        "type": { "column": "Type", "legend": {}, "categories": {
+            "Hauseigentum": "#BBD7EE", "Wohnungseigentum": "#5BC5F2", "GBV Miete": "#559BD5",
+            "Gemeinde Miete": "#C7DF71", "Private Miete": "#4B9847", "Sonstige": "#9CE1F8" } },
+        "geo": "Geo"
+    },
+    "facets": { "by": "geo", "cols": 2 },
+    "marks": { "type": "bar", "by": "type", "dodge": true }
+}

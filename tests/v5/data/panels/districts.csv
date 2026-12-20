@@ -1,0 +1,117 @@
+district,name,land,share
+101,Eisenstadt(Stadt),Burgenland,23.7
+102,Rust(Stadt),Burgenland,13.2
+103,Eisenstadt-Umgebung,Burgenland,14.5
+104,Güssing,Burgenland,11.0
+105,Jennersdorf,Burgenland,10.4
+106,Mattersburg,Burgenland,14.2
+107,Neusiedl am See,Burgenland,14.2
+108,Oberpullendorf,Burgenland,11.3
+109,Oberwart,Burgenland,12.1
+201,Klagenfurt Stadt,Kärnten,22.3
+202,Villach Stadt,Kärnten,18.8
+203,Hermagor,Kärnten,11.8
+204,Klagenfurt Land,Kärnten,17.5
+205,Sankt Veit an der Glan,Kärnten,11.3
+206,Spittal an der Drau,Kärnten,10.0
+207,Villach Land,Kärnten,13.7
+208,Völkermarkt,Kärnten,11.5
+209,Wolfsberg,Kärnten,10.1
+210,Feldkirchen,Kärnten,12.3
+301,Krems an der Donau(Stadt),Niederösterreich,17.8
+302,St. Pölten(Stadt),Niederösterreich,16.5
+303,Waidhofen an der Ybbs(Stadt),Niederösterreich,15.8
+304,Wiener Neustadt(Stadt),Niederösterreich,16.8
+305,Amstetten,Niederösterreich,11.4
+306,Baden,Niederösterreich,16.9
+307,Bruck an der Leitha,Niederösterreich,13.0
+308,Gänserndorf,Niederösterreich,11.8
+309,Gmünd,Niederösterreich,9.0
+310,Hollabrunn,Niederösterreich,11.7
+311,Horn,Niederösterreich,11.9
+312,Korneuburg,Niederösterreich,19.1
+313,Krems(Land),Niederösterreich,13.9
+314,Lilienfeld,Niederösterreich,9.6
+315,Melk,Niederösterreich,10.8
+316,Mistelbach,Niederösterreich,12.2
+317,Mödling,Niederösterreich,26.3
+318,Neunkirchen,Niederösterreich,12.4
+319,St. Pölten(Land),Niederösterreich,17.1
+320,Scheibbs,Niederösterreich,10.7
+321,Tulln,Niederösterreich,21.4
+322,Waidhofen an der Thaya,Niederösterreich,9.7
+323,Wiener Neustadt(Land),Niederösterreich,13.0
+325,Zwettl,Niederösterreich,9.2
+401,Stadt Linz,Oberösterreich,20.4
+402,Stadt Steyr,Oberösterreich,12.5
+403,Stadt Wels,Oberösterreich,12.3
+404,Braunau,Oberösterreich,9.2
+405,Eferding,Oberösterreich,11.9
+406,Freistadt,Oberösterreich,11.5
+407,Gmunden,Oberösterreich,15.0
+408,Grieskirchen,Oberösterreich,11.2
+409,Kirchdorf,Oberösterreich,11.2
+410,Linz-Land,Oberösterreich,15.3
+411,Perg,Oberösterreich,11.5
+412,Ried,Oberösterreich,11.6
+413,Rohrbach,Oberösterreich,10.8
+414,Schärding,Oberösterreich,9.9
+415,Steyr-Land,Oberösterreich,12.7
+416,Urfahr-Umgebung,Oberösterreich,19.0
+417,Vöcklabruck,Oberösterreich,12.8
+418,Wels-Land,Oberösterreich,13.0
+501,Salzburg(Stadt),Salzburg,24.4
+502,Hallein,Salzburg,15.2
+503,Salzburg-Umgebung,Salzburg,17.2
+504,St. Johann im Pongau,Salzburg,10.7
+505,Tamsweg,Salzburg,10.8
+506,Zell am See,Salzburg,10.7
+601,Graz(Stadt),Steiermark,30.7
+603,Deutschlandsberg,Steiermark,11.3
+606,Graz-Umgebung,Steiermark,17.7
+610,Leibnitz,Steiermark,9.9
+611,Leoben,Steiermark,12.1
+612,Liezen,Steiermark,10.3
+614,Murau,Steiermark,10.2
+616,Voitsberg,Steiermark,10.0
+617,Weiz,Steiermark,10.6
+620,Murtal,Steiermark,9.3
+621,Bruck-Mürzzuschlag,Steiermark,9.8
+622,Hartberg-Fürstenfeld,Steiermark,9.7
+623,Südoststeiermark,Steiermark,8.7
+701,Innsbruck-Stadt,Tirol,29.7
+702,Imst,Tirol,11.9
+703,Innsbruck-Land,Tirol,18.3
+704,Kitzbühel,Tirol,11.6
+705,Kufstein,Tirol,12.2
+706,Landeck,Tirol,10.6
+707,Lienz,Tirol,11.7
+708,Reutte,Tirol,10.6
+709,Schwaz,Tirol,10.7
+801,Bludenz,Vorarlberg,12.0
+802,Bregenz,Vorarlberg,13.9
+803,Dornbirn,Vorarlberg,14.6
+804,Feldkirch,Vorarlberg,15.3
+901,Innere Stadt,Wien,47.2
+902,Leopoldstadt,Wien,33.7
+903,Landstraße,Wien,37.0
+904,Wieden,Wien,43.8
+905,Margareten,Wien,32.7
+906,Mariahilf,Wien,42.9
+907,Neubau,Wien,47.9
+908,Josefstadt,Wien,47.5
+909,Alsergrund,Wien,46.3
+910,Favoriten,Wien,15.0
+911,Simmering,Wien,13.2
+912,Meidling,Wien,21.5
+913,Hietzing,Wien,38.1
+914,Penzing,Wien,28.5
+915,Rudolfsheim-Fünfhaus,Wien,24.9
+916,Ottakring,Wien,23.8
+917,Hernals,Wien,30.6
+918,Währing,Wien,44.3
+919,Döbling,Wien,36.3
+920,Brigittenau,Wien,21.5
+921,Floridsdorf,Wien,16.6
+922,Donaustadt,Wien,21.2
+923,Liesing,Wien,22.0

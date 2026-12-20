@@ -1,0 +1,18 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "unemployment.csv",
+    "title": "Young people in Sweden are now more often unemployed than in Italy",
+    "subtitle": "unemployment rate by age, in % of the labour force, 2009–2025",
+    "source": "Eurostat (une_rt_a)",
+    "locale": "en",
+    "height": 150,
+    "dims": {
+        "x": {"column": "year", "format": "d", "ticks": 3},
+        "y": {"column": "rate", "format": ".0f", "zero": true, "grid": true, "ticks": 4},
+        "sex": {"column": "sex", "legend": {}, "categories": {"Women": "#C3423F", "Men": "#1E4F77"}},
+        "country": {"column": "country", "categories": {"Spain": {}, "Italy": {}, "Sweden": {}, "Austria": {}}},
+        "age": {"column": "age", "categories": {"15–24": {"name": "aged 15–24"}, "25–74": {"name": "aged 25–74"}}}
+    },
+    "facets": {"by": {"cols": "country", "rows": "age"}, "scales": {"x": "all", "y": "row"}, "rowHeaders": "left"},
+    "marks": {"type": "line", "by": "sex", "stroke-width": 2}
+}

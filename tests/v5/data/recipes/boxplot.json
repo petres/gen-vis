@@ -1,0 +1,31 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "wages.csv",
+    "title": "An hour in finance pays more than twice as much as one in hospitality",
+    "subtitle": "wages and salaries per hour worked 2024 in the EU countries, in EUR; box: quartiles, whiskers: 1.5 times the interquartile range",
+    "source": "Eurostat (lc_lci_lev), enterprises with 10 or more employees",
+    "locale": "en",
+    "height": 340,
+    "transform": [
+        {"type": "aggregate", "column": "wage", "by": "sector", "op": ["q1", "median", "q3"]},
+        {"type": "calc", "as": "inner", "expr": "=@q1 - 1.5 * (@q3 - @q1) <= @wage <= @q3 + 1.5 * (@q3 - @q1) ? @wage : null"},
+        {"type": "aggregate", "column": "inner", "by": "sector", "op": ["min", "max"], "as": ["lo", "hi"]}
+    ],
+    "dims": {
+        "x": {"column": "sector", "type": "categorical", "scale": {"order": {"by": "median"}, "padding": 0.4}},
+        "y": {"column": "wage", "name": "Per hour", "format": ",.1f", "zero": true, "grid": true, "axis": {"format": ",.0f"}},
+        "q1": {"column": "q1", "name": "Lower quartile", "format": ",.1f"},
+        "median": {"column": "median", "name": "Median", "format": ",.1f"},
+        "q3": {"column": "q3", "name": "Upper quartile", "format": ",.1f"},
+        "country": {"column": "country", "hover": {}}
+    },
+    "hover": {"mode": "point", "columns": ["q1", "median", "q3"]},
+    "marks": [
+        {"type": "rule", "by": "x", "select": "first", "y1": "lo", "y2": "hi", "stroke": "#5F6670"},
+        {"type": "tick", "by": "x", "select": "first", "y": "lo", "size": 0.4, "stroke": "#5F6670"},
+        {"type": "tick", "by": "x", "select": "first", "y": "hi", "size": 0.4, "stroke": "#5F6670"},
+        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "#1E4F77"},
+        {"type": "tick", "by": "x", "select": "first", "y": "median", "stroke": "#1E4F77", "stroke-width": 2.5},
+        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "#1E4F77"}
+    ]
+}

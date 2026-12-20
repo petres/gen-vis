@@ -1,0 +1,92 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "parent": "_radar.json",
+    "title": "Kohäsion und Umwelt: Österreich vor Deutschland, am Arbeitsmarkt dahinter",
+    "subtitle": "Die Prozentränge der Länder in der EU, Norwegen, Island, der Schweiz und dem Vereinigten Königreich {year}",
+    "hover": {"row": "{country}: <b>{y}</b>", "columns": ["y"]},
+    "globals": {"year": "2019"},
+    "controls": [
+        {
+            "type": "slider",
+            "global": "year",
+            "name": "Jahr",
+            "id": "year",
+            "values": {"column": "year"}
+        }
+    ],
+    "filter": {"year": "@globals.year"},
+    "dims": {
+        "country": {
+            "column": "countryName",
+            "hover": {},
+            "legend": {
+                "position": "=steps(@totalWidth, {0: 'bottom', 760: 'right'})",
+                "orientation": "vertical",
+                "symbol": {
+                    "size": 14,
+                    "elements": [
+                        {
+                            "type": "rect",
+                            "props": {"x": 1, "y": 1, "width": 12, "height": 12, "fill": "@color"}
+                        }
+                    ]
+                }
+            },
+            "common": {"visible": false},
+            "categories": {
+                "Österreich": {"color": "#C3423F", "visible": true},
+                "Belgien": "#72BB6F",
+                "Bulgarien": "#F3D039",
+                "Dänemark": "#559E8F",
+                "Deutschland": {"color": "#559BD5", "visible": true},
+                "Estland": "#12A7E7",
+                "Finnland": "#96B428",
+                "Frankreich": "#E7B3B1",
+                "Griechenland": "#BBD7EE",
+                "Irland": "#C7E3C6",
+                "Island": "#FAEBAF",
+                "Italien": "#B9D9D2",
+                "Kroatien": "#9CDCF8",
+                "Lettland": "#D9EA9F",
+                "Litauen": "#62201E",
+                "Luxemburg": "#1E4F77",
+                "Malta": "#336530",
+                "Niederlande": "#8C7209",
+                "Norwegen": "#2B4F47",
+                "Polen": "#095373",
+                "Portugal": "#4A5A14",
+                "Rumänien": "#C3423F",
+                "Schweden": "#559BD5",
+                "Schweiz": "#72BB6F",
+                "Slowakei": "#F3D039",
+                "Slowenien": "#559E8F",
+                "Spanien": "#12A7E7",
+                "Tschechien": "#96B428",
+                "Ungarn": "#E7B3B1",
+                "Vereinigtes Königreich": "#BBD7EE",
+                "Zypern": "#C7E3C6"
+            }
+        },
+        "year": {"column": "year", "type": "categorical"}
+    },
+    "marks": [
+        {
+            "type": "area",
+            "id": "areas",
+            "by": "country",
+            "curve": "linearClosed",
+            "fill-opacity": 0.08,
+            "d": {"innerRadius": 0},
+            "highlight": {"fill-opacity": 0.2}
+        },
+        {
+            "type": "line",
+            "id": "lines",
+            "by": "country",
+            "curve": "linearClosed",
+            "stroke-width": 2.5,
+            "highlight": {"stroke-width": 4}
+        },
+        {"type": "point", "id": "points", "by": "country", "r": 5, "highlight": {"r": 6}}
+    ]
+}

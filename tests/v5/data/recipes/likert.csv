@@ -1,0 +1,31 @@
+statement,answer,share
+All people,Very bad,0.014
+All people,Bad,0.062
+All people,Fair,0.238
+All people,Good,0.426
+All people,Very good,0.259
+Lowest fifth,Very bad,0.022
+Lowest fifth,Bad,0.101
+Lowest fifth,Fair,0.27
+Lowest fifth,Good,0.39
+Lowest fifth,Very good,0.217
+Second fifth,Very bad,0.023
+Second fifth,Bad,0.09
+Second fifth,Fair,0.295
+Second fifth,Good,0.381
+Second fifth,Very good,0.212
+Middle fifth,Very bad,0.014
+Middle fifth,Bad,0.051
+Middle fifth,Fair,0.228
+Middle fifth,Good,0.433
+Middle fifth,Very good,0.273
+Fourth fifth,Very bad,0.01
+Fourth fifth,Bad,0.047
+Fourth fifth,Fair,0.234
+Fourth fifth,Good,0.445
+Fourth fifth,Very good,0.265
+Highest fifth,Very bad,0.004
+Highest fifth,Bad,0.03
+Highest fifth,Fair,0.172
+Highest fifth,Good,0.473
+Highest fifth,Very good,0.321

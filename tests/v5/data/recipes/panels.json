@@ -1,0 +1,21 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "data": "gdp.csv",
+    "title": "Austria's economy has stalled since 2022, Poland's keeps growing",
+    "subtitle": "bn EUR of 2020 (a scale per country) and growth in %",
+    "source": "Eurostat (nama_10_gdp), chain-linked volumes of 2020",
+    "locale": "en",
+    "height": 340,
+    "filter": {"country": ["Austria", "Germany", "Poland"]},
+    "dims": {
+        "x": {"column": "year", "interval": "year", "format": "%Y", "axis": {"ticks": 3}},
+        "gdp": {"column": "gdp", "name": "GDP", "format": ",.0f", "grid": true, "ticks": 4},
+        "growth": {"column": "growth", "type": "numeric", "name": "Growth", "format": "+.1f", "grid": true, "ticks": 3},
+        "country": {"column": "country", "categories": {"Austria": {}, "Germany": {}, "Poland": {}}}
+    },
+    "facets": {"by": "country", "scales": {"x": "all", "growth": "row"}},
+    "panels": [
+        {"title": "GDP", "height": 2, "marks": {"type": "line", "y": "gdp", "stroke": "#1E4F77", "stroke-width": 2}},
+        {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#6DCBF3'"}}
+    ]
+}
