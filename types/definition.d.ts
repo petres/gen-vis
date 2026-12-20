@@ -673,6 +673,10 @@ export interface Control {
                * The column of the names of the values, of the first row of a value, e.g. monthName.
                */
               names?: string;
+              /**
+               * The column of the default entry: its value (of the first row which has one) is the global unless the state or the page sets another one, also over the one of globals, e.g. the last year of all seasons; the last entry if it is none of them.
+               */
+              default?: string;
           };
 }
 /**

@@ -2936,6 +2936,23 @@ be an expression of the globals:
       "controls": [{ "type": "slider", "global": "year", "name": "Jahr", "values": { "column": "year" } }]
   }
   ```
+  `default` is a column of the default entry instead: its value (of the
+  first row which has one) is the global, also over the one of `globals`
+  (the state and the page set theirs afterwards), e.g. the last year of all
+  seasons, which the script of the data writes into every row; a value
+  which is none of the entries leaves the last one. A hidden control of a
+  column brings a value of the data into the texts, e.g. the date of the
+  prices in the subtitle, the latest one, formatted as its name, so no script
+  edits the definition:
+  ```json
+  {
+      "subtitle": "Preise vom {date:name}",
+      "controls": [
+          { "type": "select", "global": "period", "name": "Jahr", "values": { "column": "period", "default": "complete" } },
+          { "type": "hidden", "global": "date", "values": { "column": "date", "format": "%d.%m.%Y" } }
+      ]
+  }
+  ```
 - `globals` of an entry are set when it is selected, e.g. texts of other
   globals or the global of another control, whose entry follows. The global
   of another control is set at the moment the entry becomes selected (by

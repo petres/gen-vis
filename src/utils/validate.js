@@ -1682,6 +1682,16 @@ const checkData = ctx => {
                 warn(`dims.${n}.type`, `numeric, but ${texts.length} of the values of '${column}' are texts, e.g. ${JSON.stringify(texts[0])}, they are no values (left out); "type": "categorical" keeps them`);
         }
     });
+    // the columns of the controls of the values of a column, e.g. { "column":
+    // "period", "default": "complete" }
+    (ctx.controls ?? []).forEach(([i, e]) => {
+        const spec = isObject(e?.values) ? e.values : undefined;
+        ['column', 'names', 'default'].forEach(k => {
+            const c = spec?.[k];
+            if (typeof c == 'string' && templateNames(c).length == 0 && !columns.has(c))
+                warn(`controls[${i}].values.${k}`, unknownColumn(c));
+        });
+    });
     checkCategories(ctx);
 };
 

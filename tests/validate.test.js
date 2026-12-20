@@ -419,6 +419,18 @@ describe('validateDef', () => {
         expect(validateDef(def)).toEqual([]);
     });
 
+    test('the columns of a control of the values of a column (column, names, default) are columns of the data', () => {
+        const def = base();
+        def.controls = [{ global: 'year', name: 'Jahr', type: 'select', values: { column: 'year', names: 'yearName', default: 'complete' } }];
+        const rows = [{ year: '2020', value: 1, land: 'Wien', yearName: '2020', complete: '2020' }];
+        expect(validateDef(def, rows)).toEqual([]);
+        def.controls[0].values = { column: 'yaer', names: 'yearName', default: 'completed' };
+        expect(validateDef(def, rows)).toEqual([
+            "controls[0].values.column: 'yaer' is not a column of the data, did you mean 'year'?",
+            "controls[0].values.default: 'completed' is not a column of the data, did you mean 'complete'?",
+        ]);
+    });
+
     test('maps, filters, controls and scales of colors', () => {
         const def = base();
         def.coord = 'geo';

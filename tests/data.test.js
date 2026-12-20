@@ -6,7 +6,7 @@ import { describe, test, expect } from 'vitest';
 import zlib from 'node:zlib';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { toNumber } from '@/utils/values';
-import { addDataValues, categoryOrder, dataFormat, distinctValues, filter, groupBy, inferType, inferTypes, isBinary, oddValues, parseData, prepareData, rowFilter, stack, toDate, dateReader, updateData, usedColumns } from '@/utils/data';
+import { addDataValues, updateDataValues, categoryOrder, dataFormat, distinctValues, filter, groupBy, inferType, inferTypes, isBinary, oddValues, parseData, prepareData, rowFilter, stack, toDate, dateReader, updateData, usedColumns } from '@/utils/data';
 import { prepareDef } from '@/utils/def';
 
 const def = {
@@ -617,6 +617,40 @@ describe('the categories of the data', () => {
         addDataValues(def, [{ year: '2021' }, { year: '2019' }, { year: '' }]);
         expect(def.controls[0].values.map(v => v.value)).toEqual(['2019', '2021']);
         expect(def.globals.y).toBe('2021');
+    });
+
+    test('the default entry of a column of the data (values.default), over the one of the definition', () => {
+        const rows = [{ year: 2023, last: 2024 }, { year: 2024, last: 2024 }, { year: 2025, last: 2024 }];
+        let def = { globals: { y: '2023' }, controls: [{ id: 'y', global: 'y', values: { column: 'year', default: 'last' } }] };
+        addDataValues(def, rows);
+        expect(def.globals.y).toBe('2024');
+        // the first row which has one, a number of the data as the text of the entry
+        def = { controls: [{ id: 'y', global: 'y', values: { column: 'year', default: 'last' } }] };
+        addDataValues(def, [{ year: '2023', last: null }, { year: '2024', last: 'NA' }, { year: '2025', last: 2023 }]);
+        expect(def.globals.y).toBe('2023');
+        // none of the entries or no value: the last one
+        for (const last of [2030, null]) {
+            def = { globals: { y: '2023' }, controls: [{ id: 'y', global: 'y', values: { column: 'year', default: 'last' } }] };
+            addDataValues(def, rows.map(r => ({ ...r, last })));
+            expect(def.globals.y).toBe('2025');
+        }
+        // without default the one of the definition stays
+        def = { globals: { y: '2023' }, controls: [{ id: 'y', global: 'y', values: { column: 'year' } }] };
+        addDataValues(def, rows);
+        expect(def.globals.y).toBe('2023');
+    });
+
+    test('a global which is none of the new values of a column is the default of the data', () => {
+        const defOrg = { controls: [{ id: 'y', global: 'y', values: { column: 'year', default: 'last' } }] };
+        addDataValues(defOrg, [{ year: 2020, last: 2020 }]);
+        const def = { globals: { y: '2020' }, controls: [{ id: 'y', global: 'y', values: [] }] };
+        const rows = [{ year: 2023, last: 2024 }, { year: 2024, last: 2024 }, { year: 2025, last: 2024 }];
+        expect(updateDataValues(defOrg, def, rows, null)).toEqual(['y']);
+        expect(def.globals.y).toBe('2024');
+        // one of them stays
+        def.globals.y = '2025';
+        expect(updateDataValues(defOrg, def, rows, null)).toEqual([]);
+        expect(def.globals.y).toBe('2025');
     });
 
     test('values of the same text are one entry and one category, e.g. 1 and "1" of JSON', () => {

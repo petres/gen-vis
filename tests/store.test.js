@@ -612,6 +612,22 @@ describe('controls of the values of a column (review of 4.1)', () => {
         expect(t.def.globals.lo).toBe('6');
     });
 
+    test('the default of a column of the data (values.default): over the one of the definition, not over the state or the page', async () => {
+        const def = () => ({ globals: { period: '2023' },
+            controls: [{ type: 'select', global: 'period', values: { column: 'period', default: 'complete' } }],
+            dims: { x: 'hour', y: 'value' }, marks: { type: 'line' } });
+        const data = 'period,hour,value,complete\n2024,0,1,2024\n2024,1,2,2024\n2025,0,3,2024';
+        let s = createStore();
+        await s.init({ def: def(), data });
+        expect(s.def.globals.period).toBe('2024');
+        s = createStore();
+        await s.init({ def: def(), data, state: { globals: { period: '2025' } } });
+        expect(s.def.globals.period).toBe('2025');
+        s = createStore();
+        await s.init({ def: def(), data, globals: { period: '2025' } });
+        expect(s.def.globals.period).toBe('2025');
+    });
+
     test('a global of the page stays, also one which is none of the values', async () => {
         const s = createStore();
         await s.init({ def: binDef(), data: binData, globals: { step: '2', lo: '5' } });

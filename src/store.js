@@ -301,7 +301,7 @@ class Store {
             if (!passRows && passColumns.length == 0 && !languageChanged)
                 break;
             const reset = updateDataValues(this.defOrg ?? {}, this.def, this.rows, this.columns, valueFormat(this.def.locale),
-                spec => passRows || languageChanged || passColumns.includes(spec.column) || passColumns.includes(spec.names),
+                spec => passRows || languageChanged || passColumns.includes(spec.column) || passColumns.includes(spec.names) || passColumns.includes(spec.default),
                 language, ref => this.globals?.[ref] !== undefined);
             if (reset.length == 0)
                 break;
