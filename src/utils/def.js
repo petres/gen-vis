@@ -5,7 +5,7 @@ import { ownColors, schemeColors } from '@/utils/d3';
 import { comparison, isObject, sameValue } from '@/utils/values';
 import { defaultScaleType, hasCategories } from '@/utils/normalize';
 import { isMatch, operators, refNames } from '@/utils/expr';
-import { isExpressionText, parsedOr } from '@/utils/expr-parse';
+import { formatExpression, isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { hasLocale } from '@/utils/locale';
 import { entryOf, optionKeys } from '@/utils/language';
 import { namesOf } from '@/utils/resolve';
@@ -175,6 +175,12 @@ const withDefault = (m, value, options) => {
  * a default replaces a value. Matches of other names are values.
  */
 const leafMerge = (target, source, options = {}) => {
+    const merged = switchMerge(target, source, options);
+    // the switch as a text of the string syntax, as a definition of 6 writes
+    // it (an object is a part, see the check of utils/validate.js)
+    return isMatch(merged) ? `=${formatExpression(merged)}` : merged;
+};
+const switchMerge = (target, source, options) => {
     const { globals } = options;
     const s = matchOf(source, globals);
     const t = target === undefined || target === null ? null : matchOf(target, globals);

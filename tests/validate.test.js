@@ -1131,7 +1131,7 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         expect(validateDef({ ...listed, dims: { ...listed.dims, region: { ...listed.dims.region, fromData: 'rows' } } }, rows)).toEqual([]);
         // the categories of a parent, e.g. names of all regions, are of other data as well
         const parent = { dims: { region: { column: 'region', categories: { Nord: { name: 'N' }, North: {}, South: {}, East: {} } } } };
-        const merged = await resolveParents({ ...def(), $schema: 'https://unpkg.com/@preschen/gen-vis@5/schema.json', parent: 'parent.json' },
+        const merged = await resolveParents({ ...def(), $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', parent: 'parent.json' },
             'http://x/def.json', () => JSON.stringify(parent));
         expect(validateDef(merged, rows)).toEqual([]);
     });

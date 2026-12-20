@@ -2326,6 +2326,9 @@ const validateDef = (raw, rows = null) => {
     // ones 6 reads as nothing else, e.g. "orient"; the rest is checked with
     // the ones of 6
     const { def: migrated, changes } = isObject(raw) ? migrate(raw, { unambiguous: !of5 }) : { def: raw, changes: [] };
+    // (the parents of the merged definition, see resolveParents)
+    if (isObject(raw) && parentsOf.has(raw))
+        parentsOf.set(migrated, parentsOf.get(raw));
     const named = [
         ...of5 ? [`$schema: ${versionError(raw.$schema)}`] : [],
         // (a mark, an annotation or a transform of no list is the one of a list, e.g. marks[0], as in the other warnings)
