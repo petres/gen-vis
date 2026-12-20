@@ -96,3 +96,33 @@ describe('Z10: the decompressors of parquet other than snappy are registered by 
         await expect(parseData(await file('GZIP'))).rejects.toThrow(/compressed with GZIP/);
     });
 });
+
+describe('Z12: own code for the slivers of d3', () => {
+    test('a transform of a translation moves, others are set at once', async () => {
+        const { JSDOM } = await import('jsdom');
+        const { document } = new JSDOM('<svg></svg>').window;
+        const { animate, finish } = await import('@/utils/dom.js');
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const at = async (from, to, wait) => {
+            g.setAttribute('transform', from);
+            animate(g, { transform: to }, { duration: 200, ease: t => t });
+            await new Promise(r => setTimeout(r, wait));
+            const now = g.getAttribute('transform');
+            finish(g);
+            return now;
+        };
+        const [x, y] = /translate\(([-\d.]+),([-\d.]+)\)/.exec(await at('translate(0,0)', 'translate(100 50)', 100)).slice(1).map(Number);
+        expect(x).toBeGreaterThan(10);
+        expect(x).toBeLessThan(90);
+        expect(y).toBeCloseTo(x/2, 0);
+        expect(await at('translate(10)', 'rotate(45)', 50)).toBe('rotate(45)');
+        expect(g.getAttribute('transform')).toBe('rotate(45)');
+    });
+
+    test('the rows of CSV, quotes and line breaks of RFC 4180', async () => {
+        const { dsvFormat } = await import('@/utils/dsv');
+        expect(dsvFormat(',').parseRows('a,b\r\n"x, ""y""","1\n2"\n3\n')).toEqual([['a', 'b'], ['x, "y"', '1\n2'], ['3']]);
+        expect(dsvFormat('\t').parseRows('a\tb\n1\t2', (row, i) => i ? row.map(Number) : null)).toEqual([[1, 2]]);
+        expect(dsvFormat(',').parseRows('')).toEqual([]);
+    });
+});

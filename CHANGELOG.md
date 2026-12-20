@@ -80,6 +80,17 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   (`compression="snappy"`). gzip by the `DecompressionStream` of the browser is not possible: the
   reader decompresses synchronously. The first load +0.04 kB (budget of brotli 100.5 → 100.6),
   the parquet reader −0.12 kB. The CLI reads snappy only.
+- Z12: own code for two slivers of d3. A `transform` which moves (the ticks of an axis, the plot
+  area) is interpolated between two translations, without the parser of SVG transforms of
+  d3-interpolate; another transform is set at once (one of a mark of its own, e.g. `rotate(-45)`,
+  no longer turns on its way), also in jsdom, where the old one could read none. The rows of CSV
+  and TSV are read by an own reader of RFC 4180 (`utils/dsv.js`, the same rows as `parseRows` of
+  d3-dsv, compared on 90,000 random texts, still without `Function`), the CSV of the button by an
+  own `csvFormat` (the same text, also of dates); d3-dsv is no longer vendored. The first load is
+  1.11 kB gzip / 0.84 kB brotli smaller: 113.2 / 99.7 kB; the export part +0.09 kB (budget 2.9 →
+  3.0). Own `line` and `area` of d3-shape were not done: the radial line, the curves and the path
+  of d3-shape stay in the module for the polar charts and the labels inside areas, so they would
+  save about 0.3 kB.
 
 ### Speed
 

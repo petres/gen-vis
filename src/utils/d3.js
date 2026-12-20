@@ -8,7 +8,8 @@ import { scaleBand, scaleLinear, scaleOrdinal, scalePoint, scaleTime, scaleUtc }
 import { named } from '@/utils/registry';
 
 export { bisectCenter, bisectLeft, bisectRight, extent, greatest, group, least, max, mean, min, nice, range, tickStep, ticks } from '@/vendor/d3/d3-array/index.js';
-export { csvFormat, dsvFormat } from '@/vendor/d3/d3-dsv/index.js';
+// the rows of CSV and TSV, see utils/dsv.js
+export { dsvFormat } from '@/utils/dsv';
 export { formatLocale, precisionFixed } from '@/vendor/d3/d3-format/index.js';
 export { interpolate, piecewise } from '@/vendor/d3/d3-interpolate/index.js';
 export { scaleLinear } from '@/vendor/d3/d3-scale/index.js';
