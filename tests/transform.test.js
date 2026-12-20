@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeAll } from 'vitest';
 import { applyTransforms, loadTransforms, transformColumns } from '@/utils/transform';
-import { transformNames } from '@/utils/transform-descriptors';
+import { transformNames } from '@/utils/transform-details';
 import { transformTypes } from '@/utils/transform-types';
 import { toNumber, usedColumns } from '@/utils/data';
 import { validateDef } from '@/utils/validate';

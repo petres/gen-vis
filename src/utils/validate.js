@@ -11,8 +11,8 @@ import { coords } from "@/coords";
 import { annotationKeys } from "@/coords/annotations.js";
 import { projectionNames } from "@/coords/geo.js";
 import { applyTransforms, dateColumns, madeColumns } from "@/utils/transform";
-import { columnKeys, madeBy, replacesRows, rowColumns, transformNames, transformTypes } from "@/utils/transform-descriptors";
-import { transformKeys } from "@/utils/transform-details";
+import { columnKeys, madeBy, rowColumns } from "@/utils/transform-descriptors";
+import { replacesRows, transformKeys, transformNames } from "@/utils/transform-details";
 import { regressionMethods, transformOps, windowOps } from "@/utils/transform-types";
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
@@ -1591,8 +1591,8 @@ const checkTransforms = ({ def, globals, warn, rows }) => {
         if (!isObject(t))
             return warn(path, `expected a transform, e.g. { "type": "index", "column": "value", "base": { "year": "{base}" } }`);
         // the registered transforms and their keys, see utils/transform-details.js
-        const type = Object.hasOwn(transformTypes, t.type) ? transformTypes[t.type] : undefined;
-        const keys = type ? transformKeys[t.type] : undefined;
+        const keys = Object.hasOwn(transformKeys, t.type) ? transformKeys[t.type] : undefined;
+        const type = keys !== undefined;
         if (t.type === undefined)
             warn(`${path}.type`, `no type, expected one of ${list(transformNames)}`);
         else if (!type)

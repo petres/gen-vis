@@ -1,9 +1,11 @@
-// the parts of the descriptors of the transforms (utils/transform-descriptors.js)
-// which the first load does not read: the keys of the types, the values of
-// their ops and methods and the defaults of their keys, of the computation (utils/transform-types.js),
+// the parts of the descriptors of the transforms which the first load does
+// not read (the columns they read and make are the ones of
+// utils/transform-descriptors.js): the names and the keys of the types, the
+// values of their ops and methods, the defaults of their keys and whether
+// their rows replace the rows, of the computation (utils/transform-types.js),
 // the check (utils/validate.js, which loads the computation with it) and the
-// schema; a test checks that they are the types of the descriptors and the
-// keys of the schema. No imports: the schema is built by node.
+// schema; a test checks that the keys are the ones of the schema. No
+// imports: the schema is built by node.
 const ofGroups = ['column', 'as', 'by'];
 // the aggregates of a window of `size` rows, see windowOf of utils/transform-types.js
 export const windowOps = ['sum', 'mean', 'min', 'max', 'median', 'q1', 'q3', 'quantile'];
@@ -44,3 +46,10 @@ export const transformKeys = {
     window: [...ofGroups, 'order', 'op', 'p', 'size', 'offset', 'align'],
     regression: [...ofGroups, 'x', 'method', 'degree'],
 };
+// the types of the transforms
+export const transformNames = Object.keys(transformKeys);
+
+// the rows of a transform of rows (a bin, a fold, an aggregate) replace the
+// rows, else they come after them
+const replaces = { bin: t => t.replace ?? false, fold: t => t.replace ?? true, aggregate: () => true };
+export const replacesRows = t => Boolean(replaces[t?.type]?.(t));

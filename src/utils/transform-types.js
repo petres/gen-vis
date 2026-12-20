@@ -7,8 +7,8 @@ import { absent, columnNames, dateReader, parsedDate, toDate, toNumber } from "@
 import { fillTemplate } from "@/utils/templates";
 import { bind, constant, refNames } from "@/utils/expr";
 import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
-import { madeBy, replacesRows, rowColumns } from "@/utils/transform-descriptors";
-import { regressionMethods, transformOps, windowOps, transformMin, transformSeed, transformScale, transformOffset, transformYear, transformMethod, transformDegree } from "@/utils/transform-details";
+import { madeBy, rowColumns } from "@/utils/transform-descriptors";
+import { regressionMethods, replacesRows, transformOps, windowOps, transformMin, transformSeed, transformScale, transformOffset, transformYear, transformMethod, transformDegree } from "@/utils/transform-details";
 import { getLocale } from "@/utils/locale";
 
 /**

@@ -60,22 +60,22 @@ describe('D13: the registry of mark types', () => {
 
 describe('D6: one descriptor per type of transform', () => {
     test('the names, the computation and the schema of the same types', async () => {
-        const { transformNames, transformTypes } = await import('@/utils/transform-descriptors');
+        const { transformNames, transformKeys } = await import('@/utils/transform-details');
+        const { columnKeys } = await import('@/utils/transform-descriptors');
         const { transformTypes: computed } = await import('@/utils/transform-types');
         const { schema } = await import('@/schema/definition.js');
         expect(Object.keys(computed)).toEqual(transformNames);
         const props = schema.definitions.transform.properties;
         expect(props.type.enum).toEqual(transformNames);
         // every key of a type is one of the schema, and the other way round
-        const { transformKeys } = await import('@/utils/transform-details');
-        expect(Object.keys(transformKeys)).toEqual(transformNames);
         expect([...new Set(transformNames.flatMap(n => transformKeys[n]))].sort()).toEqual(Object.keys(props).filter(k => k != 'type').sort());
         // the keys of the columns it reads are keys of the type
-        expect(transformNames.filter(n => !(transformTypes[n].columns ?? ['column', 'by', 'order']).every(k => transformKeys[n].includes(k) || k == 'order' || k == 'by'))).toEqual([]);
+        expect(transformNames.filter(n => !columnKeys({ type: n }).every(k => transformKeys[n].includes(k) || k == 'order' || k == 'by'))).toEqual([]);
     });
 
     test('the columns a transform reads and makes, of the defaults of their names', async () => {
-        const { madeBy, rowColumns, replacesRows } = await import('@/utils/transform-descriptors');
+        const { madeBy, rowColumns } = await import('@/utils/transform-descriptors');
+        const { replacesRows } = await import('@/utils/transform-details');
         const { transformColumns, madeColumns } = await import('@/utils/transform');
         expect(madeBy({ type: 'bin', column: 'v', as: 'n' })).toEqual(['start', 'end', 'n']);
         expect(rowColumns({ type: 'bin', column: 'v', by: 'g' })).toEqual(['start', 'end', 'count', 'g']);

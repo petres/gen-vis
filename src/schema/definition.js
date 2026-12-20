@@ -8,8 +8,7 @@
 // against the code by tests/schema.test.js
 export { schema, markTypes, markNames, coordNames, curveNames, localeNames, dataFormats, scaleTypes, projectionNames, transformTypes, controlTypes };
 
-import { transformNames } from '../utils/transform-descriptors.js';
-import { regressionMethods, transformOps } from '../utils/transform-details.js';
+import { regressionMethods, transformNames, transformOps } from '../utils/transform-details.js';
 import * as transformDefaults from '../utils/transform-details.js';
 import * as defaults from './defaults.js';
 import { describe, string, number, integer, boolean, nul, constant, choice, option, object, map, array, anyOf, oneOf, cases, ref, pattern, text, globalText, isArray, isString, isObject } from './dsl.js';
@@ -37,11 +36,11 @@ const scaleTypes = ['band', 'diverging', 'divergingLog', 'divergingPow', 'diverg
     'threshold', 'time', 'utc'];
 const projectionNames = ['albers', 'albersUsa', 'azimuthalEqualArea', 'azimuthalEquidistant', 'conicConformal', 'conicEqualArea', 'conicEquidistant', 'equalEarth',
     'equirectangular', 'gnomonic', 'identity', 'mercator', 'naturalEarth1', 'orthographic', 'stereographic', 'transverseMercator'];
-// (the descriptors of the transforms, see utils/transform-descriptors.js)
+// (the descriptors of the transforms, see utils/transform-details.js)
 const transformTypes = transformNames;
 const { aggregate: aggregateOps, window: windowOps } = transformOps;
 // the texts of the types of the transforms, by the names of their
-// descriptors (see utils/transform-descriptors.js)
+// descriptors (see utils/transform-details.js)
 const transformDocs = {
     year: 'the year of a date',
     align: 'the date in the year `year`',
