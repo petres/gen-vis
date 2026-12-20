@@ -17,7 +17,7 @@ import { curves } from "@/utils/draw";
 import { lazy } from "@/utils/lazy";
 import { isObject } from "@/utils/values";
 import { hasCategories } from "@/utils/normalize";
-import { versionError, languageError } from "@/utils/version";
+import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { refNames } from "@/utils/expr";
 import { markTypes as builtInTypes } from "@/marks";
 import { symbolDefaults, withMarkDefaults, rankDefaults } from "@/utils/defaults";
@@ -127,34 +127,45 @@ const parseDef = (text, source, what = 'definition') => {
     }
 };
 
-// a definition of another version than gen-vis 5 is not read (see
+// a definition of another version than gen-vis 6 or 5 is not read (see
 // utils/version.js): one of the keys of gen-vis 4, also a parent, or of a
 // `$schema` of another version, `source` is its url or the inline definition
 const checkVersion = (def, source, required = false) => {
     const old = languageError(def);
     if (old)
         throw new Error(`${source} is ${old}`);
+    if (schemaMajor(def?.$schema) === 5)
+        return;
     const error = versionError(def?.$schema, required);
     if (error)
-        throw new Error(`${source} is no definition of gen-vis 5: ${error}`);
+        throw new Error(`${source} is no definition of gen-vis 6: ${error}`);
 };
+
+// the files of gen-vis 5 of the page whose warning was written, see resolveParents
+const read5 = new Set();
 
 // merges def with its parents, a parent url is relative to the def referencing
 // it. A list of parents (mixins) is merged in its order, later ones override
 // earlier ones. A parent shared by several mixins is merged once, before the
 // first one using it, so it does not override the mixins in between. The
 // parents of a def are requested at once, but merged in their order. Every
-// part is one of gen-vis 5 (see checkVersion), a definition of a file (of
+// part is one of gen-vis 6 or 5 (see checkVersion), a definition of a file (of
 // its `url`, undefined of an inline one) has a `$schema`, in itself or in a
-// parent.
+// parent. A part of gen-vis 5 (of its own `$schema`; a part without one is of
+// the version of the part which names it, a file without one of the merged
+// `$schema`, an inline definition without one of 6) is read through the part
+// `v5` (src/v5/), as the one of 6, loaded with the first one; a chart whose
+// definition (the file of `url` or the inline one) is of 5 keeps the
+// defaults of 5 (no legend by default), see withoutLegends of src/v5/rules.js.
 // the parents of a merged definition (of resolveParents), in their order,
 // e.g. so the check tells a part of a shared parent from one of its own
 const parentsOf = new WeakMap();
 const resolveParents = async (def, url, load = fetchText) => {
     const parts = [];
     const included = new Set();
-    const add = async (def, url, ancestors) => {
+    const add = async (def, url, ancestors, child) => {
         checkVersion(def, url === undefined ? 'the inline definition' : `'${url}'`);
+        const part = { def, url, child, major: def?.$schema === undefined ? undefined : schemaMajor(def.$schema) };
         const parents = [def.parent ?? []].flat().map(p => resolveUrl(p, url));
         const texts = new Map(parents.filter(u => !included.has(u)).map(u => [u, Promise.resolve().then(() => load(u))]));
         // errors are thrown in the order of the parents, not as unhandled ones
@@ -165,14 +176,28 @@ const resolveParents = async (def, url, load = fetchText) => {
             if (included.has(parentUrl))
                 continue;
             included.add(parentUrl);
-            await add(parseDef(await texts.get(parentUrl), `'${parentUrl}'`), parentUrl, [...ancestors, parentUrl]);
+            await add(parseDef(await texts.get(parentUrl), `'${parentUrl}'`), parentUrl, [...ancestors, parentUrl], part);
         }
-        parts.push(def);
+        parts.push(part);
     };
-    await add(def, url, []);
-    const merged = mergeAll(parts);
+    await add(def, url, [], null);
+    const root = parts.at(-1);
+    root.major ??= url === undefined ? 6 : schemaMajor(mergeAll(parts.map(p => p.def)).$schema);
+    const majorOf = p => p === null ? undefined : p.major ?? majorOf(p.child);
+    const old = parts.filter(p => majorOf(p) === 5);
+    if (old.length) {
+        const v5 = await lazy.v5();
+        old.forEach(p => p.def = v5.readPart(p.def));
+        const files = old.map(p => p.url ?? 'the inline definition').filter(f => !read5.has(f));
+        files.forEach(f => read5.add(f));
+        if (files.length)
+            console.warn(`gen-vis: ${files.map(f => `'${f}'`).join(', ')} ${files.length > 1 ? 'are definitions' : 'is a definition'} of gen-vis 5, read as one of 6 in the browser; \`gen-vis migrate\` rewrites ${files.length > 1 ? 'them' : 'it'}, see docs/migration-6.md`);
+    }
+    let merged = mergeAll(parts.map(p => p.def));
+    if (majorOf(root) === 5)
+        merged = (await lazy.v5()).readChart(merged);
     if (parts.length > 1)
-        parentsOf.set(merged, parts.slice(0, -1));
+        parentsOf.set(merged, parts.slice(0, -1).map(p => p.def));
     if (url !== undefined)
         checkVersion(merged, `'${url}'`, true);
     return merged;
