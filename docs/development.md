@@ -8,6 +8,7 @@ npm run dev     # dev server with all definitions in data/, ?def=bev/def.json sh
 npm test        # unit tests, rendering and schema check of all definitions in data/
 npm run test:png  # the images of all definitions compared with tests/png/ (part of npm test, skipped in CI)
 npm run test:utc  # the tests in the time zone UTC (TEST_TZ, e.g. of a server), without the snapshots and the images
+npm run test:coverage  # npm test with the coverage of src/ (v8): a summary, coverage/index.html
 npm run schema  # schema.json and the types of the definitions (types/definition.d.ts) of src/schema/definition.js, a test checks both
 npm run types   # only the types of the definitions of schema.json
 npm run typecheck  # tsc of the types/ of the package as an application sees them (of the module resolutions bundler, nodenext and node10): tests/types/consumer.ts and every definition of data/ and of the site as a Definition (not part of npm test, CI runs it), then typecheck:site
@@ -97,6 +98,17 @@ The other tests hold in any zone: `TEST_TZ` sets another one, e.g.
 the one of UTC (as an export on a server). A test of a change of the
 display waits for its condition (`rendered`, `settled`, `until` of
 `tests/dom.js`, `vi.waitFor`), not for a fixed time.
+
+The tests of a module are in its file (`tests/<module>.test.js`), the ones
+of a review round too, with "(review of x.y)" in the name of their
+describe. The fixtures (the examples of `data/`, small definitions and
+their data, e.g. `lineDef`, `pointDef`, `polarDef`) are in
+`tests/helpers/fixtures.js`, the page of jsdom (`useDom`, its stubs of the
+measures, of fetch and of the observers, `mount`, `settled`, `until`) is
+`tests/dom.js`; `useDom({ strict: true })` fails a test which logs an
+error or warning it does not empty from `errors`. `.github/workflows/test.yml`
+runs `npm test`, `npm run test:utc` and `npm run typecheck` on every push
+and pull request.
 
 The page of the dev server (`index.html`, `src/dev/`) shows the definitions in
 `data/`, also of directories linked there locally (none are in the

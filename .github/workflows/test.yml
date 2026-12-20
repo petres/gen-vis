@@ -1,0 +1,29 @@
+# the tests of every push and pull request: npm test (in Vienna's time
+# zone), the same in UTC and the types, see docs/development.md. The tests
+# of the CLI draw in the google-chrome of the runner (found on the PATH, see
+# bin/cdp.js, without its sandbox if the runner has none for it); the PNG
+# baselines are the images of another browser, png.test.js is skipped (`CI`)
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # the tests of the CLI are skipped without a browser: there is one
+      - run: google-chrome --version
+      - run: npm test
+      - run: npm run test:utc
+      - run: npm run typecheck

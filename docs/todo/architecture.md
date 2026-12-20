@@ -84,17 +84,6 @@ schema, check, apply).
 - **The check resolves a definition by itself** (`checkResolved` of `utils/validate.js`): it needs the
   forms between the steps, so it does not use `utils/compile.js`.
 
-## Tests
-
-From the general review of 2026-12-13:
-
-- **Fixed sleeps left in `render.test.js`** (2026-12-13: nine of 30 to 250 ms, of redraws and
-  transitions) and `store`, `polar`, `export` (10 to 15 ms): `settled`, `until` of `tests/dom.js`
-  as in the other files. (Small.)
-- **Files of review rounds** (`review*.test.js`, 3,100 lines) and `render.test.js` (4,900 lines): into
-  files of their modules when they are touched; no coverage tool yet (`@vitest/coverage-v8`). CI is
-  the Pages build only. (Medium, mechanical.)
-
 ## Later
 
 - **Data in columns.** CSV becomes an object of strings per row, then a second object per row with

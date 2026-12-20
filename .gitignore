@@ -6,3 +6,4 @@ dist-lib
 dist-site
 .claude
 tests/png-diff
+coverage

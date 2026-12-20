@@ -105,6 +105,18 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 
 ### Tests and tools
 
+- D15: the tests restructured, `npm test` 76 → 44 s wall in a paired run on the development box
+  (under load; 30 to 39 s with less), 2,698 → 2,505 tests, the coverage of `src/` the same or more
+  (96.83% of the statements, 92.01% of the branches). One set of fixtures and stubs
+  (`tests/helpers/fixtures.js`, `tests/dom.js`, `useDom({ strict })`); one test of the examples
+  (`tests/examples.test.js`: checked, drawn, hovered, toggled, without data) instead of six sweeps,
+  the snapshots and PNG baselines unchanged; `cli.test.js` split into `cli-check` and three
+  `cli-export*` files, one browser for the exporter tests; the `tsc` of the types out of `npm test`,
+  it is `npm run typecheck`; no fixed sleeps; the 14 `review*.test.js` and the parts of
+  `render.test.js` of other modules in the files of their modules ("(review of x.y)" in the names).
+  `npm run test:coverage` (`@vitest/coverage-v8`) and `.github/workflows/test.yml` (`npm test`,
+  `npm run test:utc`, `npm run typecheck` on every push and pull request).
+
 ## Unreleased (main)
 
 Nothing of the package changes.
