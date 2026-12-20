@@ -1007,8 +1007,8 @@ const usedColumns = def => {
     ].map(expand);
     if (columns.includes(null))
         return null;
-    // the columns of the values of the controls and of their names
-    const ofValues = elements.flatMap(e => [e.values?.column, e.values?.names]).filter(c => typeof c == 'string');
+    // the columns of the values of the controls, of their names and of their default
+    const ofValues = elements.flatMap(e => [e.values?.column, e.values?.names, e.values?.default]).filter(c => typeof c == 'string');
     return [...new Set([...columns.flat(), ...ofValues, ...variants(def).flatMap(expressionColumns)])];
 };
 

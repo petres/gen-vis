@@ -340,6 +340,11 @@ describe('the columns a definition uses', () => {
                 { global: 'share', values: [{ value: '' }, { value: '.share' }] },
             ],
         })).toEqual(['twh', 'twh.share', 'co2', 'co2.share']);
+        // the columns of the values of a control, of their names and of their default
+        expect(usedColumns({
+            dims: { x: { column: 'hour' } },
+            controls: [{ global: 'period', values: { column: 'period', names: 'periodName', default: 'period.default' } }],
+        })).toEqual(['hour', 'period', 'periodName', 'period.default']);
         // the values of a column are not known before the data
         expect(usedColumns({
             dims: { y: { column: 'value.{year}' } },
