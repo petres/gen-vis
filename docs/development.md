@@ -44,9 +44,10 @@ ones without an example, is `docs/features/gallery.md`; the data of a new
 entry is real, with its source in `data/SOURCES.md`. The tests check and draw
 the examples, as the ones of `data/`.
 
-`tests/cli.test.js` draws a chart with the CLI of the static export in a
-Chromium, Chrome or Edge of the system (it builds the export page if it is
-older than `src/`), it is skipped without one. `tests/png.test.js` draws
+`tests/cli-export*.test.js` draw charts with the CLI of the static export in a
+Chromium, Chrome or Edge of the system (they build the export page if it is
+older than `src/`), they are skipped without one; `tests/cli-check.test.js`
+is the one of `gen-vis check`. `tests/png.test.js` draws
 every definition of `data/` and of the site with it, in one browser, 720 px
 wide, and compares the images pixel by pixel with the ones of `tests/png/`
 (pixelmatch): a test fails when the size differs or more than 0.2% of the

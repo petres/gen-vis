@@ -3,7 +3,7 @@
 // structure, the parts and the rules of Word (no foreignObject, no classes,
 // no styles, no css variables, texts as text, no baselines of CSS); jsdom
 // has no layout, the positions are the ones of tests/dom.js, the drawing
-// itself is checked by the CLI in a browser, see cli.test.js
+// itself is checked by the CLI in a browser, see cli-export.test.js
 import { describe, test, expect, vi, beforeAll } from 'vitest';
 import { createGenVis } from '@/index.js';
 import { composeSvg } from '@/utils/export-svg.js';
@@ -158,7 +158,7 @@ describe('exportSvg', () => {
 
     test('colors as hex colors and their opacities, no rgb', () => {
         // the computed colors of jsdom are the ones of the styles, the ones of
-        // svg elements are not computed, see cli.test.js of the browser
+        // svg elements are not computed, see cli-export.test.js of the browser
         const root = document.body.appendChild(document.createElement('div'));
         root.style.backgroundColor = 'rgba(255, 0, 0, 0.5)';
         root.appendChild(document.createElement('span')).textContent = 'Text';

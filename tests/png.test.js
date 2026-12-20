@@ -43,8 +43,8 @@ const ci = !!process.env.CI && process.env.CI != 'false';
 
 describe.skipIf(!browser || ci)('the images of the definitions', () => {
     let dir, result;
-    beforeAll(() => {
-        buildExportPage();
+    beforeAll(async () => {
+        await buildExportPage();
         dir = mkdtempSync(path.join(tmpdir(), 'gen-vis-png-'));
         // the data of the examples of the site is relative to its page
         // (site/public/data/), not to their files: copies next to a link to it
