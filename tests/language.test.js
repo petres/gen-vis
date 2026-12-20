@@ -33,9 +33,9 @@ describe('the language of 5.0', () => {
             categories: { Wien: { color: '#123' }, Tirol: { name: 'T' } } });
         expect(def.marks).toEqual([
             { type: 'cartesian:line', by: ['land'], highlight: { opacity: 1 }, props: { opacity: 0.7, d: { x: '@x:scaled', y: '@y:scaled' } } },
-            // x of no type beside a continuous y is no band (e.g. years), only a vertical dim beside a continuous x is one
-            // (an alias keeps its name, e.g. of the defaults of a house style)
-            { type: 'svg:circle', alias: 'point', by: ['land'], props: { r: 4, cx: '@x:scaled:center', cy: '@y:scaled' } },
+            // x of a number format is continuous (as the types of the rows read it, dimKind), its points at
+            // their values (an alias keeps its name, e.g. of the defaults of a house style)
+            { type: 'svg:circle', alias: 'point', by: ['land'], props: { r: 4, cx: '@x:scaled', cy: '@y:scaled' } },
         ]);
         expect(def.controls).toBeUndefined();
     });

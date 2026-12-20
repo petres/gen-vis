@@ -3,7 +3,7 @@ export { isContinuous, markAliases, drawsColors, translate, translated, checkDim
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
 import { refNames } from '@/utils/expr';
-import { categoryKeys, hasCategories, isCategorical } from '@/utils/normalize';
+import { categoryKeys, hasCategories, isCategorical, isContinuous, isLogType } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
 import { coordOf, kindOf } from '@/marks/names';
@@ -115,8 +115,7 @@ const parsed = (text, path) => {
 const isLogDim = (dims, name) => {
     const d = dims[name];
     const of = isObject(d?.scale) && typeof d.scale.of == 'string' && Object.hasOwn(dims, d.scale.of) ? dims[d.scale.of] : d;
-    const type = isObject(of?.scale) ? of.scale.type : undefined;
-    return typeof type == 'string' && /log$/i.test(type) && !/symlog$/i.test(type);
+    return isLogType(isObject(of?.scale) ? of.scale.type : undefined);
 };
 
 // a reference to a value of a row of a dim, e.g. "@x:scaled"
@@ -127,16 +126,6 @@ const plainNumber = v => /e/i.test(String(v)) ? v.toLocaleString('en-US', { useG
 // the parts of the categories of a dim besides `fromData`, see
 // hasCategories and isCategorical of utils/normalize.js
 const categoryParts = categoryKeys.filter(k => k != 'fromData');
-const categoricalScales = ['band', 'point', 'ordinal'];
-// a dim of numbers or dates by its parts (of the definition, the rows are
-// not known): its type, a continuous scale, a domain from the data
-// (an open end) or the parts of a continuous scale (e.g. `"zero": true`)
-// (`center` is one of the scale only, the others also of the dim)
-const continuousParts = ['nice', 'include', 'center', 'pad', 'zero'];
-const isContinuous = d => isObject(d) && (d.type == 'numeric' || d.type == 'date' || (d.type === undefined && !isCategorical(d)
-    && ((isObject(d.scale) && typeof d.scale.type == 'string' && !categoricalScales.includes(d.scale.type))
-        || [d.domain, d.scale?.domain].some(v => Array.isArray(v) && v.includes(null))
-        || d.interval !== undefined || continuousParts.some(k => (k != 'center' && d[k] !== undefined) || (isObject(d.scale) && d.scale[k] !== undefined)))));
 
 // the keys of the scale of 5 which are the ones of the dim in 6 (`domain`
 // and `nice` stay keys of the dim until the normalization, see normalizeDim

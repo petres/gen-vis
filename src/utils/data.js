@@ -8,8 +8,8 @@ import { lazy } from "@/utils/lazy";
 import { getLocale } from "@/utils/locale";
 import { bind, constant, evaluate, isOperator, refNames } from "@/utils/expr";
 import { comparison, inherited, isObject, missing, ownValue, sameValue, toNumber, truthy } from "@/utils/values";
-import { numberSpecifier, thousandsOf, timeFormat, wholeNumber } from "@/utils/formats";
-import { scaleDef } from "@/utils/normalize";
+import { thousandsOf, timeFormat, wholeNumber } from "@/utils/formats";
+import { dimKind, scaleDef } from "@/utils/normalize";
 import { pieDims } from "@/utils/language";
 
 const dataFormats = ['csv', 'tsv', 'json', 'parquet'];
@@ -453,8 +453,11 @@ const dateTokens = text => (text.toLowerCase().match(/\d+|[^\d\s]+/g) ?? [])
     .map(t => /\d/.test(t[0]) ? t.replace(/^0+(?=\d)/, '') : t).join('|');
 
 // the values of the dim are numbers or dates (timestamps), the others,
-// also of a dim without a type, are categories
-const continuous = dim => dim?.type == 'numeric' || dim?.type == 'date';
+// also of a dim of no kind, are categories, see dimKind of utils/normalize.js
+const continuous = dim => {
+    const kind = dimKind(dim);
+    return kind == 'numeric' || kind == 'date';
+};
 
 // the categories are strings, as the values of csv, so the values of JSON and
 // parquet are the same ones, e.g. the year 2004 is "2004" of every format, a
@@ -640,7 +643,7 @@ const prepareData = (data, def, columns = null, odd = null) => {
 const checked = (n, m, convert, odd) => v => {
     const c = convert(v);
     const object = v !== null && typeof v == 'object' && !(v instanceof Date);
-    if (object || (c === null && (m.type == 'numeric' || m.type == 'date') && !absent(v))) {
+    if (object || (c === null && continuous(m) && !absent(v))) {
         if (!odd.has(n))
             odd.set(n, { values: new Map(), objects: new Map() });
         const kind = odd.get(n)[object ? 'objects' : 'values'];
@@ -1305,29 +1308,14 @@ const inferType = (values, n = values.length, hint = undefined) => {
     return numbers > 0 && (hint !== undefined || (digits && numbers > others)) ? 'numeric' : 'categorical';
 };
 
-/**
- * Whether the parts of a dim without a type say that its values are
- * numbers or dates, not categories, e.g. "NA" among numbers: 'numeric' of a
- * number format (of the dim, its axis, hover or legend), of a domain or
- * an `include` of numbers, 'continuous' of the
- * other parts of a continuous scale (an open domain, `nice`, `pad`,
- * `center`, `zero`, e.g. of the value of bars), 'date' of an `interval` or of a `nice` of one, undefined otherwise. A scale type and the
- * categories make the type already, see normalize.
- */
+// whether the parts of a dim without a type say that its values are
+// numbers or dates, not categories, e.g. "NA" among numbers: 'numeric',
+// 'date' or 'continuous' (numbers or dates), see dimKind of
+// utils/normalize.js (a scale type and the categories make the type already,
+// see normalize)
 const typeHint = m => {
-    const scale = isObject(m.scale) ? m.scale : {};
-    const formats = [m.format, m.axis?.format, m.hover?.format, m.legend?.format].filter(f => typeof f == 'string' && f !== '');
-    if (formats.some(f => !timeFormat.test(f) && numberSpecifier.test(f))
-        || [m.domain, scale.domain, m.include, scale.include].some(v => [v].flat().some(e => typeof e == 'number')))
-        return 'numeric';
-    // the periods of dates, also of years, see inferType
-    if (m.interval !== undefined || typeof m.nice == 'string' || typeof scale.nice == 'string')
-        return 'date';
-    if ([m.domain, scale.domain].some(v => Array.isArray(v) && v.includes(null))
-        || ['nice', 'pad', 'center'].some(k => m[k] !== undefined || scale[k] !== undefined)
-        || scale.zero === true || m.zero === true)
-        return 'continuous';
-    return undefined;
+    const kind = dimKind(m);
+    return kind == 'categorical' ? undefined : kind;
 };
 
 // the type of a dim without values, e.g. of empty data: date of a time

@@ -3,6 +3,7 @@ export { scaledNumber, makeScale, bandCenter, intervalOf, centerOf, periodExtent
 import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
 import { continuous, convert } from "@/utils/data";
+import { isLogType } from "@/utils/normalize";
 import { comparison } from "@/utils/values";
 
 // the position of a value of the name of a reference, the part after the
@@ -228,7 +229,7 @@ const byKeys = (values, keys) => {
 };
 
 // a log scale, not a symlog one, its values are all positive or all negative
-const isLog = type => type.toLowerCase().endsWith('log') && !type.toLowerCase().endsWith('symlog');
+const isLog = isLogType;
 
 // the values of a log scale: the positive ones, without them the negative
 // ones, 0 and the others have no position, e.g. 0 of 0, 10 and 100
@@ -317,7 +318,7 @@ const computeValues = (name, numeric, rows, stackOf, also, log) => {
 // view are new ones after a change of the data or the state, see layout.js
 const valueCache = new WeakMap();
 const valuesOf = (name, dim, rows, stackOf, also = [], log = false) => {
-    const numeric = dim.type == 'numeric' || dim.type == 'date';
+    const numeric = continuous(dim);
     const stacks = numeric && dim.stacked && stackOf ? stackOf : null;
     const key = JSON.stringify([name, also, numeric, log]);
     let cached = valueCache.get(rows);

@@ -1,6 +1,6 @@
 export { layout, axisNames, drawnStack, stacks, facetDims, stacksOf };
 
-import { categoryOrder, filter, filterRows, groupBy, keptRows, stack, withoutConditions } from "@/utils/data";
+import { categoryOrder, continuous, filter, filterRows, groupBy, keptRows, stack, withoutConditions } from "@/utils/data";
 import { evaluate, isOperator, refNames } from "@/utils/expr";
 import { isObject } from "@/utils/values";
 import { autoMargins, textBoxes } from "@/utils/margins";
@@ -41,7 +41,7 @@ const axisNames = (store, panel) => {
     };
     let h = panel?.h ?? of(store.coord.axis.h);
     let v = !panel ? of(store.coord.axis.v) : Object.hasOwn(dims, panel.v) ? panel.v : undefined;
-    const categorical = n => n !== undefined && !['numeric', 'date'].includes(dims[n].type);
+    const categorical = n => n !== undefined && !continuous(dims[n]);
     const flip = store.coord.flip;
     if (flip && h !== undefined && (v === undefined ? dims[h].stacked
         : (dims[h].stacked && !dims[v].stacked) || (flip !== 'stacked' && categorical(v) && !categorical(h))))

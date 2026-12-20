@@ -316,6 +316,16 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   margins and scales of the facets in the environment). The first load +0.21 kB gzip / +0.28 kB
   brotli (114.28 / 100.39 kB; budget 114.1 → 114.3, 100.2 → 100.5). Merged with the speed items
   (114.40 / 100.60 kB on their own) 114.99 / 101.08 kB: budget 115.0 / 101.1.
+- D5: one kind of a dim, `dimKind` of `utils/normalize.js` (`categorical`, `numeric`, `date`, before
+  the types of the rows `continuous` of numbers or dates, or none): of its type, else of its parts,
+  for the translation, the normalization, the types of the rows, the layout and the check, instead
+  of `isContinuous` of the translation, `typeHint` of the types, `typeOf` of the normalization,
+  `continuous` of the data, `continuousDim` of the check, the `categorical` of `axisNames`, three
+  tests of a log scale and the inline tests of `"numeric"` or `"date"`. The translation and the
+  types of the rows read a dim alike (probe P4): `"zero": false` says nothing of the kind (it was
+  continuous for the translation), a format of numbers says numeric (it did for the types only, so
+  points of a dim `"format": "c"` were at `@x:scaled:center`, now `@x:scaled`, the same place). The
+  pictures and snapshots are the same. The first load −0.03 kB gzip.
 - A coordinate system of a page (`registerCoord`) is experimental (docs, types): its functions of a
   facet get the read-only context of the mark types (`marks/public.js`), no more the store of the
   package, and `prepare(ctx)` returns what it adds to the context (e.g. the projection of a map)

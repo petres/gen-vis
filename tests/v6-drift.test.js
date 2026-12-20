@@ -7,6 +7,7 @@ import { useDom, mount } from './dom.js';
 import { requirements } from '@/utils/load';
 import { validateDef } from '@/utils/validate';
 import { isContinuous } from '@/utils/language';
+import { dimKind } from '@/utils/normalize';
 
 useDom();
 
@@ -49,8 +50,25 @@ describe('the probes of the review of 5.4.0', () => {
 
     // D5: "is this dim continuous" of the translation and of the type
     // inference: `zero: false` says nothing of the type
-    test.fails('P4: a dim of "zero": false is not continuous by it', () => {
+    test('P4: a dim of "zero": false is not continuous by it', () => {
         expect(isContinuous({ column: 'v', zero: false })).toBe(false);
+    });
+
+    // D5: one kind of a dim for the translation, the types of the rows, the layout and the check
+    test('D5: the kind of a dim of its type, else of its parts', () => {
+        expect(dimKind({ column: 'v', zero: false })).toBeUndefined();
+        expect(dimKind({ column: 'v', zero: true })).toBe('continuous');
+        expect(dimKind({ column: 'v', include: ['2020-01-01'] })).toBe('continuous');
+        expect(dimKind({ column: 'v', format: ',.0f' })).toBe('numeric');
+        expect(dimKind({ column: 'v', include: 0 })).toBe('numeric');
+        expect(dimKind({ column: 'v', scale: { type: 'log' } })).toBe('numeric');
+        expect(dimKind({ column: 'v', interval: 'month' })).toBe('date');
+        expect(dimKind({ column: 'v', scale: { type: 'utc' } })).toBe('date');
+        expect(dimKind({ column: 'v', scale: { type: 'band' } })).toBe('categorical');
+        expect(dimKind({ column: 'v', scale: { padding: 0.1 } })).toBe('categorical');
+        expect(dimKind({ column: 'v', categories: { a: {} }, format: ',.0f' })).toBe('categorical');
+        expect(dimKind({ column: 'v', type: 'numeric', categories: { a: {} } })).toBe('numeric');
+        expect(dimKind('v')).toBeUndefined();
     });
 
     // D1: the stacked dim drawn is the one whose stack marks exist, whatever

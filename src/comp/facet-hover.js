@@ -6,7 +6,7 @@ import { drawsColors } from "@/utils/language";
 import { dataAttribute } from "@/utils/draw";
 import { create, pointer } from "@/utils/dom";
 import { placeLine, placeBand } from "@/coords/hover";
-import { filterRows } from "@/utils/data";
+import { continuous, filterRows } from "@/utils/data";
 import { unknownOf, withColor, rowValue } from "@/utils/rows";
 import { entrySymbol } from "@/comp/legend";
 import { bandCenter, barBand, centerOf } from "@/utils/scales";
@@ -333,7 +333,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the other dims with a hover: numbers and dates in their format, the
         // values of a dim of texts without categories as they are
         const others = hovered.filter(n => !store.dim(n).categoryProps);
-        const formats = Object.fromEntries(others.map(n => [n, ['numeric', 'date'].includes(store.dim(n).type)
+        const formats = Object.fromEntries(others.map(n => [n, continuous(store.dim(n))
             ? store.valueFormat(n, ctx.scales[n]) : (x => String(x))]));
         // the value of the position is a cell unless `"value": false`, e.g. a
         // hover of only the categories of a map or of other dims

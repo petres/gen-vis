@@ -51,7 +51,6 @@ the first hover (S1), which change the same lines.
 
 - **Two systems of messages**: the warnings of the draw (in the first load) and the check (a lazy
   chunk) say partly the same in different words.
-- **"Is this dim categorical"** is answered in seven places.
 - **About eleven caches keyed by identity** (WeakMaps) around a layout which is computed as a whole.
 - **A lazy part is wired by hand in five places** (`utils/lazy.js`, `requirements` and `loadParts` of
   `utils/load.js`, its registry, `vite.config.js`).

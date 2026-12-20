@@ -17,9 +17,9 @@ import { regressionMethods, transformOps, windowOps } from "@/utils/transform-ty
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
-import { defaultScaleType, facetBy, hasCategories, isCategorical, scaleTypeOf } from "@/utils/normalize";
+import { categoricalScales, defaultScaleType, facetBy, hasCategories, isCategorical, isLogType, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
-import { absent, continuous, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
+import { absent, continuous, continuous as continuousType, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { authoredPath, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
@@ -563,13 +563,13 @@ const checkScale = (ctx, n, m, path) => {
         const s = scale();
         const continuous = ['ticks', 'invertExtent', 'interpolator'].some(f => typeof s[f] == 'function');
         // a band per date is one of the dates as categories, see the interval of docs/definition.md
-        if (typed && type != 'ordinal' && continuous != ['numeric', 'date'].includes(m.type))
+        if (typed && type != 'ordinal' && continuous != continuousType(m))
             warn(`${path}.scale.type`, `${withArticle(type)} scale does not fit ${typeName}${m.type == 'date' && !continuous ? `, ${withArticle(type)} per date is one of categories: leave out "type": "date"` : ''}`);
         if (m.scale.interpolator !== undefined && typeof s.interpolator != 'function')
             warn(`${path}.scale.interpolator`, `${withArticle(type)} scale has no interpolator, e.g. a sequential one has`);
     }
     // a log scale has no position of 0 (and of negative values with positive ones)
-    if (typeof type == 'string' && /log$/i.test(type) && !/symlog$/i.test(type)) {
+    if (isLogType(type)) {
         if (m.scale.zero === true)
             warn(`${path}.zero`, `${withArticle(type)} scale has no 0, the domain cannot include it; bars and areas start at the end of the domain nearest to 0, e.g. "type": "symlog" has a 0`);
         if (m.stacked !== undefined && m.stacked !== false)
@@ -585,7 +585,7 @@ const checkScale = (ctx, n, m, path) => {
         warn(`${path}.scale.type`, `the positions of dates need a 'time' or a 'utc' scale`);
     // the ends of the domain of categories are not rounded, the ones of dates also to an interval, see utils/scales.js
     const nice = m.scale.nice;
-    if (typed && nice !== undefined && nice !== false && !['numeric', 'date'].includes(m.type))
+    if (typed && nice !== undefined && nice !== false && !continuousType(m))
         warn(at('nice'), `only the domains of numeric and date dims are rounded, not the ones of ${typeName}`);
     else if (typeof nice == 'string' && !intervalOf(nice))
         warn(at('nice'), `expected true, a number of steps or of dates an interval, e.g. "year", "quarter" or "3 months"`);
@@ -605,7 +605,7 @@ const checkScale = (ctx, n, m, path) => {
         [m.scale.include ?? []].flat().forEach(v => checkDate(v, at('include'), warn));
     }
     checkProp(m.scale.center, `${path}.scale.center`, warn, names.facet);
-    if (typed && (m.scale.include !== undefined || m.scale.center !== undefined) && !['numeric', 'date'].includes(m.type))
+    if (typed && (m.scale.include !== undefined || m.scale.center !== undefined) && !continuousType(m))
         warn(`${path}.scale`, `'include' and 'center' are values of numeric or date dims`);
     if (m.scale.step !== undefined && (!['band', 'point'].includes(type) || m.scale.orientation != 'vertical'))
         warn(`${path}.scale.step`, `the pixels of a category of a vertical band or point scale`);
@@ -957,8 +957,8 @@ const checkMarks = ctx => {
 const scaledDim = v => typeof v == 'string' ? /^@([^:\s]+):scaled(?::center)?$/.exec(v)?.[1] : undefined;
 // a dim of numbers or dates without the bands of an interval, by its type
 // of the definition or of the rows (see withTypes)
-const continuousDim = m => isObject(m) && (m.type == 'numeric' || m.type == 'date') && m.interval === undefined
-    && !(isObject(m.scale) && ['band', 'point', 'ordinal'].includes(m.scale.type));
+const continuousDim = m => continuousType(m) && m.interval === undefined
+    && !(isObject(m.scale) && categoricalScales.includes(m.scale.type));
 
 // bars need bands: the dim of their position (x of vertical bars, y of
 // horizontal ones) is categorical, an interval of dates or they have a
