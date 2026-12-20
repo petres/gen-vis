@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data/temperature.csv",
     "transform": [
         {"type": "random", "as": "jitter", "range": [0.1, 0.9], "seed": 7},
@@ -43,7 +43,7 @@
             "type": "numeric",
             "domain": [-6, 26],
             "format": ",.1f",
-            "scale": {"pad": 0},
+            "pad": 0,
             "axis": {
                 "values": [-5, 0, 5, 10, 15, 20, 25],
                 "format": "d",

@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data/cars.csv",
     "title": "Diesel out, electric in",
     "subtitle": "New passenger cars in Austria by powertrain, share of the registrations of each month",
@@ -12,7 +12,8 @@
     "dims": {
         "x": {
             "column": "month",
-            "scale": {"type": "utc", "pad": 0},
+            "pad": 0,
+            "scale": {"type": "utc"},
             "axis": {"ticks": 8, "format": "%Y"},
             "hover": {"format": "%B %Y"}
         },

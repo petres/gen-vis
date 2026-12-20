@@ -136,7 +136,7 @@ export default [
         features: ['transform: regression', 'line', 'point', 'hover: cross'] },
     { id: 'limits', group: 'statistics', name: 'Boundary lines with labels above the plot', file: 'recipes/limits.json',
         description: 'Annotation lines at the thresholds of summer and hot days, their labels above the plot area in rows where they would overlap, the margin grows to fit them.',
-        features: ['annotations: line', 'labelPosition: outside', 'transform: bin'] },
+        features: ['annotations: line', 'label: position outside', 'transform: bin'] },
 
     // maps
     { id: 'symbol-map', group: 'maps', name: 'Symbols on a map', file: 'bev/def-map.json',
@@ -158,7 +158,7 @@ export default [
         features: ['panels: height', 'facets × panels', 'facets.scales: row', 'bar: fill of an expression'] },
     { id: 'panels-prices', group: 'panels', name: 'Prices above volumes', file: 'panels/prices.json',
         description: 'Lines of prices above stacked bars of volumes, two panels sharing the axis of the months and one legend; a line at a date through both, a reference line (the record of 2025) in the panel of the volumes.',
-        features: ['panels: height, title, annotations', 'bar: stack', 'legend', 'axis.title: top', 'labelPosition: outside'] },
+        features: ['panels: height, title, annotations', 'bar: stack', 'legend', 'axis.title: top', 'label: position outside'] },
     { id: 'panels-latest', group: 'panels', name: 'A time series beside its latest values', file: 'panels/latest.json',
         description: 'Two panels side by side sharing y: the monthly rates as lines, beside them the last month as bars with labels, a title above each panel, a narrower column of its width; the axis of the months rounded to whole years.',
         features: ['panels: col, width, title', 'line', 'bar', 'label', 'select: last', 'dim: nice year'] },
@@ -191,7 +191,7 @@ export default [
         features: ['coord: geo', 'region: fill of a categorical dim', 'fill-opacity of a dim', 'scale: threshold', 'legend', 'mesh', 'hover: columns'] },
     { id: 'coalitions', group: 'elections', name: 'Seats of coalitions', file: 'politics/coalitions.json',
         description: 'Horizontal stacked bars of rows written in the definition, the seats in their segments in a text color of each party, a line with a label above the plot at the majority, its value a tick of the axis; the hover adds the total.',
-        features: ['data: rows in the definition', 'bar: stack', 'text: anchor inside', 'annotations: line, labelPosition outside, above', 'axis: values', 'hover: total'] },
+        features: ['data: rows in the definition', 'bar: stack', 'text: anchor inside', 'annotations: line, label position outside, layer above', 'axis: values', 'hover: total'] },
     { id: 'municipalities', group: 'elections', name: 'Small multiples of scatter plots', file: 'politics/municipalities.json',
         description: 'A facet per party of 2,115 points, the columns of the parties folded to rows, a log scale of x, the scales shared by all facets; a regression of the logarithm draws the trend of every party.',
         features: ['transform: fold, regression (log)', 'facets: scales shared', 'scale: log', 'point', 'line', 'hover: point, title'] },

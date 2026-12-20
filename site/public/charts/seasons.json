@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "../data/fossil.csv",
     "transform": [
         {"type": "year", "column": "date", "as": "year"},
@@ -47,7 +47,7 @@
         "y": {
             "column": "{unit}",
             "nice": true,
-            "scale": {"include": 0},
+            "include": 0,
             "axis": {"ticks": 4, "format": ",.0f"},
             "hover": {"format": ",.2f"},
             "grid": true

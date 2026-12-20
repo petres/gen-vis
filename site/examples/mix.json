@@ -1,5 +1,5 @@
 {
-    "$schema": "https://unpkg.com/@preschen/gen-vis@5/schema.json",
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data/electricity.csv",
     "transform": [
         {
@@ -29,7 +29,7 @@
             "column": "year",
             "type": "numeric",
             "format": "d",
-            "scale": {"pad": 0},
+            "pad": 0,
             "axis": {"values": [2019, 2022, 2025], "tickMarks": false}
         },
         "y": {
@@ -41,14 +41,15 @@
             "hover": {},
             "grid": true
         },
-        "country": {"column": "name", "name": "Country", "fromData": true, "hover": {}},
+        "country": {"column": "name", "name": "Country", "fromData": true, "hover": {}, "legend": false},
         "source": {
             "column": "source",
             "categories": {
                 "renewable": {"name": "Renewable", "color": "#2F855A"},
                 "nuclear": {"name": "Nuclear", "color": "#B7791F"},
                 "non-renewable": {"name": "Fossil and other", "color": "#4A5568"}
-            }
+            },
+            "legend": false
         },
         "region": {
             "column": "region",
@@ -74,7 +75,7 @@
     ],
     "facets": {
         "by": {"rows": "region", "cols": "source"},
-        "scales": {"x": "all", "y": "all"},
+        "scales": {"x": "shared", "y": "shared"},
         "rowHeaders": {"side": "left", "vertical": true},
         "axisTitles": "outer",
         "title": {"props": {"color": "@color"}}
