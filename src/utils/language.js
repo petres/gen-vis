@@ -79,8 +79,13 @@ const filterPath = /^(?:(?:panels(?:\[\d+\])?\.)?marks(?:\[\d+\])?\.|panels(?:\[
 // match of a global of a mixin (see leafMerge of utils/def.js); not the
 // operands of other operators, e.g. 'b' of `@kind == 'b'`
 const filterResults = (v, path) => {
-    if (typeof v == 'string')
-        return isReference(v) ? v : parsed(v, path);
+    if (typeof v == 'string') {
+        if (isReference(v))
+            return v;
+        // (of a text, e.g. "=match(...)" of a switch of the merge, its results too)
+        const ast = parsed(v, path);
+        return isObject(ast) ? filterResults(ast, path) : ast;
+    }
     if (!isObject(v) || Object.keys(v).length != 1)
         return v;
     if (Array.isArray(v.match)) {

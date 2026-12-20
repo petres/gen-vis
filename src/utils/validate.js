@@ -2150,8 +2150,8 @@ const panelWarnings = (resolved, normalized) => {
     if (Array.isArray(facets.scales))
         facets.scales.forEach((n, i) => vertical(n) && out.push([`facets.scales[${i}]`, `${shared}: '${n}' is a scale of the row`]));
     else if (isObject(facets.scales))
-        Object.entries(facets.scales).filter(([n, v]) => vertical(n) && ['all', 'col'].includes(v)).forEach(([n, v]) =>
-            out.push([`facets.scales.${n}`, `${shared}: '${v == 'all' ? 'shared' : v}' is ${v == 'all' ? `a scale of the row ("row")` : 'a scale per cell'}`]));
+        Object.entries(facets.scales).filter(([n, v]) => vertical(n) && ['shared', 'col'].includes(v)).forEach(([n, v]) =>
+            out.push([`facets.scales.${n}`, `${shared}: '${v}' is ${v == 'shared' ? `a scale of the row ("row")` : 'a scale per cell'}`]));
     ['cols', 'minWidth'].filter(k => facets[k] !== undefined).forEach(k =>
         out.push([`facets.${k}`, `the columns of the panels are the categories of the dim of the facets ("by": "<dim>"), ${k} is ignored`]));
     Object.entries(dims).filter(([n, m]) => vertical(n) && m.scale.step !== undefined).forEach(([n]) =>
