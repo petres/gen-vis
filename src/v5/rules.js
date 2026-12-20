@@ -5,13 +5,14 @@
 // reads the files of 5 in memory (src/v5/index.js) and `migrateDef` of
 // @preschen/gen-vis/check; the check of 6 answers an old name with its new one
 // of the same table (`unambiguous`, see oldNames).
-export { migrate, oldNames, schema6, schemaVersion, legendDims, withoutLegends };
+export { migrate, oldNames, schema6, schemaVersion, legendDims, withoutLegends, chainLegends };
 
 import { isObject } from '@/utils/values';
 import { operators } from '@/utils/expr';
 import { formatExpression, isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
 import { translated } from '@/utils/language';
 import { variants } from '@/utils/resolve';
+import { mergeAll } from '@/utils/def';
 
 // the $schema of the definitions of 6, see utils/version.js
 const schema6 = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
@@ -214,11 +215,13 @@ const dimRules = (d, path, ctx) => {
     if (isObject(d.scale)) {
         const scale = d.scale;
         const given = Object.keys(scale).length;
+        // the keys of the dim, in the place of the scale (before it)
+        const moved = {};
         scaleKeys.filter(k => scale[k] !== undefined).forEach(k => {
             if (d[k] !== undefined)
                 note(at(path, `scale.${k}`), `'${k}' of the dim and of its scale, the one of the dim is kept (as by gen-vis 5)`);
             else
-                d[k] = scale[k];
+                moved[k] = scale[k];
             delete scale[k];
             change(at(path, `scale.${k}`), `'scale.${k}' is '${k}' of the dim in gen-vis 6`);
         });
@@ -226,15 +229,17 @@ const dimRules = (d, path, ctx) => {
             if (d.order !== undefined)
                 note(at(path, 'scale.order'), `'order' of the dim and of its scale: 'scale.order' is left as it is, the order of the dim decides in gen-vis 6`);
             else {
-                d.order = scale.order;
+                moved.order = scale.order;
                 delete scale.order;
                 change(at(path, 'scale.order'), `'scale.order' is 'order' of the dim in gen-vis 6`);
-                if (!isObject(d.order))
-                    note(at(path, 'scale.order'), `'order': ${JSON.stringify(d.order)} of the dim orders its categories, also their colors and the legend`);
+                if (!isObject(moved.order))
+                    note(at(path, 'scale.order'), `'order': ${JSON.stringify(moved.order)} of the dim orders its categories, also their colors and the legend`);
             }
         }
-        if (given > 0 && Object.keys(scale).length == 0)
-            delete d.scale;
+        const emptied = given > 0 && Object.keys(scale).length == 0;
+        const entries = Object.entries(d).flatMap(([k, v]) => k != 'scale' ? [[k, v]] : [...Object.entries(moved), ...emptied ? [] : [[k, v]]]);
+        Object.keys(d).forEach(k => delete d[k]);
+        entries.forEach(([k, v]) => d[k] = v);
     }
     if (isObject(d.axis))
         axisRules(d.axis, at(path, 'axis'), ctx);
@@ -389,3 +394,14 @@ const withoutLegends = def => {
     names.forEach(n => dims[n] = typeof dims[n] == 'string' ? { column: dims[n], legend: false } : { ...dims[n], legend: false });
     return { ...def, dims };
 };
+
+/**
+ * The legends which a chart of 5 had not and 6 draws by default (see
+ * legendDims): of the definitions of its chain as the ones of 6, root-most
+ * first (the order in which they are merged), the dims and the indexes of the
+ * definitions which declare them (`{ dim, parts }`); `gen-vis migrate` writes
+ * "legend": false into the root-most one it rewrites.
+ */
+const chainLegends = parts => legendDims(mergeAll(parts)).map(dim => ({
+    dim, parts: parts.map((p, i) => isObject(p?.dims) && Object.hasOwn(p.dims, dim) ? i : -1).filter(i => i >= 0),
+}));

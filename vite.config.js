@@ -99,6 +99,10 @@ const atOnce = entry => {
         // the parts of maps are one file: they are loaded together
         if (/\/vendor\/d3\/d3-geo\//.test(id) || /node_modules\/topojson-client\//.test(id) || /\/src\/(coords\/geo-map|utils\/geo)\.js$/.test(id))
             return 'geo-map';
+        // the rules of the definitions of 5 (src/v5/) are one file, of the
+        // part v5 and of the check (validate), which loads it with it
+        if (/\/src\/v5\//.test(id))
+            return 'v5';
         return reached.has(id) ? 'base' : null;
     };
 };
@@ -154,7 +158,7 @@ const inlineRuntime = () => ({
         }
         // a part loaded later waits for no other file than the base (but the
         // parts which are loaded for one another), see atOnce
-        const known = /^(gen-vis\.js$|chunks\/(gzip|table|more|transform-types)-)/;
+        const known = /^(gen-vis\.js$|chunks\/(gzip|table|more|transform-types|v5)-)/;
         Object.values(bundle).filter(f => f.type == 'chunk' && !f.isEntry).forEach(f => f.imports.filter(i => bundle[i] && !known.test(i)).forEach(i => {
             throw new Error(`${f.fileName} imports ${i}: a file shared by parts loaded later, name its modules in atOnce`);
         }));
