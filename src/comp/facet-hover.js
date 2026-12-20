@@ -360,7 +360,16 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // (a default color only of a dim whose categories a mark draws in
         // their colors, e.g. not of points by country of one fill of their own)
         const drawn = new Set((store.def.marks ?? []).filter(drawsColors).flatMap(m => m.by ?? []));
+        // (one per categories of a draw, the same object of every move, so
+        // the hover draws it once, see rows of comp/hover.js)
+        const swatches = new Map();
         const swatchOf = row => {
+            const key = JSON.stringify(colorDims.map(n => row[n] ?? null));
+            if (!swatches.has(key))
+                swatches.set(key, newSwatch(row));
+            return swatches.get(key);
+        };
+        const newSwatch = row => {
             for (const n of categories) {
                 const props = store.prop(n, row[n]);
                 if (props && props.color === undefined && !drawn.has(n))
