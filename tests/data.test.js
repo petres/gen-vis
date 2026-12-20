@@ -633,9 +633,19 @@ describe('the categories of the data', () => {
         def = { controls: [{ id: 'y', global: 'y', values: { column: 'year', default: 'last' } }] };
         addDataValues(def, [{ year: '2023', last: null }, { year: '2024', last: 'NA' }, { year: '2025', last: 2023 }]);
         expect(def.globals.y).toBe('2023');
-        // none of the entries or no value: the last one
+        // another text of the same number (pandas' 2024.0 of a sparse column) or time (a timestamp of a date)
+        def = { controls: [{ id: 'y', global: 'y', values: { column: 'year', default: 'last' } }] };
+        addDataValues(def, [{ year: 2023, last: '' }, { year: 2024, last: '2024.0' }, { year: 2025, last: '' }]);
+        expect(def.globals.y).toBe('2024');
+        def = { controls: [{ id: 'm', global: 'm', values: { column: 'month', default: 'last' } }] };
+        addDataValues(def, [{ month: '2024-01-01', last: '2024-02-01T00:00:00.000Z' }, { month: '2024-02-01' }, { month: '2024-03-01' }]);
+        expect(def.globals.m).toBe('2024-02-01');
+        // none of the entries or no value: as without a default, the global of the definition, else the last one
         for (const last of [2030, null]) {
             def = { globals: { y: '2023' }, controls: [{ id: 'y', global: 'y', values: { column: 'year', default: 'last' } }] };
+            addDataValues(def, rows.map(r => ({ ...r, last })));
+            expect(def.globals.y).toBe('2023');
+            def = { controls: [{ id: 'y', global: 'y', values: { column: 'year', default: 'last' } }] };
             addDataValues(def, rows.map(r => ({ ...r, last })));
             expect(def.globals.y).toBe('2025');
         }

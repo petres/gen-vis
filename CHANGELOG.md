@@ -8,14 +8,15 @@ commits.
 
 - The default entry of a control of the values of a column can come from the data:
   `"values": {"column": "period", "default": "complete"}` selects the value of the column
-  `complete` (of the first row which has one), e.g. the last year of all seasons, which a script
-  writes beside the data, instead of the last entry; it replaces the global of `globals`, the state
-  and the page still set theirs; a value which is no entry leaves the last one. Also when the values
-  change (a transform of a global, a language). With a hidden control a text of the data names
+  `complete` (of the first row which has one, also another text of the same number or time, e.g.
+  `2024.0`), e.g. the last year of all seasons, which a script writes beside the data, instead of
+  the last entry; it replaces the global of `globals`, the state and the page still set theirs;
+  without a value which is an entry it is as without `default`. Also when the values change (a
+  transform of a global, a language). With a hidden control a text of the data names
   its value, e.g. `"subtitle": "Preise vom {date:name}"` of
   `{"type": "hidden", "global": "date", "values": {"column": "date", "format": "%d.%m.%Y"}}`, so no
   script has to edit a definition. The check warns of a `column`, `names` or `default` of a control
-  which is no column of the data.
+  which is no column of the data (of any row of JSON, also a sparse one).
 - The geometry of Europe of the examples (`data/geo/europe.json`) holds whole countries around
   Europe: it is clipped to a circle of 60° around its centre (10° E, 52° N), no more to 30° N and
   75° E, whose edge cut off North Africa, Turkey and the Middle East in a map taller than its data

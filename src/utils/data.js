@@ -1093,37 +1093,42 @@ const dataValues = (spec, rows, columns, formatOf, language) => {
 // the default of the global of a control of a column (`spec`) among its
 // entries (`values`): the value of the column `default` of the spec (of the
 // first row which has one, e.g. a year the data names, the last one with all
-// seasons) if it is one of them, otherwise the last one, e.g. the latest year
-const defaultValue = (spec, values, rows, columns) => {
-    if (typeof spec.default == 'string') {
-        const value = columnValues(rows, columns, spec.default);
-        const count = sourceRows(rows, columns).length;
-        for (let i = 0; i < count; i++) {
-            const v = value(i);
-            if (absent(v))
-                continue;
-            const entry = values.find(e => sameValue(e.value, String(v)));
-            if (entry)
-                return entry.value;
-            break;
-        }
+// seasons) if it is one of them, also of another text of the same number or
+// time (2024.0 of 2024, a timestamp of a date); undefined otherwise
+const dataDefault = (spec, values, rows, columns) => {
+    if (typeof spec.default != 'string')
+        return undefined;
+    const value = columnValues(rows, columns, spec.default);
+    const count = sourceRows(rows, columns).length;
+    for (let i = 0; i < count; i++) {
+        const v = value(i);
+        if (absent(v))
+            continue;
+        const n = toNumber(v);
+        const t = n === null ? toDate(v, true) : null;
+        return (values.find(e => sameValue(e.value, String(v)))
+            ?? (n !== null ? values.find(e => toNumber(e.value) === n) : undefined)
+            ?? (t !== null ? values.find(e => toNumber(e.value) === null && toDate(e.value, true) === t) : undefined))?.value;
     }
-    return values.at(-1).value;
+    return undefined;
 };
 
 // the entries of controls with the values of a column of the rows, e.g.
-// "values": { "column": "year" }, see dataValues, a global which is none of
-// them (or missing) is the default (see defaultValue), the last value by
-// default, e.g. the latest year; a default of the data replaces the one of
-// the definition (the state and the page set theirs afterwards)
+// "values": { "column": "year" }, see dataValues; a default of the data (see
+// dataDefault) replaces the global of the definition (the state and the page
+// set theirs afterwards), a global which is none of them (or missing) is the
+// last value, e.g. the latest year
 const addDataValues = (def, rows, columns = null, formatOf = null) => {
     (def.controls ?? []).filter(e => e?.values && !Array.isArray(e.values)).forEach(e => {
         const spec = e.values;
         e[valuesSource] = spec;
         e.values = dataValues(spec, rows, columns, formatOf);
         def.globals ??= {};
-        if (e.values.length > 0 && (typeof spec.default == 'string' || !e.values.some(v => sameValue(v.value, def.globals[e.global]))))
-            def.globals[e.global] = defaultValue(spec, e.values, rows, columns);
+        const fromData = dataDefault(spec, e.values, rows, columns);
+        if (fromData !== undefined)
+            def.globals[e.global] = fromData;
+        else if (e.values.length > 0 && !e.values.some(v => sameValue(v.value, def.globals[e.global])))
+            def.globals[e.global] = e.values.at(-1).value;
     });
 };
 
@@ -1133,7 +1138,7 @@ const addDataValues = (def, rows, columns = null, formatOf = null) => {
  * see addDataValues), e.g. of the column of a transform of a global, the
  * classes of other edges of a bin, their names in `language`; only the ones
  * of `changed(spec)`. A global which is none of the new values becomes the
- * default (see defaultValue), as of addDataValues, not one of `kept(ref)`,
+ * default of the data (see dataDefault) or the last one, not one of `kept(ref)`,
  * e.g. one set by the page; returns the refs of the globals changed.
  */
 const updateDataValues = (defOrg, def, rows, columns, formatOf = null, changed = () => true, language = undefined, kept = () => false) => {
@@ -1148,7 +1153,7 @@ const updateDataValues = (defOrg, def, rows, columns, formatOf = null, changed =
         if (ref !== undefined && !kept(ref) && target.values.length > 0
             && !target.values.some(v => sameValue(v.value, def.globals?.[ref]))) {
             def.globals ??= {};
-            def.globals[ref] = defaultValue(spec, target.values, rows, columns);
+            def.globals[ref] = dataDefault(spec, target.values, rows, columns) ?? target.values.at(-1).value;
             reset.push(ref);
         }
     });

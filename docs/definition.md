@@ -2939,8 +2939,10 @@ be an expression of the globals:
   `default` is a column of the default entry instead: its value (of the
   first row which has one) is the global, also over the one of `globals`
   (the state and the page set theirs afterwards), e.g. the last year of all
-  seasons, which the script of the data writes into every row; a value
-  which is none of the entries leaves the last one. A hidden control of a
+  seasons, which the script of the data writes into every row; another text
+  of the same number or time is the entry too (`2024.0` of `2024`, a
+  timestamp of a date). Without a value which is one of the entries (e.g.
+  older data without the column) it is as without `default`. A hidden control of a
   column brings a value of the data into the texts, e.g. the date of the
   prices in the subtitle, the latest one, formatted as its name, so no script
   edits the definition:

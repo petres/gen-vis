@@ -429,6 +429,11 @@ describe('validateDef', () => {
             "controls[0].values.column: 'yaer' is not a column of the data, did you mean 'year'?",
             "controls[0].values.default: 'completed' is not a column of the data, did you mean 'complete'?",
         ]);
+        // a sparse column of JSON, a key only of a later row
+        const many = Array.from({ length: 1200 }, (_, i) => ({ year: String(2000 + (i % 20)), value: i, land: 'Wien' }));
+        many[1100].complete = '2010';
+        def.controls[0].values = { column: 'year', default: 'complete' };
+        expect(validateDef(def, many)).toEqual([]);
     });
 
     test('maps, filters, controls and scales of colors', () => {

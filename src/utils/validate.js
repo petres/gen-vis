@@ -1683,12 +1683,14 @@ const checkData = ctx => {
         }
     });
     // the columns of the controls of the values of a column, e.g. { "column":
-    // "period", "default": "complete" }
+    // "period", "default": "complete" }, also of a key of a later row of JSON
+    // (a sparse column, e.g. a default only in some rows)
+    const inRows = c => Array.isArray(rows) && rows.some(r => isObject(r) && Object.hasOwn(r, c));
     (ctx.controls ?? []).forEach(([i, e]) => {
         const spec = isObject(e?.values) ? e.values : undefined;
         ['column', 'names', 'default'].forEach(k => {
             const c = spec?.[k];
-            if (typeof c == 'string' && templateNames(c).length == 0 && !columns.has(c))
+            if (typeof c == 'string' && templateNames(c).length == 0 && !columns.has(c) && !inRows(c))
                 warn(`controls[${i}].values.${k}`, unknownColumn(c));
         });
     });
