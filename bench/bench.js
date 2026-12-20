@@ -293,10 +293,20 @@ const setTimeout0 = window.setTimeout;
 window.setTimeout = (fn, ms, ...rest) => ms === 100 && typeof fn == 'function'
     ? setTimeout0(() => { const t0 = performance.now(); fn(...rest); nextTask().then(() => { layout(); resizes.push(performance.now() - t0); }); }, ms)
     : setTimeout0(fn, ms, ...rest);
-let gv = null;
+let gv = null, gvUrl = null, lazyHover;
 const charts = [];
+// a build whose hover is a part loaded after the first draw (6.0): one move
+// loads it, the moves timed come after it arrived
+const hoverLoaded = async area => {
+    lazyHover ??= (await (await fetch(gvUrl)).text()).includes('facet-hover');
+    if (!lazyHover) return;
+    const done = () => performance.getEntriesByType('resource').some(e => /facet-hover/.test(e.name) && e.responseEnd > 0);
+    if (!done()) area.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true, isPrimary: true }));
+    for (let t0 = performance.now(); !done() && performance.now() - t0 < 5000;) await new Promise(r => setTimeout0(r, 5));
+    await nextTask(); await nextTask();
+};
 window.bench = {
-    async import(url) { const t0 = performance.now(); gv = await import(url); return performance.now() - t0; },
+    async import(url) { gvUrl = url; const t0 = performance.now(); gv = await import(url); return performance.now() - t0; },
     // mounts one chart, resolves with its time; several at once with mountMany
     mount(defFile, dir) {
         const el = document.getElementById('charts').appendChild(document.createElement('div'));
@@ -351,6 +361,7 @@ window.bench = {
     async hover(i, n) {
         const area = charts[i].el.querySelector('.vis-events');
         if (!area) return null;
+        await hoverLoaded(area);
         const r = area.getBoundingClientRect();
         const times = [];
         for (let k = 0; k < n; k++) {
