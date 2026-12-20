@@ -4,7 +4,7 @@
 // colors of d3-scale-chromatic are only loaded for definitions which name
 // one (see loadColors), the projections of maps with the first map (see
 // coords/geo.js).
-import { scaleBand, scaleLinear, scaleLog, scaleOrdinal, scalePoint, scalePow, scaleSequential, scaleSqrt, scaleThreshold, scaleTime, scaleUtc } from '@/vendor/d3/d3-scale/index.js';
+import { scaleBand, scaleLinear, scaleOrdinal, scalePoint, scaleTime, scaleUtc } from '@/vendor/d3/d3-scale/index.js';
 import { named } from '@/utils/registry';
 
 export { bisectCenter, bisectLeft, bisectRight, extent, greatest, group, least, max, mean, min, nice, range, tickStep, ticks } from '@/vendor/d3/d3-array/index.js';
@@ -14,7 +14,7 @@ export { interpolate, piecewise } from '@/vendor/d3/d3-interpolate/index.js';
 export { scaleLinear } from '@/vendor/d3/d3-scale/index.js';
 export {
     area, line,
-    curveLinear, curveLinearClosed, curveMonotoneX, curveStep, curveStepAfter, curveStepBefore,
+    curveLinear, curveLinearClosed, curveMonotoneX,
 } from '@/vendor/d3/d3-shape/index.js';
 export {
     timeSecond, timeMinute, timeHour, timeDay, timeWeek, timeMonday, timeMonth, timeYear,
@@ -26,12 +26,11 @@ import { lazy } from '@/utils/lazy';
 
 export { named };
 
-// the scales (`scale.type`), e.g. linear, time, band or sequential: the
-// common ones, the others (see scaleNames) are loaded for the definitions
-// which name one, see loadMore
+// the scales (`scale.type`), e.g. linear, time or band: the common ones
+// (the default types of dims), the others (see scaleNames), e.g. log or
+// sequential, are loaded for the definitions which name one, see loadMore
 export const scales = {
-    band: scaleBand, linear: scaleLinear, log: scaleLog, ordinal: scaleOrdinal, point: scalePoint, pow: scalePow,
-    sequential: scaleSequential, sqrt: scaleSqrt, threshold: scaleThreshold, time: scaleTime, utc: scaleUtc,
+    band: scaleBand, linear: scaleLinear, ordinal: scaleOrdinal, point: scalePoint, time: scaleTime, utc: scaleUtc,
 };
 // the names of all scales and curves, known before the others are loaded, e.g. to validateDef
 export const scaleNames = ['band', 'diverging', 'divergingLog', 'divergingPow', 'divergingSqrt', 'divergingSymlog', 'identity', 'linear',

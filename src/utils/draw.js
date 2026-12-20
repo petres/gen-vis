@@ -10,9 +10,6 @@ import { textWidth as canvasWidth } from '@/utils/measure';
 const curves = {
     linear: d3.curveLinear,
     monotoneX: d3.curveMonotoneX,
-    step: d3.curveStep,
-    stepBefore: d3.curveStepBefore,
-    stepAfter: d3.curveStepAfter,
     // closed, e.g. around the circle of polar plots
     linearClosed: d3.curveLinearClosed,
 };

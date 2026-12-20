@@ -57,6 +57,14 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   imports `gen-vis.js`), no more from `gen-vis.js`; `@preschen/gen-vis/vue` is as before and
   imports it. The first load is 0.71 kB gzip / 0.72 kB brotli smaller: 116.5 / 102.6 kB. The types
   of `@preschen/gen-vis/esm` have no factories any more (they are the ones of `/vue`).
+- Z7: the scales `log`, `pow`, `sqrt`, `sequential` and `threshold` and the curves `step`,
+  `stepBefore` and `stepAfter` are in the part of the rare scales and curves, loaded with a
+  definition which names one (also of the value of a control), in parallel with its data: 18 % of
+  the definitions, all with a `scale.type` of their own (the types of a dim without one are
+  `linear`, `time`, `ordinal`, `band` and `point`, which stay in the module; the rounding of a log
+  domain needs the log scale only for a log type). The first load is 1.43 kB gzip / 1.33 kB brotli
+  smaller: 115.1 / 101.2 kB; that part 3.1 → 4.5 kB. The check knows these scales of its own (it
+  has them), also for the domains of annotations.
 
 ### Speed
 
