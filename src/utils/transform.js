@@ -1,7 +1,7 @@
 export { applyTransforms, loadTransforms, transformNames, transformColumns, dateColumns, madeColumns, madeBy };
 
 import { fillTemplate } from "@/utils/templates";
-import { scaleDef } from "@/utils/data";
+import { scaleDef } from "@/utils/normalize";
 import { lazy } from "@/utils/lazy";
 import { refNames } from "@/utils/expr";
 

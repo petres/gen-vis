@@ -30,6 +30,12 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   is a warning of the check. A global without a value (null) keeps its template in a text, as in the
   hover (it was the text `null`), and the global of a control without a value is a name of the
   texts as of the expressions.
+- D4: the patterns of formats and numbers of the data and the check in one module
+  (`utils/formats.js`: the d3 number format, the time format, a whole number, a number of
+  thousands); the check's `thousandsOf` of a column is `dotThousands`. No import cycle is left in
+  `src/`: `scaleDef` is in `utils/normalize.js` (`data.js` ↔ `transform.js`), `pieTypes` in
+  `utils/data.js` (`def.js` → `compile.js` → `data.js` → `def.js`), the radius of a polar plot in
+  `marks/polar.js` (`coords/polar-plot.js` ↔ `marks/polar.js`).
 
 ### Check and messages
 

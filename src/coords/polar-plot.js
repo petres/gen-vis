@@ -1,10 +1,10 @@
 // the axes, the annotations and the hover of polar plots and their mark
 // types, loaded with the first polar plot, see coords/polar.js
-export { radiusRange, markTypes };
+export { markTypes };
 
 import * as d3 from "@/utils/d3";
 import { arc as arcShape, lineRadial, pointRadial } from 'd3-shape';
-import markTypes from "@/marks/polar";
+import markTypes, { nameOf, radiusRange } from "@/marks/polar";
 import { bandCenter } from "@/utils/scales";
 import { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks } from "@/coords/ticks";
 import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
@@ -28,17 +28,6 @@ const angleDirection = s => {
 const angleDistance = (a, b) => {
     const d = Math.abs(a - b) % tau;
     return Math.min(d, tau - d);
-};
-
-// the dim of an orientation, `angular` or `radial`, the one of the
-// positions or the values (e.g. of a stacked angle) or another one
-const nameOf = (ctx, orientation) => [ctx.axis.v, ctx.axis.h, ...Object.keys(ctx.scales)]
-    .find(n => n !== undefined && ctx.store.dim(n).scale?.orientation == orientation);
-
-// the inner and outer radius of the radius scale, the circle of the facet without it
-const radiusRange = ctx => {
-    const r = nameOf(ctx, 'radial');
-    return r ? d3.extent(ctx.scales[r].range()) : [0, ctx.dims.radius];
 };
 
 // the values are the angles, they are stacked, e.g. the slices of a pie, the

@@ -1,13 +1,16 @@
-export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, scaleDef, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, timeFormat };
+export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, pieTypes };
 
 import * as d3 from "@/utils/d3";
-import { inLanguage, sameValue, variants } from "@/utils/def";
+import { inLanguage, variants } from "@/utils/def";
 import { fillTemplate, templateKeys } from "@/utils/templates";
-import { transformColumns } from "@/utils/transform";
+import { applyTransforms, dateColumns, transformColumns } from "@/utils/transform";
 import { lazy } from "@/utils/lazy";
 import { getLocale } from "@/utils/locale";
 import { bind, constant, evaluate, isOperator, refNames } from "@/utils/expr";
-import { comparison, compareCategories, inherited, isObject, missing, ownValue, toNumber, truthy } from "@/utils/values";
+import { comparison, compareCategories, inherited, isObject, missing, ownValue, sameValue, toNumber, truthy } from "@/utils/values";
+import { numberSpecifier, thousandsOf, timeFormat, wholeNumber } from "@/utils/formats";
+import { scaleDef } from "@/utils/normalize";
+import { pieDims } from "@/utils/language";
 
 const dataFormats = ['csv', 'tsv', 'json', 'parquet'];
 
@@ -209,8 +212,6 @@ const semicolons = text => {
     return found;
 };
 
-// a whole number, e.g. "950"
-const wholeNumber = /^\s*[+-]?\d+(?:e[+-]?\d+)?\s*$/i;
 // a number of a `decimal` and of a separator of `thousands` (groups of three
 // digits, or none), e.g. "1.234,5", "-0,25" or "1'234.5"
 const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -441,11 +442,6 @@ const continuous = dim => dim?.type == 'numeric' || dim?.type == 'date';
 // missing one is null, also an empty cell of csv, as the null of JSON
 const toCategory = v => missing(v) ? null : String(v);
 
-// the definition of the scale of a dim, of a dim with the scale of
-// another one (`"scale": { "of": "y" }`) the one of the other one, of the
-// `dims` of the definition
-const scaleDef = (dims, m) => m?.scale?.of !== undefined ? dims?.[m.scale.of]?.scale : m?.scale;
-
 // the conversion of the values of a dim, e.g. the dates of a `utc` scale
 // (also the one of another dim, of the `dims` of the definition) or
 // the categories as strings; of the values of a column (`column`) the
@@ -592,10 +588,6 @@ const checked = (n, m, convert, odd) => v => {
     }
     return c;
 };
-
-// the separator of thousands of a text of a number, e.g. "." of "1.234,5",
-// "," of "1,234.5" or "'" of "1'234", undefined of other texts
-const thousandsOf = v => /^\s*[+-]?\d{1,3}([.,' \u00a0\u202f])\d{3}(?:\1\d{3})*(?:[.,]\d*)?\s*$/.exec(v)?.[1];
 
 // the texts of the values and their numbers of rows, at most `max` of them, e.g. "'NA' (2 rows), 'x' (1 row)"
 const counted = (values, max = 4) => {
@@ -1268,9 +1260,6 @@ const inferType = (values, n = values.length, hint = undefined) => {
     return numbers > 0 && (hint !== undefined || (digits && numbers > others)) ? 'numeric' : 'categorical';
 };
 
-// a d3 number format, e.g. ",.1f" or ".0%", see d3-format (not an empty one)
-const numberFormat = /^(?:(.)?([<>=^]))?([+\-( ])?([$#])?(0)?(\d+)?(,)?(\.\d+)?(~)?([a-z%])?$/i;
-
 /**
  * Whether the parts of a dim without a type say that its values are
  * numbers or dates, not categories, e.g. "NA" among numbers: 'numeric' of a
@@ -1283,7 +1272,7 @@ const numberFormat = /^(?:(.)?([<>=^]))?([+\-( ])?([$#])?(0)?(\d+)?(,)?(\.\d+)?(
 const typeHint = m => {
     const scale = isObject(m.scale) ? m.scale : {};
     const formats = [m.format, m.axis?.format, m.hover?.format, m.legend?.format].filter(f => typeof f == 'string' && f !== '');
-    if (formats.some(f => !timeFormat.test(f) && numberFormat.test(f))
+    if (formats.some(f => !timeFormat.test(f) && numberSpecifier.test(f))
         || [m.domain, scale.domain, m.include, scale.include].some(v => [v].flat().some(e => typeof e == 'number')))
         return 'numeric';
     // the periods of dates, also of years, see inferType
@@ -1295,9 +1284,6 @@ const typeHint = m => {
         return 'continuous';
     return undefined;
 };
-
-// a d3 time format, e.g. "%b %Y", not a number format, e.g. ".0%"
-const timeFormat = /%[-_0]?[a-zA-Z]/;
 
 // the type of a dim without values, e.g. of empty data: date of a time
 // format of the dim, otherwise categorical (e.g. a band scale of bars)
@@ -1360,3 +1346,26 @@ const inferTypes = (def, rows, columns = null, known = () => true) => {
 // of a time format, see formatType
 const typeWithout = (m, hint) => hint == 'date' ? 'date' : hint && formatType(m) != 'date' ? 'numeric' : formatType(m);
 
+// the types of the rows of the dims of the stacked arcs without one of the
+// engine's form `def` (see pieDims of utils/language.js) with their columns
+// (see typedOf of utils/compile.js), null of none: of a column of names categorical, the arcs are a rose of
+// its categories, not a pie of its values, e.g. { "x": { "column": "dir",
+// "type": "categorical" } }; none if the transforms cannot be computed,
+// e.g. of a file not loaded (the check without it)
+const pieTypes = (def, rows, files, names = {}) => {
+    const dims = pieDims(def);
+    if (dims.length == 0 || !Array.isArray(rows) || rows.length == 0)
+        return null;
+    const globals = { ...def.globals, ...names };
+    let columns;
+    try {
+        columns = applyTransforms(rows, def.transform, globals, dateColumns(def), null, files, def.locale);
+    } catch {
+        return null;
+    }
+    // (a column template of the globals of the resolution, e.g. "{col}" of a control, see inferTypes)
+    const part = { globals, dims: Object.fromEntries(dims.map(n => [n, { column: def.dims[n].column }])) };
+    inferTypes(part, rows, columns);
+    const typed = Object.fromEntries(dims.filter(n => part.dims[n].type == 'categorical').map(n => [n, { column: def.dims[n].column, type: 'categorical' }]));
+    return Object.keys(typed).length > 0 ? typed : null;
+};

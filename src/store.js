@@ -1,6 +1,7 @@
 export { createStore };
 
-import { distinctValues, prepareData, scaleDef, sourceRows, updateData, updateDataValues } from "@/utils/data";
+import { distinctValues, prepareData, sourceRows, updateData, updateDataValues } from "@/utils/data";
+import { scaleDef } from "@/utils/normalize";
 import { warnOnce } from "@/utils/warn";
 import { applyTransforms, dateColumns } from "@/utils/transform";
 import { applyResolved, formatOf, languageOf } from "@/utils/def";

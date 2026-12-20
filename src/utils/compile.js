@@ -1,8 +1,6 @@
-export { compile, implicitOf, pieTypes, typedOf, typedTranslation };
+export { compile, implicitOf, typedOf, typedTranslation };
 
-import { translated, checkDims, pieDims, typedDims } from '@/utils/language';
-import { inferTypes } from '@/utils/data';
-import { applyTransforms, dateColumns } from '@/utils/transform';
+import { translated, checkDims, typedDims } from '@/utils/language';
 import { normalize } from '@/utils/normalize';
 import { resolve, resolvedWith } from '@/utils/resolve';
 
@@ -32,7 +30,7 @@ const typedOf = Symbol('typed');
 
 // the translation of a definition resolved with the names of its globals
 // `names` (see translated of utils/language.js), again with the types of
-// the rows of its dims (`typer(def, names)`, see typedOf) if they decide one
+// the rows of its dims (`typer(def, names)`, see typedOf, pieTypes of utils/data.js) if they decide one
 const typedTranslation = (resolved, typer, names = resolved?.[resolvedWith] ?? {}) => {
     const out = translated(resolved);
     const typed = typer ? typer(out.def, names) : null;
@@ -60,28 +58,4 @@ const compile = (authored, names, markTypes) => {
     const def = JSON.parse(last.text);
     def[implicitOf] = last.implicit;
     return def;
-};
-
-// the types of the rows of the dims of the stacked arcs without one of the
-// engine's form `def` (see pieDims of utils/language.js) with their columns,
-// null of none: of a column of names categorical, the arcs are a rose of
-// its categories, not a pie of its values, e.g. { "x": { "column": "dir",
-// "type": "categorical" } }; none if the transforms cannot be computed,
-// e.g. of a file not loaded (the check without it)
-const pieTypes = (def, rows, files, names = {}) => {
-    const dims = pieDims(def);
-    if (dims.length == 0 || !Array.isArray(rows) || rows.length == 0)
-        return null;
-    const globals = { ...def.globals, ...names };
-    let columns;
-    try {
-        columns = applyTransforms(rows, def.transform, globals, dateColumns(def), null, files, def.locale);
-    } catch {
-        return null;
-    }
-    // (a column template of the globals of the resolution, e.g. "{col}" of a control, see inferTypes)
-    const part = { globals, dims: Object.fromEntries(dims.map(n => [n, { column: def.dims[n].column }])) };
-    inferTypes(part, rows, columns);
-    const typed = Object.fromEntries(dims.filter(n => part.dims[n].type == 'categorical').map(n => [n, { column: def.dims[n].column, type: 'categorical' }]));
-    return Object.keys(typed).length > 0 ? typed : null;
 };

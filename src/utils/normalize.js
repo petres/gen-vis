@@ -1,4 +1,4 @@
-export { normalize, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, facetBy, rowHeadersOf };
+export { normalize, scaleDef, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, facetBy, rowHeadersOf };
 
 import { isObject } from '@/utils/values';
 import { isOperator, refNames } from '@/utils/expr';
@@ -103,6 +103,11 @@ const withDefaults = (defaults, props) => {
     Object.keys(merged).filter(k => merged[k] === null).forEach(k => delete merged[k]);
     return merged;
 };
+
+// the definition of the scale of a dim, of a dim with the scale of
+// another one (`"scale": { "of": "y" }`) the one of the other one, of the
+// `dims` of the definition
+const scaleDef = (dims, m) => m?.scale?.of !== undefined ? dims?.[m.scale.of]?.scale : m?.scale;
 
 /**
  * The type of the scale of a dim of a type: `linear` of numeric ones,

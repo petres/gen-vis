@@ -4,9 +4,22 @@ import * as d3 from "@/utils/d3";
 import { bandCenter } from "@/utils/scales";
 import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, once, dodge, halo, inside, centered, labelSize } from "@/marks/elements";
 import { barScale, barWidth } from "@/marks/cartesian";
-import { radiusRange } from "@/coords/polar-plot";
 import { defaults } from "@/marks/defaults";
 import { shapeOf } from "@/utils/draw";
+
+export { nameOf, radiusRange };
+
+// the dim of an orientation, `angular` or `radial`, the one of the
+// positions or the values (e.g. of a stacked angle) or another one
+const nameOf = (ctx, orientation) => [ctx.axis.v, ctx.axis.h, ...Object.keys(ctx.scales)]
+    .find(n => n !== undefined && ctx.store.dim(n).scale?.orientation == orientation);
+
+// the inner and outer radius of the radius scale, the circle of the facet
+// without it (also of the coordinate system, see coords/polar-plot.js)
+const radiusRange = ctx => {
+    const r = nameOf(ctx, 'radial');
+    return r ? d3.extent(ctx.scales[r].range()) : [0, ctx.dims.radius];
+};
 
 // the angles of a band scale are in the center of the band, as the ones of the axis
 const angleOffset = (mark, ctx, path) => {

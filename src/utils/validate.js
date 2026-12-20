@@ -14,8 +14,9 @@ import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { defaultScaleType, facetBy, hasCategories, isCategorical, normalize, scaleTypeOf } from "@/utils/normalize";
-import { pieTypes, typedTranslation } from "@/utils/compile";
-import { absent, continuous, convert, inferTypes, parsedDate, toDate } from "@/utils/data";
+import { typedTranslation } from "@/utils/compile";
+import { absent, continuous, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
+import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError } from "@/utils/version";
 import { authoredPath, isContinuous, isFilterText, markAliases, markKeys, positionChannels, typeOf } from "@/utils/language";
 import { resolve, namesOf } from "@/utils/resolve";
@@ -634,7 +635,6 @@ const numberFormat = d3.formatLocale({ decimal: '.', thousands: ',', grouping: [
 // "g", e.g. of ",.2q", see formatSpecifier) and the directives of a time
 // format (d3-time-format writes an unknown one as it is, e.g. "%J"), %K is
 // the half of the year, see utils/locale.js
-const specifier = /^(?:(.)?([<>=^]))?([+\-( ])?([$#])?(0)?(\d+)?(,)?(\.\d+)?(~)?([a-z%])?$/i;
 const numberTypes = 'bcdefgnoprsxX%';
 const timeDirectives = 'aAbBcdefgGHIjKLmMpqQsSuUVwWxXyYZ%';
 // the problem of a format of numbers or of a time format, undefined of none
@@ -644,7 +644,7 @@ const numberProblem = f => {
     } catch (error) {
         return error.message;
     }
-    const type = specifier.exec(f)?.[10];
+    const type = numberSpecifier.exec(f)?.[10];
     return type === undefined || numberTypes.includes(type) ? undefined : `unknown type '${type}'`;
 };
 const timeProblem = f => {
@@ -752,15 +752,14 @@ const checkDates = ({ def, rows, warn }, n, m, path) => {
 // no number of a decimal comma or another decimal form, so "1.200" is
 // probably 1200 (it is read as 1.2), the first such value (rows of
 // `semicolons`, see parseData of utils/data.js)
-const wholeNumber = /^\s*[+-]?\d+(?:e[+-]?\d+)?\s*$/i;
-const thousandsNumber = /^\s*[+-]?\d{1,3}(?:\.\d{3})+\s*$/;
-const thousandsOf = (rows, column) => {
+const dotThousands = (rows, column) => {
     let found;
     for (const row of rows) {
         const v = row?.[column];
         if (absent(v) || (typeof v == 'string' && wholeNumber.test(v)))
             continue;
-        if (typeof v != 'string' || !thousandsNumber.test(v))
+        const [, separator, decimals] = typeof v == 'string' ? thousandsNumber.exec(v) ?? [] : [];
+        if (separator != '.' || decimals !== undefined)
             return undefined;
         found ??= v.trim();
     }
@@ -773,7 +772,7 @@ const thousandsOf = (rows, column) => {
 const checkThousands = ({ rows, warn }, n, m, path) => {
     if (!rows?.semicolons || typeof m.column != 'string' || ['categorical', 'date'].includes(m.type))
         return;
-    const v = thousandsOf(rows, m.column);
+    const v = dotThousands(rows, m.column);
     if (v !== undefined)
         warn(`${path}.column`, `'${v}' of the column '${m.column}' is read as ${toNumber(v)}, a number of a decimal point: a separator of thousands is no part of a number of CSV, write the numbers without it, e.g. ${v.replaceAll('.', '')} (in a spreadsheet a format of numbers without separators of thousands), or "dataFormat": {"thousands": "."} reads them`);
 };
