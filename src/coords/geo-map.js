@@ -447,9 +447,7 @@ export default {
         if (!ctx.store.geo)
             throw new Error(`geo.data: a map needs a geometry, e.g. "geo": { "data": "regions.json" }`);
         checkFeatures(ctx.store);
-        const { projection, path } = projected(ctx);
-        ctx.projection = projection;
-        ctx.path = path;
+        return projected(ctx);
     },
     // a text or a circle at `lon` and `lat`, the items of a layer
     annotate(ctx, a) {

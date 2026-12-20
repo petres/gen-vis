@@ -307,7 +307,24 @@ export interface MarkStore {
     text(text: unknown): string;
 }
 
-/** The context of a mark type, the facet, see docs/extensions.md; it can not be written. */
+/** The environment of a chart on its page, measured before the layout, see docs/extensions.md. */
+export interface Environment {
+    /** The width of the plots (without the legends beside them), null without one. */
+    readonly width: number | null;
+    /** The width of the chart (`totalWidth` of the names). */
+    readonly visWidth?: number;
+    /** The width of the headers of the rows of a grid of facets. */
+    readonly rowHeaderWidth?: number;
+    /** The font of the texts of the chart, as the page styles them. */
+    readonly fontFamily?: string;
+    readonly fontSize?: number;
+    /** The inset of the labels of the ticks, of the styles of the page. */
+    readonly tickInset?: number | null;
+    /** The margins of the styles of the page, the ones of the definition first. */
+    readonly styleMargins?: Readonly<Record<string, number>>;
+}
+
+/** The context of a mark type (and of a coordinate system of a page), the facet, see docs/extensions.md; it can not be written. */
 export interface MarkContext {
     readonly store: MarkStore;
     /** The svg element `g` of the marks and axes of the facet. */
@@ -318,6 +335,8 @@ export interface MarkContext {
     readonly scope: Readonly<Record<string, unknown>>;
     readonly innerWidth: number;
     readonly innerHeight: number;
+    /** The environment of the chart on its page, e.g. the font of its texts. */
+    readonly env: Environment;
     readonly [part: string]: any;
 }
 
@@ -343,6 +362,7 @@ export declare function unmountGenVisElement(element: Element): boolean;
 export declare function registerMarkType(name: string, type: MarkType): void;
 /** A mark type by its name, also as written in a definition of the coordinate system `coord` ("cartesian" by default), e.g. "bar" or "cell": its full name, its coordinate system ("svg" of the elements of every one, "annotation"), its kind and whether its marks are areas filled with the color of their category (bars, areas, arcs, regions, rects), e.g. for the colors of a house style; undefined of an unknown type. */
 export declare function markType(name: string, coord?: string): { name: string, coord: string | undefined, kind: string, filled: boolean } | undefined;
+/** A coordinate system of the page, experimental (it can change with a minor version): its functions of a facet get the context of the mark types, `prepare(ctx)` returns what it adds to the context, see docs/extensions.md. */
 export declare function registerCoord(name: string, coord: Record<string, unknown>): void;
 /** A scheme of its own, e.g. the colors of a house style, for `scheme` of the categories and the scales as the ones of d3, `colors` are CSS colors, of a scheme of several sizes entry n the n colors (others null), `observable10` also the default colors; returns a function which restores the scheme registered before under that name. */
 export declare function registerScheme(name: string, colors: string[] | (string[] | null | undefined)[]): () => void;

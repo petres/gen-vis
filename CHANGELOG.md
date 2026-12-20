@@ -253,6 +253,12 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   margins and scales of the facets in the environment). The first load +0.21 kB gzip / +0.28 kB
   brotli (114.28 / 100.39 kB; budget 114.1 → 114.3, 100.2 → 100.5). Merged with the speed items
   (114.40 / 100.60 kB on their own) 114.99 / 101.08 kB: budget 115.0 / 101.1.
+- A coordinate system of a page (`registerCoord`) is experimental (docs, types): its functions of a
+  facet get the read-only context of the mark types (`marks/public.js`), no more the store of the
+  package, and `prepare(ctx)` returns what it adds to the context (e.g. the projection of a map)
+  instead of writing it; `ctx.env` (the environment of the chart: widths, font, inset, margins of
+  the styles of the page, type `Environment`) is documented for both. The first load +0.16 kB gzip
+  / +0.09 kB brotli (115.15 / 101.17 kB; budget 115.0 → 115.2, 101.1 → 101.2).
 
 ### Check and messages
 

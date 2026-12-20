@@ -9,6 +9,7 @@ import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createStore } from '@/store.js';
 import { layout } from '@/layout';
+import { coords, registerCoord } from '@/coords';
 import { exampleDefs, root, lineData, lineDef } from './helpers/fixtures.js';
 import { useDom, mountFrozen, nextTick, freezeDefs, errors } from './dom.js';
 
@@ -164,5 +165,44 @@ describe('D10: the layout in two stages', () => {
         const shown = layout(store, 900, wider);
         expect(shown.rows).not.toBe(view.rows);
         expect(shown.rows.every(r => r.c != 'Wien')).toBe(true);
+    });
+});
+
+describe('D10: the interface of a coordinate system of a page', () => {
+    test('its functions get the read-only context of the mark types, prepare returns what it adds', async () => {
+        const seen = {};
+        registerCoord('test:frame', {
+            ...coords.cartesian,
+            prepare: ctx => {
+                seen.prepare = ctx;
+                return { frame: ctx.innerWidth };
+            },
+            axes: ctx => {
+                seen.axes = ctx;
+                return [{ key: 'frame', attrs: { class: 'test-frame', width: ctx.frame }, element: 'rect' }];
+            },
+            raise: ctx => { seen.raise = ctx; },
+            hover: { ...coords.cartesian.hover, area: (ctx, parent) => {
+                seen.area = ctx;
+                return coords.cartesian.hover.area(ctx, parent);
+            } },
+        });
+        try {
+            const { el } = await mountFrozen({ def: lineDef({ coord: 'test:frame', marks: [] }), data: lineData });
+            expect(errors).toEqual([]);
+            const frame = el.querySelector('rect.test-frame');
+            expect(Number(frame.getAttribute('width'))).toBe(seen.prepare.innerWidth);
+            expect(seen.axes.frame).toBe(seen.prepare.innerWidth);
+            for (const ctx of [seen.prepare, seen.axes, seen.raise]) {
+                expect(Object.isFrozen(ctx)).toBe(true);
+                // the store of the mark types, not the one of the package
+                expect(ctx.store.coord).toBeUndefined();
+                expect(ctx.store.dim('y').column).toBe('value');
+                expect(() => { ctx.store.def.dims.y.column = 'other'; }).toThrow(TypeError);
+                expect(ctx.env.width).toBeGreaterThan(0);
+            }
+        } finally {
+            delete coords['test:frame'];
+        }
     });
 });

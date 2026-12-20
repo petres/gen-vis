@@ -1,7 +1,7 @@
-export { publicType };
+export { publicType, publicCoord };
 
-// The context of the mark types of a page (registerMarkType) is the one of
-// the facet with a store of its own: the parts of the store which are for
+// The context of the mark types and coordinate systems of a page
+// (registerMarkType, registerCoord) is the one of the facet with a store of its own: the parts of the store which are for
 // them, read-only, so the store of the package can change without them, and
 // a mark type can not change a chart behind the draw. See docs/extensions.md.
 
@@ -53,3 +53,16 @@ const publicContext = ctx => Object.freeze({ ...ctx, store: publicStore(ctx.stor
 
 // a mark type of a page: its functions get the context above
 const publicType = type => ({ ...type, marks: (groups, mark, ctx) => type.marks(groups, mark, publicContext(ctx)) });
+
+// a coordinate system of a page (experimental): its functions of a facet get
+// the context above, `prepare(ctx)` returns what it adds to the context (e.g.
+// the projection of a map), `names(store)` gets the store above, the module
+// of `load()` is one of its own as well
+const withContext = f => typeof f == 'function' ? (ctx, ...rest) => f(publicContext(ctx), ...rest) : f;
+const publicCoord = coord => ({
+    ...coord,
+    ...Object.fromEntries(['prepare', 'axes', 'raise', 'annotate'].map(k => [k, withContext(coord[k])])),
+    names: coord.names && (store => coord.names(publicStore(store))),
+    hover: coord.hover && Object.fromEntries(Object.entries(coord.hover).map(([k, f]) => [k, withContext(f)])),
+    load: coord.load && (() => coord.load().then(m => publicCoord(m.default ?? m))),
+});

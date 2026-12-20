@@ -313,7 +313,7 @@ const createFacet = (vis, initial, ruler = null) => {
         };
         const drawnGroups = new Map();
 
-        store.coord.prepare?.(ctx);
+        Object.assign(ctx, store.coord.prepare?.(ctx));
         // the elements of the draw before move with the transition of the view, see utils/draw.js
         withMotion(facet.transition ?? 0, () => {
             drawMarks(marks.filter(p => p.layer == 'below'));

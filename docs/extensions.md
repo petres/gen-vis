@@ -69,7 +69,9 @@ the `key` of the facet, its `rows`, the
 the positions and of the values), `stackOf(row)` (the start and the end of a
 stacked value), `scope` (the names of the references of the facet, see
 [names](definition.md#names)), `innerWidth`, `innerHeight` and `dims`
-(the sizes of the coordinate system, e.g. its `radius`), of maps also the
+(the sizes of the coordinate system, e.g. its `radius`), `env` (the
+environment of the chart on its page, e.g. the font of its texts, see
+[coordinate systems](#coordinate-systems)), of maps also the
 `projection` and the `path`. `curve: true` passes the `curve` of the mark,
 `coords` limits a type to coordinate systems, e.g. `cartesian:bar` to
 `cartesian`, `filled: true` says its marks are areas filled with the color of
@@ -121,10 +123,20 @@ the pointer events to the element `parent` and returns it,
 coordinate system loads its parts with its first chart, e.g. the ones of maps
 (`src/coords/geo.js`), again with the next one if it failed.
 
-A coordinate system works with the parts of the package themselves: its
-`ctx.store` is the store of the package, which is no stable interface. A
-coordinate system of a page is written against one version of the package
-and can need changes with a minor version of 5.x; the mark types above do not.
+The interface of a coordinate system is **experimental**: it can change
+with a minor version of 6.x until a page uses it. Its functions of a facet
+(`prepare`, `axes`, `raise`, `annotate` and the ones of `hover`) get the
+context of the mark types above, read-only, with the same small `store`;
+`names(store)` gets that store too, and so do the functions of the module of
+`load()`. `prepare(ctx)` returns what it adds to the context of the facet,
+e.g. `{ projection, path }` of a map, which the other functions and the mark
+types then find in their `ctx`; it does not write to `ctx`.
+
+`ctx.env` is the environment of the chart on its page, measured before the
+layout: `width` (of the plots), `visWidth` (of the chart, `totalWidth` of the
+names), `rowHeaderWidth`, the `fontFamily` and `fontSize` of its texts, the
+`tickInset` and the `styleMargins` of the styles of the page (`Environment`
+of the types). It is the same for the mark types.
 
 ## Schemes of colors
 

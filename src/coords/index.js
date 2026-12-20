@@ -3,6 +3,7 @@ export { coords, loadCoord, registerCoord };
 import cartesian from "@/coords/cartesian";
 import polar from "@/coords/polar";
 import geo from "@/coords/geo";
+import { publicCoord } from "@/marks/public";
 
 /**
  * The coordinate systems by name, `coord` of a definition:
@@ -22,8 +23,8 @@ import geo from "@/coords/geo";
  * The `ctx` is the facet, as the one of the mark types, see marks/index.js,
  * `ctx.inner` is the element of the marks and axes. The elements of the
  * functions are DOM elements, no d3 selections.
- * - `prepare(ctx)`: adds to the context before the axes and marks are drawn,
- *   e.g. the projection of a map
+ * - `prepare(ctx)`: returns what it adds to the context before the axes and
+ *   marks are drawn, e.g. the projection of a map
  * - `annotations`: the types of the annotations, `annotate(ctx, a)` returns
  *   the items of one (see drawLayer of utils/draw.js), see
  *   coords/annotations.js
@@ -75,6 +76,8 @@ const loadCoord = async name => {
     return coord;
 };
 
+// a coordinate system of a page, experimental: its functions get the
+// context of the mark types of a page, see marks/public.js and docs/extensions.md
 const registerCoord = (name, coord) => {
-    coords[name] = coord;
+    coords[name] = publicCoord(coord);
 };
