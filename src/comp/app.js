@@ -4,12 +4,10 @@ import { createStore } from '@/store.js';
 import { copyOf } from '@/utils/state';
 import { sameValue } from "@/utils/def";
 import { hashOf } from "@/utils/values";
-import { copyImage } from '@/utils/clipboard.js';
-import { lazy } from '@/utils/lazy';
-import { pixelsOf } from '@/utils/warn';
-import { layout } from '@/layout';
 import { el, emitter, setText } from '@/comp/html';
 import { createVis } from '@/comp/vis';
+import { createFiles, nameOf } from '@/comp/files';
+import { watchNear } from '@/comp/near';
 import '@/styles.css';
 
 // the heights of the visualisations drawn on the page by their definition,
@@ -87,15 +85,6 @@ const styleNonce = nonce => {
 // the events, see docs/usage.md "Events and slots"
 const events = { onRendered: 'rendered', onError: 'error', onHover: 'hover', onSelect: 'select', 'onUpdate:state': 'update:state' };
 
-// the margin of a lazy visualisation (see observe), one height of the
-// viewport, a string of the prop `lazy` (its numbers without a unit are
-// pixels, e.g. "800" of data-lazy) or a number of pixels
-const defaultMargin = '100% 0px';
-const rootMarginOf = lazy => typeof lazy == 'number' && Number.isFinite(lazy) ? `${lazy}px`
-    : typeof lazy == 'string' && lazy.trim() ? lazy.trim().split(/\s+/).map(m => /^-?\d*\.?\d+$/.test(m) ? `${m}px` : m).join(' ')
-    : defaultMargin;
-
-
 /**
  * A visualisation in `element` (in a new element `.vis-outer` at its end,
  * with `{ root: true }` the element is the one of the visualisation), see
@@ -124,9 +113,8 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
     let debugEl = null;
     let vis = null;
     let visLoads = null;
-    let observer = null;
-    // the observer of the load ahead and the load, see observe
-    let ahead = null;
+    // the end of the wait of a lazy visualisation, see observe
+    let stopWaiting = null;
     let prefetched = null;
     let removed = false;
     let heightKey = null;
@@ -306,49 +294,25 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
         retry: () => queueMicrotask(retry),
     };
 
-    // a lazy visualisation waits until it is near the viewport (one height
-    // of the viewport above or below it, or the margin of `lazy`), then it
-    // is drawn with the props it has then, also the ones changed while it
-    // waited, and stays drawn, false if it does not wait, e.g. without an
-    // IntersectionObserver (old browsers, jsdom). Ahead of it (three heights
-    // of the viewport) its files and data are loaded and prepared when the
-    // browser is idle, so it is drawn at once when it comes near.
+    // a lazy visualisation waits until it is near the viewport, then it is
+    // drawn with the props it has then, also the ones changed while it
+    // waited, and stays drawn, its files and data are loaded ahead of it,
+    // see comp/near.js; false if it does not wait, e.g. without an
+    // IntersectionObserver (old browsers, jsdom)
     const observe = () => {
-        if (props.lazy === false || typeof IntersectionObserver != 'function')
-            return false;
-        const near = entries => {
-            if (entries.some(e => e.isIntersecting)) {
-                stopObserving();
+        stopWaiting = watchNear(outer, props.lazy, {
+            near: () => {
+                stopWaiting = null;
                 init();
-            }
-        };
-        // a margin the browser refuses is the default one
-        try {
-            observer = new IntersectionObserver(near, { rootMargin: rootMarginOf(props.lazy) });
-        } catch (e) {
-            console.warn(`gen-vis: lazy: the margin '${props.lazy}' is not one of an IntersectionObserver, e.g. "800px 0px", one height of the viewport is used: ${e.message}`);
-            observer = new IntersectionObserver(near, { rootMargin: defaultMargin });
-        }
-        observer.observe(outer);
-        ahead = new IntersectionObserver(entries => {
-            if (entries.some(e => e.isIntersecting)) {
-                stopAhead();
-                whenIdle(prefetch);
-            }
-        }, { rootMargin: '300% 0px' });
-        ahead.observe(outer);
-        return true;
+            },
+            ahead: prefetch,
+        });
+        return Boolean(stopWaiting);
     };
     const stopObserving = () => {
-        observer?.disconnect();
-        observer = null;
-        stopAhead();
+        stopWaiting?.();
+        stopWaiting = null;
     };
-    const stopAhead = () => {
-        ahead?.disconnect();
-        ahead = null;
-    };
-    const whenIdle = fn => typeof requestIdleCallback == 'function' ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 100);
 
     // the sources of the load of the store, the ones of the props
     const sources = () => ({ def: props.def, defUrl: props.defFile, data: props.data, state: wantedState(), globals: props.globals,
@@ -356,7 +320,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
     // the load of a visualisation still waiting (see observe) with its
     // sources, null if the props changed since, the draw loads it anew
     const prefetch = () => {
-        if (removed || !observer || prefetched || (props.def === null && props.defFile === null))
+        if (removed || !stopWaiting || prefetched || (props.def === null && props.defFile === null))
             return;
         const given = sources();
         const done = store.init(given);
@@ -383,7 +347,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
 
     const init = async () => {
         // the props are used when it is near the viewport
-        if (observer || removed)
+        if (stopWaiting || removed)
             return;
         loadedDef = props.def && typeof props.def == 'object' ? JSON.stringify(props.def) : null;
         loadedDefaults = JSON.stringify(props.defaults ?? null);
@@ -520,94 +484,8 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
         emit('error', e.message);
     };
 
-    // the exports need the visualisation loaded, also while a new definition
-    // or new data is loaded they are refused, the image would be drawn
-    // with the props of the new one and the rows of the one before
-    const assertLoaded = () => {
-        if (!store.loaded)
-            throw new Error('The visualisation is not loaded yet, e.g. a lazy one out of view.');
-        if (store.loading)
-            throw new Error('The visualisation is not loaded yet, a new definition or new data is loaded.');
-        if (error)
-            throw new Error(`The visualisation shows an error, there is nothing to export: ${error}`);
-    };
-
-    // a copy of the visualisation for the images (see staticCopy of
-    // utils/export.js), the width of the images and the module of the export
-    const imageSource = async () => {
-        assertLoaded();
-        // the rows already loaded, the data is not loaded and parsed again,
-        // taken before the export is loaded, a new definition given
-        // meanwhile is not drawn with the rows of this one
-        const def = store.def;
-        const copy = {
-            def: store.givenDef, defFile: props.defFile, data: store.rows,
-            state: JSON.parse(JSON.stringify(store.state)),
-            // the ones applied, not ones changed in place by the page since
-            // (also the definition)
-            globals: store.globals,
-            defaults: store.chartDefaults,
-            slots: props.slots,
-            nonce: props.nonce,
-        };
-        // the classes of the page, e.g. of the styles of a card
-        const classes = [...outer.classList].filter(c => c != 'vis-loading' && c != 'vis-outer');
-        const exporting = await lazy.exporting();
-        // the width of `imageWidth` is the one of the chart, also of a
-        // definition with a width of its own, see staticCopy
-        // (of a hidden chart, which has no width on the screen, the one of
-        // the definition or the default)
-        const fixed = Boolean(props.imageWidth);
-        const screen = props.imageWidth == 'screen' ? outer.querySelector('.vis')?.getBoundingClientRect().width : null;
-        const width = screen || Number((props.imageWidth != 'screen' && props.imageWidth) || pixelsOf(def.width) || exporting.defaultWidth);
-        const mount = (holder, done, fixedWidth) => {
-            const shown = createGenVis(holder, { ...copy, onRendered: done.resolve, onError: done.reject }, { fixedWidth });
-            shown.el.classList.add(...classes);
-            return shown;
-        };
-        return { exporting, mount, width, fixed, nonce: props.nonce };
-    };
-
-    // the visualisation as a PNG (a Blob) without the controls, of a
-    // copy of the width of the images, see utils/export.js
-    const image = async () => {
-        const { exporting, mount, width, fixed, nonce } = await imageSource();
-        return await exporting.renderImage(outer, mount, { width, fixed, nonce });
-    };
-
-    // the visualisation as an SVG (a string) of the copy of the images, of
-    // the `parts` chosen, see docs/export.md and utils/export-svg.js
-    const exportSvg = async (options = {}) => {
-        const { exporting, mount, width, fixed, nonce } = await imageSource();
-        return await exporting.renderSvg(outer, mount, { ...options, width, fixed, nonce });
-    };
-
-    // the name of a file, the one of the prop, e.g. `download`, or the
-    // title (with the values of the globals)
-    const fileName = prop => {
-        const title = store.def.title;
-        return typeof prop == 'string' && prop ? prop : (title ? store.text(title) : 'gen-vis');
-    };
-
-    // a name of a file given, a text
-    const nameOf = name => typeof name == 'string' && name ? name : undefined;
-
-    // a file of its extension, the name is the argument or the one of
-    // fileName of the prop of its button
-    const saveAs = async (blob, ext, prop, name) => {
-        const { saveFile } = await lazy.exporting();
-        saveFile(blob, `${name ?? fileName(prop)}.${ext}`);
-    };
-    const exportPng = async name => saveAs(await image(), 'png', props.download, name);
-    // the rows shown in the columns of their dims, see utils/export.js
-    const exportCsv = async name => {
-        assertLoaded();
-        const { csvOf } = await lazy.exporting();
-        const rows = layout(store, store.env).rows;
-        await saveAs(new Blob([csvOf(store, rows)], { type: 'text/csv' }), 'csv', props.csv, name);
-    };
-    const saveSvg = async name => saveAs(new Blob([await exportSvg()], { type: 'image/svg+xml' }), 'svg', props.svg, name);
-    const copyPng = () => copyImage(image());
+    // the files of the chart, see comp/files.js
+    const { image, exportSvg, exportPng, exportCsv, saveSvg, copyPng } = createFiles({ store, outer, propsOf: () => props, errorOf: () => error, copyOf: createGenVis });
 
     // the rows shown as a table instead of the plots (true) or the chart
     // (false), without an argument the other one, e.g. of a button of the
@@ -642,7 +520,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
         if (reload)
             init();
         // a waiting visualisation which is not lazy anymore is loaded
-        if (changed('lazy') && props.lazy === false && observer) {
+        if (changed('lazy') && props.lazy === false && stopWaiting) {
             stopObserving();
             init();
         }

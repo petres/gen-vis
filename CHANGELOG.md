@@ -184,6 +184,12 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   option of the mount (`fixedWidth`), not a field the export writes into the store of the copy.
   The first load +0.14 kB gzip / +0.28 kB brotli (113.79 / 100.22 kB; budget 113.7 → 113.8,
   100.0 → 100.3).
+- D12: `createGenVis` and `createVis` split along their seams: the files of a chart (its PNG, SVG
+  and CSV, `comp/files.js`), the wait of a lazy chart near the viewport and its load ahead
+  (`comp/near.js`), the buttons of the footer (`comp/buttons.js`) and the slots (`comp/slots.js`);
+  `comp/app.js` 725 → 607 lines, `comp/vis.js` 710 → 515. The first load +0.29 kB gzip / −0.05 kB
+  brotli (114.09 / 100.16 kB; budget 113.8 → 114.1, 100.3 → 100.2): the interfaces of the parts,
+  and gzip finds less of the moved code in its window.
 
 ### Check and messages
 

@@ -5,9 +5,9 @@ import { clearMeasures } from '@/utils/measure';
 import { evaluate } from "@/utils/expr";
 import { markPath, sizeOf, warnOnce } from "@/utils/warn";
 import { dataAttribute, reducedMotion } from "@/utils/draw";
-import { canCopy } from "@/utils/clipboard.js";
-import { create } from "@/utils/dom";
-import { cleanHtml, el, patch, place, setHtml, setText, slotNodes, takeRange } from "@/comp/html";
+import { cleanHtml, el, patch, place, setHtml, setText } from "@/comp/html";
+import { keepIf, slotPart } from "@/comp/slots";
+import { createButtons } from "@/comp/buttons";
 import { createFacets } from "@/comp/facets";
 import { createLegends, annotationsLegend } from "@/comp/legends";
 import { createControl } from "@/comp/control";
@@ -15,68 +15,8 @@ import { highlightStyle } from "@/utils/highlight";
 import { lazy } from "@/utils/lazy";
 import { innerWidth, measureEnv } from "@/comp/env";
 
-// the icons of the buttons, copy, check, file-text, image and download of
-// the feather icons, table of the lucide icons
-const icons = {
-    copy: 'M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
-    copied: 'M20 6L9 17l-5-5',
-    csv: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
-    download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
-    svg: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21',
-    table: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18M3 15h18M12 3v18',
-};
-
-// a button of the footer with its icon, type="button" does not submit a
-// form around the visualisation
-const button = (cls, onClick) => {
-    const b = el('button', { type: 'button', class: cls });
-    const svg = b.appendChild(create('svg'));
-    patch(svg, { viewBox: '0 0 24 24', width: '14', height: '14' });
-    svg.appendChild(create('path'));
-    b.addEventListener('click', onClick);
-    return b;
-};
-
 // the charts of a page have ids of their own, the scope of their stylesheets
 let count = 0;
-
-// the same props of a slot, its content is drawn again otherwise
-const sameProps = (a, b) => a && b && Object.keys(a).length == Object.keys(b).length
-    && Object.keys(a).every(k => a[k] === b[k]);
-
-// the content of a slot in `parent` before `before`, drawn again if the
-// slot or its props change, see docs/usage.md "Events and slots". Its nodes are
-// the ones from its first to its last, also the ones which the slot adds
-// between them later, e.g. Vue (see vue-adapter.js), they are removed
-// together, see takeRange
-const slotPart = () => {
-    let first = null, last = null, fn = null, props = null;
-    const remove = () => {
-        if (first)
-            takeRange(first, last);
-        first = last = null;
-    };
-    return {
-        draw(parent, slot, next, before = null) {
-            if (slot === fn && sameProps(props, next)) {
-                if (first && (first.parentNode !== parent || last.nextSibling !== before))
-                    parent.insertBefore(takeRange(first, last), before);
-                return;
-            }
-            remove();
-            fn = slot;
-            props = next;
-            const nodes = slotNodes(slot(next));
-            nodes.forEach(n => parent.insertBefore(n, before));
-            first = nodes[0] ?? null;
-            last = nodes.at(-1) ?? null;
-        },
-        clear() {
-            remove();
-            fn = props = null;
-        },
-    };
-};
 
 /**
  * The visualisation of a loaded definition (the element `.vis`): the
@@ -92,7 +32,7 @@ const slotPart = () => {
  * (see update) only after a change of the state or of the width.
  */
 const createVis = (app, failed = null) => {
-    const { store, files } = app;
+    const { store } = app;
     const slots = () => app.slots() ?? {};
     const texts = () => store.locale.texts;
 
@@ -102,11 +42,8 @@ const createVis = (app, failed = null) => {
     let view = null;
     let env = null;
     let controls = [];
-    // the check instead of the icon of the copy for a while
-    let copied = false;
-    const clipboard = canCopy();
     let removed = false;
-    let resizeObserver = null, resizeTimeout = null, copiedTimeout = null;
+    let resizeObserver = null, resizeTimeout = null;
     // a draw is due (see invalidate), a new view of a state set from outside
     let queued = false;
     let stateSet = false;
@@ -164,17 +101,13 @@ const createVis = (app, failed = null) => {
     const parts = { top: null, left: null, right: null, bottom: null };
     const legends = {};
     let body = null, bodyKind = null, plots = null, sides = null, facets = null, facetsIn = null, drawnView = null;
-    // the container of the buttons and its buttons by their class, see drawButtons
-    let buttons = null;
-    const shownButtons = new Map();
     // the table instead of the plots (see app.table), its module, loaded
     // with the first one, and the view drawn in it
     let table = null, tableModule = null, tableLoad = null, tableView = null;
-    // (of the slot of the buttons: true or false, else the other one, e.g.
-    // of the event of a listener, `onclick: table`)
-    const toggleTable = on => app.table.show(typeof on == 'boolean' ? on : undefined);
-    const headerSlot = slotPart(), footerSlot = slotPart(), buttonsSlot = slotPart();
+    const headerSlot = slotPart(), footerSlot = slotPart();
     root.appendChild(footer);
+    // the buttons in the footer, see buttons.js
+    const buttons = createButtons({ app, footer, texts, invalidate: () => invalidate() });
 
     const highlight = info => facets?.highlight(info.dim === undefined ? null : {[info.dim]: info.key});
 
@@ -291,28 +224,6 @@ const createVis = (app, failed = null) => {
         update(false, true);
     });
 
-    const savePng = async () => {
-        try {
-            await files.save();
-        } catch (error) {
-            console.error(error);
-        }
-    };
-    const copyPng = async () => {
-        try {
-            await files.copy();
-            copied = true;
-            invalidate();
-            clearTimeout(copiedTimeout);
-            copiedTimeout = setTimeout(() => {
-                copied = false;
-                invalidate();
-            }, 1500);
-        } catch (error) {
-            console.error(error);
-        }
-    };
-
     // the legends of a position in their container, a new container has new legends
     const drawLegends = (key, container, names) => {
         // the entries may be new ones, see markLegends
@@ -320,14 +231,6 @@ const createVis = (app, failed = null) => {
         if (legends[key]?.container !== container)
             legends[key] = { container, legends: createLegends(vis, container) };
         legends[key].legends.update(names, view);
-    };
-
-    // an element which is `wanted`, the one before or a new one, removed otherwise
-    const keepIf = (node, wanted, make) => {
-        if (wanted)
-            return node ?? make();
-        node?.remove();
-        return null;
     };
 
     // the facets in their container, new ones in a new one
@@ -490,52 +393,9 @@ const createVis = (app, failed = null) => {
             footerSpan ??= footerContent.appendChild(el('span'));
             setHtml(footerSpan, footerHtml);
         }
-        drawButtons(own);
+        buttons.draw(own, view?.facets[0]?.margins.right ?? 0);
         if (!beforeWidth)
             app.drawn();
-    };
-
-    // the buttons of the page (the slot buttons), table, copy, csv, svg and
-    // download, at the right end of the plots; an error of a file is logged,
-    // the chart stays as it is
-    const drawButtons = own => {
-        const { copy, csv, svg, download, table: tableProp } = app.props();
-        if (!(own.buttons || (copy && clipboard) || csv || svg || download || tableProp)) {
-            buttons?.remove();
-            buttonsSlot.clear();
-            buttons = null;
-            shownButtons.clear();
-            return;
-        }
-        buttons ??= footer.appendChild(el('div', { class: 'vis-buttons' }));
-        patch(buttons, { class: 'vis-buttons', style: { marginRight: `${view?.facets[0]?.margins.right ?? 0}px` } });
-        const t = texts();
-        const tableShown = app.table.shown();
-        // in their order: the class, shown, the click, the title, the
-        // label (the title by default) and the icon; the table is a toggle
-        // of a constant name, pressed while the table is shown
-        const order = [
-            { cls: 'vis-table', shown: tableProp, click: () => toggleTable(), title: tableShown ? t.showChart : t.table, label: t.table, icon: 'table', pressed: String(tableShown) },
-            { cls: 'vis-copy', shown: copy && clipboard, click: () => copyPng(), title: copied ? t.copied : t.copy, icon: copied ? 'copied' : 'copy' },
-            { cls: 'vis-csv', shown: csv, click: () => files.csv().catch(console.error), title: t.csv, icon: 'csv' },
-            { cls: 'vis-download-svg', shown: svg, click: () => files.svg().catch(console.error), title: t.svg, icon: 'svg' },
-            { cls: 'vis-download', shown: download, click: () => savePng(), title: t.download, icon: 'download' },
-        ].map(({ cls, shown, click, title, label = title, icon, pressed }) => {
-            const b = keepIf(shownButtons.get(cls), shown, () => button(cls, click));
-            if (!b) {
-                shownButtons.delete(cls);
-                return null;
-            }
-            shownButtons.set(cls, b);
-            patch(b, { type: 'button', class: `vis-button ${cls}`, title, 'aria-label': label, 'aria-pressed': pressed });
-            patch(b.querySelector('path'), { d: icons[icon] });
-            return b;
-        }).filter(Boolean);
-        order.reduceRight((after, b) => place(buttons, b, after), null);
-        if (own.buttons)
-            buttonsSlot.draw(buttons, own.buttons, { save: files.save, copy: files.copy, csv: files.csv, svg: files.svg, canCopy: clipboard, table: toggleTable, tableShown }, order[0] ?? null);
-        else
-            buttonsSlot.clear();
     };
 
     // the changes are drawn together, once, in a microtask, e.g. of
@@ -645,12 +505,11 @@ const createVis = (app, failed = null) => {
             resizeObserver?.disconnect();
             document.fonts?.removeEventListener?.('loadingdone', fontsLoaded);
             clearTimeout(resizeTimeout);
-            clearTimeout(copiedTimeout);
             facets?.destroy();
             controls.forEach(f => f.destroy());
             headerSlot.clear();
             footerSlot.clear();
-            buttonsSlot.clear();
+            buttons.destroy();
         },
     };
 };
