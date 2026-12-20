@@ -29,7 +29,7 @@ const newest = dir => Math.max(...readdirSync(dir, { recursive: true }).map(f =>
 // `build()` while no other test file of this checkout builds `name`: a
 // directory is the lock, one older than three minutes is of a build which
 // was stopped
-const exclusive = async (name, build) => {
+export const exclusive = async (name, build) => {
     const lock = path.join(tmpdir(), `gen-vis-build-${createHash('sha1').update(root).digest('hex').slice(0, 10)}-${name}`);
     for (;;) {
         try {
