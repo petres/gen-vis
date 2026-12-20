@@ -166,7 +166,12 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   `utils/expr.js` reads it without an import cycle.
 - The titles of the axes of panels are at the outer facets by default, as documented; the schema
   (and so the reference) said `all`, it says both now.
-- The first load (the base chunk, gzip) grows by 298 bytes for the whole set (117,479 to 117,777).
+- The first load grows by 298 bytes gzip for the whole set as measured on its own (117,479 to
+  117,777); on the one-file build it is 0.45 kB gzip / 0.24 kB brotli: 113.65 / 99.94 kB (budget
+  113.2 → 113.7, 99.7 → 100.0). The descriptors of the transforms and the templates now in the base
+  are most of it. The tables of the transforms the check shares with their computation
+  (`utils/transform-details.js`) moved from the part of the check into the one of the transforms,
+  which the check loads with it: validate 48.7 → 48.3 kB, transform-types 6.7 → 7.2 kB.
 
 ### Check and messages
 
