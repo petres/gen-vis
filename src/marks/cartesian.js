@@ -19,7 +19,7 @@ const barScale = (mark, ctx, prop, type) => {
 // the default width of the bars of a categorical scale
 const barWidth = (scale, type) => {
     if (!scale.step)
-        throw new Error(`the ${kindOf(type)}s of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orient": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
+        throw new Error(`the ${kindOf(type)}s of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orientation": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
     return barBand(scale);
 };
 
