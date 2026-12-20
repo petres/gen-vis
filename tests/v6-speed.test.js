@@ -4,6 +4,7 @@
 import { describe, test, expect, vi } from 'vitest';
 import { getLocale } from '@/utils/locale';
 import { scriptAttr } from '@/utils/dom';
+import { labelProps } from '@/coords/ticks';
 import { dateReader, inferType, oddValues, prepareData, toDate, updateData } from '@/utils/data';
 
 describe('the default format of dates reads their times at the first value (S1)', () => {
@@ -138,5 +139,27 @@ describe('the names of attributes are classified once, the rule is the same (S4)
         expect(scriptAttr(name, value, tag)).toBe(expected);
         scriptAttr(name, 'red', tag);
         expect(scriptAttr(name, value, tag)).toBe(expected);
+    });
+});
+
+describe('the props of the labels of ticks find the first row of a tick when it is asked for (S8)', () => {
+    test('the values of the first row of each tick, the rows read up to it', () => {
+        // (the rows read, of their index)
+        let reads = 0;
+        const list = [[2020, 'a'], [2021, 'b'], [2020, 'c'], [2022, 'd'], [2023, 'e']].map(([year, short]) => ({ year, short }));
+        const rows = new Proxy(list, { get: (t, k) => (typeof k == 'string' && /^\d+$/.test(k) && reads++, t[k]) });
+        const store = { dim: () => ({}), prop: () => undefined };
+        const labelsOf = labelProps({ store, rows, scope: {} }, 'year', { props: { text: '@short', year: '@year' } });
+        expect(reads).toBe(0);
+        expect(labelsOf(2021)).toEqual({ text: 'b', year: 2021 });
+        expect(reads).toBe(2);
+        expect(labelsOf(2020)).toEqual({ text: 'a', year: 2020 });
+        expect(labelsOf(2022)).toEqual({ text: 'd', year: 2022 });
+        expect(reads).toBe(4);
+        // a tick without rows reads all of them once
+        expect(labelsOf(2030)).toEqual({ year: 2030 });
+        expect(labelsOf(2023).text).toBe('e');
+        expect(reads).toBe(5);
+        expect(labelProps({ store, rows, scope: {} }, 'year', {})).toBe(null);
     });
 });

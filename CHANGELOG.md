@@ -28,6 +28,9 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
 - S4: the name of an attribute which is written is classified once (a handler, a link, a text or
   another value), not by three patterns at every write; the rule of what is not set is the same, a
   test of its cases (`on*`, links of `javascript:` and `data:`, `url(` and escapes of CSS).
+- S8: the props of the labels of an axis (`axis.labels.props`) find the first row of a tick when the
+  tick asks for it, reading the rows up to it, not a map of all rows per axis in the margins and in
+  the draw.
 
 ### Engine
 
