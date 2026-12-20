@@ -70,6 +70,16 @@ The plan is [docs/plan-6.0.md](docs/plan-6.0.md), the findings with their eviden
   the ones of polar charts are); until then only their names are known, e.g. to the check. The
   first load is 0.86 kB gzip / 0.74 kB brotli smaller: 114.2 / 100.5 kB; the part of maps 16.5 →
   17.5 kB. `coords/geo.js` stays (0.2 kB: the names of the projections, which the check needs).
+- Z10: the decompressors of parquet files other than snappy are the page's: `registerCompressors(compressors)`
+  of `@preschen/gen-vis` (and of `/check`), e.g. with `compressors` of hyparquet-compressors, before
+  the charts load (docs/usage.md, "Parquet"). Without them a file of another compression is an error
+  which names it ("the parquet file is compressed with ZSTD, …"). The package no longer ships the
+  codecs of brotli, zstd, gzip and lz4 (the brotli one alone 66.5 kB gzip): the tarball is 540 kB
+  packed instead of 612, and so is every copy of `dist-lib/esm` downstream. All 67 parquet files
+  of `data/` and of the users downstream are snappy. Polars writes zstd by default
+  (`compression="snappy"`). gzip by the `DecompressionStream` of the browser is not possible: the
+  reader decompresses synchronously. The first load +0.04 kB (budget of brotli 100.5 → 100.6),
+  the parquet reader −0.12 kB. The CLI reads snappy only.
 
 ### Speed
 

@@ -66,3 +66,33 @@ describe('Z8: the mark types of maps are loaded with the first map', () => {
         expect(() => markTypes['geo:region'].marks([], {}, { store: { def: { geo: {} } } })).not.toThrow(/of maps/);
     });
 });
+
+describe('Z10: the decompressors of parquet other than snappy are registered by the page', () => {
+    const file = async codec => {
+        const zlib = await import('node:zlib');
+        const { parquetWriteBuffer } = await import('hyparquet-writer');
+        const compressors = { GZIP: b => new Uint8Array(zlib.gzipSync(b)), BROTLI: b => new Uint8Array(zlib.brotliCompressSync(b)) };
+        return parquetWriteBuffer({ codec, compressors, columnData: [{ name: 'a', data: [1, 2], type: 'INT32' }] });
+    };
+
+    test('without them a file of another compression names it', async () => {
+        const { parseData } = await import('@/utils/data');
+        expect(await parseData(await file('SNAPPY'))).toEqual([{ a: 1 }, { a: 2 }]);
+        await expect(parseData(await file('BROTLI'))).rejects.toThrow(/compressed with BROTLI.*registerCompressors/);
+    });
+
+    test('with the ones of hyparquet-compressors, of the package and of check.js', async () => {
+        const { parseData } = await import('@/utils/data');
+        const { compressors } = await import('@/utils/codecs');
+        const { registerCompressors } = await import('@/index.js');
+        expect((await import('@/check.js')).registerCompressors).toBe(registerCompressors);
+        registerCompressors((await import('hyparquet-compressors')).compressors);
+        try {
+            for (const codec of ['GZIP', 'BROTLI'])
+                expect(await parseData(await file(codec))).toEqual([{ a: 1 }, { a: 2 }]);
+        } finally {
+            Object.keys(compressors).forEach(k => delete compressors[k]);
+        }
+        await expect(parseData(await file('GZIP'))).rejects.toThrow(/compressed with GZIP/);
+    });
+});

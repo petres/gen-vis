@@ -140,6 +140,26 @@ transforms (~4 kB), the layout of panels (~1 kB), the legend of scales of colors
 `Intl` (~1 kB) other than `de` and `en`, the parquet reader (~18 kB) for
 parquet data, and the PNG, the SVG and the CSV (~9 kB) with the first one.
 
+### Parquet
+
+The parquet reader reads snappy, the compression of arrow (R, Python), pandas
+and duckdb by default. A page whose files are compressed otherwise (gzip,
+brotli, zstd, e.g. polars by default, or lz4) registers the decompressors
+once, before its charts load, e.g. the ones of
+[hyparquet-compressors](https://www.npmjs.com/package/hyparquet-compressors)
+(75 kB gzipped, most of it brotli):
+
+```js
+import { registerCompressors } from '@preschen/gen-vis';
+import { compressors } from 'hyparquet-compressors';
+registerCompressors(compressors);
+```
+
+(of `@preschen/gen-vis/check` for scripts which read data with `parseData`).
+Without them a chart of such a file shows an error which names its
+compression. The CLI (`gen-vis export`, `gen-vis check`) reads snappy only:
+write the files with snappy, e.g. `compression="snappy"` of polars.
+
 ## Vue component
 
 ```js

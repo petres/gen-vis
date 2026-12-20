@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import { translate } from '@/utils/language.js';
 import { resolve, variants } from '@/utils/resolve.js';
 import { variantsOf } from '@/utils/def.js';
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, onTestFinished } from 'vitest';
 import zlib from 'node:zlib';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { toNumber } from '@/utils/values';
@@ -285,6 +285,10 @@ describe('parseData', () => {
     });
 
     test('parquet with other compressions than snappy, e.g. zstd of polars', async () => {
+        // (registered by the page since 6.0, see tests/v6-build.test.js)
+        const { compressors: registered, registerCompressors } = await import('@/utils/codecs');
+        registerCompressors((await import('hyparquet-compressors')).compressors);
+        onTestFinished(() => Object.keys(registered).forEach(k => delete registered[k]));
         // the writer only has snappy
         const compressors = {
             GZIP: b => new Uint8Array(zlib.gzipSync(b)),
