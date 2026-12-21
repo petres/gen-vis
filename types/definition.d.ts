@@ -258,7 +258,7 @@ export interface GenVisDefinition {
     /**
      * The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map).
      */
-    coord?: `=${string}` | ('cartesian' | 'polar' | 'geo') | `${string}:${string}`;
+    coord?: `=${string}` | ('cartesian' | 'polar' | 'geo') | (string & {});
     locale?: Locale;
     /**
      * The language of the texts in several languages (e.g. { "de": "Bevölkerung", "en": "Population" }), a tag, e.g. en, or a global, e.g. @lang of a control or of the page; the locale of the numbers and dates without `locale`; by default the language of `locale`.

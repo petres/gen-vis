@@ -115,6 +115,8 @@ describe('validateDef', () => {
         expect(validateDef(def)).toEqual([
             `$schema: ${five}`,
             "marks[0].orient: 'orient' is 'orientation' in gen-vis 6, see `gen-vis migrate`",
+            // (5 read it of every mark, 6 of the ones it orients)
+            "marks[0].orientation: no key of a cartesian:line mark, one of 'rule', 'bar', 'circle', 'text' marks",
             expect.stringMatching(/^marks\[0\]\.curve: unknown curve 'nope'/),
         ]);
         const hint = 'e.g. "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json"; `gen-vis migrate` rewrites a definition of gen-vis 5 as one of 6, see docs/migration-6.md';
@@ -162,9 +164,8 @@ describe('validateDef', () => {
         def.dims.c = { column: 'land', props: { categories: { Wien: {} } } };
         def.marks = { type: 'cartesian:line', categories: ['c'], highlight: 'row', d: { ...def.marks.d } };
         expect(validateDef(def)).toEqual([
+            'marks[0].categories: unknown key of a cartesian:line mark',
             expect.stringMatching(/^dims\.c\.props: unknown key/),
-            // a list is no attribute of a mark
-            expect.stringMatching(/^marks\[0\]\.categories: expected /),
             'marks[0].highlight: expected an object',
         ]);
     });
@@ -185,7 +186,7 @@ describe('validateDef', () => {
         def.marks.curve = 'smooth';
         expect(validateDef(def)).toEqual([`marks[0].curve: unknown curve 'smooth', expected one of ${curveNames.map(c => `'${c}'`).join(', ')}`]);
         def.marks = { type: 'svg:circle', by: ['c'], curve: 'monotoneX' };
-        expect(validateDef(def)).toEqual([`marks[0].curve: only used by 'cartesian:line', 'cartesian:area', 'polar:line', 'polar:area'`]);
+        expect(validateDef(def)).toEqual([`marks[0].curve: no key of a svg:circle mark, one of 'line', 'area' marks`]);
     });
 
     test('all mark types are implemented', () => {
@@ -234,7 +235,10 @@ describe('validateDef', () => {
         const def = base();
         def.marks.type = 'test:type';
         expect(validateDef(def)).toEqual([expect.stringMatching(/^marks\[0\]\.type: unknown mark type 'test:type'/)]);
+        // its keys: the ones of every mark, the positions and the ones it declares
         registerMarkType('test:type', { marks() {} });
+        expect(validateDef(def)).toEqual([expect.stringMatching(/^marks\[0\]\.d: no key of a test:type mark, one of 'line', 'area' marks/)]);
+        registerMarkType('test:type', { marks() {}, keys: ['d'] });
         expect(validateDef(def)).toEqual([]);
         delete markTypes['test:type'];
     });
@@ -262,24 +266,23 @@ describe('validateDef', () => {
         def.dims.x.axis = { ticks: '=steps(@innerWidth)' };
         // (of the dim of the lines, one value per line)
         def.marks['stroke-width'] = '=format(@c)';
-        def.marks.fill = { fromat: ['@c', ',.1f'] };
         def.marks.opacity = "=steps(@innerWidth, {small: 0.5, 500: 1})";
-        def.marks.title = '=if(@c)';
-        def.marks['data-v'] = '=var(1)';
+        def.marks.props = { 'data-f': { fromat: '@c' }, title: '=if(@c)', 'data-v': '=var(1)' };
         expect(validateDef(def)).toEqual([
             `dims.x.axis.ticks: expression "=steps(@innerWidth)": expected a value and its steps, e.g. steps(@totalWidth, {0: 220, 550: 250})`,
-            `marks[0].stroke-width: expression "=format(@c)": expected a value and a d3 format, e.g. format(@y, ',.1f')`,
             // an object of one key close to an operator is a nested prop
-            `marks[0].fill.fromat: a nested prop, not an expression, did you mean "=format(…)"?`,
+            `marks[0].props.data-f.fromat: a nested prop, not an expression, did you mean "=format(…)"?`,
+            `marks[0].props.title: expression "=if(@c)": expected a condition, its value and the value otherwise, e.g. if(@y > 0, 'green', 'red')`,
+            `marks[0].props.data-v: expression "=var(1)": expected a name or a name and its default, e.g. var('year', 2024)`,
+            `marks[0].stroke-width: expression "=format(@c)": expected a value and a d3 format, e.g. format(@y, ',.1f')`,
             `marks[0].opacity: expression "=steps(@innerWidth, {small: 0.5, 500: 1})": the cut of a step is a number`,
-            `marks[0].title: expression "=if(@c)": expected a condition, its value and the value otherwise, e.g. if(@y > 0, 'green', 'red')`,
-            `marks[0].data-v: expression "=var(1)": expected a name or a name and its default, e.g. var('year', 2024)`,
         ]);
     });
 
     test('match props and props of props, also in the string syntax', () => {
         const def = base();
-        def.marks = { ...def.marks, type: 'svg:circle', d: undefined };
+        const { d, ...circle } = def.marks;
+        def.marks = { ...circle, type: 'svg:circle' };
         def.marks.r = "=match(@c, {Wien: @nope}, @x:scaled)";
         def.marks.cx = '=(@unknown * 2) + 2';
         def.marks.cy = '=match(@c)';
@@ -475,15 +478,15 @@ describe('validateDef', () => {
 
         def.dims.c.legend.props.title = '@innerWidth';
         def.dims.x.scale.range = [0, '@radius'];
-        def.marks = { ...def.marks, fill: '@colour', 'data-y0': '@y:start:scaled' };
+        def.marks = { ...def.marks, fill: '@colour', props: { 'data-y0': '@y:start:scaled' } };
         def.height = '=steps(@innerWidth, {0: 300})';
         def.filter.c = '@h';
         def.annotations[0].props.stroke = '@color';
         expect(validateDef(def)).toEqual([
             "dims.x.scale.range[1]: unknown reference 'radius', expected one of 'g', 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
             "dims.c.legend.props.title: unknown reference 'innerWidth', expected one of 'g', 'totalWidth', 'name', 'visible', 'color'",
+            "marks[0].props.data-y0: unknown reference 'y:start:scaled'",
             "marks[0].fill: unknown reference 'colour', did you mean 'color'?",
-            "marks[0].data-y0: unknown reference 'y:start:scaled'",
             "filter.c: unknown reference 'h', expected one of 'g', 'totalWidth'",
             "annotations[0].props.stroke: unknown reference 'color'",
             `height: expression "=steps(@innerWidth, {0: 300})": unknown reference 'innerWidth', expected one of 'g', 'totalWidth'`,
@@ -496,7 +499,7 @@ describe('validateDef', () => {
         def.dims.y.axis = false;
         expect(validateDef(def).filter(w => w.includes("reference 'y:start:scaled'") || w.includes("reference 'radius'"))).toEqual([]);
         // the radius is a name of the facets of polar charts, e.g. of the hole of a donut
-        def.marks.innerRadius = '=@radius * 0.5';
+        def.marks = { ...def.marks, type: 'arc', innerRadius: '=@radius * 0.5' };
         expect(validateDef(def).filter(w => w.includes('innerRadius'))).toEqual([]);
     });
 
@@ -536,11 +539,11 @@ describe('validateDef', () => {
         def.marks[0].halo = 2;
         def.marks[0].spread = 12;
         expect(validateDef(def)).toEqual([
-            "marks[0].halo: a halo behind the texts of a text or label mark (also of polar charts and maps), true or its width",
             "marks[1].data[0].y: unknown reference 'unknown', expected one of 'target', 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
             `marks[1].select: expected 'first', 'last' or the min or max of a dim, e.g. { "max": "x" }`,
             "marks[1].text: unknown reference 'label'",
-            "marks[0].spread: no effect on a cartesian:line mark, it moves the texts of cartesian and polar charts apart",
+            "marks[0].halo: no key of a cartesian:line mark, one of 'text' marks",
+            "marks[0].spread: no key of a cartesian:line mark, one of 'text' marks",
             "marks[1].layer: unknown layer 'front', expected one of 'below', 'above'",
         ]);
         delete def.marks[0].halo;
@@ -595,8 +598,8 @@ describe('validateDef', () => {
         ];
         expect(validateDef(def).filter(w => w.startsWith('marks'))).toEqual([
             "marks[1].object: the object of the TopoJSON of a mark of 'geo:mesh', a string",
-            "marks[2].object: the object of the TopoJSON of a mark of 'geo:mesh', a string",
-            "marks[2].borders: the borders of a mark of 'geo:mesh', one of 'all', 'inner', 'outer'",
+            "marks[2].object: no key of a geo:region mark, one of 'mesh' marks",
+            "marks[2].borders: no key of a geo:region mark, one of 'mesh' marks",
             "marks[1].borders: unknown borders 'between', expected one of 'all', 'inner', 'outer'",
         ]);
     });
@@ -1007,19 +1010,24 @@ describe('validateDef in the words of 5.0, the keys of marks and the data', () =
         expect(validateDef({ ...base(), marks: { type: 'label', text: '@y' } })).toEqual([]);
     });
 
-    test('typos of the keys of a mark and of attributes of svg, other keys are attributes', () => {
+    test('typos of the keys of a mark: the key of its type it probably is, an attribute of svg is one of its props', () => {
         const marks = { type: 'line', by: 'c', bye: 'c', filtr: { c: 'Wien' }, stak: true, curv: 'step', highligt: { opacity: 1 }, 'strok-width': 2,
-            'stroke-width': 2, 'data-kind': 'a', label: 'x', mode: 'm' };
+            'stroke-width': 2, 'data-kind': 'a', label: 'x', mode: 'm', r: 3, 'stroke-linecap': 'round', props: { 'stroke-linejoin': 'round' } };
         expect(validateDef({ ...base(), marks })).toEqual([
-            "marks[0].bye: unknown key, did you mean 'by'? (other keys are attributes of the elements)",
-            "marks[0].filtr: unknown key, did you mean 'filter'? (other keys are attributes of the elements)",
-            "marks[0].stak: unknown key, did you mean 'stack'? (other keys are attributes of the elements)",
-            "marks[0].curv: unknown key, did you mean 'curve'? (other keys are attributes of the elements)",
-            "marks[0].highligt: unknown key, did you mean 'highlight'? (other keys are attributes of the elements)",
-            "marks[0].strok-width: no attribute of svg, did you mean 'stroke-width'?",
-            "marks[0].label: unknown key, did you mean 'layer'? (other keys are attributes of the elements)",
-            // a key which is neither one of a mark nor an attribute of its element
-            'marks[0].mode: no key of a mark and no attribute of svg, it has no effect (the other keys of a mark are attributes of its elements)',
+            // an attribute of svg which is a key of no mark: where it goes
+            "marks[0].data-kind: 'data-kind' is no key of a line mark in gen-vis 6, an attribute of svg is one of 'props', see `gen-vis migrate`",
+            "marks[0].stroke-linecap: 'stroke-linecap' is no key of a line mark in gen-vis 6, an attribute of svg is one of 'props', see `gen-vis migrate`",
+            "marks[0].bye: unknown key of a line mark, did you mean 'by'?",
+            "marks[0].filtr: unknown key of a line mark, did you mean 'filter'?",
+            "marks[0].stak: unknown key of a line mark, did you mean 'stack'?",
+            "marks[0].curv: unknown key of a line mark, did you mean 'curve'?",
+            "marks[0].highligt: unknown key of a line mark, did you mean 'highlight'?",
+            "marks[0].strok-width: unknown key of a line mark, did you mean 'stroke-width'?",
+            "marks[0].label: unknown key of a line mark, did you mean 'layer'?",
+            // a key which is neither one of a mark nor an attribute of svg
+            'marks[0].mode: unknown key of a line mark',
+            // a key of other marks
+            "marks[0].r: no key of a line mark, one of 'circle' marks",
         ]);
     });
 
@@ -1153,11 +1161,13 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
             `marks[0].color: 'region' is a column of the data, not a color: a mark per category of a dim in its color is "by": "region" (or "stroke": "region"), with a dim of the column, e.g. "dims": { "region": "region" }`]);
         expect(validateDef(def({ marks: { type: 'line', color: 'region', 'stroke-width': 2 } }))).toEqual([
             `marks[0].color: 'region' is a dim, not a color: a mark per category of a dim in its color is "by": "region" (or "stroke": "region")`]);
-        // a color is an attribute, the width of a line its stroke-width, keys of other elements have no effect
-        expect(validateDef(def({ marks: { type: 'line', by: 'region', color: 'red', width: 3, r: 2, wish: 1, 'data-k': 1 } }))).toEqual([
+        // a color is an attribute (of props), the width of a line its stroke-width, keys of other marks have no effect
+        expect(validateDef(def({ marks: { type: 'line', by: 'region', color: 'red', width: 3, r: 2, wish: 1, props: { 'data-k': 1, r: 2 } } }))).toEqual([
+            'marks[0].color: no key of a line mark: an attribute of svg is one of its props, e.g. "props": { "color": "red" }',
             'marks[0].width: the width of a line is "stroke-width", e.g. "stroke-width": 2',
-            'marks[0].r: no attribute of the path of a line mark (it is one of other elements), it has no effect',
-            'marks[0].wish: no key of a mark and no attribute of svg, it has no effect (the other keys of a mark are attributes of its elements)',
+            "marks[0].r: no key of a line mark, one of 'circle' marks",
+            'marks[0].wish: unknown key of a line mark',
+            'marks[0].props.r: no attribute of the path of a line mark (it is one of other elements), it has no effect',
         ]);
         // the size of a tick, the radius of a polar point, the width of a bar, typos of the highlight
         expect(validateDef(def({ marks: [{ type: 'tick', size: 0.5 }, { type: 'bar', width: 4 }] }))).toEqual([]);
@@ -1171,7 +1181,7 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
             marks: { type: 'point', props: { 'data-v': "=format(@y, '.1z')" } }, transform: { type: 'format', column: 'month', format: '%W%', as: 'w' } }))).toEqual([
             `dims.x.axis.format: '%b %J' is no d3 time format (unknown directive '%J'), e.g. "%b %Y"`,
             `dims.y.format: ',.2q' is no d3 format of numbers (unknown type 'q'), e.g. ",.0f"`,
-            `marks[0].data-v: expression "=format(@y, '.1z')": '.1z' is no d3 format of numbers (unknown type 'z'), e.g. ",.0f"`,
+            `marks[0].props.data-v: expression "=format(@y, '.1z')": '.1z' is no d3 format of numbers (unknown type 'z'), e.g. ",.0f"`,
             `transform[0].format: '%W%' is no d3 time format (a '%' at the end without a directive), e.g. "%W" (the week of the year) or "%u" (the weekday)`,
         ]);
         expect(validateDef(def({ dims: { x: { column: 'month', type: 'date', format: 'H%K %Y', hover: { format: '%-d. %B' } }, y: { column: 'revenue', format: '.1%' }, region: 'region' } }))).toEqual([]);

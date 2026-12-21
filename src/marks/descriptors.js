@@ -9,7 +9,7 @@
 // the attributes of svg of a mark of 5 into `props` (src/v5/rules.js). The
 // groups the engine reads are in marks/keys.js (the first load); this table
 // is read by the check, the part `v5` and the scripts only.
-export { descriptors, generalKeys, aliasOf, keysOf, writtenKeys, kindsOfKey, svgAttributes, isAttribute };
+export { descriptors, generalKeys, aliasOf, keysOf, writtenKeys, anyKeys, kindsOfKey, svgAttributes, isAttribute };
 
 import { positionChannels, styleChannels } from './keys.js';
 
@@ -66,6 +66,11 @@ const keysOf = (type, written, own = undefined) => {
 // schema, which does not know the coordinate system): the ones of all the
 // types of it, e.g. of "line" of cartesian:line and polar:line
 const writtenKeys = (written, types) => [...new Set(types.flatMap(t => keysOf(t, written) ?? []))];
+
+// the keys of the marks of all types, e.g. of a mark of a child without a
+// type or of an unknown type
+const anyKeys = [...new Set([...generalKeys, ...Object.values(descriptors).flatMap(d => [...d.channels, ...d.options]),
+    ...Object.values(aliasOf).flatMap(d => [...d.channels, ...d.options])])];
 
 // the kinds of the mark types and the names of 5.0 a key is one of, e.g.
 // "circle" of "r" (the ones of the coordinate systems before the elements of svg)

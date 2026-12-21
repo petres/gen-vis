@@ -1385,6 +1385,7 @@ const checkDims = def => {
 };
 
 // the path of a part of the engine's form as the one of the definition,
-// where the forms differ: the attributes of a mark are its `props`,
-// "marks[0].props.fill" is "marks[0].fill"
-const authoredPath = path => String(path).replace(/^marks\[(\d+)\]\.props\./, 'marks[$1].');
+// where the forms differ: the attributes of a mark are its `props`, the ones
+// of its keys "marks[0].props.fill" is "marks[0].fill" (see attributesOf)
+const authoredPath = path => String(path).replace(/^(marks\[\d+\])\.props\.([^.[]+)/,
+    (at, mark, k) => channelKeys.has(k) || [...ownKeys.values()].some(keys => keys.includes(k)) ? `${mark}.${k}` : at);

@@ -27,7 +27,7 @@ import { migrate } from "@/v5/rules.js";
 import { ofScale, refDim, refParts, scaledDimOf } from "@/utils/channels";
 import { namesOf } from "@/utils/resolve";
 import { schema } from "@/schema/definition.js";
-import { isAttribute, keysOf, kindsOfKey, svgAttributes } from "@/marks/descriptors";
+import { anyKeys, isAttribute, keysOf, kindsOfKey, svgAttributes } from "@/marks/descriptors";
 import { ownKeys } from "@/marks/keys";
 import { similar, pixelsOf } from "@/utils/warn";
 import { quoted, say, suggest } from "@/utils/messages";
@@ -867,7 +867,6 @@ const checkGaps = ({ dims, warn }, p, path) => {
 const checkMarks = ctx => {
     const { def, dims, names, warn, coord, coordName, refuse, error } = ctx;
     const types = Object.keys(markTypes);
-    const curveMarks = types.filter(t => markTypes[t].curve);
     const markList = [].concat(def.marks ?? []);
     if (markList.length == 0)
         warn('marks', 'missing');
@@ -891,8 +890,6 @@ const checkMarks = ctx => {
         categories.filter(c => !Object.hasOwn(dims, c)).forEach(c => ctx.columns?.has(c)
             ? error(`${path}.by`, `unknown dim '${c}', a column of the data: a dim of it is needed, e.g. "dims": { "${c}": "${c}" }`, 'dim')
             : refuse(`${path}.by`, 'dim', c, Object.keys(dims)));
-        if (p.curve !== undefined && curveNames.includes(p.curve) && types.includes(p.type) && !curveMarks.includes(p.type))
-            warn(`${path}.curve`, `only used by ${list(curveMarks)}`);
         // the data of the mark: rows of the definition, their names are known
         // to the props, their values are props of the facet, or a url
         const rows = Array.isArray(p.data) ? p.data : [];
@@ -916,10 +913,10 @@ const checkMarks = ctx => {
             warn(`${path}.once`, `true: an element per facet, of no row, e.g. a header`);
         else if (p.once && (p.data !== undefined || [p.by ?? []].flat().length > 0 || p.filter !== undefined))
             warn(`${path}.once`, `a mark once per facet has no rows, no 'data', 'by' or 'filter'`);
-        // (the dodge and the spread of other marks of the built-in types have a warning of the definition, see optionWarnings)
-        if (p.spread !== undefined && (typeof p.spread != 'number' || !['svg:text', 'polar:text'].includes(p.type)) && !Object.hasOwn(elementOf, p.type))
+        // (a key of another type of mark is one of markKeyWarnings)
+        if (p.spread !== undefined && typeof p.spread != 'number' && ['svg:text', 'polar:text'].includes(p.type))
             warn(`${path}.spread`, `the distance of the texts of a mark of 'svg:text' or 'polar:text', a number`);
-        if (p.dodge !== undefined && !Object.hasOwn(elementOf, p.type))
+        if (p.dodge !== undefined && !Object.hasOwn(elementOf, p.type) && ownKeys.get(p.type)?.includes('dodge'))
             warn(`${path}.dodge`, `the groups beside each other of a mark of a built-in type, e.g. bars, true or a dim`);
         // a text or label mark without a text draws empty texts
         if (['text', 'svg:text', 'polar:text', 'geo:text'].includes(p.type) && (!isObject(p.props) || p.props.text === undefined)
@@ -929,12 +926,10 @@ const checkMarks = ctx => {
             checkBarBands(ctx, path, isObject(p.props) ? p.props : {});
         if (['cartesian:line', 'cartesian:area'].includes(p.type) && coordName == 'cartesian')
             checkLinePositions(ctx, i, path, isObject(p.props) ? p.props : {});
-        if (p.halo !== undefined && (!['boolean', 'number'].includes(typeof p.halo) || !['svg:text', 'polar:text', 'geo:text'].includes(p.type)))
+        if (p.halo !== undefined && !['boolean', 'number'].includes(typeof p.halo) && ['svg:text', 'polar:text', 'geo:text'].includes(p.type))
             warn(`${path}.halo`, `a halo behind the texts of a text or label mark (also of polar charts and maps), true or its width`);
-        if (p.object !== undefined && (typeof p.object != 'string' || p.type != 'geo:mesh'))
+        if (p.object !== undefined && typeof p.object != 'string' && p.type == 'geo:mesh')
             warn(`${path}.object`, `the object of the TopoJSON of a mark of 'geo:mesh', a string`);
-        if (p.borders !== undefined && p.type != 'geo:mesh')
-            warn(`${path}.borders`, `the borders of a mark of 'geo:mesh', one of 'all', 'inner', 'outer'`);
         // the annotations of the coordinate system, e.g. no bands of maps
         const annotation = typeof p.type == 'string' && coordOf(p.type) == 'annotation' && kindOf(p.type);
         if (annotation && types.includes(p.type) && !(coord.annotations ?? []).includes(annotation))
@@ -2141,7 +2136,8 @@ const wishHint = (k, value, element, paint, dims, columns) => {
  * elements, which have no effect); the columns of the data (`columns`) if
  * they are known. A mark of a registered type has the keys of every mark,
  * the positions and its own `keys` (see registerMarkType), a mark of an
- * annotation type or of an unknown one is not checked here.
+ * unknown type the keys of any type, a mark of an annotation type is not
+ * checked here.
  */
 const markKeyWarnings = (resolved, columns = null) => {
     const dims = isObject(resolved.dims) ? resolved.dims : {};
@@ -2151,7 +2147,11 @@ const markKeyWarnings = (resolved, columns = null) => {
             return [];
         const written = typeOf(m.type, coord);
         const type = Object.hasOwn(markTypes, written) ? written : resolveType(m.type, coord, markTypes);
-        if (type === undefined || coordOf(type) == 'annotation')
+        // (of an unknown type, whose message is an error, the keys of no type, e.g. typos)
+        if (type === undefined)
+            return Object.keys(m).filter(k => !anyKeys.includes(k)).map(k => [`${path}.${k}`, similar(k, anyKeys) !== undefined
+                ? `unknown key of a mark, did you mean '${similar(k, anyKeys)}'?` : isAttribute(k) ? `no key of a mark, an attribute of svg is one of its props` : `unknown key of a mark`]);
+        if (coordOf(type) == 'annotation')
             return [];
         const keys = keysOf(type, m.type, ownKeys.get(type) ?? []);
         const element = elementOf[type];
@@ -2163,14 +2163,16 @@ const markKeyWarnings = (resolved, columns = null) => {
             const hint = element ? wishHint(k, m[k], element, paint, dims, columns) : undefined;
             if (hint !== undefined)
                 return hint;
-            const key = similar(k, keys);
-            if (key !== undefined)
-                return `unknown key of a ${m.type} mark, did you mean '${key}'?`;
-            if (isAttribute(k))
-                return `no key of a ${m.type} mark: an attribute of svg is one of its props, e.g. "props": { "${k}": ${JSON.stringify(m[k])} }`;
             const of = kindsOfKey(k);
             if (of.length)
                 return `no key of a ${m.type} mark, one of ${quoted(of.slice(0, 4))}${of.length > 4 ? ', …' : ''} marks`;
+            const key = similar(k, keys);
+            if (key !== undefined)
+                return `unknown key of a ${m.type} mark, did you mean '${key}'?`;
+            if (isAttribute(k)) {
+                const v = JSON.stringify(m[k]);
+                return `no key of a ${m.type} mark: an attribute of svg is one of its props, e.g. "props": { "${k}": ${v !== undefined && v.length <= 40 ? v : '…'} }`;
+            }
             const attribute = similar(k, svgAttributes);
             return attribute !== undefined ? `unknown key, did you mean the attribute of svg '${attribute}'? (one of "props")` : `unknown key of a ${m.type} mark`;
         };

@@ -99,14 +99,19 @@ describe('the schema', () => {
     test('the marks: a mark or a list, their channels and attributes, the names of 5.0 and the full names', () => {
         expect(errors({ marks: { type: 'line', by: 'c', 'stroke-width': 2, opacity: '=@value > 1 ? 1 : 0.5', highlight: { 'stroke-width': 3 }, others: { opacity: 0.3 } } })).toEqual([]);
         expect(errors({ marks: [{ type: 'bar', by: ['c', 'd'], stack: true, dodge: 'c', orientation: 'horizontal', x0: 0, y1: 'hi' }, { type: 'label', text: '@x:formatted', anchor: 'end' }] })).toEqual([]);
-        expect(errors({ marks: { type: 'svg:circle', cx: '@x:scaled', d: { x: '@x:scaled' } } })).toEqual([]);
+        expect(errors({ marks: { type: 'svg:circle', cx: '@x:scaled', props: { 'data-x': '@x:scaled' } } })).toEqual([]);
+        // the keys of a mark are the ones of its type, other attributes of svg are its props
+        expect(errors({ marks: { type: 'svg:circle', d: { x: '@x:scaled' } } })).not.toEqual([]);
+        expect(errors({ marks: { type: 'line', halo: true } })).not.toEqual([]);
+        expect(errors({ marks: { type: 'text', 'text-anchor': 'end' } })).not.toEqual([]);
+        expect(errors({ marks: { type: 'text', 'font-size': 12, halo: true, props: { 'text-anchor': 'end' } } })).toEqual([]);
         expect(errors({ marks: { type: 'rule', y: 100, 'stroke-dasharray': '2 2' } })).toEqual([]);
         expect(errors({ marks: { type: 'text', spread: 12 } })).toEqual([]);
         expect(errors({ marks: { type: 'text', dodge: 12 } })).not.toEqual([]);
         expect(errors({ marks: { type: 'cell', fill: 'v' } })).toEqual([]);
         expect(errors({ marks: { type: 'point', filter: '@year == @globals.year' } })).toEqual([]);
         expect(errors({ marks: { type: 'point', filter: { year: '@globals.year', land: ['Wien', 'Tirol'] } } })).toEqual([]);
-        expect(errors({ marks: { type: 'line', curve: 'monotoneX', select: 'last', layer: 'below', halo: true } })).toEqual([]);
+        expect(errors({ marks: { type: 'line', curve: 'monotoneX', select: 'last', layer: 'below' } })).toEqual([]);
         expect(errors({ marks: { type: 'Line' } })).not.toEqual([]);
         expect(errors({ marks: { type: 'line', highlight: { mode: 'segment' } } })).not.toEqual([]);
         expect(errors({ marks: { type: 'line', props: { fill: 'red' } } })).toEqual([]);
@@ -209,7 +214,9 @@ describe('the schema', () => {
     test('registered mark types and coordinate systems beside the built-in ones', () => {
         expect(errors({ marks: { type: 'my-coord:dots' }, coord: 'my-coord' })).toEqual([]);
         expect(errors({ coord: 'test:coord' })).toEqual([]);
-        expect(errors({ marks: { type: 'dots' } })).toEqual([]);
+        // a registered mark type by its full name, a short name is no type of the schema (m09: "lines" is a typo of "line")
+        expect(errors({ marks: { type: 'dots' } })).not.toEqual([]);
+        expect(errors({ marks: { type: 'lines' } })).not.toEqual([]);
         expect(errors({ marks: { type: 'Dots' } })).not.toEqual([]);
         expect(errors({ marks: { type: 'my coord:dots' } })).not.toEqual([]);
         expect(errors({ coord: 'My coord' })).not.toEqual([]);
@@ -220,9 +227,12 @@ describe('the schema', () => {
     test('the types of TypeScript keep the built-in mark types and coordinate systems of registered ones', async () => {
         const types = readFileSync(new URL('../types/definition.d.ts', import.meta.url), 'utf8');
         expect(types).toContain('coord?: `=${string}` | (\'cartesian\' | \'polar\' | \'geo\') | (string & {});');
-        expect(types).toMatch(/'annotation:circle'\n\s+\)\n\s+\| \(string & \{\}\);/);
+        // a registered mark type by its full name; a mark of a built-in type has the keys of its type (E8)
+        expect(types).toMatch(/'annotation:circle'\n\s+\)\n\s+\| `\$\{string\}:\$\{string\}`;/);
+        expect(types).toContain("| (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'cx' | 'cy' | 'r' | 'stack' | 'dodge' | 'orientation'> & { type: 'svg:circle' | 'circle' })");
         expect(types).toContain('export interface Dim ');
-        expect(types).toContain('export interface Mark ');
+        expect(types).toContain('export type Mark =');
+        expect(types).toContain('export interface MarkKeys ');
         expect(types).toContain('export interface Control ');
     });
 });

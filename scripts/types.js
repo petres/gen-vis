@@ -58,7 +58,7 @@ export const definitionTypes = async () => {
         }
         t.anyOf = branches;
         // (a registered mark type has a prefix, e.g. "my:spike")
-        t.anyOf.filter(b => b.pattern && b.pattern != '^=').forEach(b => b.tsType = b.pattern.includes(':[') ? '`${string}:${string}`' : 'string & {}');
+        t.anyOf.filter(b => b.pattern && b.pattern != '^=').forEach(b => b.tsType = b.pattern.endsWith(':[\\w-]+$') ? '`${string}:${string}`' : 'string & {}');
     });
     // the mark is the union of the marks of its types (see markBranches of
     // src/schema/definition.js): `MarkKeys` has all keys, a mark of a type

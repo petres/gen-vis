@@ -666,7 +666,7 @@ middle (a text at `"x": 0` of the rows of the right side).
 ## An annotated line chart with arrows
 
 Arrows point at what the text says: `"marker-end": "arrow"` (and
-`"marker-start"`) of a `rule`, a `line` or the `props` of an annotation
+`"marker-start"`) of the `props` of a `rule`, a `line` or an annotation
 `line` draws an arrowhead in the color of the stroke, in the page and in
 the exports. The marks of the notes have rows of their own (`data`), one
 per note: a rule from `start` to `end` at the `y` of the row (columns of

@@ -15,7 +15,7 @@ import { coordOf, kindOf } from '@/marks/names';
 import { isPixelName } from '@/utils/channels';
 import { variants } from '@/utils/resolve';
 import { mergeAll } from '@/utils/def';
-import { descriptors, generalKeys, isAttribute, keysOf } from '@/marks/descriptors';
+import { anyKeys, isAttribute, keysOf } from '@/marks/descriptors';
 import { channelKeys, markOptions, ownKeys } from '@/marks/keys';
 
 // the $schema of the definitions of 6, see utils/version.js
@@ -197,9 +197,6 @@ const markRules = (m, path, ctx) => {
     attributeRule(m, path, ctx);
 };
 
-// the keys of the marks of all types, of a mark of a child without a type
-const anyKeys = [...new Set([...generalKeys, ...Object.values(descriptors).flatMap(d => [...d.channels, ...d.options]), 'size'])];
-
 /**
  * The keys of a mark are a closed set in 6 (E8, see marks/descriptors.js):
  * the attributes of svg of a mark of 5 which are no keys of its type (5 read
@@ -208,14 +205,16 @@ const anyKeys = [...new Set([...generalKeys, ...Object.values(descriptors).flatM
  * of a text; of a mark without a type (of a child) the keys of no type. Of a
  * definition of 6 (`unambiguous`) only the attributes of svg, data-* and
  * aria-* which are keys of no mark type (6 draws no other key), the other
- * keys stay for the check, e.g. "r" of a line.
+ * keys stay for the check, e.g. "r" of a line, and "color", mostly the
+ * color of the marks of other languages, which the check names (see
+ * wishHint of utils/validate.js).
  */
 const attributeRule = (m, path, { change, note, coord, unambiguous }) => {
     const type = typeof m.type == 'string' ? typeOf(m.type, coord) : undefined;
     if (type !== undefined && coordOf(type) == 'annotation')
         return;
     const keys = type === undefined ? anyKeys : keysOf(type, m.type, ownKeys.get(type) ?? []);
-    const moved = Object.keys(m).filter(k => !keys.includes(k) && !markOptions.includes(k) && (!unambiguous || (isAttribute(k) && !channelKeys.has(k))));
+    const moved = Object.keys(m).filter(k => !keys.includes(k) && !markOptions.includes(k) && (!unambiguous || (isAttribute(k) && !channelKeys.has(k) && k != 'color')));
     if (moved.length == 0)
         return;
     const own = isObject(m.props) ? m.props : {};
