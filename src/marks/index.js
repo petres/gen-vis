@@ -2,7 +2,6 @@ export { markTypes, registerMarkType, markType, shortNames };
 
 import elements from "@/marks/elements";
 import cartesian from "@/marks/cartesian";
-import annotations from "@/marks/annotations";
 import { defaults } from "@/marks/defaults";
 import { publicType } from "@/marks/public";
 import { coordOf, kindOf, ofCoord } from "@/marks/names";
@@ -32,6 +31,9 @@ import { resolveType } from "@/utils/normalize";
  *   comp/facet.js
  * - `curve`: the type uses the `curve` of the mark
  * - `coords`: the coordinate systems of the type, all if it is not given
+ * - `label(item, mark, ctx, outside)`: the place of the label of an element
+ *   of an item of the layer (`{ x, y, anchor, baseline }`, see marks/labels.js),
+ *   the types without one have no labels
  * - `filled`: its marks are areas filled with the color of their category,
  *   e.g. bars, not lines or points, see markType
  * - `defaults`: the default props of the marks of the type, written with or
@@ -51,11 +53,11 @@ const later = (coord, charts) => (name, parts) => [`${coord}:${name}`, {
 const polar = later('polar', 'polar charts');
 const geo = later('geo', 'maps');
 const loadedLater = Object.fromEntries([
-    polar('line', { curve: true }), polar('area', { curve: true, filled: true }), polar('arc', { filled: true }), polar('circle'), polar('text'),
+    polar('line', { curve: true }), polar('area', { curve: true, filled: true }), polar('arc', { filled: true }), polar('circle'), polar('text'), polar('rule'),
     geo('base'), geo('region', { filled: true }), geo('circle'), geo('text'), geo('mesh'),
 ]);
 
-const markTypes = { ...elements, ...cartesian, ...loadedLater, ...annotations };
+const markTypes = { ...elements, ...cartesian, ...loadedLater };
 Object.entries(defaults).forEach(([name, d]) => markTypes[name].defaults = d);
 
 // the types of the package get the context of the facet with its store, the
@@ -70,7 +72,7 @@ const registerMarkType = (name, type) => {
  * A mark type by its name, also as written in a definition of the
  * coordinate system `coord` (a kind, e.g. "bar", or a name of 5.0, e.g.
  * "cell"): its full `name`, its coordinate system (`coord`, `svg` of the
- * elements of every one, `annotation` of the annotations), its `kind` and
+ * elements of every one), its `kind` and
  * whether its marks are filled areas (`filled`), e.g. the bars, areas, arcs,
  * regions and rects, for the colors of a house style; undefined of an
  * unknown type.
@@ -82,5 +84,5 @@ const markType = (written, coord = 'cartesian') => {
 };
 
 // the names of the mark types of the coordinate system `coord` without it,
-// its kinds and the names of 5.0, e.g. "line" and "point", no annotations
-const shortNames = coord => [...new Set([...Object.keys(markTypes).filter(t => coordOf(t) != 'annotation' && ofCoord(markTypes, t, coord)).map(kindOf), ...markAliases])];
+// its kinds and the names of 5.0, e.g. "line" and "point"
+const shortNames = coord => [...new Set([...Object.keys(markTypes).filter(t => ofCoord(markTypes, t, coord)).map(kindOf), ...markAliases])];

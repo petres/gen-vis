@@ -61,7 +61,7 @@ const publicType = type => ({ ...type, marks: (groups, mark, ctx) => type.marks(
 const withContext = f => typeof f == 'function' ? (ctx, ...rest) => f(publicContext(ctx), ...rest) : f;
 const publicCoord = coord => ({
     ...coord,
-    ...Object.fromEntries(['prepare', 'axes', 'raise', 'annotate'].map(k => [k, withContext(coord[k])])),
+    ...Object.fromEntries(['prepare', 'axes', 'raise'].map(k => [k, withContext(coord[k])])),
     names: coord.names && (store => coord.names(publicStore(store))),
     hover: coord.hover && Object.fromEntries(Object.entries(coord.hover).map(([k, f]) => [k, withContext(f)])),
     load: coord.load && (() => coord.load().then(m => publicCoord(m.default ?? m))),

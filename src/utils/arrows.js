@@ -1,18 +1,16 @@
 export { arrowheads, defsOf, unused };
 
 import { create } from "@/utils/dom";
-import { directOf } from "@/utils/draw";
 
 /**
  * The arrowheads of the elements of a layer (see drawLayer of
  * utils/draw.js): an attribute `marker-start` or `marker-end` of the value
- * "arrow" (e.g. of a rule, a line or an annotation line) is the url of a
+ * "arrow" (e.g. of a rule or a line) is the url of a
  * <marker> of an arrowhead in the color of the stroke of the element, one
  * per color in the <defs> of the svg of the facet (`svg`), with the ids of
  * the facet (`uid`), so they are unique on the page and an export of the
- * svg copies them. An element without a stroke of its own has the one of
- * its styles: of an annotation line the color of the lines of
- * annotations, else the color of the text. The arrowhead is in units of
+ * svg copies them. An element without a stroke of its own has the color
+ * of the text. The arrowhead is in units of
  * the stroke width (a thicker line has a larger head), at the start turned
  * around (auto-start-reverse). In a browser the stylesheet paints it in the
  * stroke of its line as it is (context-stroke, see styles.css), so it
@@ -28,9 +26,7 @@ const arrowheads = (layer, svg, uid) => {
     const items = [...(layer.items ?? []), ...(layer.groups ?? []).flatMap(g => g.items)];
     items.filter(item => markerProps.some(k => item[k] == 'arrow')).forEach(item => {
         const own = item.stroke;
-        const annotation = String(item[directOf]?.class ?? '').includes('vis-line');
-        const color = typeof own == 'string' && own && own != 'none' ? own
-            : annotation ? 'var(--gen-vis-line-color, #9AA0A8)' : 'currentColor';
+        const color = typeof own == 'string' && own && own != 'none' ? own : 'currentColor';
         const url = `url(#${markerOf(svg, uid, color)})`;
         markerProps.filter(k => item[k] == 'arrow').forEach(k => item[k] = url);
     });
@@ -78,7 +74,7 @@ const markerOf = (svg, uid, color) => {
     Object.entries(attrs).forEach(([k, v]) => marker.setAttribute(k, v));
     const path = marker.appendChild(create('path'));
     path.setAttribute('d', 'M0,0L10,5L0,10L2,5Z');
-    // a style, so a color of a css variable is one, e.g. of the annotations
+    // a style, so a color of a css variable is one, e.g. var(--gen-vis-line-color)
     path.style.setProperty('fill', color);
     return marker.id;
 };

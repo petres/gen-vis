@@ -26,9 +26,6 @@ import { fail } from "@/utils/messages";
  * functions are DOM elements, no d3 selections.
  * - `prepare(ctx)`: returns what it adds to the context before the axes and
  *   marks are drawn, e.g. the projection of a map
- * - `annotations`: the types of the annotations, `annotate(ctx, a)` returns
- *   the items of one (see drawLayer of utils/draw.js), see
- *   coords/annotations.js
  * - `axes(ctx)`: the parts of the axes and grid lines of the dims, in
  *   their order, an element per part (`key`), kept from one draw to the
  *   next: an axis of the positions top, right, bottom or left (`axis`, see

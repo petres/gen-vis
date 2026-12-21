@@ -18,7 +18,7 @@ import { entriesOf, nameKeys, markKeys } from '@/utils/language';
  * definition again, see applyResolved of utils/def.js.
  */
 
-// `inside` a part of expressions (a mark, an annotation, props), objects of
+// `inside` a part of expressions (a mark, props), objects of
 // one key which is an operator are expressions (of the merge of a switch,
 // see leafMerge of utils/def.js), elsewhere they are parts, e.g. { "format":
 // ".1f" }
@@ -43,11 +43,11 @@ const channels = new Set(['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2', 'lon', '
 const ofGlobals = (value, names) => !names[inner] || !refNames(typeof value == 'string' ? parsedOr(value, null) : value).some(n => names[inner].has(n));
 
 // the parts whose expressions are the ones of the rows or the categories,
-// evaluated when they are drawn (the globals are in their scope): the marks,
-// the annotations and the props of the parts, e.g. of a legend or a hover,
+// evaluated when they are drawn (the globals are in their scope): the marks
+// and the props of the parts, e.g. of a legend or a hover,
 // and the filters; a text of such a part is an expression of the whole
 // part, e.g. the marks of a global, and is resolved
-const drawn = new Set(['marks', 'annotations', 'props', 'highlight', 'others']);
+const drawn = new Set(['marks', 'props', 'highlight', 'others']);
 // the expressions of the rows, e.g. a filter, evaluated per row with the
 // globals in their scope, a text of them is the expression itself
 const rows = new Set(['filter', 'stack', 'stacked', 'expr']);
@@ -58,9 +58,9 @@ const rows = new Set(['filter', 'stack', 'stacked', 'expr']);
 const markOptions = new Set(markKeys.filter(k => !['filter', 'stack', 'data', 'highlight', 'others'].includes(k)));
 
 const resolveIn = (value, names, key, inside) => {
-    // an operator at the marks or the annotations (a mark is no operator)
-    // is an expression of the whole part, as a text of one
-    if (!inside && (key == 'marks' || key == 'annotations') && isOperator(value)) {
+    // an operator at the marks (a mark is no operator) is an expression of
+    // the whole part, as a text of one
+    if (!inside && key == 'marks' && isOperator(value)) {
         const r = resolved(value, names);
         return r === unresolved ? value : chosen(r, names, key, inside);
     }
@@ -95,7 +95,7 @@ const resolveIn = (value, names, key, inside) => {
             return chosen(r, names, key, inside);
     }
     if (Array.isArray(value))
-        return value.map(v => resolveIn(v, names, key == 'marks' || key == 'annotations' ? 'marks' : undefined, expression || key == 'marks' || key == 'annotations'));
+        return value.map(v => resolveIn(v, names, key == 'marks' ? 'marks' : undefined, expression || key == 'marks'));
     if (!isObject(value))
         return value;
     if (isOperator(value) && expression) {

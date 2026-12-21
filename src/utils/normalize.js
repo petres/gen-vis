@@ -3,7 +3,7 @@ export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, catego
 import { isObject } from '@/utils/values';
 import { numberSpecifier, timeFormat } from '@/utils/formats';
 import { isOperator, refNames } from '@/utils/expr';
-import { coordOf, kindOf, ofCoord } from '@/marks/names';
+import { kindOf, ofCoord } from '@/marks/names';
 
 /**
  * The normalization of the form the engine reads (of a definition of 5.0
@@ -131,7 +131,7 @@ const resolveType = (n, coord, markTypes) => {
     for (const t of [`${coord}:${n}`, `svg:${n}`])
         if (Object.hasOwn(markTypes, t) && ofCoord(markTypes, t, coord))
             return t;
-    const named = Object.keys(markTypes).filter(t => kindOf(t) == n && coordOf(t) != 'annotation' && ofCoord(markTypes, t, coord));
+    const named = Object.keys(markTypes).filter(t => kindOf(t) == n && ofCoord(markTypes, t, coord));
     return named.length == 1 ? named[0] : undefined;
 };
 

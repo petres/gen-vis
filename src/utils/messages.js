@@ -5,7 +5,7 @@ export { say, fail, suggest, quoted, similar };
 // by an id. The draw throws (`fail`) or warns of them, the check reports
 // them with their id (see `findings` of validateDef), what the draw
 // refuses as an error. The paths and names are the ones of the definition,
-// never the ones of the engine (e.g. "annotations[0]", not "marks[3]").
+// never the ones of the engine (e.g. "panels[0].marks[1]", not "marks[3]").
 // The longer explanations of the other mistakes stay in the check.
 
 // the number of the edits of one name to the other one (Levenshtein, a swap
@@ -53,8 +53,8 @@ const texts = {
     // a mark type of no coordinate system of the chart, `names` the ones of it
     markType: (type, names) => `unknown mark type ${quote(type)}${suggest(type, names)}`,
     markCoord: (type, coord) => `the mark type ${quote(type)} is not available in the coordinate system '${coord}'`,
-    annotationType: (type, names) => `unknown annotation type ${quote(type)}${suggest(type, names)}`,
-    annotationCoord: (type, coord, names) => `the coordinate system '${coord}' has no annotations of the type '${type}'${names.length ? `, expected one of ${quoted(names)}` : ''}, it is not drawn`,
+    // an annotation of 5 as the mark of 6 which draws it, see annotationMarks of v5/rules.js
+    annotationMark: mark => `'annotations' are marks in gen-vis 6: ${JSON.stringify(mark).replace(/([{,])"/g, '$1 "').replace(/":/g, '": ').replace(/}$/, ' }')}`,
     // an unknown dim of a part which names one, `dims` the names of the dims
     dim: (name, dims) => `unknown dim ${quote(name)}${suggest(name, dims, dims.length ? `, the dims are ${quoted(dims)}` : ', the definition has no dims')}`,
     transform: (type, names) => `unknown transform ${quote(type)}${suggest(type, names)}`,

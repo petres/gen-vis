@@ -16,11 +16,13 @@ export const defaults = {
     // crisp edges, so neighbours meet without a seam also in a scaled image
     'cartesian:bar': props => props && 'x1' in props && 'y1' in props ? { fill, 'shape-rendering': 'crispEdges' } : { fill },
     'cartesian:rule': { stroke: color },
+    'cartesian:rect': { fill },
     'svg:circle': { r: 3, fill: color },
     'svg:text': { fill: '@color' },
     'polar:line': { stroke: color, fill: 'none' },
     'polar:area': { fill },
     'polar:arc': { fill },
+    'polar:rule': { stroke: color },
     'polar:circle': { r: 3, fill: color },
     'polar:text': { fill: '@color' },
     // the labels of a map are centered on their place, e.g. the pole of their

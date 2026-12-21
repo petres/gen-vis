@@ -1,4 +1,4 @@
-export { mergeAll, sameValue, prepareDef, applyResolved, variants, variantsOf, selectedEntry, formatOf, symbolOf, symbolShape, inLanguage, languageOf };
+export { mergeAll, sameValue, prepareDef, applyResolved, variants, variantsOf, selectedEntry, formatOf, symbolOf, symbolShape, symbolKinds, inLanguage, languageOf };
 
 import { deepMerge, mergeAll as mergeParts } from '@/utils/merge';
 import { ownColors, schemeColors, schemeNames } from '@/utils/d3';
@@ -73,7 +73,7 @@ const withoutOtherTicks = (target, source) => {
     }
     return t;
 };
-// the attributes of marks and annotations are expressions of the rows, a
+// the attributes of marks are expressions of the rows, a
 // `match` of them is no switch of a global: no leaf merge in them
 // (a mark of an `id` as an object onto a list of marks of ids, or the
 // other way round, is the list of it, merged by the ids, e.g. a child's
@@ -93,7 +93,7 @@ const withoutLeaves = (t, s, options) => {
         return withoutRemoved(structuredClone(b));
     return withoutRemoved((Array.isArray(a) && Array.isArray(b) ? arrayMerge : deepMerge)(a, b, { ...options, leafMerge: undefined }));
 };
-const customMerge = key => key == 'dims' ? mergeDims : key == 'marks' || key == 'annotations' || key == 'panels' ? withoutLeaves
+const customMerge = key => key == 'dims' ? mergeDims : key == 'marks' || key == 'panels' ? withoutLeaves
     : key == 'controls' ? controlsMerge : undefined;
 // the controls merged by their keys, their
 // entries (`values`) as entries, see entriesMerge
@@ -261,7 +261,7 @@ const symbolOf = (symbol, names, defaults = {}) => {
  * The element of a symbol of a legend (`line`, `rect` or `circle`) in its
  * box of `width` and `height`, in the color of the category: a line
  * through its middle, a box of its height without the half pixels at its
- * edges, a dot in its center, also of "auto" and of the annotations.
+ * edges, a dot in its center, also of "auto" and of the legend of the marks.
  */
 const symbolShape = (kind, width, height) => kind == 'line'
     ? { x1: 0, x2: width, y1: height/2, y2: height/2, stroke: '@color', 'stroke-width': 2 }
@@ -270,8 +270,8 @@ const symbolShape = (kind, width, height) => kind == 'line'
 
 // the mark types drawn as a filled box, a line or a dot in a symbol of "auto"
 const symbolKinds = [
-    ['rect', ['cartesian:area', 'cartesian:bar', 'polar:area', 'polar:arc', 'svg:rect', 'geo:region'], ['fill', 'fill-opacity', 'opacity']],
-    ['line', ['cartesian:line', 'cartesian:rule', 'polar:line', 'svg:line'], ['stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'opacity']],
+    ['rect', ['cartesian:area', 'cartesian:bar', 'cartesian:rect', 'polar:area', 'polar:arc', 'svg:rect', 'geo:region'], ['fill', 'fill-opacity', 'opacity']],
+    ['line', ['cartesian:line', 'cartesian:rule', 'polar:line', 'polar:rule', 'svg:line'], ['stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'opacity']],
     ['circle', ['svg:circle', 'polar:circle', 'geo:circle'], ['fill', 'fill-opacity', 'stroke', 'opacity']],
 ];
 
@@ -479,29 +479,7 @@ const prepareDim = (m, name, dataKeys = () => [], marks = [], symbols = {}, rank
     return m;
 }
 
-// the annotations are marks of a row of their values, of the types of
-// marks/annotations.js, below the axes and the marks (`layer`, `"above"` or
-// `above` above the marks), or right before the mark `before` in its layer,
-// see prepareMarks
-const annotationMarks = (annotations = [], panels = []) => [annotations].flat().map((a, i) => {
-    const { type, props = {}, above, layer, before, legend, facet, ...row } = object(a, `annotations[${i}]`, 'an annotation, e.g. { "type": "line", "y": 0 }');
-    // of a panel (the paths of its annotations by their index, see translate of utils/language.js)
-    const panel = panels.findIndex(p => p.annotations?.[i]);
-    return {
-        type: `annotation:${type}`,
-        id: `annotation-${i}`,
-        data: [row],
-        props,
-        layer: layer ?? (above ? 'above' : 'below'),
-        ...(before === undefined ? {} : { before }),
-        ...(legend === undefined ? {} : { legend }),
-        ...(facet === undefined ? {} : { facet }),
-        // of a panel, see translate of utils/language.js
-        ...(panel < 0 ? {} : { panel, path: panels[panel].annotations[i] }),
-    };
-});
-
-// the annotations with `before` right before their mark, in its layer, e.g.
+// the marks with `before` right before their mark, in its layer, e.g.
 // lines above the bars but below the labels whose halo cuts them
 const placed = marks => {
     const moved = marks.filter(p => p?.before !== undefined && marks.some(q => q?.id === p.before && q !== p));
@@ -533,16 +511,16 @@ const prepareOptions = options => {
 // the highlight, e.g. "highlight": { "mode": "row", "r": 5 }
 const partProps = part => isObject(part) ? Object.keys(part).filter(n => n != 'mode') : [];
 
-// the marks and the annotations, which are marks of their own, the rows of
-// files of marks are the ones loaded, see `files` of applyResolved. The names
+// the marks, the rows of files of marks are the ones loaded, see `files` of
+// applyResolved. The names
 // of the props of the highlight and of the others (`highlightProps`,
 // `othersProps`) are the ones of the stylesheet of the highlight, see
 // utils/highlight.js.
-const prepareMarks = (marks, annotations, files, panels) => {
-    const all = placed([...[marks ?? []].flat(), ...annotationMarks(annotations ?? [], panels ?? [])]);
+const prepareMarks = (marks, files) => {
+    const all = placed([...[marks ?? []].flat()]);
     return all.map((raw, i) => {
         const p = { ...object(raw, `marks[${i}]`, 'a mark, e.g. { "type": "svg:circle", "props": {} }') };
-        // translate writes the props and `by` of the marks, an annotation has none
+        // (translate writes the props and `by` of the marks)
         p.by ??= [];
         p.id ??= `mark-${i}`;
         p.highlightProps = partProps(p.highlight);
@@ -619,19 +597,19 @@ const languageOf = (def, globals = {}) => {
 };
 
 // the places of texts which can be in several languages, by part (an
-// option, the dims or the annotations), a path of keys ('*' every entry of
+// option, the dims or the marks), a path of keys ('*' every entry of
 // an object or a list, no key: the part itself), only these, other objects
 // of short keys are not texts, e.g. { "of": "x" } of a scale
 const textPaths = {
     title: [[]], subtitle: [[]], source: [[]], empty: [[]], hover: [['title'], ['row'], ['total']],
     dims: [['*', 'name'], ['*', 'format'], ['*', 'axis', 'format'], ['*', 'axis', 'title', 'name'], ['*', 'hover', 'format'],
         ['*', 'legend', 'format'], ['*', 'legend', 'missing', 'name'], ['*', 'common', 'name'], ['*', 'categories', '*', 'name'], ['*', 'ranks', '*', 'name']],
-    annotations: [['*', 'label'], ['*', 'text']],
+    marks: [['*', 'label', 'text'], ['*', 'legend']],
     facets: [['panels', '*', 'title']],
 };
 
 /**
- * A part of a definition (an option, `dims` or `annotations`) with its
+ * A part of a definition (an option, `dims` or `marks`) with its
  * texts in several languages in the one of `language` (see inLanguage), at
  * their places (textPaths), a copy of the objects on the way to them.
  */
@@ -651,7 +629,7 @@ const textsIn = (name, part, language) => {
 };
 
 // the parts of a definition which the globals can change, see resolvedParts
-const patchable = [...optionKeys, 'dims', 'marks', 'stacks', 'annotations', 'filter', 'facets', 'geo', 'transform'];
+const patchable = [...optionKeys, 'dims', 'marks', 'stacks', 'filter', 'facets', 'geo', 'transform'];
 
 // the definitions of the engine of all values of the controls of a
 // definition, kept on the one of its load (see load of utils/load.js), e.g.
@@ -802,8 +780,7 @@ const applyResolved = (def, defOrg, { dataKeys = () => [], transform = () => {},
     part('stacks', patched.stacks ?? null, s => s ?? undefined);
     if (!def.stacks)
         delete def.stacks;
-    part('marks', [patched.marks ?? null, patched.annotations ?? null, patched.facets?.panels ?? null], ([p, a, panels]) => prepareMarks(p, a, files, panels));
-    delete def.annotations;
+    part('marks', patched.marks ?? null, p => prepareMarks(p, files));
     part('transform', patched.transform ?? null, t => t ?? undefined);
     if (!def.transform)
         delete def.transform;

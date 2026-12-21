@@ -9,7 +9,7 @@ import { cleanHtml, el, patch, place, setHtml, setText } from "@/comp/html";
 import { keepIf, slotPart } from "@/comp/slots";
 import { createButtons } from "@/comp/buttons";
 import { createFacets } from "@/comp/facets";
-import { createLegends, annotationsLegend } from "@/comp/legends";
+import { createLegends, marksLegend } from "@/comp/legends";
 import { createControl } from "@/comp/control";
 import { highlightStyle } from "@/utils/highlight";
 import { lazy } from "@/utils/lazy";
@@ -66,10 +66,10 @@ const createVis = (app, failed = null) => {
         const scope = total === undefined ? store.scope : store.scopeAt(total);
         // the legends of the width of the visualisation, see color-legend.js
         store.dimNamesWithKey('legend').forEach(n => at[evaluate(store.dim(n).legend.position, scope) ?? 'top']?.push(n));
-        // the annotations with a name after the legends of the dims, at
+        // the marks with a name (`legend`) after the legends of the dims, at
         // the position of the first one
-        if (store.def.marks.some(p => p.type?.startsWith('annotation:') && p.legend !== undefined && p.legend !== null))
-            (Object.values(at).find(names => names.length > 0) ?? at.top).push(annotationsLegend);
+        if (store.def.marks.some(p => p.legend !== undefined && p.legend !== null))
+            (Object.values(at).find(names => names.length > 0) ?? at.top).push(marksLegend);
         return at;
     };
     // the text instead of the plots: `message`, a prop of the

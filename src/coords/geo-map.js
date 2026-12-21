@@ -8,7 +8,6 @@ import {
     geoIdentity, geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoStereographic, geoStream, geoTransverseMercator,
 } from '@/vendor/d3/d3-geo/index.js';
 import { named } from "@/utils/registry";
-import { annotationItem } from "@/coords/annotations";
 import { rect, placeLine } from "@/coords/hover";
 import markTypes, { featureByKey } from "@/marks/geo";
 import { labelSize } from "@/marks/elements";
@@ -431,7 +430,7 @@ const frames = ctx => (ctx.cell?.frames ?? []).flatMap(({ panel, rows }) => {
     } }];
 });
 
-// the projection, the annotations and the hover of maps, see coords/geo.js
+// the projection and the hover of maps, see coords/geo.js
 export default {
     // the frames of the zoomed panels, above the marks (see raise of coords/index.js)
     axes: frames,
@@ -448,17 +447,6 @@ export default {
             throw new Error(`geo.data: a map needs a geometry, e.g. "geo": { "data": "regions.json" }`);
         checkFeatures(ctx.store);
         return projected(ctx);
-    },
-    // a text or a circle at `lon` and `lat`, the items of a layer
-    annotate(ctx, a) {
-        const p = visiblePoint(ctx.projection, [a.lon, a.lat]);
-        if (!p)
-            return [];
-        if (a.type == 'text')
-            return [annotationItem("text", { class: "vis-annotation vis-text", x: p[0], y: p[1] }, a, ctx, { "font-size": 11 })];
-        if (a.type == 'circle')
-            return [annotationItem("circle", { class: "vis-annotation vis-circle", cx: p[0], cy: p[1] }, a, ctx, { r: 4 })];
-        return [];
     },
     hover: {
         area: (ctx, parent) => parent.appendChild(rect(ctx.innerWidth, ctx.innerHeight)),

@@ -10,7 +10,8 @@ export { migrate, oldNames, schema6, schemaVersion, legendDims, withoutLegends, 
 import { isObject } from '@/utils/values';
 import { operators, refNames } from '@/utils/expr';
 import { formatExpression, isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
-import { translated, typeOf } from '@/utils/language';
+import { translated, typeOf, markKeys, positionChannels } from '@/utils/language';
+import { say } from '@/utils/messages';
 import { coordOf, kindOf } from '@/marks/names';
 import { isPixelName } from '@/utils/channels';
 import { variants } from '@/utils/resolve';
@@ -94,11 +95,11 @@ const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
             change(`facets.scales.${n}`, `'all' is 'shared' in gen-vis 6`);
         });
     eachPart(def, 'marks', 'marks', markRules, ctx);
-    eachPart(def, 'annotations', 'annotations', annotationRules, ctx);
+    annotationMarks(def, '', ctx);
     partsOf(def.panels, 'panels').forEach(([p, path]) => {
         filterRule(p, 'filter', at(path, 'filter'), ctx);
         eachPart(p, 'marks', at(path, 'marks'), markRules, ctx);
-        eachPart(p, 'annotations', at(path, 'annotations'), annotationRules, ctx);
+        annotationMarks(p, path, ctx);
     });
     stackRules(def, ctx);
     objectExpressions(def, '', ctx);
@@ -234,26 +235,183 @@ const pixelChannels = (m, path, { change, note, coord, dims }) => {
     });
 };
 
-const annotationRules = (a, path, { change, note }) => {
-    if (a.above !== undefined) {
-        if (a.above === true && a.layer === undefined)
-            renamed(a, 'above', 'layer', 'above');
-        else
-            delete a.above;
-        change(at(path, 'above'), a.layer == 'above' ? `'above' is 'layer': "above" in gen-vis 6` : `'above' is 'layer' in gen-vis 6, it is left out`);
-    }
-    if (a.labelPosition !== undefined) {
-        const label = a.label;
-        const position = a.labelPosition;
-        if (label === undefined) {
-            note(at(path, 'labelPosition'), `a labelPosition without a label: the label of a parent is replaced by { "position": ... }`);
-            renamed(a, 'labelPosition', 'label', { position });
-        } else {
-            a.label = isObject(label) && (label.text !== undefined || label.position !== undefined) ? { ...label, position } : { text: label, position };
-            delete a.labelPosition;
+// D16, annotations are marks: the mark types of the types of annotations
+// (by the coordinate system), the props of their look of 5 (styles.css of
+// 5) which a mark of 6 draws in other colors, see annotationMark
+const annotationTypes = { line: 'rule', band: 'rect', text: 'text', circle: 'point' };
+const annotationLook = {
+    line: { stroke: 'var(--gen-vis-line-color, #9AA0A8)' },
+    band: { fill: 'var(--gen-vis-band-color, #F1F2F4)' },
+    text: { fill: 'var(--gen-vis-label-color, #444)', 'font-size': 11 },
+    circle: { r: 4, fill: 'var(--gen-vis-label-color, #666)' },
+};
+// the keys of an annotation which are not values of dims
+const annotationKeys = ['type', 'id', 'props', 'label', 'labelPosition', 'text', 'above', 'layer', 'before', 'legend', 'facet', 'lon', 'lat'];
+
+// a value of a dim of an annotation as the value of a channel of 6: a
+// number or an expression as it is, a text (a date or a category) as the
+// expression of it, e.g. "='2024-01-01'" (a text of a channel is a column)
+const channelValue = v => typeof v == 'string' && !isExpressionText(v) ? `=${formatExpression({ literal: v })}` : v;
+
+/**
+ * An annotation of 5 (or of 6 before D16) as a mark of 6, `{ mark, notes }`:
+ * a line is a rule (of a polar chart a spoke or a circle), a band a rect
+ * (of a polar chart an arc), a text a text, a circle a point; its values
+ * of `x` and `y` (of a panel the value dims of the panel) the channels
+ * (a range of a band `x0` and `x1`, null its edge, left out), its props its
+ * attributes with the colors of 5 of the ones it has not (see
+ * annotationLook), `layer` "below" unless it was above the marks or before
+ * a mark (`before`), `label` and `labelPosition` the part `label`.
+ */
+const annotationMark = (a, path, coord, panel) => {
+    const notes = [];
+    const note = (k, message) => notes.push({ path: at(path, k), message });
+    const type = typeof a.type == 'string' && Object.hasOwn(annotationTypes, a.type) ? a.type : undefined;
+    if (type === undefined)
+        note('type', `an annotation of the type ${JSON.stringify(a.type)}, written as a rule, check it`);
+    const kind = type ?? 'line';
+    const mark = { type: coord == 'polar' && kind == 'band' ? 'arc' : annotationTypes[kind] };
+    if (a.id !== undefined)
+        mark.id = a.id;
+    // (of a panel `y` and `x` are values of its value dims: the channels y and x of its marks)
+    const dims = Object.keys(a).filter(k => !annotationKeys.includes(k) && a[k] !== undefined);
+    dims.forEach(k => {
+        const v = a[k];
+        if (!['x', 'y'].includes(k)) {
+            note(k, `a value of the dim '${k}' is no channel of a mark: write it as "x" or "y" of the dim, e.g. "y": "@${k}:scaled:${Array.isArray(v) ? v[0] : v}" (pixels)`);
+            mark[k] = v;
+            return;
         }
-        change(at(path, 'labelPosition'), `'labelPosition' is 'label': { "text", "position" } in gen-vis 6`);
+        if (Array.isArray(v)) {
+            if (kind != 'band')
+                note(k, `a ${kind} at a range of values is drawn at its middle in gen-vis 5: write the value of the middle`);
+            if (kind == 'band' || kind == 'line') {
+                if (v[0] !== null && v[0] !== undefined)
+                    mark[`${k}0`] = channelValue(v[0]);
+                if (v[1] !== null && v[1] !== undefined)
+                    mark[`${k}1`] = channelValue(v[1]);
+                return;
+            }
+            mark[k] = channelValue(v[0]);
+            return;
+        }
+        if (v !== null)
+            mark[k] = channelValue(v);
+    });
+    ['lon', 'lat', 'text'].filter(k => a[k] !== undefined).forEach(k => mark[k] = a[k]);
+    const label = a.labelPosition === undefined ? a.label
+        : isObject(a.label) && (a.label.text !== undefined || a.label.position !== undefined) ? { ...a.label, position: a.labelPosition } : { text: a.label, position: a.labelPosition };
+    if (label !== undefined)
+        mark.label = label;
+    ['legend', 'facet'].filter(k => a[k] !== undefined).forEach(k => mark[k] = a[k]);
+    if (a.before !== undefined)
+        mark.before = a.before;
+    else
+        mark.layer = a.layer ?? (a.above === true ? 'above' : 'below');
+    const props = isObject(a.props) ? a.props : {};
+    Object.entries({ ...annotationLook[kind], ...props }).forEach(([k, v]) => {
+        if (Object.hasOwn(mark, k) || markKeys.includes(k) || Object.hasOwn(positionChannels, k))
+            note(at('props', k), `the attribute '${k}' is a key of a mark in gen-vis 6, it is left out`);
+        else
+            mark[k] = v;
+    });
+    return { mark, notes };
+};
+
+// the condition of a branch of an expression of a switch of a global, e.g.
+// "@kind == 'a'" of the case `a` of "=match(@kind, {a: …}, …)", the default
+// none of the cases
+const branchesOf = ast => {
+    if (isObject(ast) && Object.keys(ast).length == 1 && 'literal' in ast)
+        return [[null, ast.literal]];
+    const m = isObject(ast) && Array.isArray(ast.match) && Object.keys(ast).length == 1 ? ast.match : null;
+    if (m && isObject(m[1])) {
+        const [subject, cases, ...rest] = m;
+        const keys = Object.keys(cases);
+        const own = keys.map(k => [{ '==': [subject, k] }, cases[k]]);
+        const other = rest.length ? [[keys.length ? { and: keys.map(k => ({ '!=': [subject, k] })) } : null, rest[0]]] : [];
+        return [...own, ...other].flatMap(([condition, v]) => {
+            const inner = branchesOf(v);
+            return inner === null ? [[condition, v]] : inner.map(([c, w]) => [c && condition ? { and: [condition, c] } : c ?? condition, w]);
+        });
     }
+    const f = isObject(ast) && Array.isArray(ast.if) && Object.keys(ast).length == 1 ? ast.if : null;
+    if (f && f.length == 3) {
+        const [condition, yes, no] = f;
+        return [[condition, yes], [{ not: condition }, no]].flatMap(([c, v]) => (branchesOf(v) ?? [[null, v]]).map(([d, w]) => [d ? { and: [c, d] } : c, w]));
+    }
+    return null;
+};
+
+/**
+ * D16: the annotations of a definition (of the top level or of a panel,
+ * `owner` at `path`) as marks after its marks (see annotationMark), of the
+ * ids of the marks (`{ "id": "rule" }`, the kind) if the marks have ids or
+ * the definition has a parent, so the marks of a child or a parent are
+ * still merged by them; an expression of a switch of a global (a `match`
+ * or an `if` of literals, e.g. of energy-monitor) its marks with the
+ * condition of their branch as their `filter`. `annotations` of a parent
+ * are no more replaced by the ones of a child: a note.
+ */
+const annotationMarks = (owner, path, { change, note, coord }) => {
+    if (!Object.hasOwn(owner, 'annotations'))
+        return;
+    const key = at(path, 'annotations');
+    const value = owner.annotations;
+    let parts = null;
+    if (typeof value == 'string' && isExpressionText(value)) {
+        let branches = null;
+        try {
+            branches = branchesOf(parseExpression(value));
+        } catch {
+            branches = null;
+        }
+        if (!branches || !branches.every(([, v]) => v === null || isObject(v) || Array.isArray(v)))
+            return note(key, `an expression of annotations: write them as marks (a rule, a rect, a text, a point) with a filter of the condition of the global, see the CHANGELOG of gen-vis 6`);
+        parts = branches.flatMap(([condition, v]) => partsOf(v, key).map(([a, p]) => [a, p, condition]));
+    } else
+        parts = partsOf(value, key).map(([a, p]) => [a, p, null]);
+    delete owner.annotations;
+    const list = owner.marks === undefined || owner.marks === null ? [] : Array.isArray(owner.marks) ? owner.marks : isObject(owner.marks) ? [owner.marks] : null;
+    if (list === null) {
+        owner.annotations = value;
+        return note(key, `the annotations of a definition whose marks are an expression: write them as marks into each of its values`);
+    }
+    if (parts.length == 0) {
+        change(key, `'annotations' are marks in gen-vis 6, an empty list is left out`);
+        if (owner.parent !== undefined || owner.mixins !== undefined)
+            note(key, `annotations of a parent are marks in gen-vis 6: remove them from the marks of the parent or by their ids ({ "id": …, "type": null })`);
+        return;
+    }
+    const ids = new Set(list.filter(isObject).map(m => m.id).filter(v => v !== undefined));
+    const named = (list.length > 0 && list.every(m => isObject(m) && m.id !== undefined)) || (list.length == 0 && (owner.parent !== undefined || owner.mixins !== undefined));
+    const marks = parts.map(([a, p, condition]) => {
+        const { mark, notes } = annotationMark(a, p, coord);
+        notes.forEach(n => note(n.path, n.message));
+        if (condition !== null)
+            mark.filter = `=${formatExpression(condition)}`;
+        if (named && mark.id === undefined) {
+            let id = mark.type, n = 1;
+            while (ids.has(id))
+                id = `${mark.type}-${++n}`;
+            ids.add(id);
+            mark.id = id;
+            // (the type first)
+            const { type, id: _, ...rest } = mark;
+            Object.keys(mark).forEach(k => delete mark[k]);
+            Object.assign(mark, { type, id, ...rest });
+        }
+        change(p, say('annotationMark', mark));
+        return mark;
+    });
+    if (owner.marks === undefined || owner.marks === null) {
+        // (in the place of the annotations, see renamed)
+        owner.annotations = marks;
+        renamed(owner, 'annotations', 'marks');
+        if (list.length == 0 && (owner.parent !== undefined || owner.mixins !== undefined))
+            note(at(path, 'marks'), `the marks of a parent are merged with these by their ids, the ones of a parent without ids are replaced by them: write those marks here too`);
+    } else
+        owner.marks = [...list, ...marks];
 };
 
 const dimRules = (d, path, ctx) => {

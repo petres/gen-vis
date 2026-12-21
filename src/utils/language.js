@@ -1,4 +1,4 @@
-export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, annotationOf, dimScaleKeys };
+export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, labelOf, dimScaleKeys };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
@@ -32,8 +32,11 @@ const optionKeys = ['title', 'subtitle', 'source', 'height', 'width', 'margins',
     'message', 'empty', 'hover', 'highlight', 'fontFamily'];
 
 // the keys of a mark which are no attributes of its elements
+// (`label`: the label of each element, e.g. of a rule or a rect, see labelOf;
+// `legend`: the name of the entry of the mark in the legend of the marks)
 const markKeys = ['type', 'id', 'by', 'filter', 'curve', 'stack', 'dodge', 'spread', 'orientation', 'select', 'layer', 'facet', 'data', 'dataFormat',
-    'once', 'place', 'halo', 'ends', 'gaps', 'fit', 'overlap', 'object', 'borders', 'highlight', 'others', 'anchor', 'before', 'order', 'clip'];
+    'once', 'place', 'halo', 'ends', 'gaps', 'fit', 'overlap', 'object', 'borders', 'highlight', 'others', 'anchor', 'before', 'order', 'clip',
+    'label', 'legend'];
 
 // the channels of the positions and the axis of each: a value of a channel
 // is a dim (the one of its axis by default, `x` or `y`), a number is a
@@ -303,13 +306,13 @@ const typeOf = (type, coord) => {
     // a short rule across the band of a categorical position, see tickOf
     if (type == 'tick')
         return 'cartesian:rule';
-    if (['line', 'area', 'bar', 'rule'].includes(type))
-        return coord == 'polar' && type != 'bar' && type != 'rule' ? `polar:${type}` : `cartesian:${type}`;
+    if (['line', 'area', 'bar', 'rule', 'rect'].includes(type))
+        return coord == 'polar' && type != 'bar' && type != 'rect' ? `polar:${type}` : `cartesian:${type}`;
     if (type == 'arc')
         return 'polar:arc';
     if (['base', 'region', 'mesh'].includes(type))
         return `geo:${type}`;
-    if (type == 'circle' || type == 'rect')
+    if (type == 'circle')
         return `svg:${type}`;
     return type;
 };
@@ -403,6 +406,10 @@ const templatedTexts = (value, globals) => typeof value == 'string' ? (value.sta
  */
 const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y', hAxis = 'x') => {
     const { p, props } = markParts(raw, path);
+    if (p.label !== undefined)
+        p.label = labelOf(p.label);
+    if (p.legend === null || p.legend === false)
+        delete p.legend;
     if (props.text !== undefined)
         props.text = templatedTexts(props.text, globals);
     const implicit = (channel, column) => {
@@ -480,7 +487,25 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // itself on a continuous scale, which has no bands
     const untyped = d => d && Object.hasOwn(dims, d) && !isContinuous(ofDim(d));
     // the position of a dim, of a categorical one the center of its band
-    const at = (c, kind = 'scaled') => c ? (c.fixed === undefined && kind == 'scaled' && (centered(c.dim) || bands.has(c.dim) || untyped(c.dim)) ? ref(c.dim, 'scaled:center') : c.value) : undefined;
+    // (a value of the definition, e.g. "x": "='2024'", as the value of a row:
+    // the center of its band, see bandCenter of utils/scales.js)
+    const at = (c, kind = 'scaled') => !c ? undefined : kind == 'scaled' && c.dim !== undefined && (centered(c.dim) || bands.has(c.dim) || untyped(c.dim))
+        ? (c.fixed === undefined ? ref(c.dim, 'scaled:center') : { '+': [c.value, { '/': [ref(c.dim, 'bandwidth'), 2] }] }) : c.value;
+    // the channels of values of a rect or an arc, drawn over the band or the
+    // period of a value, from the start of the one of `x0` to the end of the one
+    // of `x1` (`spans`, the dims of the channels, see spanOf of marks/elements.js),
+    // a channel of pixels as it is
+    const spanned = names => {
+        p.spans = {};
+        names.forEach(n => {
+            const c = given(n);
+            if (!c)
+                return;
+            props[n] = c.dim === undefined ? c.value : c.fixed !== undefined ? c.fixed : ref(c.dim, '');
+            if (c.dim !== undefined)
+                p.spans[n] = c.dim;
+        });
+    };
     // `group` of dodged stacked bars: a stack per slot, e.g. per year and type,
     // the stacks start at 0, the base
     // `"diverging"` stacks all rows, the negative values in the reverse
@@ -596,7 +621,9 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         const x0 = given('x0'), x1 = given('x1', 'x'), y0 = given('y0'), y1 = given('y1', 'y');
         take('x', 'y', 'x0', 'x1', 'y0', 'y1');
         banded(x, y);
-        if (kind == 'line' || kind == 'area') {
+        if (kind == 'rect' && prefix == 'cartesian')
+            spanned(['x', 'x0', 'x1', 'y', 'y0', 'y1']);
+        else if (kind == 'line' || kind == 'area') {
             const d = isObject(props.d) ? { ...props.d } : {};
             if (x0 || x1) {
                 d.x0 ??= x0?.value;
@@ -852,6 +879,16 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 }
             }
             props.d = d;
+        } else if (kind == 'rule') {
+            // a spoke at the angle of `x`, else a circle at the radius of `y`
+            if (raw.x !== undefined)
+                props.angle = at(x);
+            else if (y)
+                props.radius = y.value;
+        } else if (kind == 'arc' && ['x0', 'x1', 'y0', 'y1'].some(k => raw[k] !== undefined)) {
+            // from the angle of `x0` to the one of `x1`, from the radius of `y0`
+            // to the one of `y1` (a ring), see spanned
+            spanned(['x0', 'x1', 'y0', 'y1']);
         } else if (kind == 'arc') {
             // of categories around the circle (a rose) the values stacked
             // outwards, the radius from the start to the end of the stack,
@@ -1022,25 +1059,16 @@ const legendsOf = (dims, own, rawMarks, coord, colored) => {
 };
 
 /**
- * An annotation as the engine reads it: the text and the position of its
- * label part (`"label": { "text": ..., "position": "outside" }`, an object
- * of `text` or `position`; another object is a text in several languages)
- * as its `label` and `labelPosition`; `above` and `labelPosition` of 5 are
- * not read (`layer`, `label.position`).
+ * The label of a mark as the engine reads it, `{ text, position }`: a text
+ * (also of several languages, an object of others keys than `text` and
+ * `position`) or the part `{ "text": ..., "position": "outside" }`, null
+ * without a text (e.g. of a global), see marks/labels.js.
  */
-const annotationOf = a => {
-    if (!isObject(a))
-        return a;
-    const { above: _above, labelPosition: _position, ...own } = a;
-    if (isObject(own.label) && (own.label.text !== undefined || own.label.position !== undefined)) {
-        const { text, position } = own.label;
-        delete own.label;
-        if (text !== undefined)
-            own.label = text;
-        if (position !== undefined)
-            own.labelPosition = position;
-    }
-    return own;
+const labelOf = label => {
+    const part = isObject(label) && (label.text !== undefined || label.position !== undefined);
+    const text = part ? label.text : label;
+    return text === undefined || text === null || text === false || text === '' ? null
+        : { text, position: (part ? label.position : undefined) ?? 'inside' };
 };
 
 /**
@@ -1052,7 +1080,7 @@ const annotationOf = a => {
  * of a map its `geo` (its own `fit` and `projection`) and `frame` (see
  * coords/geo-map.js), its value dim `v` (see valueDim) and the dims of `zero` of its own; its
  * marks are the ones of the top level with the index of their panel (`panel`)
- * and their `path`, as its annotations.
+ * and their `path`.
  */
 const panelFacets = f => {
     const by = isObject(f?.by) ? f.by.cols : f?.by;
@@ -1141,8 +1169,6 @@ const translated = raw => {
         if (def[k] !== undefined)
             out[k] = def[k];
     });
-    if (def.annotations !== undefined)
-        out.annotations = Array.isArray(def.annotations) ? def.annotations.map(annotationOf) : annotationOf(def.annotations);
     optionKeys.forEach(k => {
         if (def[k] !== undefined)
             out[k] = def[k];
@@ -1239,26 +1265,11 @@ const translated = raw => {
             marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v, h), panel: k, path });
         });
         return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, width: p.width, filter: p.filter, v, h, row: rows[k], col: cols[k],
-            zero: [], annotations: {}, path: `panels[${i}]`, geo: p.geo, frame: p.frame };
+            zero: [], path: `panels[${i}]`, geo: p.geo, frame: p.frame };
     });
     if (panels.length > 0) {
         facets.panels = panels;
         panelDims(dims, panels, marks, bases, panelBases);
-        // the annotations of a panel only in it, their y on its value dim,
-        // after the ones of the top level; the panel knows them by their
-        // index and path (`annotations` of the panel, not keys of the
-        // annotation: its other keys are dims, e.g. a dim 'panel'), the
-        // paths by the index
-        const top = listOf(out.annotations);
-        const n = top.length;
-        panelList.forEach(([p, i], k) => listOf(p.annotations).forEach((a, j) => {
-            const { v, h = 'x' } = panels[k];
-            panels[k].annotations[top.length] = Array.isArray(p.annotations) ? `panels[${i}].annotations[${j}]` : `panels[${i}].annotations`;
-            // (x and y of the value dims of the panel)
-            top.push(!isObject(a) ? a : Object.fromEntries(Object.entries(annotationOf(a)).map(([c, e]) => [c == 'y' && a[v] === undefined ? v : c == 'x' && a[h] === undefined ? h : c, e])));
-        }));
-        if (top.length > n)
-            out.annotations = top;
     }
     if (isObject(facets) && def.facets?.scales == 'shared')
         facets.scales = sharedScales(dims);

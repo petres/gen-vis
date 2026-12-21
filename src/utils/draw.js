@@ -224,7 +224,7 @@ const setGroupData = function(g) {
 const rowOf = Symbol('row');
 
 // the key of the element of an item of a layer, its element, e.g. of the
-// items of annotations, its attributes which are set at once and the items
+// items of labels, its attributes which are set at once and the items
 // of its children, see drawLayer
 const keyOf = Symbol('key');
 const elementOf = Symbol('element');

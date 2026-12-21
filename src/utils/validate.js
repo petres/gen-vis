@@ -8,7 +8,6 @@ import { fillTemplate, globalOf, templateKeys, templateRefs } from "@/utils/temp
 import { markTypes, shortNames } from "@/marks";
 import { coordOf, kindOf } from "@/marks/names";
 import { coords } from "@/coords";
-import { annotationKeys } from "@/coords/annotations.js";
 import { projectionNames } from "@/coords/geo.js";
 import { applyTransforms, dateColumns, madeColumns } from "@/utils/transform";
 import { columnKeys, madeBy, rowColumns } from "@/utils/transform-descriptors";
@@ -53,7 +52,7 @@ const checkLater = (def, rows, name) => {
 };
 
 // the scales loaded later (utils/more.js, which the check has) are known to
-// it, e.g. a log scale of the domains of annotations (makeScale)
+// it, e.g. a log scale of the domains of the values of marks (makeScale)
 Object.assign(d3.scales, moreScales);
 
 // the interpolations of the mark types with a curve, e.g. cartesian:line
@@ -873,7 +872,7 @@ const checkMarks = ctx => {
         // a type without the prefix of the coordinate system is one which normalize did not find
         const short = typeof p.type == 'string' && !p.type.includes(':') ? shortNames(coordName) : null;
         if (short || !types.includes(p.type))
-            refuse(`${path}.type`, 'markType', p.type, short ?? types.filter(t => coordOf(t) != 'annotation'));
+            refuse(`${path}.type`, 'markType', p.type, short ?? types);
         else if (markTypes[p.type].coords && coordName in coords && !markTypes[p.type].coords.includes(coordName))
             refuse(`${path}.type`, 'markCoord', ctx.written?.get(i) ?? kindOf(p.type), coordName);
         if (![p.by ?? []].flat().every(c => typeof c == 'string'))
@@ -926,10 +925,11 @@ const checkMarks = ctx => {
             warn(`${path}.object`, `the object of the TopoJSON of a mark of 'geo:mesh', a string`);
         if (p.borders !== undefined && p.type != 'geo:mesh')
             warn(`${path}.borders`, `the borders of a mark of 'geo:mesh', one of 'all', 'inner', 'outer'`);
-        // the annotations of the coordinate system, e.g. no bands of maps
-        const annotation = typeof p.type == 'string' && coordOf(p.type) == 'annotation' && kindOf(p.type);
-        if (annotation && types.includes(p.type) && !(coord.annotations ?? []).includes(annotation))
-            ctx.tell(`${path}.type`, 'annotationCoord', annotation, coordName, coord.annotations ?? []);
+        // the label of the elements of the types with one (see marks/labels.js)
+        if (p.label && types.includes(p.type) && typeof markTypes[p.type].label != 'function')
+            warn(`${path}.label`, `a label of the elements of a rule, a rect or an arc, a ${kindOf(p.type)} has none (a text mark writes texts)`);
+        if (p.label && !['inside', 'outside'].includes(p.label.position))
+            warn(`${path}.label.position`, `expected 'inside' (of the element, the default) or 'outside' (of the plot area)`);
         // the names of the rows of a url are not known
         const namesOfMark = typeof p.data == 'string' ? null
             : names.mark(categories.filter(c => Object.hasOwn(dims, c))).with(rows.flatMap(r => Object.keys(r ?? {})));
@@ -1063,17 +1063,16 @@ const checkFilters = ctx => {
     checkFilter(ctx, def.hover?.filter, 'hover.filter', names.facet);
     if (def.hover?.total && Object.keys(def.stacks ?? {}).length == 0)
         warn('hover.total', `the sum of the stacked values, there is no stacked dim`);
-    // the facets of marks and annotations: keys of facets or, of a grid, an
-    // object of the values of the dims of its rows and columns
+    // the facets of marks: keys of facets or, of a grid, an object of the
+    // values of the dims of its rows and columns
     const facets = facetBy(def.facets);
-    const parts = [...ctx.marks.filter(([, p]) => p.panel === undefined).map(([i, p]) => [`marks[${i}]`, p]),
-        ...ctx.annotations.filter(([i]) => !(def.facets?.panels ?? []).some(p => p.annotations?.[i])).map(([i, a]) => [`annotations[${i}]`, a])]
+    const parts = [...ctx.marks.filter(([, p]) => p.panel === undefined).map(([i, p]) => [`marks[${i}]`, p])]
         // (the facet of a part of a panel: see panelWarnings)
         .filter(([, p]) => p.facet !== undefined && p.facet !== null);
     if (parts.length == 0)
         return;
     if (!def.facets)
-        return parts.forEach(([path]) => warn(`${path}.facet`, `the chart has no facets ("facets": { "by": ... }), the ${path.startsWith('marks') ? 'mark' : 'annotation'} is drawn in none`));
+        return parts.forEach(([path]) => warn(`${path}.facet`, `the chart has no facets ("facets": { "by": ... }), the mark is drawn in none`));
     // the values of the dims of the facets in the data (of the rows given), so a
     // key which matches no facet is named, e.g. a value of the column dim of a grid
     const values = new Map(facets.all.map(d => [d, facetValues(ctx, d)]));
@@ -1139,61 +1138,36 @@ const facetValues = ({ def, dims, rows }, d) => {
 };
 const valuesOf = new WeakMap();
 
-// the values of an annotation are of dims with a scale, of maps `lon` and `lat`
-const checkAnnotations = ctx => {
-    const { dims, names, warn, coord, coordName, tell, refuse, error } = ctx;
-    const annotationTypes = coord.annotations ?? [];
-    // (the types of all coordinate systems, the draw knows them all)
-    const allTypes = [...new Set(Object.values(coords).flatMap(c => c.annotations ?? []))];
-    ctx.annotations.forEach(([i, a]) => {
-        const path = `annotations[${i}]`;
-        // e.g. a band of a map, it is one of the cartesian coordinate system
-        const elsewhere = Object.values(coords).some(c => (c.annotations ?? []).includes(a.type));
-        if (elsewhere && !annotationTypes.includes(a.type))
-            tell(`${path}.type`, 'annotationCoord', a.type, coordName, annotationTypes);
-        else if (a.type === undefined)
-            error(`${path}.type`, `no type, expected one of ${list(annotationTypes)}`, 'annotationType');
-        else if (!elsewhere)
-            refuse(`${path}.type`, 'annotationType', a.type, allTypes);
-        // the other keys are dims, a typo of a key of an annotation is one, e.g. "lable"
-        Object.keys(a).filter(k => !annotationKeys.includes(k)).forEach(k => {
-            const key = Object.hasOwn(dims, k) ? undefined : similar(k, annotationKeys);
-            if (key !== undefined)
-                warn(`${path}.${k}`, `unknown key, did you mean '${key}'?`);
-            else if (!Object.hasOwn(dims, k))
-                tell(`${path}.${k}`, 'dim', k, Object.keys(dims));
-            else if (!dims[k].scale)
-                warn(`${path}.${k}`, `the dim has no scale`);
-            // the values can be references, e.g. to a global
-            [a[k]].flat().forEach(v => checkProp(v, `${path}.${k}`, warn, names.facet));
-        });
-        if (coordName == 'geo' && !(typeof a.lon == 'number' && typeof a.lat == 'number'))
-            warn(path, `an annotation of a map needs 'lon' and 'lat'`);
-        // the names of the facet and the ones of the row of the annotation, e.g. its value
-        const row = Object.keys(a).filter(k => !['type', 'props', 'above', 'layer', 'before', 'legend', 'facet'].includes(k));
-        checkProp(a.props, `${path}.props`, warn, new Set([...names.facet, ...row]));
-        if (a.layer !== undefined && !['below', 'above'].includes(a.layer))
-            warn(`${path}.layer`, `expected 'below' (below the marks, the default) or 'above' (above them), or 'before' a mark`);
-        const ids = [ctx.def.marks ?? []].flat().map((p, j) => p?.id ?? `mark-${j}`);
-        if (a.before !== undefined && !ids.includes(a.before))
-            warn(`${path}.before`, `unknown mark '${a.before}'${ids.length ? `, expected one of ${list(ids)}` : ''}`);
-    });
-    checkAnnotationDomains(ctx);
-};
+// the value of the definition of a channel of a mark of the engine's form,
+// e.g. 100 of "@y:scaled:100" of a rule, '2024' of the expression of the
+// text "='2024'" (see channelOf of utils/language.js) or of the value of a
+// rect (see spanned), undefined of a reference or an expression of others
+const constantOf = v => typeof v == 'number' || (typeof v == 'string' && !v.startsWith('@')) ? v
+    : typeof v == 'string' ? (r => scaledNumber.test(r.field) ? +scaledNumber.exec(r.field)[1] : undefined)(refParts(v))
+    : isObject(v) && Object.keys(v).length == 1 && 'literal' in v && typeof v.literal != 'object' ? v.literal
+    : isObject(v) && Array.isArray(v['@scale']) ? constantOf(v['@scale'][1])
+    : isObject(v) && Array.isArray(v['+']) ? constantOf(v['+'][0]) : undefined;
 
-// the annotations at a value outside of the domain of a continuous scale
-// of all rows of the data (not the filtered ones), which are not drawn
-// (see outsideOf of marks/annotations.js): of a constant value (not of a
-// reference or an expression), of a range both ends beyond the same end;
-// the domain is the one of makeScale (a fixed domain, include, zero, nice,
-// pad, the end of the last period of an interval); not when other values
-// are on the scale, e.g. of stacks, of the dims of the scale of another one
-// or of the rows of marks of their own, nor of the columns of transforms
-const checkAnnotationDomains = ({ def, dims, rows, warn, coord, annotations }) => {
-    if (!Array.isArray(rows) || rows.length == 0 || annotations.length == 0)
+// the marks at a value outside of the domain of a continuous scale of all
+// rows of the data (not the filtered ones), which are not drawn: a rule at
+// a constant value (see valueBeyond of marks/cartesian.js), a rect or an
+// arc of constant values (see spanOf of marks/elements.js), of a range both
+// ends beyond the same end; not of a reference or an expression; the domain
+// is the one of makeScale (a fixed domain, include, zero, nice, pad, the end
+// of the last period of an interval); not when other values are on the
+// scale, e.g. of stacks, of the dims of the scale of another one or of the
+// rows of marks of their own, nor of the columns of transforms
+const checkMarkDomains = ({ def, dims, rows, warn, coord, marks }) => {
+    const values = marks.map(([i, p]) => [i, p, ['cartesian:rule', 'polar:rule'].includes(p.type) && p.data === undefined
+        ? ['x', 'y', 'angle', 'radius'].filter(k => p.props?.[k] !== undefined).map(k => [k == 'angle' ? 'x' : k == 'radius' ? 'y' : k,
+            refNames(p.props[k]).map(refDim).find(n => Object.hasOwn(dims, n)), [constantOf(p.props[k])]]).slice(0, 1)
+        : isObject(p.spans) && p.data === undefined ? [['x', ['x', 'x0', 'x1']], ['y', ['y', 'y0', 'y1']]].map(([k, keys]) => [k,
+            keys.map(c => p.spans[c]).find(n => n !== undefined), keys.filter(c => p.spans[c] !== undefined).map(c => constantOf(p.props?.[c]))])
+        : []]).map(([i, p, channels]) => [i, p, channels.filter(([, n, ends]) => n !== undefined && ends.length > 0)]).filter(([, , channels]) => channels.length > 0);
+    if (!Array.isArray(rows) || rows.length == 0 || values.length == 0)
         return;
     const constant = v => typeof v == 'number' || (typeof v == 'string' && !/^\s*[@=]/.test(v));
-    if ([def.marks ?? []].flat().some(p => isObject(p) && p.data !== undefined && !String(p.type).startsWith('annotation:')))
+    if ([def.marks ?? []].flat().some(p => isObject(p) && p.data !== undefined))
         return;
     const made = madeColumns(def.transform);
     const domains = new Map();
@@ -1224,21 +1198,20 @@ const checkAnnotationDomains = ({ def, dims, rows, warn, coord, annotations }) =
         domains.set(n, domain);
         return domain;
     };
-    annotations.forEach(([i, a]) => Object.keys(a).filter(k => !annotationKeys.includes(k) && Object.hasOwn(dims, k)).forEach(k => {
-        const ends = [a[k]].flat();
-        if (ends.length == 0 || ends.length > 2 || !ends.every(constant))
+    values.forEach(([i, p, channels]) => channels.forEach(([k, n, ends]) => {
+        if (!ends.every(constant))
             return;
-        const domain = domainOf(k);
+        const domain = domainOf(n);
         if (!domain)
             return;
-        const at = ends.map(v => +convert(dims[k], v, dims));
+        const at = ends.map(v => +convert(dims[n], v, dims));
         if (!at.every(Number.isFinite))
             return;
         const [lo, hi] = domain;
         if (Math.max(...at) < lo || Math.min(...at) > hi) {
             // (of a range both ends, so all of it is drawn)
-            const value = JSON.stringify(a[k]);
-            warn(`annotations[${i}].${k}`, `${value} is outside of the values of dim '${k}', the ${a.type ?? 'annotation'} is not drawn; "include": ${value} of the dim (dims.${k}) takes it into the domain`);
+            const value = JSON.stringify(ends.length == 1 ? ends[0] : ends);
+            warn(`marks[${i}].${k}`, `${value} is outside of the values of dim '${n}', the ${kindOf(p.type)} is not drawn; "include": ${value} of the dim (dims.${n}) takes it into the domain`);
         }
     }));
 };
@@ -1342,7 +1315,7 @@ const exprTexts = value => {
 };
 
 // the templates of the columns, the texts and the hover
-const checkTexts = ({ def, dims, globals, warn, annotations, authored }) => {
+const checkTexts = ({ def, dims, globals, warn, marks, authored }) => {
     // column templates, e.g. "{values}{share}", need the globals, also the
     // ones of controls, e.g. of the values of a column
     Object.entries(dims).forEach(([n, m]) => templateRefs(m.column).filter(r => !globals.has(r)).forEach(r =>
@@ -1368,7 +1341,10 @@ const checkTexts = ({ def, dims, globals, warn, annotations, authored }) => {
         checkText(m.common?.name, `dims.${n}.common.name`);
         Object.entries(m.categories ?? {}).forEach(([k, e]) => checkText(e?.name, `dims.${n}.categories.${k}.name`));
     });
-    annotations.forEach(([i, a]) => ['label', 'text'].forEach(k => checkText(a[k], `annotations[${i}].${k}`)));
+    marks.forEach(([i, p]) => {
+        checkText(p.label?.text, `marks[${i}].label`);
+        checkText(p.legend, `marks[${i}].legend`);
+    });
     (def.facets?.panels ?? []).forEach(p => checkText(p.title, `${p.path}.title`));
     // the texts of the marks as written, e.g. "in {unit}", also the texts
     // of an expression, e.g. "=cat(@y, ' {unit}')" (see templatedTexts of utils/language.js)
@@ -1829,7 +1805,7 @@ const checkUnseen = ctx => {
 };
 
 // the context of the checks of the parts of a definition: the dims, the
-// controls, the marks and the annotations which are objects (the others
+// controls and the marks which are objects (the others
 // are warnings), the coordinate system and the names of the references
 const context = (def, warn, rows, columns = null) => {
     // the entries which are objects, the others are warnings, e.g. null
@@ -1892,7 +1868,6 @@ const context = (def, warn, rows, columns = null) => {
         def, warn, rows, columns, dims, controls, globals, names, coord, coordName,
         orientations: Object.keys(coord.ranges),
         marks: objects([...[].concat(def.marks ?? []).entries()], i => `marks[${i}]`, 'a mark, e.g. { "type": "svg:circle", "props": {} }'),
-        annotations: objects([...[].concat(def.annotations ?? []).entries()], i => `annotations[${i}]`, 'an annotation, e.g. { "type": "line", "y": 0 }'),
     };
 };
 
@@ -1935,7 +1910,7 @@ const checkDef = (def, normalized, rows, extra = {}) => {
     const tell = (path, id, ...args) => warnings.push([path, say(id, ...args), id]);
     const refuse = (path, id, ...args) => error(path, say(id, ...args), id);
     const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, tell, refuse, error, ...extra };
-    [checkDims, checkMarks, checkStacks, checkGeo, checkFilters, checkAnnotations, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData,
+    [checkDims, checkMarks, checkMarkDomains, checkStacks, checkGeo, checkFilters, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData,
         checkUnseen].forEach(check => check(ctx));
     return warnings;
 };
@@ -1996,9 +1971,8 @@ const defaultProps = ({ engine, def }, normalized, marks = []) => {
 };
 
 // a warning of the engine's form with the path of the definition, see authoredPath
-// (the path of a mark or an annotation of a panel its own, e.g. "panels[1].marks[0].fill")
-const pathed = (engine, [p, m, ...rest]) => [authoredPath(p).replace(/^(marks|annotations)\[(\d+)\]/, (at, k, i) => (k == 'marks' ? [engine.marks ?? []].flat()[i]?.path
-    : (engine.facets?.panels ?? []).map(q => q.annotations?.[i]).find(Boolean)) ?? at), m, ...rest];
+// (the path of a mark of a panel its own, e.g. "panels[1].marks[0].fill")
+const pathed = (engine, [p, m, ...rest]) => [authoredPath(p).replace(/^marks\[(\d+)\]/, (at, i) => [engine.marks ?? []].flat()[i]?.path ?? at), m, ...rest];
 
 // the channels of the props of the engine, see inExpression
 const channelKeys = { cx: 'x', cy: 'y', angle: 'x', radius: 'y', x1: 'x', y1: 'y', outerRadius: 'y', innerRadius: 'y0', y0: 'y0', x0: 'x0' };
@@ -2191,7 +2165,7 @@ const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks
  * ids of two panels, a height of no weight above 0, rows of a grid of
  * facets (the panels are the rows), another coordinate system than
  * cartesian or geo, of a panel (`coord`), the `geo` and the `frame` of a
- * panel of no map, a frame of the section of the chart (the fit of the chart), a map with `facets.by`, a `facet` of a mark or an annotation of a panel (it is drawn in
+ * panel of no map, a frame of the section of the chart (the fit of the chart), a map with `facets.by`, a `facet` of a mark of a panel (it is drawn in
  * its panel only), a `y` of an expression (the value dim is the one of a
  * dim), a vertical scale shared by columns or all facets (one per panel),
  * the options of facets and dims the panels ignore (`facets.cols`,
@@ -2262,10 +2236,10 @@ const panelWarnings = (resolved, normalized) => {
             if (same < 0 && p[k] !== undefined && w >= 0 && JSON.stringify(panels[w][k]) != JSON.stringify(p[k]))
                 out.push([`panels[${i}].${k}`, `the ${k} of the ${at ? 'column' : 'row'} is the one of panels[${w}], ${JSON.stringify(panels[w][k])}, the ${k} of a panel is the one of its ${at ? 'column' : 'row'}`]);
         });
-        [['marks', listOf(p.marks)], ['annotations', listOf(p.annotations)]].forEach(([k, list]) => list.forEach((m, j) => {
+        listOf(p.marks).forEach((m, j) => {
             if (isObject(m) && m.facet !== undefined)
-                out.push([`panels[${i}].${k}${Array.isArray(p[k]) ? `[${j}]` : ''}.facet`, `the ${k == 'marks' ? 'mark' : 'annotation'} is drawn in its panel only, its facet has no effect (a facet of a dim is a column of the panels, see the top level)`]);
-        }));
+                out.push([`panels[${i}].marks${Array.isArray(p.marks) ? `[${j}]` : ''}.facet`, `the mark is drawn in its panel only, its facet has no effect (a facet of a dim is a column of the panels, see the top level)`]);
+        });
         // the value dim of the panel is the dim of y of its marks, not an expression
         const ys = listOf(p.marks).map(m => isObject(m) ? m.y : undefined);
         // (an expression of the row, not a constant, e.g. "=4" of a rule)

@@ -471,7 +471,7 @@ const toCategory = v => missing(v) ? null : String(v);
 // dates of the same text are read once, see dateReader, in the format
 // `parse` of the dim if it has one (in the locale `locale`, see
 // parsedDate, of a column of a transform `made`), the values of the
-// definition (e.g. of a domain or an annotation) are read as dates without one
+// definition (e.g. of a domain or a value of a channel) are read as dates without one
 const converter = (dim, dims, column = false, locale = undefined, made = false) => {
     if (dim?.type == 'numeric')
         return toNumber;

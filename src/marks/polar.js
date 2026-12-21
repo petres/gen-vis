@@ -2,13 +2,13 @@
 import { arc, areaRadial, lineRadial, pointRadial } from '@/vendor/d3/d3-shape/index.js';
 import * as d3 from "@/utils/d3";
 import { bandCenter } from "@/utils/scales";
-import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, once, dodge, halo, inside, centered, labelSize } from "@/marks/elements";
+import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, once, dodge, halo, inside, centered, labelSize, spanOf } from "@/marks/elements";
 import { barScale, barWidth } from "@/marks/cartesian";
 import { defaults } from "@/marks/defaults";
 import { shapeOf } from "@/utils/draw";
 import { kindOf } from "@/marks/names";
 
-export { nameOf, radiusRange };
+export { nameOf, radiusRange, angleDirection };
 
 // the dim of an orientation, `angular` or `radial`, the one of the
 // positions or the values (e.g. of a stacked angle) or another one
@@ -29,6 +29,13 @@ const angleOffset = (mark, ctx, path) => {
 };
 
 const tau = 2*Math.PI;
+
+// the direction of the angles of increasing values (of categories their
+// order), -1 counterclockwise, e.g. of a decreasing range or a reversed domain
+const angleDirection = s => {
+    const [d0, d1] = s.bandwidth ? [s.domain()[0], s.domain().at(-1)] : d3.extent(s.domain());
+    return s(d1) < s(d0) ? -1 : 1;
+};
 
 // a radius not inside of the inner radius `r0`, a value below the domain of
 // the radius is not on the other side of the center
@@ -261,6 +268,27 @@ const types = {
             const scale = once(() => barScale(mark, ctx, 'angle', 'polar:arc'));
             const band = once(() => barWidth(scale(), 'polar:arc'));
             const [inner, outer] = radiusRange(ctx);
+            // of a range of angles (`x0` to `x1`, see spanOf of marks/elements.js)
+            // from the first one to the last one in the direction of the
+            // values, also across the top, e.g. from November to February;
+            // of a range of radii (`y0` to `y1`) a ring, without the angles
+            // around the circle
+            if (mark.spans)
+                return perRow(groups, "path", v => {
+                    const angles = spanOf(mark, ctx, v, ['x', 'x0', 'x1'], false);
+                    const radii = spanOf(mark, ctx, v, ['y', 'y0', 'y1']);
+                    if (angles?.outside || radii?.outside)
+                        return null;
+                    let [a0, a1] = angles?.span ?? [0, tau];
+                    const s = ctx.scales[mark.spans.x0 ?? mark.spans.x1 ?? mark.spans.x];
+                    const direction = angles && s ? angleDirection(s) : 1;
+                    if ((a1 - a0)*direction < 0)
+                        a1 += direction*tau;
+                    const [r0, r1] = radii?.span ?? [inner, outer];
+                    const values = { startAngle: a0, endAngle: a1, innerRadius: r0, outerRadius: r1, padAngle: 0, cornerRadius: 0 };
+                    const props = Object.fromEntries(Object.entries(v).filter(([k]) => !arcProps.includes(k) && !(k in mark.spans) && !['x', 'x0', 'x1', 'y', 'y0', 'y1'].includes(k)));
+                    return finite(a0, a1, r0, r1) ? { ...props, d: arcPath(values), [shapeOf]: { d: { values, build: arcPath } } } : null;
+                });
             return perRow(groups, "path", v => {
                 let [start, end] = [v.startAngle, v.endAngle];
                 if (!('startAngle' in v && 'endAngle' in v)) {
@@ -281,6 +309,34 @@ const types = {
                 return { ...props, d: arcPath(values), [shapeOf]: { d: { values, build: arcPath } } };
             });
         },
+        // the label of an arc (see marks/labels.js): in its middle
+        label: item => {
+            const [x, y] = arc().centroid(item[shapeOf].d.values);
+            return { x, y, anchor: 'middle', baseline: 'middle' };
+        },
+    },
+
+    // a spoke per row at the `angle` from the inner to the outer radius,
+    // without one a circle at the `radius` (by default the outer one), at
+    // the center of the band of a category
+    'polar:rule': {
+        coords: ['polar'],
+        update: true,
+        marks(groups, mark, ctx) {
+            const [inner, outer] = radiusRange(ctx);
+            if ('angle' in mark.props)
+                return perRow(groups, "line", v => {
+                    const { angle, radius, ...props } = v;
+                    const [[x1, y1], [x2, y2]] = [pointRadial(angle, inner), pointRadial(angle, outer)];
+                    return { ...props, x1, y1, x2, y2 };
+                });
+            return perRow(groups, "circle", v => {
+                const { radius, ...props } = v;
+                return { fill: 'none', ...props, r: radius ?? outer };
+            });
+        },
+        // the label of a spoke at its outer end, of a circle at its top
+        label: item => 'r' in item ? { x: 4, y: -item.r - 4, baseline: 'auto' } : { x: item.x2, y: item.y2 - 4, anchor: 'middle', baseline: 'auto' },
     },
 
     'polar:circle': positioned('polar:circle', 'circle', 'cx', 'cy'),

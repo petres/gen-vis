@@ -1,10 +1,11 @@
-export { perRow, perGroup, linePerGroup, finite, curve, points, areaPoints, withGaps, alongRows, propDim, propScale, bandOffset, once, dodge, halo, inside, centered, labelSize };
+export { perRow, perGroup, linePerGroup, finite, curve, points, areaPoints, withGaps, alongRows, propDim, propScale, bandOffset, once, dodge, halo, inside, centered, labelSize, spanOf };
 
 import * as d3 from "@/utils/d3";
 import { refOf, refNames } from '@/utils/expr';
 import { channelsOf, refDim, refParts } from '@/utils/channels';
 import { curves, groupAttrs, groupKey, keyOf, rowOf } from "@/utils/draw";
-import { bandCenter, intervalOf } from "@/utils/scales";
+import { bandCenter, intervalOf, periodExtent } from "@/utils/scales";
+import { convert } from "@/utils/data";
 import { textFont, textWidth } from "@/utils/measure";
 import { markCurve } from "@/schema/defaults";
 
@@ -195,6 +196,45 @@ const withGaps = (pts, mark, ctx) => {
         before = v;
     }
     return out;
+};
+
+/**
+ * The span of the values of the channels `[one, from, to]` of a row (`v`,
+ * its props), e.g. `x`, `x0` and `x1` of a rect, in pixels: from the start
+ * of the band of the value of `from` (of a band or a point scale) to the end
+ * of the band of the one of `to`, a missing one is the edge of the domain;
+ * of `one` alone its band, of a date of an `interval` its period; within the
+ * range of the scale, sorted unless `sorted` is false (e.g. the angles of an
+ * arc across the top). The dims of the channels are the `spans` of the mark
+ * (see spanned of utils/language.js), a channel without one is a position
+ * in pixels. `{ span, outside }`, `outside` if the values are all beyond the
+ * same end of a continuous scale (e.g. a period before a fixed domain: not
+ * drawn); undefined without a channel of them.
+ */
+const spanOf = (mark, ctx, v, [one, from, to], sorted = true) => {
+    const ranged = from in v || to in v;
+    if (!ranged && !(one in v))
+        return undefined;
+    const keys = ranged ? [from, to] : [one];
+    const name = keys.map(k => mark.spans?.[k]).find(n => n !== undefined && ctx.scales?.[n]);
+    const s = name === undefined ? undefined : ctx.scales[name];
+    const pixels = k => k in v && mark.spans?.[k] === undefined;
+    if (!s)
+        return keys.every(pixels) ? { span: ranged ? [v[from], v[to]] : [v[one], v[one]], outside: false } : undefined;
+    const dim = ctx.store.dim(name);
+    const value = k => k in v && v[k] !== null && v[k] !== undefined && !pixels(k) ? convert(dim, v[k]) : null;
+    const [d0, d1] = [s.domain()[0], s.domain().at(-1)];
+    // the half of the space of a category, a band or the step of a point scale
+    const h = (s(d1) < s(d0) ? -1 : 1)*(s.bandwidth ? (s.bandwidth() || s.step())/2 : 0);
+    const center = x => s(x) + bandCenter(s);
+    const p = ranged
+        ? [pixels(from) ? v[from] : center(value(from) ?? d0) - h, pixels(to) ? v[to] : center(value(to) ?? d1) + h]
+        : [center(value(one) ?? d0) - h, center(value(one) ?? d1) + h + (s.period && value(one) !== null ? periodExtent(s, value(one)) : 0)];
+    const [r0, r1] = d3.extent(s.range());
+    const values = keys.filter(k => !pixels(k)).map((k, i) => value(k) ?? (i ? d1 : d0)).map(x => s(x));
+    const outside = !s.step && typeof r0 == 'number' && values.length > 0 && values.every(Number.isFinite)
+        && (d3.max(values) < r0 - 0.5 || d3.min(values) > r1 + 0.5);
+    return { span: (sorted ? d3.extent(p) : p).map(x => Math.max(r0, Math.min(r1, x))), outside };
 };
 
 // the scale of the dim a prop of a mark refers to, e.g. the one of `x`

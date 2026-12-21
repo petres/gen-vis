@@ -1,4 +1,4 @@
-export { createLegend, createAnnotationLegend, drawSymbol, entrySymbol };
+export { createLegend, createMarkLegend, drawSymbol, entrySymbol };
 
 import { create, itemOf, join } from "@/utils/dom";
 import { textWidth } from '@/utils/measure';
@@ -7,9 +7,8 @@ import { setProps } from "@/utils/draw";
 import { withColor } from "@/utils/rows";
 import { el, patch, setText } from "@/comp/html";
 import { symbolDefaults } from "@/utils/defaults";
-import { symbolOf, symbolShape } from "@/utils/def";
+import { symbolOf, symbolShape, symbolKinds } from "@/utils/def";
 import { symbolVars } from "@/utils/highlight";
-import { coordOf, kindOf } from "@/marks/names";
 
 // the class of a value of a prop, e.g. of the legend props, as Vue joins
 // them: a string, the names of an object with a true value, a list of them
@@ -216,46 +215,50 @@ const createLegend = (vis, legend) => {
 const symbolBox = (svg, width, height) => patch(svg, { width, height,
     style: `display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - ${height/2}px)` });
 
+// the props of the position, the size and the text of the elements of
+// marks, no props of the symbol of a mark in a legend, see markEntries
+const shapeProps = new Set(['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2', 'cx', 'cy', 'r', 'd', 'width', 'height', 'angle', 'radius',
+    'startAngle', 'endAngle', 'innerRadius', 'outerRadius', 'text', 'inside', 'dx', 'dy', 'transform']);
+
 /**
- * The entries of the annotations with a `legend` (a name, also a template
- * of the globals), one per name: its symbol of the type of the annotation,
- * a vertical line of a line at a value of a horizontal scale (e.g. a date
- * of x), a horizontal one otherwise, a box of a band, a dot of a circle,
- * with the props and the classes of the annotation, in the box of the
- * defaults of the line (or of the rect or circle) of the chart.
+ * The entries of the marks with a `legend` (a name, also a template of the
+ * globals), one per name: a symbol of its type, a box of the marks which
+ * fill an area (e.g. a rect or a bar), a dot of points, a line otherwise
+ * (vertical of a rule at a value of x), with the props of the mark which are
+ * no positions and are the same for all rows (e.g. its stroke, not a
+ * color of its categories), in the box of the defaults of the line (or of
+ * the rect or circle) of the chart.
  */
-const annotationEntries = store => {
+const markEntries = store => {
     const defaults = symbolDefaults(store.chartDefaults);
     const seen = new Set();
-    return store.def.marks.filter(p => coordOf(p.type) == 'annotation' && p.legend !== undefined && p.legend !== null).flatMap(p => {
+    return store.def.marks.filter(p => p.legend !== undefined && p.legend !== null).flatMap(p => {
         const name = store.text(String(p.legend));
         if (seen.has(name))
             return [];
         seen.add(name);
-        const type = kindOf(p.type);
-        const row = p.data?.[0] ?? {};
-        const vertical = Object.keys(row).some(k => row[k] !== null && store.def.dims[k]?.scale?.orientation == 'horizontal');
-        const kind = type == 'band' ? 'rect' : type == 'circle' ? 'circle' : 'line';
+        const kind = symbolKinds.find(([, types]) => types.includes(p.type))?.[0] ?? 'line';
         // the box of the shortcut of the defaults, the shape without the
-        // colors of categories, the ones of the annotation and its class
+        // colors of categories, the ones of the mark
         const { width, height } = symbolOf(kind, new Set(), defaults);
         const { stroke, fill, 'stroke-width': _, ...shape } = symbolShape(kind, width, height);
-        const attrs = type == 'circle' ? { ...shape, r: Math.min(4, Math.min(width, height)/2 - 1) }
-            : vertical ? { x1: width/2, x2: width/2, y1: 0, y2: height } : shape;
-        const props = evaluate(p.props ?? {}, store.scope);
-        return [{ name, width, height, element: kind, attrs: { ...attrs, ...props, class: `vis-annotation vis-${type}` } }];
+        const attrs = kind == 'circle' ? { ...shape, r: Math.min(4, Math.min(width, height)/2 - 1) }
+            : kind == 'line' && 'x' in (p.props ?? {}) && !('y' in p.props) ? { x1: width/2, x2: width/2, y1: 0, y2: height } : shape;
+        const props = Object.fromEntries(Object.entries(p.props ?? {}).filter(([k]) => !shapeProps.has(k))
+            .map(([k, v]) => [k, evaluate(v, store.scope)]).filter(([, v]) => v !== undefined && v !== null && typeof v != 'object'));
+        return [{ name, width, height, element: kind, attrs: { ...attrs, ...props } }];
     });
 };
 
 /**
- * The legend of the annotations with a `legend` (see annotationEntries):
- * an entry per name with its symbol, not a toggle. `update()` draws it again.
+ * The legend of the marks with a `legend` (see markEntries): an entry per
+ * name with its symbol, not a toggle. `update()` draws it again.
  */
-const createAnnotationLegend = vis => {
-    const root = el('div', { class: 'vis-legend vis-legend-annotations' });
+const createMarkLegend = vis => {
+    const root = el('div', { class: 'vis-legend vis-legend-marks' });
     const list = root.appendChild(el('div', { class: 'vis-legend-entries' }));
     const update = () => {
-        const entries = annotationEntries(vis.store);
+        const entries = markEntries(vis.store);
         join(list, entries, { key: e => e.name, create: () => el('div', { class: 'vis-legend-entry' }) }).forEach((div, i) => {
             const e = entries[i];
             div.replaceChildren();

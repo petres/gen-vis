@@ -45,7 +45,7 @@ const fontCss = px => {
             '.vis-facet-title', '.vis-facet-row-title',
             '.vis-legend .vis-legend-title', '.vis-legend .vis-legend-entries > div', '.vis-color-legend .vis-legend-title']],
         [12, ['.vis-footer-content > span', '.vis-facet svg g.tick text:not([font-size])', '.vis-facet svg .vis-axis-title']],
-        [11, ['.vis-facet svg .vis-annotation-label', '.vis-color-legend svg', '.vis-color-legend .vis-legend-missing']],
+        [11, ['.vis-facet svg .vis-mark-label', '.vis-color-legend svg', '.vis-color-legend .vis-legend-missing']],
     ];
     return groups.map(([size, selectors]) => `${selectors.join(', ')} { font-size: ${(size * f).toFixed(3)}px !important; }`).join('\n');
 };

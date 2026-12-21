@@ -271,34 +271,28 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
     fill: var(--gen-vis-axis-label-color, #5F6670);
 }
 /* the grid lines translucent (#E3E5E8 on white): above marks of the layer
-   below and bands of annotations a darker shade of them, not grey stripes */
+   below (e.g. rects of periods) a darker shade of them, not grey stripes */
 .vis-facet svg g.vis-grid {
     stroke: var(--gen-vis-grid-color, #01132E1C);
     stroke-width: 1px;
 }
 /* the texts of the marks without a fill of their props, black by default as in svg */
-.vis-facet svg .vis-mark:not(.vis-annotations) text:not([fill]) { fill: var(--gen-vis-text-color, #1F2328); }
-/* the colors of the annotations without the ones of their props */
-.vis-facet svg .vis-annotation.vis-band:not([fill]), .vis-legend-annotations .vis-annotation.vis-band:not([fill]) { fill: var(--gen-vis-band-color, #F1F2F4); }
-.vis-facet svg .vis-annotation.vis-line:not([stroke]), .vis-legend-annotations .vis-annotation.vis-line:not([stroke]) { stroke: var(--gen-vis-line-color, #9AA0A8); }
-.vis-legend-annotations .vis-annotation.vis-circle:not([fill]) { fill: var(--gen-vis-annotation-color, #666); }
-/* the entries of annotations are no toggles */
-.vis-legend.vis-legend-annotations .vis-legend-entries > div { cursor: default; }
-.vis-facet svg .vis-annotation.vis-text:not([fill]) { fill: var(--gen-vis-annotation-color, #444); }
-.vis-facet svg .vis-annotation.vis-circle:not([fill]) { fill: var(--gen-vis-annotation-color, #666); }
-/* the labels of annotations and radial axes on the plots, with a halo, the
+.vis-facet svg .vis-mark text:not([fill]) { fill: var(--gen-vis-text-color, #1F2328); }
+/* the entries of the marks in the legend of the marks are no toggles */
+.vis-legend.vis-legend-marks .vis-legend-entries > div { cursor: default; }
+/* the labels of the marks (`label`) and of the radial axes on the plots, with a halo, the
    props of the labels of an axis replace its stroke and its width, see `axis.labels` */
-.vis-facet svg .vis-annotation-label {
+.vis-facet svg .vis-mark-label {
     font-size: 11px;
-    fill: var(--gen-vis-annotation-color, #5F6670);
+    fill: var(--gen-vis-label-color, #5F6670);
 }
-.vis-facet svg .vis-annotation-label, .vis-facet svg g.vis-axis-radial text {
+.vis-facet svg .vis-mark-label, .vis-facet svg g.vis-axis-radial text {
     paint-order: stroke;
 }
-.vis-facet svg .vis-annotation-label:not([stroke]), .vis-facet svg g.vis-axis-radial text:not([stroke]) {
+.vis-facet svg .vis-mark-label:not([stroke]), .vis-facet svg g.vis-axis-radial text:not([stroke]) {
     stroke: var(--gen-vis-halo-color, white);
 }
-.vis-facet svg .vis-annotation-label:not([stroke-width]), .vis-facet svg g.vis-axis-radial text:not([stroke-width]) {
+.vis-facet svg .vis-mark-label:not([stroke-width]), .vis-facet svg g.vis-axis-radial text:not([stroke-width]) {
     stroke-width: 3px;
 }
 .vis-facet svg g.vis-hover-marker line {

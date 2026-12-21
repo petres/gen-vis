@@ -1,13 +1,12 @@
-// the axes, the annotations and the hover of polar plots and their mark
+// the axes and the hover of polar plots and their mark
 // types, loaded with the first polar plot, see coords/polar.js
 export { markTypes };
 
 import * as d3 from "@/utils/d3";
-import { arc as arcShape, lineRadial, pointRadial } from '@/vendor/d3/d3-shape/index.js';
-import markTypes, { nameOf, radiusRange } from "@/marks/polar";
+import { lineRadial, pointRadial } from '@/vendor/d3/d3-shape/index.js';
+import markTypes, { nameOf, radiusRange, angleDirection } from "@/marks/polar";
 import { bandCenter } from "@/utils/scales";
 import { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks } from "@/coords/ticks";
-import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
 import { rect, placeLine } from "@/coords/hover";
 import { childrenOf, directOf, elementOf, shapeOf } from "@/utils/draw";
 import { itemOf } from "@/utils/dom";
@@ -16,13 +15,6 @@ const tau = 2*Math.PI;
 
 // the angle of a value, in the center of a band, clockwise from the top in radians
 const angleOf = (scale, value) => scale(value) + bandCenter(scale);
-
-// the direction of the angles of increasing values (of categories their
-// order), -1 counterclockwise, e.g. of a decreasing range or a reversed domain
-const angleDirection = s => {
-    const [d0, d1] = s.bandwidth ? [s.domain()[0], s.domain().at(-1)] : d3.extent(s.domain());
-    return s(d1) < s(d0) ? -1 : 1;
-};
 
 // the distance of two angles, also across the top
 const angleDistance = (a, b) => {
@@ -270,51 +262,9 @@ const axes = ctx => {
     });
 };
 
-// a sector or a ring (band), a spoke or a circle (line), a text or a circle at
-// values of the angle and the radius, without a value of the angle around the
-// whole circle, without one of the radius from its inner to its outer radius,
-// the items of a layer
-const annotate = (ctx, a) => {
-    const c = constraints(ctx, a);
-    const angle = c.find(e => e.orientation == 'angular');
-    const radius = c.find(e => e.orientation == 'radial');
-    const [inner, outer] = radiusRange(ctx);
-
-    if (a.type == 'band') {
-        // a range of angles from the first value to the last one in the
-        // direction of the values, also across the top, e.g. from November
-        // to February
-        let [a0, a1] = angle ? span(angle, false) : [0, tau];
-        const direction = angle ? angleDirection(angle.scale) : 1;
-        if ((a1 - a0)*direction < 0)
-            a1 += direction*tau;
-        const [r0, r1] = radius ? span(radius) : [inner, outer];
-        const arc = arcShape().innerRadius(r0).outerRadius(r1).startAngle(a0).endAngle(a1);
-        const [x, y] = arc.centroid();
-        return [annotationItem("path", { class: "vis-annotation vis-band", d: arc() }, a, ctx), ...labelItems(a, x, y, "middle", "middle")];
-    }
-    if (a.type == 'line') {
-        if (angle) {
-            const p = position(angle);
-            const [x1, y1] = pointRadial(p, inner);
-            const [x2, y2] = pointRadial(p, outer);
-            return [annotationItem("line", { class: "vis-annotation vis-line", x1, y1, x2, y2 }, a, ctx), ...labelItems(a, x2, y2 - 4, "middle", "auto")];
-        }
-        const r = radius ? position(radius) : outer;
-        return [annotationItem("circle", { class: "vis-annotation vis-line", r }, a, ctx, { fill: "none" }), ...labelItems(a, 4, -r - 4, "start", "auto")];
-    }
-    const [x, y] = pointRadial(angle ? position(angle) : 0, radius ? position(radius) : outer);
-    if (a.type == 'text')
-        return [annotationItem("text", { class: "vis-annotation vis-text", x, y }, a, ctx, { "font-size": 11 })];
-    if (a.type == 'circle')
-        return [annotationItem("circle", { class: "vis-annotation vis-circle", cx: x, cy: y }, a, ctx, { r: 4 })];
-    return [];
-};
-
 // the parts of the polar coordinate system which are loaded, see coords/polar.js
 export default {
     axes,
-    annotate,
     // the labels of the radial axes are in the plot area, they are above the marks
     // (the part is `raised`, so it stays there at the next draw)
     raise: ctx => ctx.inner.querySelectorAll(".vis-axis-radial").forEach(node => {

@@ -1,10 +1,10 @@
-export { createLegends, annotationsLegend };
+export { createLegends, marksLegend };
 
-// the name of the legend of the annotations among the ones of the dims
-const annotationsLegend = Symbol('annotations');
+// the name of the legend of the marks with a name among the ones of the dims
+const marksLegend = Symbol('marks');
 
 import { place } from "@/comp/html";
-import { createLegend, createAnnotationLegend } from "@/comp/legend";
+import { createLegend, createMarkLegend } from "@/comp/legend";
 
 /**
  * The legends of the dims `names` in `parent`: toggles of categories,
@@ -20,15 +20,15 @@ const createLegends = (vis, parent) => {
     const update = (names, view) => {
         const next = new Map();
         names.forEach(name => {
-            // the legend of the annotations with a name, see createAnnotationLegend
-            const kind = name === annotationsLegend ? 'annotations' : store.dim(name).categoryProps ? 'entries'
+            // the legend of the marks with a name, see createMarkLegend
+            const kind = name === marksLegend ? 'marks' : store.dim(name).categoryProps ? 'entries'
                 : store.colorLegend && view?.colors[name] ? 'colors' : null;
             if (!kind)
                 return;
             let legend = shown.get(name);
             if (legend?.kind !== kind) {
                 legend?.el.remove();
-                legend = kind == 'annotations' ? createAnnotationLegend(vis)
+                legend = kind == 'marks' ? createMarkLegend(vis)
                     : kind == 'entries' ? createLegend(vis, name) : store.colorLegend(vis, name);
                 legend.kind = kind;
             }

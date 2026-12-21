@@ -149,6 +149,17 @@ export const editsOf = (text, tree, to) => {
             return diffObject(node, v);
         if (node.type == 'array' && Array.isArray(v) && node.items.length == v.length)
             return node.items.forEach((item, j) => diff(item, v[j]));
+        // entries appended to a list, e.g. marks: after its last entry, in
+        // the line style of the list
+        if (node.type == 'array' && Array.isArray(v) && node.items.length > 0 && v.length > node.items.length) {
+            node.items.forEach((item, j) => diff(item, v[j]));
+            const multiline = text.slice(node.start, node.end).includes('\n');
+            const indent = lineIndent(text, node.items[0].start);
+            const added = v.slice(node.items.length).map(e => formatted(e, multiline ? indent : '', unit, inline));
+            const last = node.items.at(-1);
+            edits.push({ start: last.end, end: last.end, text: added.map(e => multiline ? `,\n${indent}${e}` : `, ${e}`).join('') });
+            return;
+        }
         replace(node, v);
     };
     const diffObject = (node, v) => {

@@ -10,7 +10,7 @@ import { markPath, sizeOf, warnOnce, withPath } from "@/utils/warn";
 import { fail } from "@/utils/messages";
 import { distinctKeys, gridOf, inFacet, unknownOf } from "@/utils/rows";
 import { height as defaultHeight } from "@/schema/defaults";
-import { channelsOf, refDim } from "@/utils/channels";
+import { channelsOf, refDim, refParts, ofScale } from "@/utils/channels";
 
 /**
  * The view of a visualisation, computed from its store without Vue: the rows
@@ -500,8 +500,10 @@ const layoutGeometry = (store, parts, env, scope) => {
     // the ones there, e.g. x of a facet without marks, not the ones of the
     // marks of other facets beside its own, e.g. of the value dim of another
     // panel at the left (of cartesian charts)
-    const usedBy = marks => new Set(marks.filter(p => !String(p.type).startsWith('annotation:'))
-        .flatMap(p => refNames(p.props ?? {}).map(refDim))
+    // (not of a value of the definition on a scale, e.g. "@y:scaled:0" of a rule
+    // in every panel)
+    const usedBy = marks => new Set(marks
+        .flatMap(p => refNames(p.props ?? {}).map(refParts).filter(r => !ofScale(r.field)).map(r => r.dim))
         .flatMap(n => [n, def.dims[n]?.scale?.of]).filter(n => typeof n == 'string'));
     const axesOf = f => {
         const all = store.dimNamesWithKey('axis');
@@ -613,7 +615,7 @@ const layoutGeometry = (store, parts, env, scope) => {
                 slotKeys,
                 // the dims whose scale is the one of all facets or of the row or the column
                 sharing,
-                // the sizes of the bands of the scales, e.g. "@y:bandwidth" of annotations
+                // the sizes of the bands of the scales, e.g. "@y:bandwidth"
                 // also the key and the name of the facet, e.g. of a text once per facet
                 scope: { ...z.facetScope, ...scaleSizes(scales), ...(faceted ? { facet: f.key, 'facet:name': f.name } : {}),
                     // the row and the column of a facet of a grid

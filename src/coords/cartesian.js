@@ -2,7 +2,6 @@ import * as d3 from "@/utils/d3";
 import { bandCenter, baseOf, centerOf, periodExtent } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
 import { axisDefaultsOf, axisLabels, domainProps, shownLabels } from "@/coords/ticks";
-import { constraints, span, position, annotationItem, labelItems } from "@/coords/annotations";
 import { rect, placeLine, placeBand } from "@/coords/hover";
 import { pixelOffset, tickPosition } from "@/utils/axis";
 import { convert } from "@/utils/data";
@@ -293,54 +292,6 @@ const axes = ctx => {
     });
 };
 
-// a band, a line, a text or a circle at values of the dims of the axes,
-// without a value of an axis over the whole plot area, e.g. a band of the
-// horizontal axis has the height of the plot area, the items of a layer
-const annotate = (ctx, a) => {
-    const c = constraints(ctx, a);
-    const h = c.find(e => e.orientation == 'horizontal');
-    const v = c.find(e => e.orientation == 'vertical');
-    const [x0, x1] = h ? span(h) : [0, ctx.innerWidth];
-    const [y0, y1] = v ? span(v) : [0, ctx.innerHeight];
-    // a label outside of the plot area (`labelPosition`): of a value or a
-    // range of the horizontal axis above it, centered at `x`, else right of
-    // it, in the middle at `y`
-    const outside = a.labelPosition == 'outside' && ((x, y) => h || !v
-        ? labelItems(a, x, -4, "middle", "auto") : labelItems(a, ctx.innerWidth + 4, y, "start", "middle"));
-
-    if (a.type == 'band')
-        return [
-            annotationItem("rect", { class: "vis-annotation vis-band", x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, a, ctx),
-            ...(outside ? outside((x0 + x1)/2, (y0 + y1)/2) : labelItems(a, x0 + 4, y0 + 4)),
-        ];
-    if (a.type == 'line') {
-        // a value of the horizontal axis is a vertical line, of the vertical
-        // one a horizontal line, at the position of the tick of the value
-        // (a half pixel, see utils/axis.js), so it is sharp and on the tick,
-        // the label at the position of the value, of a range at its center
-        const at = c => Array.isArray(c.value) ? position(c) + pixelOffset() : tickPosition(c.scale)(c.value);
-        if (h) {
-            const x = at(h);
-            return [
-                annotationItem("line", { class: "vis-annotation vis-line", x1: x, x2: x, y1: y0, y2: y1 }, a, ctx),
-                ...(outside ? outside(position(h)) : labelItems(a, position(h) + 4, y0 + 4)),
-            ];
-        }
-        const y = v ? at(v) : pixelOffset();
-        return [
-            annotationItem("line", { class: "vis-annotation vis-line", x1: x0, x2: x1, y1: y, y2: y }, a, ctx),
-            ...(outside ? outside(0, v ? position(v) : 0) : labelItems(a, x1 - 4, (v ? position(v) : 0) - 4, "end", "auto")),
-        ];
-    }
-    const x = h ? position(h) : 0;
-    const y = v ? position(v) : 0;
-    if (a.type == 'text')
-        return [annotationItem("text", { class: "vis-annotation vis-text", x, y }, a, ctx, { "font-size": 11 })];
-    if (a.type == 'circle')
-        return [annotationItem("circle", { class: "vis-annotation vis-circle", cx: x, cy: y }, a, ctx, { r: 4 })];
-    return [];
-};
-
 // the plot area of the facet with a horizontal and a vertical axis
 export default {
     ranges: { horizontal: [0, "@width"], vertical: ["@height", 0] },
@@ -349,8 +300,6 @@ export default {
     dims: (width, height) => ({ width, height }),
     axes,
     labelsAtLine,
-    annotations: ['band', 'line', 'text', 'circle'],
-    annotate,
     // an axis at a value of the other axis (`at`) crosses the plots, it is
     // above them, e.g. the line at 0 of bars of negative values
     // (the part is `raised`, so it stays there at the next draw)

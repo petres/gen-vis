@@ -2,10 +2,10 @@ export { barScale, barWidth };
 
 import * as d3 from "@/utils/d3";
 import { bandCenter, barBand, baseOf, periodExtent } from "@/utils/scales";
-import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, withGaps, propScale, bandOffset, once } from "@/marks/elements";
+import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, withGaps, propScale, bandOffset, once, spanOf } from "@/marks/elements";
 import { pixelOffset } from "@/utils/axis";
 import { refOf, refNames } from "@/utils/expr";
-import { scaledDimOf } from "@/utils/channels";
+import { refParts, scaledDimOf } from "@/utils/channels";
 import { markPath, warnOnce } from "@/utils/warn";
 import { kindOf } from "@/marks/names";
 import { fail } from "@/utils/messages";
@@ -29,6 +29,18 @@ const barWidth = (scale, type, mark, ctx, horizontal) => {
         throw fail(null, 'barWidth', kindOf(type), horizontal, dim(horizontal ? 'y' : 'x'), other && ctx.store.dim(other)?.categoryProps ? other : null);
     }
     return barBand(scale);
+};
+
+// a position of a value of the definition or of a row of the prop `prop`
+// of a mark (e.g. "@y:scaled:100") which is beyond the range of the scale of
+// its dim, a function of the position, never of a position of pixels
+const valueBeyond = (mark, ctx, prop) => {
+    const name = refNames(mark.props[prop]).map(refParts).find(r => /^(scaled|scale)(:|$)/.test(r.field) && ctx.scales?.[r.dim])?.dim;
+    const range = name === undefined ? undefined : ctx.scales[name].range();
+    if (!range?.every(r => typeof r == 'number'))
+        return () => false;
+    const [r0, r1] = d3.extent(range);
+    return p => typeof p == 'number' && (p < r0 - 0.5 || p > r1 + 0.5);
 };
 
 // the pixels of the period of the row of a bar on the periods of dates
@@ -126,15 +138,19 @@ export default {
     // a line per row across the plot area at `x`, vertical, or at `y`,
     // horizontal (without an `x`), from `y1` to `y2` (or `x1` to `x2`, by
     // default the edges of the plot area), at the half pixel of the ticks,
-    // e.g. the caps of categories at their values
+    // e.g. the caps of categories at their values; a rule at a value beyond
+    // the plot area (e.g. a target above a fixed domain) is not drawn
     'cartesian:rule': {
         coords: ['cartesian'],
         update: true,
         marks(groups, mark, ctx) {
             const o = pixelOffset();
             const vertical = 'x' in mark.props;
+            const beyond = valueBeyond(mark, ctx, vertical ? 'x' : 'y');
             const layer = perRow(groups, "line", v => {
                 const { x, y, x1, x2, y1, y2, ...props } = v;
+                if (beyond(vertical ? x : y))
+                    return null;
                 return vertical
                     ? { ...props, x1: x + o, x2: x + o, y1: y1 ?? 0, y2: y2 ?? ctx.innerHeight }
                     : { ...props, x1: x1 ?? 0, x2: x2 ?? ctx.innerWidth, y1: y + o, y2: y + o };
@@ -148,6 +164,50 @@ export default {
             if (tick && items.length && items.every(e => !(Math.abs(e[a] - e[b]) > 0)))
                 warnOnce(ctx.store, `rule:${mark.id}`, `${markPath(ctx.store?.def, mark, true)}: the rules have no length, e.g. ticks across a continuous ${vertical ? 'y' : 'x'}: a tick runs across the band of a categorical dim or the period of an "interval" of dates`);
             return layer;
+        },
+        // the label of a rule (see marks/labels.js): of a vertical one at its
+        // top, after it, outside above the plot area, of a horizontal one at
+        // its end, above it, outside right of the plot area
+        label(item, mark, ctx, outside) {
+            const o = pixelOffset();
+            if ('x' in mark.props) {
+                const x = item.x1 - o;
+                return outside ? { x, y: -4, anchor: 'middle', baseline: 'auto' } : { x: x + 4, y: Math.min(item.y1, item.y2) + 4 };
+            }
+            const y = item.y1 - o;
+            return outside ? { x: ctx.innerWidth + 4, y, baseline: 'middle' } : { x: Math.max(item.x1, item.x2) - 4, y: y - 4, anchor: 'end', baseline: 'auto' };
+        },
+    },
+
+    // a rectangle per row over the band (or the period) of the value of `x`
+    // or from `x0` to `x1` and of `y` or from `y0` to `y1` (see spanOf of
+    // marks/elements.js), without them over the whole plot area, e.g. a
+    // period of a time series or the range of a target; within the plot
+    // area, a rect wholly beyond it is not drawn
+    'cartesian:rect': {
+        filled: true,
+        coords: ['cartesian'],
+        update: true,
+        marks(groups, mark, ctx) {
+            return perRow(groups, "rect", v => {
+                const h = spanOf(mark, ctx, v, ['x', 'x0', 'x1']) ?? { span: [0, ctx.innerWidth] };
+                const w = spanOf(mark, ctx, v, ['y', 'y0', 'y1']) ?? { span: [0, ctx.innerHeight] };
+                if (h.outside || w.outside)
+                    return null;
+                const { x, x0, x1, y, y0, y1, ...props } = v;
+                const [[left, right], [top, bottom]] = [h.span, w.span];
+                return { ...props, x: left, y: top, width: right - left, height: bottom - top };
+            });
+        },
+        // the label of a rect (see marks/labels.js): in its top left corner,
+        // outside above the plot area in its middle, of a rect of only `y`
+        // right of the plot area
+        label(item, mark, ctx, outside) {
+            if (!outside)
+                return { x: item.x + 4, y: item.y + 4 };
+            const of = keys => keys.some(k => k in mark.props);
+            return of(['x', 'x0', 'x1']) || !of(['y', 'y0', 'y1']) ? { x: item.x + item.width/2, y: -4, anchor: 'middle', baseline: 'auto' }
+                : { x: ctx.innerWidth + 4, y: item.y + item.height/2, baseline: 'middle' };
         },
     },
 

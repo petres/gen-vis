@@ -8,7 +8,7 @@ import { directOf, elementOf, rowOf } from '@/utils/draw';
 import { inFacet, markGroups, markRows } from '@/utils/rows';
 import { markTypes } from '@/marks';
 import { propDim } from '@/marks/elements';
-import { labelSize } from '@/coords/annotations';
+import { labelSize, labelsOf } from '@/marks/labels';
 import { axisTitleGap } from '@/schema/defaults';
 
 // the font sizes of the labels of the ticks (without one of their props)
@@ -269,28 +269,30 @@ const textBoxes = (store, f) => {
         return [];
     const type = coord == 'polar' ? 'polar:text' : 'svg:text';
     // (not of a mark with `clip`, its texts end at the edges of the plot area)
-    const marks = (store.def.marks ?? []).filter(p => (p.type == type || String(p.type).startsWith('annotation:'))
-        && p.place?.in === undefined && !p.clip && inFacet(store.def, p, f));
+    const marks = (store.def.marks ?? []).filter(p => (p.type == type || p.label) && p.place?.in === undefined && !p.clip && inFacet(store.def, p, f));
     if (marks.length == 0)
         return [];
     const ctx = markContext(store, f);
-    return marks.flatMap(p => {
-        let layer;
+    const layerOf = p => {
         try {
-            layer = markTypes[p.type].marks(ctx.groupsOf(p.id), p, ctx);
+            return markTypes[p.type].marks(ctx.groupsOf(p.id), p, ctx);
         } catch {
-            return [];
+            return null;
         }
-        // the texts of the layer: of a text mark all, of annotations their
-        // texts and labels (their position and anchor in the attributes set at
-        // once, a label in the size of its style, see styles.css)
+    };
+    // the labels of the marks (`label`, see marks/labels.js), their position and
+    // anchor in the attributes set at once, in the size of their style (styles.css)
+    const labels = { items: marks.some(p => p.label) ? labelsOf(ctx, layerOf) : [] };
+    return [...marks.filter(p => p.type == type), labels].flatMap(p => {
+        const layer = p === labels ? labels : layerOf(p);
+        // the texts of the layer: of a text mark all, of a mark its labels
         const items = layer?.groups ? layer.groups.flatMap(g => g.items) : layer?.items ?? [];
         // a text at a value of its row outside of the domain of its scale
         // (e.g. a label of a point beyond a fixed domain, a zoom) is beyond
         // the plot area whatever the margins, it makes none; a text at a
         // place of the facet (e.g. a unit at "=@plot:top - 6") or moved
         // beyond it (`spread`, `dy`) does
-        const dims = ['x', 'y'].map(k => propDim(p, ctx, k)).filter(d => d && !d.scale.step);
+        const dims = p === labels ? [] : ['x', 'y'].map(k => propDim(p, ctx, k)).filter(d => d && !d.scale.step);
         const beyond = row => row && dims.some(({ name, scale }) => {
             const at = scale(row[name]);
             const [r0, r1] = d3.extent(scale.range());
@@ -298,7 +300,7 @@ const textBoxes = (store, f) => {
         });
         return items.filter(v => (v[elementOf] ?? layer.element) == 'text').map(item => {
             const v = { ...(item[directOf] ?? {}), ...item };
-            if (String(v.class ?? '').includes('vis-annotation-label') && v['font-size'] === undefined)
+            if (p === labels && v['font-size'] === undefined)
                 v['font-size'] = labelSize;
             const text = v.text;
             if (text === null || text === undefined || text === '' || v.transform || v.visibility == 'hidden')

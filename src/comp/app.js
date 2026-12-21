@@ -406,12 +406,12 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
         emit('rendered');
     };
 
-    // a chart whose marks draw no element (the annotations aside) says so
+    // a chart whose marks draw no element says so
     // once, e.g. of a misspelt category or a filter which keeps no row; not
     // of data without rows and not of rows without a position (the draw
     // says so), nor with `check: false`
     const hintEmpty = () => {
-        const marks = [...outer.querySelectorAll('g.vis-mark')].filter(g => !g.dataset.mark?.startsWith('annotation-'));
+        const marks = [...outer.querySelectorAll('g.vis-mark')];
         if (props.check !== false && store.rows?.length && marks.length && !marks.some(g => g.querySelector(':not(g)'))
             && ![...warned.get(store) ?? []].some(id => id.endsWith(':missing')))
             warnOnce(store, 'empty', 'the marks draw nothing, e.g. of a filter which keeps no row; the check names the reason (data-check)');

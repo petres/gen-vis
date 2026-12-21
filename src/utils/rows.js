@@ -147,7 +147,7 @@ const inCell = (def, cell, r) => {
 };
 
 /**
- * The facets of a mark or an annotation (`facet`): a key or a list of keys
+ * The facets of a mark (`facet`): a key or a list of keys
  * of the facets of a dim, of a grid also the values of the dims of its
  * rows and columns, e.g. { "group": "Bau" } (a column, a row or a cell);
  * all facets without one.

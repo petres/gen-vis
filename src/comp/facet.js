@@ -6,7 +6,8 @@ import { highlighter } from "@/utils/highlight";
 import { drawAxis } from "@/utils/axis";
 import { create, interruptAll, setAttr } from "@/utils/dom";
 import { markTypes, shortNames } from "@/marks";
-import { coordOf, kindOf } from "@/marks/names";
+import { kindOf } from "@/marks/names";
+import { labelsOf } from "@/marks/labels";
 import { markPath, warnOnce, withPath } from "@/utils/warn";
 import { fail } from "@/utils/messages";
 import { inFacet, markGroups, markRows } from "@/utils/rows";
@@ -15,11 +16,8 @@ import { createLazyHover } from "@/comp/lazy-hover";
 
 // the error of an unknown mark type, of a typo the name it probably is,
 // e.g. "line" of "lines": the names of 5.0 (also point, label, cell and tick) of
-// the coordinate system, a full name of the ones of the registry; of an
-// annotation (its mark of the engine) the one of its types
-const unknownType = (path, type, coord) => coordOf(type) == 'annotation'
-    ? fail(path, 'annotationType', kindOf(type), Object.keys(markTypes).filter(t => coordOf(t) == 'annotation').map(kindOf))
-    : fail(path, 'markType', type, String(type).includes(':') ? Object.keys(markTypes).filter(t => coordOf(t) != 'annotation') : shortNames(coord));
+// the coordinate system, a full name of the ones of the registry
+const unknownType = (path, type, coord) => fail(path, 'markType', type, String(type).includes(':') ? Object.keys(markTypes) : shortNames(coord));
 
 // the elements in an element are removed
 const removeElements = node => [...node.children].forEach(c => c.remove());
@@ -29,7 +27,7 @@ let count = 0;
 
 /**
  * A facet of the view, its rows, sizes and scales, see layout.js, its key
- * is the one of its category, e.g. for annotations. A new view, e.g. of a
+ * is the one of its category, e.g. for the `facet` of marks. A new view, e.g. of a
  * toggle of a legend, is drawn into the elements of the one before
  * (`update(facet)`). `vis` is the store, the slots and `emit` of the hover
  * and select events, see app.js. `highlight(entry)` highlights the elements
@@ -46,6 +44,8 @@ const createFacet = (vis, initial, ruler = null) => {
     let facet = initial;
     let used = null;
     let cursor = null;
+    // the layers of the marks of a draw, e.g. for their labels, see labelsOf of marks/labels.js
+    let layers = new Map();
     let ctx = null;
     let highlight = null;
     // the origin of the marks and axes in the inner area, e.g. its center
@@ -238,6 +238,7 @@ const createFacet = (vis, initial, ruler = null) => {
             } catch (error) {
                 throw withPath(error, markPath(store.def, mark, true));
             }
+            layers.set(mark, layer);
             // the arrowheads of "marker-end": "arrow", see utils/arrows.js
             drawLayer(parent, arrowheads(layer, svg, uid));
         });
@@ -264,13 +265,14 @@ const createFacet = (vis, initial, ruler = null) => {
         const keptNodes = new Set(kept.values());
         [...inner.children].filter(c => c !== marker && !keptNodes.has(c)).forEach(c => c.remove());
         used = new Set();
+        layers = new Map();
         cursor = marker;
 
         // the context of the mark types and the coordinate system, see
         // marks/index.js, the scales are only replaced with the facet
         const { key, rows, scales, axis, axes, stackOf, isStacked, stacks, stackOrder, scope, dims, innerWidth, innerHeight, margins, outer, cell, sharing, slotKeys, env } = facet;
         // the marks of the facet, the ones below the axes and grid lines, e.g.
-        // the bands of annotations, the ones above the other marks, e.g. labels
+        // the bands of periods, the ones above the other marks, e.g. labels
         const marks = store.def.marks.filter(p => inFacet(store.def, p, facet));
         ctx = {
             store,
@@ -324,15 +326,16 @@ const createFacet = (vis, initial, ruler = null) => {
             drawMarks(marks.filter(p => p.layer != 'below' && p.layer != 'above'));
             drawMarks(marks.filter(p => p.layer == 'above'));
         });
-        // the labels of the annotations are above the marks, also the ones
-        // below them: a group after the marks (the one of the draw before is
-        // removed with its labels, see draw), before a raised part, e.g. an
-        // axis at a value, which so is not moved at every draw (see raise)
-        const labels = inner.querySelectorAll(".vis-annotation-label");
+        // the labels of the marks (`label`) are above the marks, also the
+        // ones of marks below them: a group after the marks (the one of the
+        // draw before is removed with its labels, see draw), before a raised
+        // part, e.g. an axis at a value, which so is not moved at every draw
+        // (see raise)
+        const labels = labelsOf(ctx, mark => layers.get(mark));
         if (labels.length > 0) {
             const g = inner.insertBefore(create("g"), cursor.nextSibling);
-            g.setAttribute("class", "vis-annotation-labels");
-            g.append(...labels);
+            g.setAttribute("class", "vis-mark-labels");
+            drawLayer(g, { items: labels });
         }
         store.coord.raise?.(ctx);
 

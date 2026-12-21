@@ -64,7 +64,7 @@ const labelsMoved = Symbol('labelsMoved');
 // are sharp, as the ones of d3-axis
 const pixelOffset = () => typeof window !== "undefined" && window.devicePixelRatio > 1 ? 0 : 0.5;
 
-// the position of the tick of a value of a scale, e.g. of an annotation
+// the position of the tick of a value of a scale, e.g. of a rule
 // line on it: at the half pixel (`offset`), of a band its center
 const tickPosition = (scale, offset = pixelOffset()) => {
     const p = (scale.bandwidth ? center : number)(scale, offset);
