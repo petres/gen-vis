@@ -1,6 +1,6 @@
 export { validateDef, curveNames, checkLater };
 
-import { intervalOf, logProblems, makeScale, scaledNumber } from "@/utils/scales";
+import { intervalOf, logProblems, makeScale } from "@/utils/scales";
 import * as d3 from "@/utils/d3";
 import { scales as moreScales } from "@/utils/more";
 import { checkLocale, getLocale, localeNames } from "@/utils/locale";
@@ -24,7 +24,7 @@ import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { authoredPath, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
 import { migrate } from "@/v5/rules.js";
-import { ofScale, refDim, refParts, scaledDimOf } from "@/utils/channels";
+import { ofScale, refDim, refParts, scaledDimOf, scaledNumber } from "@/utils/channels";
 import { namesOf } from "@/utils/resolve";
 import { schema } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
@@ -191,10 +191,10 @@ class MarkNames extends Set {
         return new MarkNames([...this, ...more, ...(this.anyProp ? [anyProp] : [])]);
     }
     has(name) {
-        // the position of a value, e.g. "y:scaled:2.5e-3", see scaledNumber of utils/scales.js
-        const at = typeof name == 'string' ? name.indexOf(':scaled:') : -1;
-        return super.has(name) || (at > 0 && scaledNumber.test(name.slice(at + 1)) && super.has(`${name.slice(0, at)}:scaled`))
-            || (this.anyProp && typeof name == 'string' && !name.includes(':') && !name.startsWith('globals.'));
+        // the position of a value, e.g. "y:scaled:2.5e-3", see scaledNumber of utils/channels.js
+        const { dim, field } = refParts(name);
+        return super.has(name) || (scaledNumber.test(field) && super.has(`${dim}:scaled`))
+            || (this.anyProp && typeof name == 'string' && field === '' && !name.startsWith('globals.'));
     }
 }
 
@@ -208,7 +208,7 @@ class RowNames extends MarkNames {
         this.columns = columns;
     }
     has(name) {
-        return super.has(name) || (this.columns ? this.columns.has(name) : typeof name == 'string' && !name.includes(':') && !name.startsWith('globals.'));
+        return super.has(name) || (this.columns ? this.columns.has(name) : typeof name == 'string' && refParts(name).field === '' && !name.startsWith('globals.'));
     }
 }
 
@@ -871,7 +871,7 @@ const checkMarks = ctx => {
     ctx.marks.forEach(([i, p]) => {
         const path = `marks[${i}]`;
         // a type without the prefix of the coordinate system is one which normalize did not find
-        const short = typeof p.type == 'string' && !p.type.includes(':') ? shortNames(coordName) : null;
+        const short = typeof p.type == 'string' && coordOf(p.type) === undefined ? shortNames(coordName) : null;
         if (short || !types.includes(p.type))
             refuse(`${path}.type`, 'markType', p.type, short ?? types.filter(t => coordOf(t) != 'annotation'));
         else if (markTypes[p.type].coords && coordName in coords && !markTypes[p.type].coords.includes(coordName))
@@ -1791,7 +1791,7 @@ const checkUnseen = ctx => {
         // position, e.g. of a color, some of them silently (of all of them the
         // draw warns; of numbers a missing value is a gap of the data)
         if (known && p.filter === undefined && def.filter === undefined && p.data === undefined)
-            [...new Set(refNames(p.props).filter(n => typeof n == 'string').map(n => n.split(':')[0]))]
+            [...new Set(refNames(p.props).filter(n => typeof n == 'string').map(refDim))]
                 .filter(n => Object.hasOwn(dims, n) && dims[n].type == 'categorical' && dims[n].scale?.orientation === undefined && ![p.by ?? []].flat().includes(n)).forEach(n => {
                     const column = columnOf(ctx, dims[n]);
                     const values = column === undefined ? [] : columnValuesOf(ctx, column);

@@ -4,7 +4,7 @@ import { escapeHtml, isObject, sameValue } from '@/utils/values';
 import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
 import { isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { entriesOf, nameKeys, markKeys } from '@/utils/language';
-import { refParts } from '@/utils/channels';
+import { globalParts } from '@/utils/channels';
 
 /**
  * A definition with the expressions of its globals evaluated: every
@@ -201,13 +201,12 @@ const possible = (def, page = null) => {
     const controls = [def?.controls ?? []].flat().filter(c => isObject(c) && typeof c.global == 'string');
     const own = isObject(def?.globals) ? def.globals : {};
     const given = isObject(page) ? page : {};
-    const globalOf = name => refParts(String(name).replace(/^globals\./, ''));
     const isName = name => {
-        const { dim: g } = globalOf(name);
+        const { dim: g } = globalParts(name);
         return Object.hasOwn(own, g) || Object.hasOwn(given, g) || controls.some(c => c.global == g);
     };
     const values = name => {
-        const { dim: g, field } = globalOf(name);
+        const { dim: g, field } = globalParts(name);
         const of = controls.filter(c => c.global == g);
         if (of.some(c => !Array.isArray(c.values)))
             return null;

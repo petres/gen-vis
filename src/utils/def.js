@@ -9,6 +9,7 @@ import { formatExpression, isExpressionText, parsedOr } from '@/utils/expr-parse
 import { hasLocale } from '@/utils/locale';
 import { entryOf, optionKeys } from '@/utils/language';
 import { namesOf } from '@/utils/resolve';
+import { globalParts } from '@/utils/channels';
 import { fillTemplate } from '@/utils/templates';
 import { compile } from '@/utils/compile';
 import { height as defaultHeight } from '@/schema/defaults';
@@ -104,7 +105,7 @@ const controlsMerge = (target, source, options) => {
 
 // the name of the global of a reference, e.g. `year` of "@year",
 // "@globals.year" and "@year:name" (a field of its selected entry)
-const globalOfRef = ref => ref.slice(1).replace(/^globals\./, '').split(':')[0];
+const globalOfRef = ref => globalParts(ref).dim;
 
 // a `match` of a global at a leaf: its reference, cases and default, of
 // the string syntax ("=match(@values, {share: '.1%'})") or of an operator

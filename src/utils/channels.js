@@ -1,4 +1,4 @@
-export { refParts, refDim, refOf, stackFields, isStackField, scaledDimOf, channelsOf, scaledNumber, ofScale, isPixelName };
+export { refParts, refDim, globalParts, refOf, stackFields, isStackField, scaledDimOf, channelsOf, scaledNumber, ofScale, isPixelName };
 
 /**
  * The channels of a row: a reference of the engine's form, e.g.
@@ -19,6 +19,11 @@ const refParts = name => {
 
 // the dim of a name of the rows, e.g. "y" of "y:end:scaled"
 const refDim = name => refParts(name).dim;
+
+// the global and the field of its entry of a name of the globals, e.g. {
+// dim: "year", field: "name" } of "@globals.year:name" (see namesOf of
+// utils/resolve.js and the templates, utils/templates.js)
+const globalParts = name => refParts(String(name).replace(/^@/, '').replace(/^globals\./, ''));
 
 // the field of a position of a value on the scale, e.g. "scaled:100" of "@y:scaled:100"
 const scaledNumber = /^scaled:(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)$/;

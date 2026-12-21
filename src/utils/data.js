@@ -12,7 +12,7 @@ import { isExpressionText } from "@/utils/expr-parse";
 import { comparison, inherited, isObject, missing, ownValue, sameValue, toNumber, truthy } from "@/utils/values";
 import { thousandsOf, timeFormat, wholeNumber } from "@/utils/formats";
 import { dimKind, scaleDef } from "@/utils/normalize";
-import { refDim } from "@/utils/channels";
+import { refDim, refParts } from "@/utils/channels";
 import { pieDims, stackParts } from "@/utils/language";
 
 const dataFormats = ['csv', 'tsv', 'json', 'parquet'];
@@ -847,7 +847,7 @@ const typesKey = dims => Object.keys(dims).filter(n => dims[n]?.type == 'date').
 const withoutConditions = (spec, names) => {
     if (isObject(spec) && !isOperator(spec))
         return Object.fromEntries(Object.entries(spec).filter(([k]) => !names.includes(k)));
-    const mentioned = v => refNames(v).some(n => names.includes(n) || names.includes(n.split(':')[0]));
+    const mentioned = v => refNames(v).some(n => names.includes(n) || names.includes(refDim(n)));
     const mentions = mentioned(spec);
     // (a reference is the condition of its value, e.g. "@keep" of a dim keep)
     if (!isOperator(spec))
@@ -1067,7 +1067,7 @@ const attributeNames = def => [def.marks ?? []].flat().flatMap(p => [p?.props, p
         } catch {
             return [];
         }
-    })).filter(n => typeof n == 'string' && !n.includes(':') && !Object.hasOwn(def.dims ?? {}, n));
+    })).filter(n => typeof n == 'string' && refParts(n).field === '' && !Object.hasOwn(def.dims ?? {}, n));
 
 // the names of the expressions of the rows a definition filters by, which
 // can be columns of the data, not only dims, see rowResolver: of the

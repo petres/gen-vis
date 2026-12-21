@@ -234,7 +234,7 @@ const normalizeDim = (raw, orientation, axes = true) => {
 const normalizeMark = (raw, coord, markTypes) => {
     const p = { ...raw };
     if (typeof p.type == 'string') {
-        const type = p.type.includes(':') ? p.type : resolveType(p.type, coord, markTypes);
+        const type = coordOf(p.type) !== undefined ? p.type : resolveType(p.type, coord, markTypes);
         if (type !== undefined && Object.hasOwn(markTypes, type)) {
             p.type = type;
             const defaults = markTypes[type].defaults;

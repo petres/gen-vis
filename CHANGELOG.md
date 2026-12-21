@@ -490,6 +490,16 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   (e.g. 17 to 23 times of `immo/`). The first load +0.4 kB gzip / +0.4 kB brotli (113.05 /
   99.45 kB; budget 112.7 → 113.1, 99.1 → 99.5), the part `v5` +0.1 kB (4.60 kB; budget 4.6 →
   4.7).
+- D11 finished, one parser of the references: the last readers which split a reference or a name
+  of the globals at its colon themselves (the dim of the bars of `marks/cartesian.js`, the
+  conditions and the attribute names of `utils/data.js`, the names of the rows and the dims of the
+  props of the check, the field of a reference before a `?` of the parser, the global of a name of
+  a template and of a `match` of a switch) read it with `refParts`, `refDim` or `globalParts` (new,
+  `@globals.year:name` is `{ dim: 'year', field: 'name' }`) of `utils/channels.js`; whether a mark
+  type has the prefix of its coordinate system is `coordOf` of `marks/names.js` (4 tests of
+  `includes(':')`). A test reads `src/` and finds a split at a colon only in `utils/channels.js`,
+  `marks/names.js` and of css and xml names (`utils/draw.js`, `utils/dom.js`). `scaledNumber` is
+  no export of `utils/scales.js` any more (it is the one of `utils/channels.js`).
 
 ### Check and messages
 

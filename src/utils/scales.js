@@ -1,11 +1,10 @@
-export { scaledNumber, makeScale, bandCenter, intervalOf, centerOf, periodExtent, barBand, baseOf, logProblems };
+export { makeScale, bandCenter, intervalOf, centerOf, periodExtent, barBand, baseOf, logProblems };
 
 import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
 import { continuous, convert } from "@/utils/data";
 import { isLogType } from "@/utils/normalize";
 import { comparison } from "@/utils/values";
-import { scaledNumber } from "@/utils/channels";
 import { fail } from "@/utils/messages";
 
 // the position of a value of the name of a reference, the part after the
