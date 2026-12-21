@@ -334,8 +334,11 @@ const requirements = (defOrg, written = defOrg, all = variants(defOrg)) => {
     };
 };
 
-// a tag of a locale, built in or of Intl, see checkLocale
+// a tag of a locale, built in or of Intl, see checkLocale (no question to
+// Intl of no text: its first one costs a cold page milliseconds)
 const isLocale = tag => {
+    if (typeof tag != 'string')
+        return false;
     try {
         checkLocale(tag);
         return true;
