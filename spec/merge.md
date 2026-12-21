@@ -26,15 +26,15 @@ The parts are merged in their order, a later part overrides an earlier one
   the entry of the later array of the same key (compared as strings, `1`
   and `"1"` are the same), then the entries of the later one with new keys
   are appended.
-- A mark or an annotation of an `id` as an object (`"marks": {"id": "b",
+- A mark of an `id` as an object (`"marks": {"id": "b",
   "r": 5}`) onto a list whose entries all have an `id` is the list of it,
   merged by the ids, and the other way round, as two objects of different
   ids (the list of both); two other objects are merged key by key if their
   `type`s are the same or one of them has none, otherwise the later one
-  replaces the earlier one (e.g. a `band` annotation of a child over a
-  `line` one of its parent); an object without an `id` replaces a list.
-- A mark or an annotation of `"type": null` after the merge of the marks
-  (the annotations) of two parts is removed: of a list its entry, a single
+  replaces the earlier one (e.g. a `rect` mark of a child over a `rule`
+  of its parent); an object without an `id` replaces a list.
+- A mark of `"type": null` after the merge of the marks of two parts is
+  removed: of a list its entry, a single
   one is the empty list, e.g. a child's `{"id": "labels", "type": null}`
   removes the mark `labels` of its parent (an entry of an id the parent has
   not is removed too).
@@ -85,7 +85,7 @@ The parts are merged in their order, a later part overrides an earlier one
     match of another global without a default falls through to the switch
     below it (it is its default). A match with a default and `null`
     replace the value, as other values.
-  - This does not apply inside `marks` and `annotations`, whose expressions
+  - This does not apply inside `marks`, whose expressions
     are the ones of the rows: their matches are values.
   - A switch is never merged key by key with an object, on either side.
 
@@ -105,7 +105,7 @@ The parts are merged in their order, a later part overrides an earlier one
 `null` is kept by the merge, the parts of a definition which it removes treat
 it as missing: a dim (`"dims": {"y": null}`), the parts `scale`, `axis`,
 `legend` and `hover` of a dim (also `false`), `geo`, `filter`, `facets`,
-`marks`, `annotations` and `transform`; `"hover": null` (or `false`) of the
+`marks` and `transform`; `"hover": null` (or `false`) of the
 top level switches the hover off.
 
 (The JS implementation is `src/utils/merge.js`, `mergeAll` of
@@ -170,8 +170,8 @@ texts in several languages, objects elsewhere stay as they are (e.g. `{"of":
 `hover.title`, `row`, `total`; of every dim `name`, `format`,
 `axis.format`, `axis.title` (a text) and `axis.title.name`, `hover.format`,
 `legend.format`, `legend.missing.name`, `common.name`, the `name` of every
-category and of every entry of `ranks`; of every annotation `label` and
-`text`; the `name` of every control and of every entry of its
+category and of every entry of `ranks`; of every mark `label` (its
+`text`); the `name` of every control and of every entry of its
 `values` (the package chooses them of the form the engine reads, see
 `normalize.md`). Without
 `locale` the language is also the locale, if it is one (see `locale` of

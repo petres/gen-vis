@@ -25,23 +25,31 @@ describe('the names', () => {
         expect(schemaVersion(v5)).toBe(5);
     });
 
-    test('annotations: above, labelPosition', () => {
+    test('annotations are marks (D16): above, labelPosition, the look of their types', () => {
+        const line = 'var(--gen-vis-line-color, #9AA0A8)', band = 'var(--gen-vis-band-color, #F1F2F4)';
         const def = migrated({ annotations: [
             { type: 'line', y: 0, above: true },
             { type: 'line', y: 1, above: false },
             { type: 'band', x: [1, 2], label: 'A', labelPosition: 'outside' },
             { type: 'band', x: [1, 2], label: { de: 'A', en: 'B' }, labelPosition: 'outside' },
         ] });
-        expect(def.annotations).toEqual([
-            { type: 'line', y: 0, layer: 'above' },
-            { type: 'line', y: 1 },
-            { type: 'band', x: [1, 2], label: { text: 'A', position: 'outside' } },
-            { type: 'band', x: [1, 2], label: { text: { de: 'A', en: 'B' }, position: 'outside' } },
+        expect(def.annotations).toBeUndefined();
+        expect(def.marks).toEqual([
+            { type: 'rule', y: 0, layer: 'above', stroke: line },
+            { type: 'rule', y: 1, layer: 'below', stroke: line },
+            { type: 'rect', x0: 1, x1: 2, label: { text: 'A', position: 'outside' }, layer: 'below', fill: band },
+            { type: 'rect', x0: 1, x1: 2, label: { text: { de: 'A', en: 'B' }, position: 'outside' }, layer: 'below', fill: band },
         ]);
-        // a layer given wins, as in 5
-        expect(migrated({ annotations: { type: 'line', y: 0, above: true, layer: 'below' } }).annotations).toEqual({ type: 'line', y: 0, layer: 'below' });
+        // after the marks, a layer given wins, as in 5
+        expect(migrated({ marks: { type: 'line' }, annotations: { type: 'line', y: 0, above: true, layer: 'below' } }).marks)
+            .toEqual([{ type: 'line' }, { type: 'rule', y: 0, layer: 'below', stroke: line }]);
         // of a panel
-        expect(migrated({ panels: [{ annotations: { type: 'line', y: 0, above: true } }] }).panels[0].annotations).toEqual({ type: 'line', y: 0, layer: 'above' });
+        expect(migrated({ panels: [{ annotations: { type: 'line', y: 0, above: true } }] }).panels[0].marks).toEqual([{ type: 'rule', y: 0, layer: 'above', stroke: line }]);
+        // a text, a circle, a polar band, a date as a text, attributes of svg in props
+        expect(migrated({ annotations: [{ type: 'text', x: '2024-01-01', y: 3, text: 'T' }, { type: 'circle', x: 1, y: 2, props: { 'stroke-dasharray': '2 2', 'data-note': 'n' } }] }).marks).toEqual([
+            { type: 'text', x: "=literal('2024-01-01')", y: 3, text: 'T', layer: 'below', fill: 'var(--gen-vis-label-color, #444)', 'font-size': 11 },
+            { type: 'point', x: 1, y: 2, layer: 'below', r: 4, fill: 'var(--gen-vis-label-color, #666)', 'stroke-dasharray': '2 2', props: { 'data-note': 'n' } }]);
+        expect(migrated({ coord: 'polar', annotations: { type: 'band', x: [1, 2] } }).marks).toEqual([{ type: 'arc', x0: 1, x1: 2, layer: 'below', fill: band }]);
         // a labelPosition without a label, e.g. of a label of a parent: a note
         expect(noted({ annotations: [{ type: 'line', y: 0, labelPosition: 'outside' }] })).toEqual(['annotations[0].labelPosition']);
     });
@@ -101,8 +109,9 @@ describe('the names', () => {
     });
 
     test('marks of an expression of a global', () => {
+        // (annotations of a switch of a global: the marks of its branches with their conditions as filters)
         const def = migrated({ annotations: "=match(@g, {a: literal([])}, literal([{type: 'line', y: 0, above: true}]))" });
-        expect(def.annotations).toBe("=match(@g, {a: literal([])}, literal([{type: 'line', y: 0, layer: 'above'}]))");
+        expect(def.marks).toEqual([{ type: 'rule', y: 0, layer: 'above', stroke: 'var(--gen-vis-line-color, #9AA0A8)', filter: "=@g != 'a'" }]);
         expect(changed({ marks: "=match(@g, {a: literal({type: 'bar', orient: 'horizontal'})})" })).toEqual(['$schema', 'marks (expression).orient']);
     });
 

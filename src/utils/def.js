@@ -4,7 +4,7 @@ import { deepMerge, mergeAll as mergeParts } from '@/utils/merge';
 import { ownColors, schemeColors, schemeNames } from '@/utils/d3';
 import { comparison, isObject, sameValue } from '@/utils/values';
 import { defaultScaleType, hasCategories } from '@/utils/normalize';
-import { isMatch, operators, refNames } from '@/utils/expr';
+import { isMatch, isOperator, operators, refNames } from '@/utils/expr';
 import { formatExpression, isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { hasLocale } from '@/utils/locale';
 import { entryOf, optionKeys } from '@/utils/language';
@@ -605,7 +605,7 @@ const textPaths = {
     title: [[]], subtitle: [[]], source: [[]], empty: [[]], hover: [['title'], ['row'], ['total']],
     dims: [['*', 'name'], ['*', 'format'], ['*', 'axis', 'format'], ['*', 'axis', 'title', 'name'], ['*', 'hover', 'format'],
         ['*', 'legend', 'format'], ['*', 'legend', 'missing', 'name'], ['*', 'common', 'name'], ['*', 'categories', '*', 'name'], ['*', 'ranks', '*', 'name']],
-    marks: [['*', 'label', 'text'], ['*', 'legend']],
+    marks: [['*', 'label', 'text'], ['*', 'legend'], ['*', 'props', 'text']],
     facets: [['panels', '*', 'title']],
 };
 
@@ -626,6 +626,9 @@ const textsIn = (name, part, language) => {
         const keys = k == '*' ? Object.keys(v) : (Object.hasOwn(v, k) ? [k] : []);
         return keys.length ? { ...v, ...Object.fromEntries(keys.map(key => [key, resolve(v[key], rest)])) } : v;
     };
+    // (a single mark as the list of it)
+    if (name == 'marks' && isObject(part) && !isOperator(part))
+        return textsIn(name, [part], language)[0];
     return (textPaths[name] ?? []).reduce((v, path) => resolve(v, path), part);
 };
 

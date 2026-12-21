@@ -363,6 +363,8 @@ const annotationMark = (a, path, coord, globals) => {
         : isObject(a.label) && (a.label.text !== undefined || a.label.position !== undefined) ? { ...a.label, position: a.labelPosition } : { text: a.label, position: a.labelPosition };
     if (label !== undefined)
         mark.label = label;
+    if (a.labelPosition !== undefined && a.label === undefined)
+        note('labelPosition', `a position without a label, e.g. of the label of a parent: the label of the mark of the parent (of its id) has it as "label": { "position": ${JSON.stringify(a.labelPosition)} }, check it`);
     ['legend', 'facet'].filter(k => a[k] !== undefined).forEach(k => mark[k] = a[k]);
     if (a.before !== undefined)
         mark.before = a.before;
@@ -396,7 +398,7 @@ const branchesOf = ast => {
         const [subject, cases, ...rest] = m;
         const keys = Object.keys(cases);
         const own = keys.map(k => [{ '==': [subject, k] }, cases[k]]);
-        const other = rest.length ? [[keys.length ? { and: keys.map(k => ({ '!=': [subject, k] })) } : null, rest[0]]] : [];
+        const other = rest.length ? [[keys.length > 1 ? { and: keys.map(k => ({ '!=': [subject, k] })) } : keys.length ? { '!=': [subject, keys[0]] } : null, rest[0]]] : [];
         return [...own, ...other].flatMap(([condition, v]) => {
             const inner = branchesOf(v);
             return inner === null ? [[condition, v]] : inner.map(([c, w]) => [c && condition ? { and: [condition, c] } : c ?? condition, w]);

@@ -2722,7 +2722,8 @@ describe('texts in several languages', () => {
             c: { column: 'land', name: { de: 'Land', en: 'State' }, legend: {}, hover: {},
                 categories: { Wien: { name: { de: 'Wien', en: 'Vienna' } }, Tirol: { name: 'Tirol' } } },
         },
-        marks: [{ type: 'line', by: 'c' }, { type: 'rule', y: 1500, label: { de: 'Ziel', en: 'Target' } }],
+        marks: [{ type: 'line', by: 'c' }, { type: 'rule', y: 1500, label: { de: 'Ziel', en: 'Target' } },
+            { type: 'text', x: 2020, y: 3000, text: { de: 'Hoch', en: 'High' } }],
     });
     const data = 'year,value,land\n2020,1000,Wien\n2021,2000,Wien\n2020,3000,Tirol\n2021,3500,Tirol';
     const texts = el => ({
@@ -2734,18 +2735,19 @@ describe('texts in several languages', () => {
         // the numbers of the locale: 1.000,0 (de) or 1,000.0 (en)
         tick: [...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent).some(t => /^\d\.\d{3},\d$/.test(t)) ? 'de' : 'en',
         label: el.querySelector('.vis-mark-label')?.textContent,
+        text: el.querySelector('.vis-mark-text text')?.textContent,
     });
 
     test('the texts of the language of a global, the locale of the numbers with it, a switch of the language', async () => {
         const el = await mount({ def: def(), data });
         expect(texts(el)).toEqual({ title: 'Bevölkerung', subtitle: 'nach Bundesland', form: ['Sprache:', 'Deutsch', 'Englisch'],
-            legend: ['Land', 'Wien', 'Tirol'], axis: 'Jahr', tick: 'de', label: 'Ziel' });
+            legend: ['Land', 'Wien', 'Tirol'], axis: 'Jahr', tick: 'de', label: 'Ziel', text: 'Hoch' });
         // a hidden entry stays hidden in the other language
         el.querySelector('.vis-legend-entry[data-key="Tirol"]').click();
         el.querySelectorAll('.vis-radio input')[1].click();
         await nextTick();
         expect(texts(el)).toEqual({ title: 'Population', subtitle: 'by state', form: ['Language:', 'Deutsch', 'English'],
-            legend: ['State', 'Vienna', 'Tirol'], axis: 'Year', tick: 'en', label: 'Target' });
+            legend: ['State', 'Vienna', 'Tirol'], axis: 'Year', tick: 'en', label: 'Target', text: 'High' });
         expect(el.querySelector('.vis-legend-entry[data-key="Tirol"]').dataset.visible).toBe('false');
         expect(errors).toEqual([]);
     });

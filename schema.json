@@ -1323,8 +1323,10 @@
                 },
                 "cornerRadius": { "$ref": "#/definitions/value", "description": "Polar arcs: the radius of their corners in pixels." },
                 "text": {
-                    "$ref": "#/definitions/value",
-                    "description": "Texts: the text of a row, an expression or a template of the row and the globals, e.g. \"@y:formatted\", \"=format(@y, ',.0f')\" or \"{name}: {y}\"; a text without one is empty."
+                    "if": { "type": "object" },
+                    "then": { "$ref": "#/definitions/inLanguages" },
+                    "else": { "$ref": "#/definitions/value" },
+                    "description": "Texts: the text of a row, an expression or a template of the row and the globals, e.g. \"@y:formatted\", \"=format(@y, ',.0f')\" or \"{name}: {y}\", or a text in several languages; a text without one is empty."
                 },
                 "font-size": {
                     "$ref": "#/definitions/value",
@@ -1655,8 +1657,10 @@
                     "description": "Rules, rects and arcs: a label of each element, a text (a template of the globals) or its text and its position ({ \"text\", \"position\" }), e.g. \"Projection\" of a rect from a date on; the labels of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up); styled by .vis-mark-label (--gen-vis-label-color)."
                 },
                 "legend": {
-                    "type": "string",
-                    "description": "The name of the mark in the legend (a template of the globals), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point; one entry per name, e.g. \"Target\" of a rule at a value."
+                    "if": { "type": "string" },
+                    "then": { "type": "string" },
+                    "else": { "$ref": "#/definitions/inLanguages" },
+                    "description": "The name of the mark in the legend (a template of the globals, or in several languages), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point; one entry per name, e.g. \"Target\" of a rule at a value."
                 },
                 "highlight": {
                     "type": "object",

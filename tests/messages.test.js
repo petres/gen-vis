@@ -167,11 +167,11 @@ describe('a definition of gen-vis 4 is not read, the chart shows the one error',
 });
 
 describe('keys the code reads and the schema has (review of 5.2)', () => {
-    test('the id of an annotation is no dim: no warning, also beside a dim id', async () => {
-        const def = { dims: { x: 'c', y: 'v', id: 'c' }, marks: [{ type: 'line' }], annotations: [{ id: 'target', type: 'line', y: 15, label: 'Ziel' }] };
+    test('the id of a mark (an annotation of 5) is no dim: no warning, also beside a dim id', async () => {
+        const def = { dims: { x: 'c', y: 'v', id: 'c' }, marks: [{ type: 'line' }, { id: 'target', type: 'rule', y: 15, label: 'Ziel' }] };
         expect(validateDef(def)).toEqual([]);
         const el = await mount({ def, data: [{ c: 1, v: 10 }, { c: 2, v: 20 }] });
-        expect(el.querySelectorAll('line.vis-annotation').length).toBe(1);
+        expect(el.querySelectorAll('.vis-mark-rule line').length).toBe(1);
         expect(errors).toEqual([]);
     });
 });
@@ -212,7 +212,6 @@ describe('what the draw refuses is an error of the check, in the same words', ()
         'an unknown mark type': def({ marks: { type: 'lines', by: 'land' } }),
         // (a `by` of no dim is the dim of its column, of no column a warning, E4)
         'mark without a type': def({ marks: { by: 'land' } }),
-        'an unknown annotation type': def({ annotations: [{ type: 'lien', x: 2020 }] }),
         'the facets of an unknown dim': def({ facets: { by: 'lnad' } }),
         'facets without their dim': def({ facets: { cols: 2 } }),
         'an unknown transform': def({ transform: [{ type: 'rollin', column: 'value', size: 2 }] }),

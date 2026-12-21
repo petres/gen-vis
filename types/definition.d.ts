@@ -1427,9 +1427,9 @@ export interface MarkKeys {
      */
     cornerRadius?: string | number | boolean | null;
     /**
-     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     * Texts: the text of a row, an expression or a template of the row and the globals, e.g. "@y:formatted", "=format(@y, ',.0f')" or "{name}: {y}", or a text in several languages; a text without one is empty.
      */
-    text?: string | number | boolean | null;
+    text?: InLanguages | Value;
     /**
      * A value, a reference "@name" or an expression in its string syntax ("=...").
      */
@@ -1673,9 +1673,9 @@ export interface MarkKeys {
         | InLanguages
         | string;
     /**
-     * The name of the mark in the legend (a template of the globals), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point; one entry per name, e.g. "Target" of a rule at a value.
+     * The name of the mark in the legend (a template of the globals, or in several languages), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point; one entry per name, e.g. "Target" of a rule at a value.
      */
-    legend?: string;
+    legend?: string | InLanguages;
     /**
      * The attributes of the elements of the category of the hover or of the entry of the legend, e.g. { "stroke-width": 3 }, mode: the elements of the category (group, default) or only the one of its row (row), e.g. a segment of a stacked bar.
      */
@@ -1737,6 +1737,8 @@ export interface MarkKeys {
         | {
               [k: string]: PropEntry;
           }
+        | InLanguages
+        | Value
         | 'diverging'
         | (`=${string}` | `@${string}`)
         | {
@@ -1840,7 +1842,6 @@ export interface MarkKeys {
                */
               position?: 'inside' | 'outside';
           }
-        | InLanguages
         | {
               mode?: 'group' | 'row';
               [k: string]: PropEntry | 'group' | 'row' | undefined;

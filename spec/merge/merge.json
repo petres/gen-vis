@@ -497,27 +497,41 @@
     }
   },
   {
-    "name": "two single annotations (marks) of different types: the later one replaces the earlier one, of the same type (or one without) they are merged",
+    "name": "two single marks of different types: the later one replaces the earlier one (e.g. a rect of a child over a rule of its parent)",
     "parts": [
       {
-        "annotations": {
-          "type": "line",
+        "marks": {
+          "type": "rule",
           "y": 3,
           "label": "a"
-        },
+        }
+      },
+      {
+        "marks": {
+          "type": "rect",
+          "x0": 1,
+          "x1": 2
+        }
+      }
+    ],
+    "result": {
+      "marks": {
+        "type": "rect",
+        "x0": 1,
+        "x1": 2
+      }
+    }
+  },
+  {
+    "name": "two single marks of the same type (or one without) are merged",
+    "parts": [
+      {
         "marks": {
           "type": "line",
           "stroke": "red"
         }
       },
       {
-        "annotations": {
-          "type": "band",
-          "x": [
-            1,
-            2
-          ]
-        },
         "marks": {
           "type": "line",
           "stroke-width": 2
@@ -525,13 +539,6 @@
       }
     ],
     "result": {
-      "annotations": {
-        "type": "band",
-        "x": [
-          1,
-          2
-        ]
-      },
       "marks": {
         "type": "line",
         "stroke": "red",
@@ -546,21 +553,12 @@
         "marks": {
           "id": "a",
           "type": "line"
-        },
-        "annotations": {
-          "id": "z",
-          "type": "line",
-          "y": 0
         }
       },
       {
         "marks": {
           "id": "b",
           "type": "point"
-        },
-        "annotations": {
-          "id": "z",
-          "stroke": "red"
         }
       }
     ],
@@ -574,17 +572,37 @@
           "id": "b",
           "type": "point"
         }
-      ],
-      "annotations": {
+      ]
+    }
+  },
+  {
+    "name": "two single marks of the same id are merged",
+    "parts": [
+      {
+        "marks": {
+          "id": "z",
+          "type": "rule",
+          "y": 0
+        }
+      },
+      {
+        "marks": {
+          "id": "z",
+          "stroke": "red"
+        }
+      }
+    ],
+    "result": {
+      "marks": {
         "id": "z",
-        "type": "line",
+        "type": "rule",
         "y": 0,
         "stroke": "red"
       }
     }
   },
   {
-    "name": "a mark or an annotation of the type null removes the one of its id",
+    "name": "a mark of the type null removes the one of its id",
     "parts": [
       {
         "marks": [
@@ -597,12 +615,7 @@
             "type": "label",
             "text": "@y"
           }
-        ],
-        "annotations": {
-          "id": "zero",
-          "type": "line",
-          "y": 0
-        }
+        ]
       },
       {
         "marks": [
@@ -614,11 +627,7 @@
             "id": "other",
             "type": null
           }
-        ],
-        "annotations": {
-          "id": "zero",
-          "type": null
-        }
+        ]
       }
     ],
     "result": {
@@ -627,8 +636,28 @@
           "id": "bars",
           "type": "bar"
         }
-      ],
-      "annotations": []
+      ]
+    }
+  },
+  {
+    "name": "a single mark of the type null removes the single one of its id: the empty list",
+    "parts": [
+      {
+        "marks": {
+          "id": "zero",
+          "type": "rule",
+          "y": 0
+        }
+      },
+      {
+        "marks": {
+          "id": "zero",
+          "type": null
+        }
+      }
+    ],
+    "result": {
+      "marks": []
     }
   },
   {
@@ -1026,7 +1055,7 @@
     }
   },
   {
-    "name": "the attributes of marks and annotations are expressions of the rows, their matches are no switches",
+    "name": "the attributes of marks are expressions of the rows, their matches are no switches",
     "parts": [
       {
         "globals": {
@@ -1036,11 +1065,10 @@
           {
             "id": "a",
             "fill": "=match(@c, {x: 'red'})"
-          }
-        ],
-        "annotations": [
+          },
           {
-            "type": "line",
+            "id": "b",
+            "type": "rule",
             "y": "=match(@c, {x: 1})"
           }
         ]
@@ -1050,11 +1078,9 @@
           {
             "id": "a",
             "fill": "blue"
-          }
-        ],
-        "annotations": [
+          },
           {
-            "type": "line",
+            "id": "b",
             "y": 2
           }
         ]
@@ -1068,11 +1094,10 @@
         {
           "id": "a",
           "fill": "blue"
-        }
-      ],
-      "annotations": [
+        },
         {
-          "type": "line",
+          "id": "b",
+          "type": "rule",
           "y": 2
         }
       ]

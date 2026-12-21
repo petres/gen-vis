@@ -182,7 +182,7 @@ See [definition.md](definition.md#marks).
 | `outerRadius` | value |  | Polar arcs: the outer radius in pixels, the one of the plot by default; texts inside a slice of a pie: its outer edge. |
 | `padAngle` | value |  | Polar arcs: the gap between neighbouring arcs in radians, e.g. 0.01. |
 | `cornerRadius` | value |  | Polar arcs: the radius of their corners in pixels. |
-| `text` | value |  | Texts: the text of a row, an expression or a template of the row and the globals, e.g. "@y:formatted", "=format(@y, ',.0f')" or "{name}: {y}"; a text without one is empty. |
+| `text` | text \| value |  | Texts: the text of a row, an expression or a template of the row and the globals, e.g. "@y:formatted", "=format(@y, ',.0f')" or "{name}: {y}", or a text in several languages; a text without one is empty. |
 | `font-size` | value |  | Texts: the size of the font in pixels, or a dim which is not categorical, its scaled value. |
 | `font-weight` | value |  | Texts: the weight of the font, e.g. "bold" or 600. |
 | `dx` | value |  | Texts: a shift along x in pixels (or em), e.g. 6 of labels at the ends of lines. |
@@ -220,7 +220,7 @@ See [definition.md](definition.md#marks).
 | `borders` | expression \| `"all"`, `"inner"`, `"outer"` | `"all"` | geo:mesh: all borders, the ones between two features (inner) or the outline (outer). |
 | `before` | string |  | Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them. |
 | `label` | object \| text \| string \| text |  | Rules, rects and arcs: a label of each element, a text (a template of the globals) or its text and its position ({ "text", "position" }), e.g. "Projection" of a rect from a date on; the labels of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up); styled by .vis-mark-label (--gen-vis-label-color). |
-| `legend` | string |  | The name of the mark in the legend (a template of the globals), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point; one entry per name, e.g. "Target" of a rule at a value. |
+| `legend` | string \| text |  | The name of the mark in the legend (a template of the globals, or in several languages), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point; one entry per name, e.g. "Target" of a rule at a value. |
 | `highlight` | object |  | The attributes of the elements of the category of the hover or of the entry of the legend, e.g. { "stroke-width": 3 }, mode: the elements of the category (group, default) or only the one of its row (row), e.g. a segment of a stacked bar. |
 | `others` | map |  | The attributes of the other elements of the mark while an element is highlighted, e.g. { "opacity": 0.3 }. |
 | `props` | attributes |  | The other attributes of svg of the elements of the mark, with values as its keys (a value, an expression of the row, ...), e.g. { "dominant-baseline": "middle", "pointer-events": "none" }, also data-* and aria-*; nested ones, e.g. d of a path, are merged into the defaults. |
