@@ -60,6 +60,15 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   definitions of `data/`, the 81 of energy-monitor (`web/`) and the 9 of the site; the corpus of
   5 draws as before. The part `v5` +0.40 kB gzip (4.32 kB; budget 4.0 → 4.4), the check part
   −0.21 kB (47.30 kB; budget 47.7 → 47.4).
+- E7, an expression of globals at a channel gives any value: an expression of only the globals at
+  a channel of a mark which can name a dim (the positions, `fill`, `stroke`, `r`, `opacity`,
+  `stroke-width`, `font-size`) is resolved before the translation, as the options of the mark, so
+  it can give the name of a dim, a part or `false`, e.g. a control which switches the measure,
+  `"fill": "=match(@view, {winner: 'winner'}, 'lead')"` (5 colored the regions black, the name of
+  the dim was read as a color) with `"legend": "=match(@view, {winner: literal({})}, false)"`.
+  The names of the dims and of the props of their categories stay inner names (a global `color`
+  does not replace `@color`). The first load +0.17 kB gzip / +0.10 kB brotli (111.34 / 97.88 kB;
+  budget 111.2 → 111.4, 97.8 → 97.9).
 - E6, expressions are texts: an object in a definition is always a part or a value, never an
   operator (5 read `{ "*": ["@innerWidth", 0.5] }` as an expression at some places, decided by a
   table of keys, `expressionKeys`, which is gone). The schema, the types and the docs have one

@@ -481,6 +481,30 @@ describe('controls of globals, coordinate systems and maps', () => {
         expect(again.def.globals).toEqual({ unit: 'w', yr: '2020', label: 'W' });
     });
 
+    // E7: an expression of globals at a channel is resolved before the translation
+    test('a control switches the measure of a channel: the name of a dim of a global, a legend of a part or false', async () => {
+        const store = createStore();
+        await store.init({ def: {
+            globals: { view: 'g', color: 'black' },
+            controls: [{ type: 'radio', global: 'view', values: ['g', 'w'] }],
+            dims: { x: 'c', y: 'v', g: { column: 'g', categories: { p: 'red', q: 'blue' }, legend: "=match(@view, {g: literal({})}, false)" },
+                w: { column: 'v', scale: { scheme: 'Blues' } } },
+            marks: [{ type: 'bar', fill: "=match(@view, {g: 'g'}, 'w')" }, { type: 'point', by: 'g', fill: '@color', y: '=@view == "g" ? 1 : 2' }],
+        }, data: [{ c: 'a', v: 1, g: 'p' }, { c: 'b', v: 5, g: 'q' }] });
+        const [bars, points] = store.def.marks;
+        expect(bars.props.fill).toBe('@color');
+        expect(bars.by).toEqual(['g']);
+        expect(store.def.dims.g.legend).toMatchObject({ props: { name: '@name' } });
+        // (an inner name, the color of the category, not the global; a value of a global on the scale)
+        expect(points.props.fill).toBe('@color');
+        expect(points.props.cy).toBe('@y:scaled:1');
+        store.select('view', 'w');
+        expect(store.def.marks[0].props.fill).toBe('@w:scaled');
+        expect(store.def.marks[0].by).toEqual([]);
+        expect(store.def.marks[1].props.cy).toBe('@y:scaled:2');
+        expect(store.def.dims.g.legend).toBeFalsy();
+    });
+
     test('a radio of the coordinate system', async () => {
         const store = createStore();
         await store.init({ def: {

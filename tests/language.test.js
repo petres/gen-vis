@@ -202,7 +202,7 @@ describe('the language of 5.0', () => {
         const def = {
             dims: { x: 'year', y: 'value', land: 'land', kind: 'kind' },
             marks: [{ type: "=match(@s, {p: 'point'}, 'line')", by: "=match(@s, {p: 'kind'}, 'land')", curve: "=match(@s, {p: 'step'})",
-                stroke: "=match(@s, {p: 'red'}, 'blue')", 'stroke-width': '=@w * 2' }],
+                stroke: "=match(@s, {p: 'red'}, 'blue')", 'stroke-width': '=@w * 2', 'stroke-dasharray': '=@w * 3' }],
         };
         const p = translate(resolve(def, { s: 'p', w: 1 })).marks[0];
         expect(p.type).toBe('svg:circle');
@@ -213,8 +213,10 @@ describe('the language of 5.0', () => {
         expect(l.by).toEqual(['land']);
         // a match without a case of the value and without a default: no curve
         expect(l.curve).toBeUndefined();
-        // the attributes stay expressions, evaluated when they are drawn (with the globals)
-        expect(l.props['stroke-width']).toEqual({ '*': ['@w', 2] });
+        // the attributes stay expressions, evaluated when they are drawn (with
+        // the globals), not the channels which can name a dim (E7)
+        expect(l.props['stroke-dasharray']).toEqual({ '*': ['@w', 3] });
+        expect(l.props['stroke-width']).toBe(2);
         expect(() => translate({ marks: [{ type: { match: ['@s', {}] } }] })).toThrow(/marks\[0\]\.type: expected a mark type/);
     });
 });

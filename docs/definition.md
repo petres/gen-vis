@@ -3064,6 +3064,16 @@ control of the kind of the chart:
   'value.share'})"` of a mixin over `"column": "value"` of a parent or a
   child is `value.share` for the share and `value` otherwise; only without
   a value anywhere the key is left out.
+- An expression of only the globals at a channel of a mark which can
+  name a dim (the positions, `fill`, `stroke`, `r`, `opacity`,
+  `stroke-width`, `font-size`) is evaluated before the mark is read, as
+  its options (`type`, `by`, `curve`, ...): it can give the name of a dim,
+  so one control switches the measure of a channel, e.g. `"fill":
+  "=match(@view, {winner: 'winner'}, 'lead')"` with a legend of only one
+  of them, `"legend": "=match(@view, {winner: literal({})}, false)"` of
+  the dim `winner`. A name of a dim or of a prop of the categories in it
+  (`@color`) is the inner one, the expression is evaluated when it is
+  drawn.
 - Expressions of the rows, the categories or the sizes (e.g. `@x`,
   `@color`, `@innerWidth`, `@totalWidth`) are evaluated when they are
   drawn, at the places which have such names, see [names](#names); a part
