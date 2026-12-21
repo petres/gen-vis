@@ -8,7 +8,7 @@
             <table>
                 <thead><tr><th v-for="c in table.columns" :key="c">{{ c }}</th></tr></thead>
                 <tbody>
-                    <tr v-for="(r, i) in table.head" :key="i"><td v-for="c in table.columns" :key="c">{{ r[c] }}</td></tr>
+                    <tr v-for="(r, i) in table.head" :key="i"><td v-for="c in table.columns" :key="c">{{ shown(r[c]) }}</td></tr>
                 </tbody>
             </table>
         </template>
@@ -17,9 +17,16 @@
 </template>
 
 <script>
-import { csvParse } from 'd3-dsv';
+// the first rows of the data of the definition, read as gen-vis reads them
+// (CSV, TSV, JSON or parquet by the extension of the file); the reader is
+// the one of the check, loaded with the first preview
+const reader = () => import('@preschen/gen-vis/check');
 
-// the first rows of the data of the definition
+// a value of a cell: dates as ISO texts (without the time at midnight UTC)
+const shown = v => v == null ? ''
+    : v instanceof Date ? v.toISOString().replace(/T00:00:00\.000Z$/, '').replace(/\.000Z$/, 'Z')
+        : typeof v == 'object' ? JSON.stringify(v) : String(v);
+
 export default {
     props: { url: String },
     data: () => ({ table: null, error: null }),
@@ -30,17 +37,21 @@ export default {
         url: { handler: 'load', immediate: true },
     },
     methods: {
+        shown,
         async load() {
             this.table = null;
             this.error = null;
             if (!this.url)
                 return this.error = 'The definition has no url of the data.';
             try {
+                const { parseData, dataFormat } = await reader();
+                const format = dataFormat(this.url) ?? 'csv';
                 const response = await fetch(this.url);
                 if (!response.ok)
                     throw new Error(`${response.status} ${response.statusText}`);
-                const rows = csvParse(await response.text());
-                this.table = { columns: rows.columns, rows: rows.length, head: rows.slice(0, 40) };
+                const rows = await parseData(format == 'parquet' ? await response.arrayBuffer() : await response.text(), format);
+                const columns = rows.columns ?? [...new Set(rows.slice(0, 100).flatMap(r => Object.keys(r)))];
+                this.table = { columns, rows: rows.length, head: rows.slice(0, 40) };
             } catch (error) {
                 this.error = `Could not load ${this.url}: ${error.message}`;
             }
