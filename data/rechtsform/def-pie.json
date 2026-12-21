@@ -24,7 +24,7 @@
     "facets": { "by": "geo", "cols": "=steps(@totalWidth, {0: 1, 600: 2})" },
     "marks": [
         { "type": "arc", "by": "type", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.55", "highlight": { "opacity": 0.8 } },
-        { "type": "label", "by": "type", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.55", "text-overflow": "outside",
-          "text": "@share:formatted", "fill": "@text", "font-size": 12, "pointer-events": "none" }
+        { "type": "label", "by": "type", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.55",
+        "props": { "text-overflow": "outside", "pointer-events": "none" }, "text": "@share:formatted", "fill": "@text", "font-size": 12 }
     ]
 }

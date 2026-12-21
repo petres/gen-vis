@@ -17,6 +17,6 @@
     },
     "marks": [
         {"type": "line", "by": "source", "stroke-width": 2.5},
-        {"type": "text", "by": "source", "select": "last", "spread": 14, "dx": 6, "dominant-baseline": "middle", "text": "@source", "font-size": 12, "font-weight": "bold"}
+        {"type": "text", "by": "source", "select": "last", "spread": 14, "dx": 6, "props": {"dominant-baseline": "middle"}, "text": "@source", "font-size": 12, "font-weight": "bold"}
     ]
 }

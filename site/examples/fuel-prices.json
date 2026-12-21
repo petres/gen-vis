@@ -75,7 +75,7 @@
             "spread": 16,
             "layer": "above",
             "dx": 9,
-            "dominant-baseline": "middle",
+            "props": {"dominant-baseline": "middle"},
             "text": "@name",
             "font-size": 13,
             "font-weight": "bold",

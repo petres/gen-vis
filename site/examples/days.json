@@ -123,7 +123,7 @@
             "y": "@plot:bottom",
             "dy": 34,
             "text": "* 2026 until the end of September",
-            "text-anchor": "end",
+            "props": {"text-anchor": "end"},
             "font-size": 10,
             "fill": "#8C8478"
         }

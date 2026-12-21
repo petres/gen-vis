@@ -56,11 +56,9 @@
             "by": "type",
             "filter": "@y >= 0.07",
             "y": "@y:mid:scaled",
-            "text-anchor": "middle",
-            "dominant-baseline": "central",
+            "props": {"text-anchor": "middle", "dominant-baseline": "central", "pointer-events": "none"},
             "font-size": 10,
             "fill": "@text",
-            "pointer-events": "none",
             "text": "=format(@y, '.0%')"
         }
     ],

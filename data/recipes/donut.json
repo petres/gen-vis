@@ -17,7 +17,7 @@
     },
     "marks": [
         {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6"},
-        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6", "text-overflow": "outside",
-         "text": "@x:formatted", "font-size": 12, "pointer-events": "none"}
+        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6",
+        "props": {"text-overflow": "outside", "pointer-events": "none"}, "text": "@x:formatted", "font-size": 12}
     ]
 }
