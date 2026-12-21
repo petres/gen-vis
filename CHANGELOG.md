@@ -539,6 +539,14 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   `includes(':')`). A test reads `src/` and finds a split at a colon only in `utils/channels.js`,
   `marks/names.js` and of css and xml names (`utils/draw.js`, `utils/dom.js`). `scaledNumber` is
   no export of `utils/scales.js` any more (it is the one of `utils/channels.js`).
+- The duplicates of `docs/todo/architecture.md`: the `by` of a mark is checked once,
+  `byProblems` of `utils/language.js`, which the load throws (`checkDims`) and the check reports in
+  the same words; a `by` of no name (`"by": 5`) is an error of the check now, as it is of the draw
+  (it was a warning in other words, `e.g. ["land"]`). The parts of a dim which are objects
+  (`scale`, `axis`, `legend`, `hover`) and what one which is none expects are one table,
+  `dimParts` and `dimPartExpected` of `utils/normalize.js`, for the normalization (`true`), the
+  preparation (`null`, `false`) and the check, instead of three lists and two texts. The first
+  load +0.08 kB gzip / −0.08 kB brotli (113.35 / 99.59 kB; budget gzip 113.3 → 113.4).
 
 ### Check and messages
 

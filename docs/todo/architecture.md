@@ -16,11 +16,9 @@ the first hover (S1), which change the same lines.
 
 - **`validate.js` (~1,950 lines) and `data.js` (~1,330)** have clear seams: the schema walker, dims and
   scales, formats and dates, marks, transforms, the resolved context, the attribute warnings; of
-  `data.js` the parse, the dates, convert, the filters, the values, the types. A duplicate on the way:
-  two `checkDims` (`language.js` throws, `validate.js` warns). (Mechanical.)
+  `data.js` the parse, the dates, convert, the filters, the values, the types. (Mechanical.)
 
 - **About eleven caches keyed by identity** (WeakMaps) around a layout which is computed as a whole.
-- **The table of the props of a dim** is kept in three files.
 
 ## Later
 

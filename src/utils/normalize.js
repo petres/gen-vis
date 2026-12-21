@@ -1,4 +1,4 @@
-export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, dimKind, isContinuous, isLogType, categoricalScales, facetBy, rowHeadersOf };
+export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, dimParts, dimPartExpected, isCategorical, dimKind, isContinuous, isLogType, categoricalScales, facetBy, rowHeadersOf };
 
 import { isObject } from '@/utils/values';
 import { numberSpecifier, timeFormat } from '@/utils/formats';
@@ -39,6 +39,12 @@ import { coordOf, kindOf, ofCoord } from '@/marks/names';
 // categories, see prepareDim of utils/def.js
 const categoryKeys = ['categories', 'scheme', 'common', 'fromData', 'ranks', 'order'];
 const hasCategories = m => isObject(m) && categoryKeys.some(k => m[k] !== undefined);
+// the parts of a dim which are objects, null or false remove one (e.g. the
+// hover of a parent), `true` is one of the defaults (not of the scale), see
+// normalizeDim, prepareDim of utils/def.js and the check; what a part
+// which is none of them expects
+const dimParts = ['scale', 'axis', 'legend', 'hover'];
+const dimPartExpected = k => k == 'scale' ? 'an object, e.g. {}' : 'an object, e.g. {}, true (of the defaults), null or false (none)';
 // the parts of the scale which may stand at the dim
 const scaleKeys = ['domain', 'nice'];
 
@@ -198,7 +204,7 @@ const normalizeDim = (raw, orientation, axes = true) => {
     const m = { ...raw };
     // `true` is a part of the defaults, e.g. "legend": true is {}, a text of
     // the title of an axis is its name
-    ['axis', 'legend', 'hover'].filter(k => m[k] === true).forEach(k => m[k] = {});
+    dimParts.filter(k => k != 'scale' && m[k] === true).forEach(k => m[k] = {});
     if (isObject(m.axis) && typeof m.axis.title == 'string')
         m.axis = { ...m.axis, title: { name: m.axis.title } };
     const scaled = scaleKeys.filter(k => k in m);

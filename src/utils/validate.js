@@ -17,12 +17,12 @@ import { regressionMethods, transformOps, windowOps } from "@/utils/transform-ty
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
-import { categoricalScales, defaultScaleType, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
+import { categoricalScales, defaultScaleType, dimPartExpected, dimParts, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
 import { absent, attributeNames, continuous, continuous as continuousType, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
-import { authoredPath, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
+import { authoredPath, byMessage, byProblems, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
 import { migrate } from "@/v5/rules.js";
 import { ofScale, refDim, refParts, scaledDimOf, scaledNumber } from "@/utils/channels";
 import { namesOf } from "@/utils/resolve";
@@ -74,9 +74,6 @@ const dimChoices = (name, dims) => choices(name, Object.keys(dims), ', the defin
 
 // a word with its article, e.g. "an area", "a line"
 const withArticle = word => `${/^([aeio]|un)/i.test(word) ? 'an' : 'a'} ${word}`;
-
-// the parts of a dim which are objects, see prepareDim of utils/def.js
-const dimParts = ['scale', 'axis', 'legend', 'hover'];
 
 // a reference to a name which is not known where it is used is undefined,
 // short lists of the known names are part of the warning
@@ -885,12 +882,11 @@ const checkMarks = ctx => {
             refuse(`${path}.type`, 'markType', p.type, short ?? types.filter(t => coordOf(t) != 'annotation'));
         else if (markTypes[p.type].coords && coordName in coords && !markTypes[p.type].coords.includes(coordName))
             refuse(`${path}.type`, 'markCoord', ctx.written?.get(i) ?? kindOf(p.type), coordName);
-        if (![p.by ?? []].flat().every(c => typeof c == 'string'))
-            warn(`${path}.by`, `expected a dim or a list of dims, e.g. ["land"]`);
         const categories = [p.by ?? []].flat().filter(c => typeof c == 'string');
-        categories.filter(c => !Object.hasOwn(dims, c)).forEach(c => ctx.columns?.has(c)
-            ? error(`${path}.by`, `unknown dim '${c}', a column of the data: a dim of it is needed, e.g. "dims": { "${c}": "${c}" }`, 'dim')
-            : refuse(`${path}.by`, 'dim', c, Object.keys(dims)));
+        // (the problems of the load, see checkDims of utils/language.js)
+        byProblems(p, dims).forEach(({ other, dim }) => other !== undefined ? error(`${path}.by`, byMessage(other))
+            : ctx.columns?.has(dim) ? error(`${path}.by`, `unknown dim '${dim}', a column of the data: a dim of it is needed, e.g. "dims": { "${dim}": "${dim}" }`, 'dim')
+                : refuse(`${path}.by`, 'dim', dim, Object.keys(dims)));
         // the data of the mark: rows of the definition, their names are known
         // to the props, their values are props of the facet, or a url
         const rows = Array.isArray(p.data) ? p.data : [];
@@ -1845,7 +1841,7 @@ const context = (def, warn, rows, columns = null) => {
                 return true;
             // null or false removes a part, e.g. the hover of a parent
             if (v !== null && v !== false)
-                warn(`dims.${n}.${k}`, k == 'scale' ? `expected an object, e.g. {}` : `expected an object, e.g. {}, true (of the defaults), null or false (none)`);
+                warn(`dims.${n}.${k}`, `expected ${dimPartExpected(k)}`);
             return false;
         }))]));
     // the controls with their index

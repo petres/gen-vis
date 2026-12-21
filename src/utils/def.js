@@ -3,7 +3,7 @@ export { mergeAll, sameValue, prepareDef, applyResolved, selectedEntry, formatOf
 import { deepMerge, mergeAll as mergeParts } from '@/utils/merge';
 import { ownColors, schemeColors, schemeNames } from '@/utils/d3';
 import { comparison, isObject, sameValue } from '@/utils/values';
-import { defaultScaleType, hasCategories } from '@/utils/normalize';
+import { defaultScaleType, dimPartExpected, dimParts, hasCategories } from '@/utils/normalize';
 import { isMatch, operators, refNames } from '@/utils/expr';
 import { formatExpression, isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { hasLocale } from '@/utils/locale';
@@ -387,11 +387,11 @@ const namedRanks = (ranks, name, lists) => {
 const prepareDim = (m, name, dataKeys = () => [], marks = [], symbols = {}, rankLists = {}) => {
     object(m, `dims.${name}`, `a dim, e.g. { "column": "value", "type": "numeric" }`);
     // null or false removes a part, e.g. the hover of a parent
-    ['scale', 'axis', 'legend', 'hover'].forEach(k => {
+    dimParts.forEach(k => {
         if (m[k] === null || m[k] === false)
             delete m[k];
         else if (m[k] !== undefined)
-            object(m[k], `dims.${name}.${k}`, k == 'scale' ? 'an object, e.g. {}' : 'an object, e.g. {}, true (of the defaults), null or false (none)');
+            object(m[k], `dims.${name}.${k}`, dimPartExpected(k));
     });
     if (hasCategories(m)) {
         // the props of a category (`categoryProps`, by its key): the color of
