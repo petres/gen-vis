@@ -2181,6 +2181,7 @@ const markKeyWarnings = (resolved, columns = null) => {
         const element = elementOf[type];
         const kind = kindOf(type);
         const paint = ['line', 'rule'].includes(kind) || m.type == 'tick' ? 'stroke' : 'fill';
+        const aMark = `${/^[aeiou]/.test(m.type) ? 'an' : 'a'} ${m.type} mark`;
         // the attributes of the element of the mark
         const own = element ? new Set([...presentation, ...geometry[element], ...(type.startsWith('polar:') || coord == 'polar' ? polarAttributes : [])]) : null;
         const keyWarning = k => {
@@ -2189,16 +2190,16 @@ const markKeyWarnings = (resolved, columns = null) => {
                 return hint;
             const of = kindsOfKey(k);
             if (of.length)
-                return `no key of a ${m.type} mark, one of ${quoted(of.slice(0, 4))}${of.length > 4 ? ', …' : ''} marks`;
+                return `no key of ${aMark}, one of ${quoted(of.slice(0, 4))}${of.length > 4 ? ', …' : ''} marks`;
             const key = similar(k, keys);
             if (key !== undefined)
-                return `unknown key of a ${m.type} mark, did you mean '${key}'?`;
+                return `unknown key of ${aMark}, did you mean '${key}'?`;
             if (isAttribute(k)) {
                 const v = JSON.stringify(m[k]);
-                return `no key of a ${m.type} mark: an attribute of svg is one of its props, e.g. "props": { "${k}": ${v !== undefined && v.length <= 40 ? v : '…'} }`;
+                return `no key of ${aMark}: an attribute of svg is one of its props, e.g. "props": { "${k}": ${v !== undefined && v.length <= 40 ? v : '…'} }`;
             }
             const attribute = similar(k, svgAttributes);
-            return attribute !== undefined ? `unknown key, did you mean the attribute of svg '${attribute}'? (one of "props")` : `unknown key of a ${m.type} mark`;
+            return attribute !== undefined ? `unknown key, did you mean the attribute of svg '${attribute}'? (one of "props")` : `unknown key of ${aMark}`;
         };
         // the attributes of svg of props, the highlight and the others
         const attributeWarnings = (props, path) => Object.keys(props).filter(k => !/^(data|aria)-/.test(k)).flatMap(k => {
@@ -2214,13 +2215,13 @@ const markKeyWarnings = (resolved, columns = null) => {
             if (!element || Array.isArray(props[k]) || props[k] === undefined)
                 return [];
             return [[`${path}.${k}`, svgAttributes.includes(k) || polarAttributes.includes(k)
-                ? `no attribute of the ${element} of a ${m.type} mark (it is one of other elements), it has no effect`
+                ? `no attribute of the ${element} of ${aMark} (it is one of other elements), it has no effect`
                 : `no attribute of svg, it has no effect`]];
         });
         const props = isObject(m.props) ? m.props : {};
         return [
             ...Object.keys(m).filter(k => !keys.includes(k)).map(k => [`${path}.${k}`, keyWarning(k)]),
-            ...Object.keys(props).filter(k => keys.includes(k) && k != 'props').map(k => [`${path}.props.${k}`, `'${k}' is a key of a ${m.type} mark, beside its type, not one of its props`]),
+            ...Object.keys(props).filter(k => keys.includes(k) && k != 'props').map(k => [`${path}.props.${k}`, `'${k}' is a key of ${aMark}, beside its type, not one of its props`]),
             ...attributeWarnings(Object.fromEntries(Object.entries(props).filter(([k]) => !keys.includes(k))), `${path}.props`),
             ...(element ? optionWarnings(m, path, type, coord, dims) : []),
             ...['highlight', 'others'].filter(h => isObject(m[h])).flatMap(h => attributeWarnings(Object.fromEntries(Object.entries(m[h]).filter(([k]) => h != 'highlight' || k != 'mode')), `${path}.${h}`)),

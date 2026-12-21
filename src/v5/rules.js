@@ -223,7 +223,7 @@ const attributeRule = (m, path, { change, note, coord, unambiguous }) => {
     const entries = Object.entries(m).flatMap(([k, v]) => k == moved[0] ? [['props', props]] : moved.includes(k) || k == 'props' ? [] : [[k, v]]);
     Object.keys(m).forEach(k => delete m[k]);
     entries.forEach(([k, v]) => m[k] = v);
-    moved.forEach(k => change(at(path, k), `'${k}' is no key of ${type === undefined ? 'a mark' : `a ${m.type} mark`} in gen-vis 6, an attribute of svg is one of 'props'`));
+    moved.forEach(k => change(at(path, k), `'${k}' is no key of ${type === undefined ? 'a mark' : `${/^[aeiou]/.test(m.type) ? 'an' : 'a'} ${m.type} mark`} in gen-vis 6, an attribute of svg is one of 'props'`));
 };
 
 // the channels of a mark at which 5 read a number as a value on the scale
