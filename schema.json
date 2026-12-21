@@ -1134,7 +1134,6 @@
         "mark": {
             "type": "object",
             "additionalProperties": { "$ref": "#/definitions/propEntry" },
-            "description": "A mark, a layer of the chart: its type and the dims of its channels (x, y, ...), the attributes of its elements (e.g. \"stroke-width\": 2, \"fill\": \"@color\" of its categories), expressions of the row, the names of the facet and the globals, nested props, e.g. d of a path.",
             "properties": {
                 "type": {
                     "if": { "type": "string", "pattern": "^=" },
@@ -1199,12 +1198,7 @@
                                     {
                                         "type": "string",
                                         "pattern": "^[a-z][\\w-]*:[\\w-]+$",
-                                        "description": "A registered mark type, see registerMarkType."
-                                    },
-                                    {
-                                        "type": "string",
-                                        "pattern": "^[a-z][\\w-]*$",
-                                        "description": "A registered mark type of the coordinate system without its prefix, see registerMarkType."
+                                        "description": "A registered mark type by its full name, e.g. \"my:spike\", see registerMarkType."
                                     }
                                 ]
                             },
@@ -1275,7 +1269,7 @@
                 },
                 "x1": {
                     "$ref": "#/definitions/channel",
-                    "description": "The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x)."
+                    "description": "The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x); of svg:line the x of its start (pixels, e.g. \"@lo:scaled\")."
                 },
                 "y0": {
                     "$ref": "#/definitions/channel",
@@ -1283,7 +1277,7 @@
                 },
                 "y1": {
                     "$ref": "#/definitions/channel",
-                    "description": "The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. \"hi\" of an error bar."
+                    "description": "The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. \"hi\" of an error bar.; of svg:line the y of its start."
                 },
                 "lon": {
                     "$ref": "#/definitions/channel",
@@ -1292,6 +1286,101 @@
                 "lat": {
                     "$ref": "#/definitions/channel",
                     "description": "Of a map: the dim of the latitude, or an expression of the row."
+                },
+                "x2": { "$ref": "#/definitions/channel", "description": "svg:line: the x of its end, e.g. \"@hi:scaled\"." },
+                "y2": { "$ref": "#/definitions/channel", "description": "svg:line: the y of its end." },
+                "cx": {
+                    "$ref": "#/definitions/value",
+                    "description": "svg:circle: the x of the center in pixels, instead of the one of x, e.g. \"=@x:scaled + 4\"."
+                },
+                "cy": {
+                    "$ref": "#/definitions/value",
+                    "description": "svg:circle: the y of the center in pixels, instead of the one of y."
+                },
+                "r": {
+                    "$ref": "#/definitions/value",
+                    "description": "Points: the radius in pixels, 3 by default, or a dim which is not categorical, its scaled value (a radius from 0, so the areas are the ones of the values), e.g. \"r\": \"pop\" of a sqrt scale with a range [0, 20]."
+                },
+                "width": {
+                    "$ref": "#/definitions/value",
+                    "description": "Bars: the width of vertical ones in pixels, needed on a continuous position (no band), e.g. 8; cell and rect: the width (the band of x by default); polar arcs: the width of the angle in radians (the band of the angle by default)."
+                },
+                "height": {
+                    "$ref": "#/definitions/value",
+                    "description": "Bars: the height of horizontal ones in pixels, needed on a continuous position; cell and rect: the height (the band of y by default)."
+                },
+                "d": {
+                    "type": "object",
+                    "additionalProperties": { "$ref": "#/definitions/propEntry" },
+                    "description": "Lines and areas: the points of the path, a position of a row, replacing the ones of the channels, e.g. { \"y0\": \"@lo:scaled\" } of an area, of polar ones { \"innerRadius\": \"=@radius * 0.3\" }."
+                },
+                "angle": {
+                    "$ref": "#/definitions/value",
+                    "description": "Polar marks: the angle of a point, a text or the middle of an arc in radians, instead of the one of x, e.g. \"@x:scaled\"."
+                },
+                "radius": {
+                    "$ref": "#/definitions/value",
+                    "description": "Polar points and texts: the radius in pixels, instead of the one of y."
+                },
+                "startAngle": {
+                    "$ref": "#/definitions/value",
+                    "description": "Polar arcs: the start of the angle in radians, with endAngle instead of angle and width."
+                },
+                "endAngle": { "$ref": "#/definitions/value", "description": "Polar arcs: the end of the angle in radians." },
+                "innerRadius": {
+                    "$ref": "#/definitions/value",
+                    "description": "Polar arcs: the inner radius in pixels, the one of the plot (its hole) by default; texts inside a slice of a pie: the inner edge of the slice."
+                },
+                "outerRadius": {
+                    "$ref": "#/definitions/value",
+                    "description": "Polar arcs: the outer radius in pixels, the one of the plot by default; texts inside a slice of a pie: its outer edge."
+                },
+                "padAngle": {
+                    "$ref": "#/definitions/value",
+                    "description": "Polar arcs: the gap between neighbouring arcs in radians, e.g. 0.01."
+                },
+                "cornerRadius": { "$ref": "#/definitions/value", "description": "Polar arcs: the radius of their corners in pixels." },
+                "text": {
+                    "$ref": "#/definitions/value",
+                    "description": "Texts: the text of a row, an expression or a template of the row and the globals, e.g. \"@y:formatted\", \"=format(@y, ',.0f')\" or \"{name}: {y}\"; a text without one is empty."
+                },
+                "font-size": {
+                    "$ref": "#/definitions/value",
+                    "description": "Texts: the size of the font in pixels, or a dim which is not categorical, its scaled value."
+                },
+                "font-weight": { "$ref": "#/definitions/value", "description": "Texts: the weight of the font, e.g. \"bold\" or 600." },
+                "dx": {
+                    "$ref": "#/definitions/value",
+                    "description": "Texts: a shift along x in pixels (or em), e.g. 6 of labels at the ends of lines."
+                },
+                "dy": {
+                    "$ref": "#/definitions/value",
+                    "description": "Texts: a shift along y in pixels or em, e.g. \"0.35em\"."
+                },
+                "fill": {
+                    "$ref": "#/definitions/value",
+                    "description": "The color of the inside: a color of CSS, a dim (of categories their colors, the dim is a group of `by`; else its scale of colors, e.g. \"fill\": \"value\" of a heatmap or a map), \"@color\" (the color of the category, by default of bars, areas, arcs and points), null or \"none\" none."
+                },
+                "stroke": {
+                    "$ref": "#/definitions/value",
+                    "description": "The color of the line: as fill, by default \"@color\" of lines and rules."
+                },
+                "opacity": {
+                    "$ref": "#/definitions/value",
+                    "description": "The opacity of the elements from 0 to 1, or a dim which is not categorical, its scaled value."
+                },
+                "stroke-width": {
+                    "$ref": "#/definitions/value",
+                    "description": "The width of the line in pixels, or a dim which is not categorical, its scaled value."
+                },
+                "fill-opacity": {
+                    "$ref": "#/definitions/value",
+                    "description": "The opacity of the fill from 0 to 1, e.g. 0.3 of an area under a line."
+                },
+                "stroke-opacity": { "$ref": "#/definitions/value", "description": "The opacity of the line from 0 to 1." },
+                "stroke-dasharray": {
+                    "$ref": "#/definitions/value",
+                    "description": "The dashes of the line, e.g. \"4 2\" or \"@dash\" of the props of the categories."
                 },
                 "stack": {
                     "anyOf": [
@@ -1560,8 +1649,363 @@
                     "type": "object",
                     "additionalProperties": { "$ref": "#/definitions/propEntry" },
                     "description": "The attributes of the other elements of the mark while an element is highlighted, e.g. { \"opacity\": 0.3 }."
+                },
+                "props": {
+                    "$ref": "#/definitions/props",
+                    "description": "The other attributes of svg of the elements of the mark, with values as its keys (a value, an expression of the row, ...), e.g. { \"dominant-baseline\": \"middle\", \"pointer-events\": \"none\" }, also data-* and aria-*; nested ones, e.g. d of a path, are merged into the defaults."
                 }
-            }
+            },
+            "description": "A mark, a layer of the chart: its type, the dims of its channels (x, y, ...) and its options; its style (fill, stroke, opacity, stroke-width, fill-opacity, stroke-opacity, stroke-dasharray) and the attributes of its type, e.g. text and font-size of texts, r of points, are its keys too, of a dim, a value or an expression of the row, the props of its categories, the names of the facet and the globals (e.g. \"stroke-width\": 2, \"fill\": \"@color\"); every other attribute of svg is one of `props`. The keys of a mark are the ones of its type.",
+            "allOf": [
+                {
+                    "if": { "properties": { "type": { "enum": ["svg:circle", "circle"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                { "enum": ["x", "y", "cx", "cy", "r", "stack", "dodge", "orientation"] }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["svg:line"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [{ "$ref": "#/definitions/markKeys" }, { "enum": ["x1", "y1", "x2", "y2", "stack"] }]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["svg:rect", "cell", "rect"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [{ "$ref": "#/definitions/markKeys" }, { "enum": ["x", "y", "width", "height", "stack"] }]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["svg:text"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                {
+                                    "enum": [
+                                        "x",
+                                        "y",
+                                        "x0",
+                                        "x1",
+                                        "y0",
+                                        "y1",
+                                        "text",
+                                        "font-size",
+                                        "font-weight",
+                                        "dx",
+                                        "dy",
+                                        "stack",
+                                        "dodge",
+                                        "spread",
+                                        "orientation",
+                                        "anchor",
+                                        "place",
+                                        "fit",
+                                        "overlap",
+                                        "halo"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["cartesian:line", "line"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                { "enum": ["x", "y", "x0", "x1", "d", "stack", "curve", "gaps", "ends"] }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["cartesian:area", "area"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                { "enum": ["x", "y", "x0", "x1", "y0", "y1", "d", "stack", "curve", "gaps"] }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["cartesian:rule", "rule"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                { "enum": ["x", "y", "x0", "x1", "y0", "y1", "dodge", "orientation"] }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["cartesian:bar", "bar"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                {
+                                    "enum": [
+                                        "x",
+                                        "y",
+                                        "x0",
+                                        "x1",
+                                        "y0",
+                                        "y1",
+                                        "width",
+                                        "height",
+                                        "stack",
+                                        "dodge",
+                                        "orientation"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["polar:line", "polar:area"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                { "enum": ["x", "y", "d", "stack", "curve", "gaps"] }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["polar:arc", "arc"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                {
+                                    "enum": [
+                                        "x",
+                                        "y",
+                                        "width",
+                                        "angle",
+                                        "startAngle",
+                                        "endAngle",
+                                        "innerRadius",
+                                        "outerRadius",
+                                        "padAngle",
+                                        "cornerRadius",
+                                        "stack"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["polar:circle"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                { "enum": ["x", "y", "r", "angle", "radius", "stack"] }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["polar:text"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                {
+                                    "enum": [
+                                        "x",
+                                        "y",
+                                        "angle",
+                                        "radius",
+                                        "innerRadius",
+                                        "outerRadius",
+                                        "text",
+                                        "font-size",
+                                        "font-weight",
+                                        "dx",
+                                        "dy",
+                                        "stack",
+                                        "spread",
+                                        "anchor",
+                                        "place",
+                                        "fit",
+                                        "overlap",
+                                        "halo"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": { "type": { "enum": ["geo:base", "geo:region", "base", "region"] } },
+                        "required": ["type"]
+                    },
+                    "then": { "propertyNames": { "$ref": "#/definitions/markKeys" } }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["geo:circle"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": { "anyOf": [{ "$ref": "#/definitions/markKeys" }, { "enum": ["lon", "lat", "r"] }] }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["geo:text"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                {
+                                    "enum": [
+                                        "lon",
+                                        "lat",
+                                        "text",
+                                        "font-size",
+                                        "font-weight",
+                                        "dx",
+                                        "dy",
+                                        "anchor",
+                                        "place",
+                                        "fit",
+                                        "overlap",
+                                        "halo"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["geo:mesh", "mesh"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": { "anyOf": [{ "$ref": "#/definitions/markKeys" }, { "enum": ["object", "borders"] }] }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["label", "text"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                {
+                                    "enum": [
+                                        "x",
+                                        "y",
+                                        "x0",
+                                        "x1",
+                                        "y0",
+                                        "y1",
+                                        "lon",
+                                        "lat",
+                                        "angle",
+                                        "radius",
+                                        "innerRadius",
+                                        "outerRadius",
+                                        "text",
+                                        "font-size",
+                                        "font-weight",
+                                        "dx",
+                                        "dy",
+                                        "stack",
+                                        "dodge",
+                                        "spread",
+                                        "orientation",
+                                        "anchor",
+                                        "place",
+                                        "fit",
+                                        "overlap",
+                                        "halo"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["point"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                {
+                                    "enum": [
+                                        "x",
+                                        "y",
+                                        "lon",
+                                        "lat",
+                                        "cx",
+                                        "cy",
+                                        "r",
+                                        "angle",
+                                        "radius",
+                                        "stack",
+                                        "dodge",
+                                        "orientation"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["tick"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                { "enum": ["x", "y", "x0", "x1", "y0", "y1", "dodge", "size", "orientation"] }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "markKeys": {
+            "enum": [
+                "type",
+                "id",
+                "by",
+                "filter",
+                "data",
+                "dataFormat",
+                "select",
+                "order",
+                "layer",
+                "before",
+                "facet",
+                "once",
+                "clip",
+                "highlight",
+                "others",
+                "fill",
+                "stroke",
+                "opacity",
+                "stroke-width",
+                "fill-opacity",
+                "stroke-opacity",
+                "stroke-dasharray",
+                "props"
+            ],
+            "description": "The keys of every mark: its options, its style and props."
         },
         "channel": {
             "anyOf": [{ "type": "string" }, { "type": "number" }],

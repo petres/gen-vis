@@ -6,6 +6,7 @@ import annotations from "@/marks/annotations";
 import { defaults } from "@/marks/defaults";
 import { publicType } from "@/marks/public";
 import { coordOf, kindOf, ofCoord } from "@/marks/names";
+import { registerKeys } from "@/marks/keys";
 import { markAliases, typeOf } from "@/utils/language";
 import { resolveType } from "@/utils/normalize";
 
@@ -34,6 +35,10 @@ import { resolveType } from "@/utils/normalize";
  * - `coords`: the coordinate systems of the type, all if it is not given
  * - `filled`: its marks are areas filled with the color of their category,
  *   e.g. bars, not lines or points, see markType
+ * - `keys`: the keys of its marks beside the ones of every mark (the
+ *   options, the positions, the style channels and `props`, see
+ *   marks/descriptors.js), which are attributes of its elements, e.g.
+ *   ["width"]; the other attributes of svg are the ones of `props`
  * - `defaults`: the default props of the marks of the type, written with or
  *   without the prefix of the coordinate system ("line" is
  *   "cartesian:line"), an object or a function of the props of the mark,
@@ -64,6 +69,8 @@ Object.entries(defaults).forEach(([name, d]) => markTypes[name].defaults = d);
 const builtIn = new WeakSet(Object.values(markTypes));
 const registerMarkType = (name, type) => {
     markTypes[name] = builtIn.has(type) || typeof type?.marks != 'function' ? type : publicType(type);
+    if (!builtIn.has(type))
+        registerKeys(name, type?.keys);
 };
 
 /**

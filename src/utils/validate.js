@@ -17,7 +17,7 @@ import { regressionMethods, transformOps, windowOps } from "@/utils/transform-ty
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
-import { categoricalScales, defaultScaleType, facetBy, hasCategories, isCategorical, scaleTypeOf } from "@/utils/normalize";
+import { categoricalScales, defaultScaleType, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
 import { absent, continuous, continuous as continuousType, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
@@ -27,8 +27,10 @@ import { migrate } from "@/v5/rules.js";
 import { ofScale, refDim, refParts, scaledDimOf } from "@/utils/channels";
 import { namesOf } from "@/utils/resolve";
 import { schema } from "@/schema/definition.js";
+import { isAttribute, keysOf, kindsOfKey, svgAttributes } from "@/marks/descriptors";
+import { ownKeys } from "@/marks/keys";
 import { similar, pixelsOf } from "@/utils/warn";
-import { say, suggest } from "@/utils/messages";
+import { quoted, say, suggest } from "@/utils/messages";
 import { parentsOf } from "@/utils/load";
 import { geoProjection, height as defaultHeight } from "@/schema/defaults";
 
@@ -238,10 +240,14 @@ const matches = (v, pattern) => typeof v != 'string' || new RegExp(pattern, 'u')
 const keysFit = (v, node) => !(Object.keys(v).length < node.minProperties) && !(Object.keys(v).length > node.maxProperties);
 
 // the condition of an if/then/else of the schema holds (see cases of
-// src/schema/dsl.js): its type, pattern, number of keys and their names
+// src/schema/dsl.js): its type, pattern, number of keys and their names,
+// the values of keys of an enum which are required
 const holds = (v, c) => (c.type === undefined || typeFits(v, c.type)) && (c.pattern === undefined || typeof v != 'string' || matches(v, c.pattern))
     && (c.maxProperties === undefined || !isObject(v) || Object.keys(v).length <= c.maxProperties)
-    && (c.propertyNames?.enum === undefined || !isObject(v) || Object.keys(v).every(k => c.propertyNames.enum.includes(k)));
+    && (c.propertyNames?.enum === undefined || !isObject(v) || Object.keys(v).every(k => c.propertyNames.enum.includes(k)))
+    // (the type of a mark, see markBranches of src/schema/definition.js)
+    && (c.required === undefined || (isObject(v) && c.required.every(k => Object.hasOwn(v, k))))
+    && Object.entries(c.properties ?? {}).every(([k, p]) => !isObject(v) || !Object.hasOwn(v, k) || p.enum.includes(v[k]));
 // the branch of an if/then/else of a value, undefined of none
 const branchOf = (v, node) => holds(v, node.if) ? node.then : node.else;
 
@@ -2068,20 +2074,6 @@ const stackFilters = (resolved, readers) => {
     });
 };
 
-// the attributes of svg (and of gen-vis, e.g. text, max-width and the
-// angles of polar marks) a mark may have, its other keys are attributes too,
-// e.g. data-*; a name near one of them or of a key of a mark is a typo
-const svgAttributes = ['alignment-baseline', 'baseline-shift', 'clip', 'clip-path', 'clip-rule', 'color', 'color-interpolation', 'cursor', 'd',
-    'direction', 'display', 'dominant-baseline', 'fill', 'fill-opacity', 'fill-rule', 'filter', 'flood-color', 'flood-opacity', 'font-family',
-    'font-size', 'font-size-adjust', 'font-stretch', 'font-style', 'font-variant', 'font-weight', 'image-rendering', 'letter-spacing', 'marker-end',
-    'marker-mid', 'marker-start', 'mask', 'opacity', 'overflow', 'paint-order', 'pointer-events', 'shape-rendering', 'stop-color', 'stop-opacity',
-    'stroke', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke-width',
-    'text-anchor', 'text-decoration', 'text-rendering', 'transform', 'transform-origin', 'vector-effect', 'visibility', 'word-spacing', 'writing-mode',
-    'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'dx', 'dy', 'rotate', 'textLength', 'lengthAdjust', 'points', 'pathLength', 'href', 'class',
-    'id', 'style', 'title', 'text', 'max-width', 'angle', 'radius', 'startAngle', 'endAngle', 'innerRadius', 'outerRadius', 'padAngle',
-    'cornerRadius', 'mix-blend-mode', 'isolation'];
-const markOptionKeys = [...markKeys, ...Object.keys(positionChannels)];
-
 // the svg element of the marks of the built-in types and the attributes
 // of its geometry (the presentation attributes and the CSS properties of
 // svg, e.g. fill, are the ones of every element); the ones of polar marks
@@ -2137,47 +2129,77 @@ const hoverColumns = (resolved, columns = null) => {
         : `unknown dim '${n}'${dimChoices(n, dims)}`]);
 };
 
-// the keys of the marks which are probably typos of a key of a mark (they
-// become attributes, e.g. "bye", "stak") or of an attribute of svg (e.g.
-// "strok-width"), of the definition as written; of the built-in types the
-// keys which are no attribute of their element (a wish, e.g. "size" of a
-// point, or an attribute of another element, which has no effect), also
-// of the highlight and the other elements (`highlight`, `others`); the
-// columns of the data (`columns`) if they are known
+/**
+ * The keys of the marks are a closed set per type (E8, see
+ * marks/descriptors.js): every other key of a mark of the definition as
+ * written is named, with the key of its type it probably is ("unknown key
+ * of a text mark, did you mean 'font-size'?"), the wish of another
+ * language it is (e.g. "size" of a point or "color" of a line by a
+ * column), the types whose key it is or, of an attribute of svg, the way
+ * out (`props`); the keys of `props` which are keys of the type, and
+ * attributes of svg in `props`, `highlight` and `others` which are no
+ * attribute of the element of the mark (typos, attributes of other
+ * elements, which have no effect); the columns of the data (`columns`) if
+ * they are known. A mark of a registered type has the keys of every mark,
+ * the positions and its own `keys` (see registerMarkType), a mark of an
+ * annotation type or of an unknown one is not checked here.
+ */
 const markKeyWarnings = (resolved, columns = null) => {
     const dims = isObject(resolved.dims) ? resolved.dims : {};
     const coord = typeof resolved.coord == 'string' ? resolved.coord : 'cartesian';
     return markList(resolved).flatMap(([m, path]) => {
-        if (!isObject(m))
+        if (!isObject(m) || typeof m.type != 'string')
             return [];
-        const type = typeOf(m.type, coord);
+        const written = typeOf(m.type, coord);
+        const type = Object.hasOwn(markTypes, written) ? written : resolveType(m.type, coord, markTypes);
+        if (type === undefined || coordOf(type) == 'annotation')
+            return [];
+        const keys = keysOf(type, m.type, ownKeys.get(type) ?? []);
         const element = elementOf[type];
         const kind = kindOf(type);
         const paint = ['line', 'rule'].includes(kind) || m.type == 'tick' ? 'stroke' : 'fill';
         // the attributes of the element of the mark
-        const own = element ? new Set([...presentation, ...geometry[element], ...(type.startsWith('polar:') || coord == 'polar' ? polarAttributes : []), ...(m.type == 'tick' ? ['size'] : [])]) : null;
-        const keyWarnings = (props, path, options) => Object.keys(props).filter(k => !options.includes(k) && !k.startsWith('data-') && !k.startsWith('aria-'))
-            .flatMap(k => {
-                const hint = element ? wishHint(k, props[k], element, paint, dims, columns) : undefined;
-                if (hint !== undefined && !(own.has(k) && !['color', 'fill', 'stroke'].includes(k)))
-                    return [[`${path}.${k}`, hint]];
-                if (own ? own.has(k) : svgAttributes.includes(k))
-                    return [];
-                const option = similar(k, options);
-                if (option !== undefined)
-                    return [[`${path}.${k}`, `unknown key, did you mean '${option}'? (other keys are attributes of the elements)`]];
-                const attribute = similar(k, [...(own ?? svgAttributes)].filter(a => a != k));
-                if (attribute !== undefined)
-                    return [[`${path}.${k}`, `no attribute of svg, did you mean '${attribute}'?`]];
-                // (a list is no attribute, the schema says so)
-                if (!element || Array.isArray(props[k]) || props[k] === undefined)
-                    return [];
-                return [[`${path}.${k}`, svgAttributes.includes(k) || polarAttributes.includes(k)
-                    ? `no attribute of the ${element} of a ${m.type} mark (it is one of other elements), it has no effect`
-                    : `no key of a mark and no attribute of svg, it has no effect (the other keys of a mark are attributes of its elements)`]];
-            });
-        return [...keyWarnings(m, path, markOptionKeys), ...(element ? optionWarnings(m, path, kind, coord, dims) : []),
-            ...['highlight', 'others'].filter(h => isObject(m[h])).flatMap(h => keyWarnings(m[h], `${path}.${h}`, h == 'highlight' ? ['mode'] : []))];
+        const own = element ? new Set([...presentation, ...geometry[element], ...(type.startsWith('polar:') || coord == 'polar' ? polarAttributes : [])]) : null;
+        const keyWarning = k => {
+            const hint = element ? wishHint(k, m[k], element, paint, dims, columns) : undefined;
+            if (hint !== undefined)
+                return hint;
+            const key = similar(k, keys);
+            if (key !== undefined)
+                return `unknown key of a ${m.type} mark, did you mean '${key}'?`;
+            if (isAttribute(k))
+                return `no key of a ${m.type} mark: an attribute of svg is one of its props, e.g. "props": { "${k}": ${JSON.stringify(m[k])} }`;
+            const of = kindsOfKey(k);
+            if (of.length)
+                return `no key of a ${m.type} mark, it is one of ${quoted(of.slice(0, 4))} marks`;
+            const attribute = similar(k, svgAttributes);
+            return attribute !== undefined ? `unknown key, did you mean the attribute of svg '${attribute}'? (one of "props")` : `unknown key of a ${m.type} mark`;
+        };
+        // the attributes of svg of props, the highlight and the others
+        const attributeWarnings = (props, path) => Object.keys(props).filter(k => !/^(data|aria)-/.test(k)).flatMap(k => {
+            const hint = element ? wishHint(k, props[k], element, paint, dims, columns) : undefined;
+            if (hint !== undefined && !(own.has(k) && !['color', 'fill', 'stroke'].includes(k)))
+                return [[`${path}.${k}`, hint]];
+            if (own ? own.has(k) : svgAttributes.includes(k))
+                return [];
+            const attribute = similar(k, [...(own ?? svgAttributes)].filter(a => a != k));
+            if (attribute !== undefined)
+                return [[`${path}.${k}`, `no attribute of svg, did you mean '${attribute}'?`]];
+            // (a list is no attribute, the schema says so)
+            if (!element || Array.isArray(props[k]) || props[k] === undefined)
+                return [];
+            return [[`${path}.${k}`, svgAttributes.includes(k) || polarAttributes.includes(k)
+                ? `no attribute of the ${element} of a ${m.type} mark (it is one of other elements), it has no effect`
+                : `no attribute of svg, it has no effect`]];
+        });
+        const props = isObject(m.props) ? m.props : {};
+        return [
+            ...Object.keys(m).filter(k => !keys.includes(k)).map(k => [`${path}.${k}`, keyWarning(k)]),
+            ...Object.keys(props).filter(k => keys.includes(k) && k != 'props').map(k => [`${path}.props.${k}`, `'${k}' is a key of a ${m.type} mark, beside its type, not one of its props`]),
+            ...attributeWarnings(Object.fromEntries(Object.entries(props).filter(([k]) => !keys.includes(k))), `${path}.props`),
+            ...(element ? optionWarnings(m, path, type, coord, dims) : []),
+            ...['highlight', 'others'].filter(h => isObject(m[h])).flatMap(h => attributeWarnings(Object.fromEntries(Object.entries(m[h]).filter(([k]) => h != 'highlight' || k != 'mode')), `${path}.${h}`)),
+        ];
     });
 };
 
@@ -2347,25 +2369,22 @@ const keywordDims = resolved => {
 // (its wedge of a rose) and of a map
 // (an x without a type may be one of names, its type follows from the rows)
 const wedged = m => typeof m == 'string' || (isObject(m) && !isContinuous(m));
-const optionWarnings = (m, path, kind, coord, dims) => {
+const optionWarnings = (m, path, type, coord, dims) => {
+    const kind = kindOf(type);
     const none = (k, why) => [`${path}.${k}`, `no effect on a ${m.type} mark, ${why}`];
     const out = [];
     const off = v => v === undefined || v === null || v === false;
     // (an element of svg or a registered type stacks the dims of the stacks it reads, e.g. "@y:end:scaled")
     const readsStacks = Object.entries(m).some(([k, v]) => !markKeys.includes(k) && /@[^\s:@]+:(start|end|mid|height)\b/.test(JSON.stringify(v)));
-    if (!off(m.stack) && (coord == 'geo' || !['bar', 'area', 'arc', 'line', 'circle', 'text'].includes(kind)) && !readsStacks)
+    if (!off(m.stack) && coordOf(type) == 'svg' && !['circle', 'text'].includes(kind) && !readsStacks)
         out.push(none('stack', `the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked, of another mark the dims of the stacks it reads, e.g. "@y:end:scaled"`));
-    if (!off(m.anchor) && kind != 'text')
-        out.push(none('anchor', `it places texts beside their position`));
-    else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack) && !wedged(dims[typeof m.x == 'string' && Object.hasOwn(dims, m.x) ? m.x : 'x']))
+    if (m.anchor == 'inside' && coord == 'polar' && off(m.stack) && !wedged(dims[typeof m.x == 'string' && Object.hasOwn(dims, m.x) ? m.x : 'x']))
         out.push([`${path}.anchor`, `inside of a polar text needs "stack" (its slice of a pie) or a categorical x (its wedge of a rose), without them it is centered on its position`]);
     else if (m.anchor == 'inside' && coord == 'geo')
         out.push([`${path}.anchor`, `inside is the place in a bar or a slice of a pie, a map has none, e.g. "center"`]);
     const dodged = kind == 'bar' || (['circle', 'text', 'rule'].includes(kind) && (m.dodge === true || typeof m.dodge == 'string'));
     if (!off(m.dodge) && (coord != 'cartesian' || !dodged))
         out.push(none('dodge', `the bars of cartesian charts are dodged, points, texts and rules beside them of a dim or true`));
-    if (m.spread !== undefined && (kind != 'text' || coord == 'geo'))
-        out.push(none('spread', `it moves the texts of cartesian and polar charts apart`));
     return out;
 };
 
