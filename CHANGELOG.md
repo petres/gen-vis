@@ -231,10 +231,10 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   marks now), the PNGs are the same within the threshold, the corpus of 5.4.0 draws the same
   elements (`tests/v5.test.js` compares the drawing of a chart with annotations: the elements, their
   geometry and the texts).
-- The size of D16: the first load is 0.66 kB gzip / 0.63 kB brotli smaller (113.35 / 99.60 →
-  112.69 / 98.97 kB; budget 113.4 → 112.8, 99.6 → 99.0), the check part 0.48 kB (50.57 → 50.09;
-  50.7 → 50.2), the part `geo-map` 0.11 kB (17.6 → 17.5); the part `v5` is 2.0 kB larger (6.01 →
-  8.02 kB, budget 6.1 → 8.1): the rule which writes the annotations as marks, with their look,
+- The size of D16: the first load is 0.66 kB gzip / 0.57 kB brotli smaller (113.35 / 99.60 →
+  112.69 / 99.03 kB; budget 113.4 → 112.8, 99.6 → 99.1), the check part 0.48 kB (50.57 → 50.09;
+  50.7 → 50.2), the part `geo-map` 0.11 kB (17.6 → 17.5); the part `v5` is 2.1 kB larger (6.01 →
+  8.10 kB, budget 6.1 → 8.2): the rule which writes the annotations as marks, with their look,
   their ids and the branches of a switch. `check.js` is 0.324 kB on v6 already (budget 0.31 →
   0.33).
 
