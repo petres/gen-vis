@@ -6,10 +6,15 @@
     "marks": [
         { "type": "line", "by": "land", "stroke-width": "@stroke-width", "opacity": 0.7, "highlight": { "opacity": 1, "stroke-width": 3 } },
         { "type": "text", "by": "land", "select": { "max": "x" }, "anchor": "end", "dx": 6, "spread": 12, "layer": "above", "font-size": 11, "text": "@name" },
-        { "type": "text", "data": [{ "y": "@mark", "label": "Marke" }], "x": "@x:scaled:min", "anchor": "bottom-end", "font-size": 11, "fill": "#888", "text": "@label" }
-    ],
-    "annotations": [
-        { "type": "band", "x": [2020, 2021], "label": "Pandemie" },
-        { "type": "line", "y": "@mark", "props": { "stroke": "#888", "stroke-dasharray": "3 3" } }
+        { "type": "text", "data": [{ "y": "@mark", "label": "Marke" }], "x": "@x:scaled:min", "anchor": "bottom-end", "font-size": 11, "fill": "#888", "text": "@label" },
+        {
+            "type": "rect",
+            "x0": 2020,
+            "x1": 2021,
+            "label": "Pandemie",
+            "layer": "below",
+            "fill": "var(--gen-vis-band-color, #F1F2F4)"
+        },
+        { "type": "rule", "y": "@mark", "layer": "below", "stroke": "#888", "stroke-dasharray": "3 3" }
     ]
 }

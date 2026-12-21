@@ -926,7 +926,7 @@ const checkMarks = ctx => {
         if (p.borders !== undefined && p.type != 'geo:mesh')
             warn(`${path}.borders`, `the borders of a mark of 'geo:mesh', one of 'all', 'inner', 'outer'`);
         // the label of the elements of the types with one (see marks/labels.js)
-        if (p.label && types.includes(p.type) && typeof markTypes[p.type].label != 'function')
+        if (p.label && types.includes(p.type) && !markTypes[p.type].label)
             warn(`${path}.label`, `a label of the elements of a rule, a rect or an arc, a ${kindOf(p.type)} has none (a text mark writes texts)`);
         if (p.label && !['inside', 'outside'].includes(p.label.position))
             warn(`${path}.label.position`, `expected 'inside' (of the element, the default) or 'outside' (of the plot area)`);

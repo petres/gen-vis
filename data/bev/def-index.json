@@ -48,11 +48,14 @@
             "legend": {"symbol": "line"}
         }
     },
-    "marks": {
-        "type": "line",
-        "by": "land",
-        "stroke-width": "@stroke-width",
-        "highlight": {"stroke-width": 4}
-    },
-    "annotations": [{"type": "line", "y": 100, "props": {"stroke-dasharray": "3 3"}}]
+    "marks": [
+        {"type": "line", "by": "land", "stroke-width": "@stroke-width", "highlight": {"stroke-width": 4}},
+        {
+            "type": "rule",
+            "y": 100,
+            "layer": "below",
+            "stroke": "var(--gen-vis-line-color, #9AA0A8)",
+            "stroke-dasharray": "3 3"
+        }
+    ]
 }

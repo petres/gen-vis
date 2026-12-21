@@ -44,14 +44,15 @@
             "stroke": "#9cb806",
             "stroke-width": 1.5,
             "stroke-opacity": 0.5
-        }
-    ],
-    "annotations": [
+        },
         {
-            "type": "line",
-            "x": "@year",
+            "type": "rule",
+            "id": "rule",
+            "x": "=@year + 0",
             "label": "{year}",
-            "props": {"stroke": "#444", "stroke-width": 2}
+            "layer": "below",
+            "stroke": "#444",
+            "stroke-width": 2
         }
     ]
 }

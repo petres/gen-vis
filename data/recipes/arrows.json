@@ -10,7 +10,6 @@
         "x": {"column": "date", "type": "date", "format": "%b %Y", "axis": {"format": "%Y"}},
         "y": {"column": "price", "name": "Price", "format": ".0f", "zero": true, "include": 600, "grid": true}
     },
-    "annotations": {"type": "line", "x": "2022-02-24", "label": "Invasion of Ukraine", "props": {"stroke": "#888", "stroke-dasharray": "3 3"}},
     "marks": [
         {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
         {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x0": "start", "x1": "end",
@@ -18,6 +17,14 @@
         {"type": "text", "data": [{"x": "2022-06-01", "y": 30, "note": "Energy crisis"}], "text": "@note", "anchor": "top",
             "fill": "#C3423F", "font-size": 12, "font-weight": "bold"},
         {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "marker-end": "arrow"},
-        {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11}
+        {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11},
+        {
+            "type": "rule",
+            "x": "=literal('2022-02-24')",
+            "label": "Invasion of Ukraine",
+            "layer": "below",
+            "stroke": "#888",
+            "stroke-dasharray": "3 3"
+        }
     ]
 }

@@ -74,7 +74,7 @@ const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
     const def = structuredClone(input);
     // (a definition of 6 has only the names of 5 which 6 reads as nothing else)
     const ctx = { change, note, unambiguous: unambiguous || schemaVersion(def.$schema) === 6,
-        coord: typeof def.coord == 'string' ? def.coord : 'cartesian', dims: isObject(def.dims) ? def.dims : {} };
+        coord: typeof def.coord == 'string' ? def.coord : 'cartesian', dims: isObject(def.dims) ? def.dims : {}, globals: isObject(def.globals) ? def.globals : {} };
     if (kind == 'defaults') {
         Object.entries(def).filter(([k, v]) => (k == 'axis' || k.endsWith('Axis')) && isObject(v)).forEach(([k, v]) => axisRules(v, k, ctx));
         objectExpressions(def, '', ctx);
@@ -193,6 +193,17 @@ const markRules = (m, path, ctx) => {
     filterRule(m, 'stack', at(path, 'stack'), ctx);
     if (!ctx.unambiguous)
         pixelChannels(m, path, ctx);
+    rectRule(m, path, ctx);
+};
+
+// D16: "rect" of 5 is the element of svg (its attributes x, y, width,
+// height), "rect" of 6 the rect of the values of the channels (the band of
+// an annotation of 5), see annotationMarks
+const rectRule = (m, path, { change, unambiguous }) => {
+    if (unambiguous || m.type !== 'rect')
+        return;
+    m.type = 'svg:rect';
+    change(at(path, 'type'), `'rect' is 'svg:rect' in gen-vis 6, 'rect' is a rect of the values of x0, x1, y0 and y1`);
 };
 
 // the channels of a mark at which 5 read a number as a value on the scale
@@ -249,9 +260,25 @@ const annotationLook = {
 const annotationKeys = ['type', 'id', 'props', 'label', 'labelPosition', 'text', 'above', 'layer', 'before', 'legend', 'facet', 'lon', 'lat'];
 
 // a value of a dim of an annotation as the value of a channel of 6: a
-// number or an expression as it is, a text (a date or a category) as the
-// expression of it, e.g. "='2024-01-01'" (a text of a channel is a column)
-const channelValue = v => typeof v == 'string' && !isExpressionText(v) ? `=${formatExpression({ literal: v })}` : v;
+// number or an expression as it is, a text (a date or a category) as a
+// literal, e.g. "=literal('2024-01-01')" (a text at a channel is a dim or a
+// column); a reference to a global of a text of a number as the number
+// ("=@year + 0", a text of a global at a channel is the name of a dim, E7),
+// of another text noted
+const channelValue = (v, k, globals, note) => {
+    if (typeof v != 'string')
+        return v;
+    if (!isExpressionText(v))
+        return `=${formatExpression({ literal: v })}`;
+    const name = isReference(v) ? v.slice(1) : null;
+    const g = name !== null && isObject(globals) && Object.hasOwn(globals, name) ? globals[name] : undefined;
+    if (typeof g != 'string')
+        return v;
+    if (g.trim() !== '' && Number.isFinite(Number(g)))
+        return `=${v} + 0`;
+    note(k, `the global '${name}' is a text: at a channel it is the name of a dim in gen-vis 6, write the value or a number`);
+    return v;
+};
 
 /**
  * An annotation of 5 (or of 6 before D16) as a mark of 6, `{ mark, notes }`:
@@ -263,7 +290,7 @@ const channelValue = v => typeof v == 'string' && !isExpressionText(v) ? `=${for
  * annotationLook), `layer` "below" unless it was above the marks or before
  * a mark (`before`), `label` and `labelPosition` the part `label`.
  */
-const annotationMark = (a, path, coord, panel) => {
+const annotationMark = (a, path, coord, globals) => {
     const notes = [];
     const note = (k, message) => notes.push({ path: at(path, k), message });
     const type = typeof a.type == 'string' && Object.hasOwn(annotationTypes, a.type) ? a.type : undefined;
@@ -287,16 +314,16 @@ const annotationMark = (a, path, coord, panel) => {
                 note(k, `a ${kind} at a range of values is drawn at its middle in gen-vis 5: write the value of the middle`);
             if (kind == 'band' || kind == 'line') {
                 if (v[0] !== null && v[0] !== undefined)
-                    mark[`${k}0`] = channelValue(v[0]);
+                    mark[`${k}0`] = channelValue(v[0], k, globals, note);
                 if (v[1] !== null && v[1] !== undefined)
-                    mark[`${k}1`] = channelValue(v[1]);
+                    mark[`${k}1`] = channelValue(v[1], k, globals, note);
                 return;
             }
-            mark[k] = channelValue(v[0]);
+            mark[k] = channelValue(v[0], k, globals, note);
             return;
         }
         if (v !== null)
-            mark[k] = channelValue(v);
+            mark[k] = channelValue(v, k, globals, note);
     });
     ['lon', 'lat', 'text'].filter(k => a[k] !== undefined).forEach(k => mark[k] = a[k]);
     const label = a.labelPosition === undefined ? a.label
@@ -353,7 +380,7 @@ const branchesOf = ast => {
  * condition of their branch as their `filter`. `annotations` of a parent
  * are no more replaced by the ones of a child: a note.
  */
-const annotationMarks = (owner, path, { change, note, coord }) => {
+const annotationMarks = (owner, path, { change, note, coord, globals }) => {
     if (!Object.hasOwn(owner, 'annotations'))
         return;
     const key = at(path, 'annotations');
@@ -386,7 +413,7 @@ const annotationMarks = (owner, path, { change, note, coord }) => {
     const ids = new Set(list.filter(isObject).map(m => m.id).filter(v => v !== undefined));
     const named = (list.length > 0 && list.every(m => isObject(m) && m.id !== undefined)) || (list.length == 0 && (owner.parent !== undefined || owner.mixins !== undefined));
     const marks = parts.map(([a, p, condition]) => {
-        const { mark, notes } = annotationMark(a, p, coord);
+        const { mark, notes } = annotationMark(a, p, coord, globals);
         notes.forEach(n => note(n.path, n.message));
         if (condition !== null)
             mark.filter = `=${formatExpression(condition)}`;

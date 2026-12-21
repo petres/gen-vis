@@ -179,7 +179,7 @@
             "fill": null,
             "visibility": "hidden",
             "highlight": {"visibility": "visible"}
-        }
-    ],
-    "annotations": [{"type": "line", "y": 100, "props": {"stroke": "#444", "stroke-dasharray": "2 3"}}]
+        },
+        {"type": "rule", "id": "rule", "y": 100, "layer": "below", "stroke": "#444", "stroke-dasharray": "2 3"}
+    ]
 }

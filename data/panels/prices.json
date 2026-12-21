@@ -16,10 +16,17 @@
     },
     "panels": [
         { "id": "price", "title": "Preis", "height": 2, "marks": { "type": "line", "by": "country", "y": "price", "stroke-width": 2 } },
-        { "id": "volume", "title": "Solarstrom", "marks": { "type": "bar", "by": "country", "y": "volume", "stack": true },
-          "annotations": { "type": "line", "y": 13.57, "label": { "text": "Rekord 2025", "position": "outside" }, "layer": "above", "props": { "stroke": "#555", "stroke-dasharray": "3 3" } } }
+        { "id": "volume", "title": "Solarstrom", "marks": [
+            { "type": "bar", "by": "country", "y": "volume", "stack": true },
+            {
+                "type": "rule",
+                "y": 13.57,
+                "label": { "text": "Rekord 2025", "position": "outside" },
+                "layer": "above",
+                "stroke": "#555",
+                "stroke-dasharray": "3 3"
+            }
+        ] }
     ],
-    "annotations": [
-        { "type": "line", "x": "2026-01-01", "layer": "above", "props": { "stroke": "#888", "stroke-dasharray": "2 2" } }
-    ]
+    "marks": [{ "type": "rule", "x": "=literal('2026-01-01')", "layer": "above", "stroke": "#888", "stroke-dasharray": "2 2" }]
 }

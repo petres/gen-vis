@@ -42,10 +42,15 @@
         { "type": "bar", "by": "trend", "stack": true, "x0": "lo", "x1": "hi", "stroke": "#FFFFFF", "stroke-width": 0.4 },
         { "type": "point", "by": "trend", "y": "@trend:scaled + @jitter * @trend:bandwidth", "r": 0.8, "opacity": "@dots" },
         { "type": "text", "id": "labels", "by": "trend", "x": "@x:scaled:2", "y": "@trend:scaled - 2", "halo": true,
-          "text": "=cat(@name, ' (n = ', format(@n, ',.0f'), ')')", "fill": "#121B21", "font-size": 9.33 }
-    ],
-    "annotations": [
-        { "type": "line", "y": 0, "layer": "above", "props": { "stroke": "#121B21", "stroke-width": 0.33 } },
-        { "type": "line", "x": 17.6, "before": "labels", "props": { "stroke": "#404040", "stroke-width": 0.9, "stroke-dasharray": "1.5 2" } }
+          "text": "=cat(@name, ' (n = ', format(@n, ',.0f'), ')')", "fill": "#121B21", "font-size": 9.33 },
+        { "type": "rule", "y": 0, "layer": "above", "stroke": "#121B21", "stroke-width": 0.33 },
+        {
+            "type": "rule",
+            "x": 17.6,
+            "before": "labels",
+            "stroke": "#404040",
+            "stroke-width": 0.9,
+            "stroke-dasharray": "1.5 2"
+        }
     ]
 }

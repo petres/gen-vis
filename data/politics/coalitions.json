@@ -21,9 +21,16 @@
             "NEOS": {"color": "#E84188", "text": "#FFFFFF"}, "Grüne": {"color": "#7FAE2A", "text": "#18250A"}}}
     },
     "hover": {"total": true},
-    "annotations": {"type": "line", "x": 92, "label": {"text": "majority: 92", "position": "outside"}, "layer": "above", "props": {"stroke": "#222", "stroke-width": 1.5}},
     "marks": [
         {"type": "bar", "by": "party", "stack": true, "stroke": "white", "stroke-width": 2},
-        {"type": "text", "by": "party", "stack": true, "anchor": "inside", "text": "@x", "fill": "@text", "font-size": 12, "font-weight": 600}
+        {"type": "text", "by": "party", "stack": true, "anchor": "inside", "text": "@x", "fill": "@text", "font-size": 12, "font-weight": 600},
+        {
+            "type": "rule",
+            "x": 92,
+            "label": {"text": "majority: 92", "position": "outside"},
+            "layer": "above",
+            "stroke": "#222",
+            "stroke-width": 1.5
+        }
     ]
 }

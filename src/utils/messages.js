@@ -27,6 +27,10 @@ const distance = (a, b) => {
     return row[b.length];
 };
 
+// a value as JSON in one line, with spaces, e.g. { "type": "rule", "y": 0 }
+const oneLine = v => Array.isArray(v) ? `[${v.map(oneLine).join(', ')}]`
+    : v !== null && typeof v == 'object' ? `{ ${Object.entries(v).map(([k, w]) => `${JSON.stringify(k)}: ${oneLine(w)}`).join(', ')} }` : JSON.stringify(v);
+
 // the known name a typo of a name probably is, at most two edits away and
 // fewer than half of its length, e.g. not "y" of "x", undefined otherwise
 const similar = (name, names) => typeof name != 'string' ? undefined : names
@@ -53,8 +57,8 @@ const texts = {
     // a mark type of no coordinate system of the chart, `names` the ones of it
     markType: (type, names) => `unknown mark type ${quote(type)}${suggest(type, names)}`,
     markCoord: (type, coord) => `the mark type ${quote(type)} is not available in the coordinate system '${coord}'`,
-    // an annotation of 5 as the mark of 6 which draws it, see annotationMarks of v5/rules.js
-    annotationMark: mark => `'annotations' are marks in gen-vis 6: ${JSON.stringify(mark).replace(/([{,])"/g, '$1 "').replace(/":/g, '": ').replace(/}$/, ' }')}`,
+    // an annotation of 5 as the mark of 6 which draws it (D16), see annotationMarks of v5/rules.js
+    annotationMark: mark => `'annotations' are marks in gen-vis 6: ${oneLine(mark)}`,
     // an unknown dim of a part which names one, `dims` the names of the dims
     dim: (name, dims) => `unknown dim ${quote(name)}${suggest(name, dims, dims.length ? `, the dims are ${quoted(dims)}` : ', the definition has no dims')}`,
     transform: (type, names) => `unknown transform ${quote(type)}${suggest(type, names)}`,

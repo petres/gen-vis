@@ -73,15 +73,15 @@
             "pointer-events": "none",
             "highlight": {"opacity": 1},
             "others": {"opacity": 0.3}
-        }
-    ],
-    "annotations": [
+        },
         {
-            "type": "line",
+            "type": "rule",
+            "id": "rule",
             "x": 12,
             "label": "Mittag",
             "layer": "above",
-            "props": {"stroke": "#333", "stroke-dasharray": "3 3"}
+            "stroke": "#333",
+            "stroke-dasharray": "3 3"
         }
     ]
 }

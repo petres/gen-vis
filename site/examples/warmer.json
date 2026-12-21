@@ -62,22 +62,26 @@
             "width": "@x:step + 0.2",
             "shape-rendering": "crispEdges",
             "fill": "@y >= 0 ? '#D6452B' : '#2F6DB5'"
-        }
-    ],
-    "annotations": [
-        {
-            "type": "text",
-            "x": "2020-07-01",
-            "y": 5.5,
-            "text": "warmer",
-            "props": {"fill": "#D6452B"}
         },
         {
             "type": "text",
-            "x": "2020-07-01",
+            "id": "text",
+            "x": "=literal('2020-07-01')",
+            "y": 5.5,
+            "text": "warmer",
+            "layer": "below",
+            "fill": "#D6452B",
+            "font-size": 11
+        },
+        {
+            "type": "text",
+            "id": "text-2",
+            "x": "=literal('2020-07-01')",
             "y": -5.5,
             "text": "colder",
-            "props": {"fill": "#2F6DB5"}
+            "layer": "below",
+            "fill": "#2F6DB5",
+            "font-size": 11
         }
     ]
 }

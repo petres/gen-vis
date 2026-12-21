@@ -22,11 +22,11 @@
         "value": {"column": "value", "name": "Contribution", "format": "+.1f"}
     },
     "hover": {"value": false, "columns": ["value"]},
-    "annotations": {"type": "line", "y": 0},
     "marks": [
         {"type": "bar", "y0": "from", "fill": "sign"},
         {"type": "rule", "filter": "@total != 'yes'", "y": "end", "x0": "=@x:scaled + @x:bandwidth", "x1": "=@x:scaled + @x:step",
          "stroke": "#5F6670", "stroke-dasharray": "2 2"},
-        {"type": "label", "y": "top", "anchor": "top", "text": "=format(@value, '+.1f')", "font-size": 11}
+        {"type": "label", "y": "top", "anchor": "top", "text": "=format(@value, '+.1f')", "font-size": 11},
+        {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]
 }

@@ -82,8 +82,14 @@
             "by": ["type", "nuts"],
             "stroke-width": "@stroke-width",
             "stroke-dasharray": "@stroke-dasharray"
+        },
+        {
+            "type": "rect",
+            "x0": "=literal('2022-02-24')",
+            "label": "Krieg in der Ukraine",
+            "layer": "below",
+            "fill": "var(--gen-vis-band-color, #F1F2F4)"
         }
     ],
-    "annotations": [{"type": "band", "x": ["2022-02-24", null], "label": "Krieg in der Ukraine"}],
     "hover": {"columns": []}
 }

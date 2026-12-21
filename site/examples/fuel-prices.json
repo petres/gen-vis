@@ -81,22 +81,19 @@
             "font-weight": "bold",
             "highlight": {"font-size": 14},
             "others": {"opacity": 0.25}
-        }
-    ],
-    "annotations": [
-        {
-            "type": "band",
-            "x": ["2022-02-24", null],
-            "label": "War in Ukraine",
-            "props": {"fill": "#F3EFE6"}
         },
-        {"type": "line", "y": 2, "props": {"stroke": "#121212", "stroke-dasharray": "2 3"}},
+        {"type": "rect", "x0": "=literal('2022-02-24')", "label": "War in Ukraine", "layer": "below", "fill": "#F3EFE6"},
+        {"type": "rule", "y": 2, "layer": "below", "stroke": "#121212", "stroke-dasharray": "2 3"},
         {
             "type": "text",
-            "x": "2021-01-15",
+            "x": "=literal('2021-01-15')",
             "y": 2,
             "text": "€2 per litre",
-            "props": {"dy": -6, "font-size": 12, "font-style": "italic"}
+            "layer": "below",
+            "fill": "var(--gen-vis-label-color, #444)",
+            "font-size": 12,
+            "dy": -6,
+            "font-style": "italic"
         }
     ]
 }

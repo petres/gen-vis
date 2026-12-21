@@ -17,10 +17,11 @@
             "below": {"name": "below the EU average of 2015", "color": "#C3423F"}, "above": {"name": "above it", "color": "#1E4F77"}}}
     },
     "hover": {"mode": "point"},
-    "annotations": [{"type": "line", "x": 100}, {"type": "line", "y": 0}],
     "marks": [
         {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5},
         {"type": "label", "filter": "@pop > 60 or @growth > 3.7 or @country == 'Romania' or @country == 'Luxembourg' or @country == 'Italy'",
-         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 3", "font-size": 11, "halo": true}
+         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 3", "font-size": 11, "halo": true},
+        {"type": "rule", "x": 100, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
+        {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]
 }

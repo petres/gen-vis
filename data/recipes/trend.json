@@ -14,9 +14,10 @@
         "year": "year"
     },
     "hover": {"mode": "point", "cross": true, "columns": ["country", "year"]},
-    "annotations": [{"type": "line", "x": 0}, {"type": "line", "y": 0}],
     "marks": [
         {"type": "point", "by": "country", "r": 4, "fill-opacity": 0.7, "stroke": "white", "stroke-width": 1},
-        {"type": "line", "by": "country", "y": "trend", "stroke-width": 2.5}
+        {"type": "line", "by": "country", "y": "trend", "stroke-width": 2.5},
+        {"type": "rule", "x": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
+        {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]
 }

@@ -136,7 +136,7 @@
             "fill": null,
             "visibility": "hidden",
             "highlight": {"mode": "row", "visibility": "visible"}
-        }
-    ],
-    "annotations": [{"type": "line", "x": 100, "props": {"stroke": "#BBB", "stroke-width": 1.5}}]
+        },
+        {"type": "rule", "id": "rule", "x": 100, "layer": "below", "stroke": "#BBB", "stroke-width": 1.5}
+    ]
 }

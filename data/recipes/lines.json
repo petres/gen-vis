@@ -17,10 +17,15 @@
             "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}},
         "legend": false}
     },
-    "annotations": {"type": "line", "y": "=match(@values, {index: 100})"},
     "marks": [
         {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
         {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6, "dominant-baseline": "middle", "text": "@name", "font-size": 12,
-            "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"}
+            "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"},
+        {
+            "type": "rule",
+            "y": "=match(@values, {index: 100})",
+            "layer": "below",
+            "stroke": "var(--gen-vis-line-color, #9AA0A8)"
+        }
     ]
 }

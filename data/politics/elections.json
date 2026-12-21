@@ -13,15 +13,34 @@
             "ÖVP": "#3FB3C4", "SPÖ": "#B4201B", "FPÖ": "#0056A2", "Grüne": "#7FAE2A", "NEOS": "#E84188"},
         "legend": false}
     },
-    "annotations": [
-        {"type": "band", "x": ["1947-01-01", "1966-04-19"], "label": "grand coalition"},
-        {"type": "band", "x": ["1987-01-21", "2000-02-04"], "label": "grand coalition"},
-        {"type": "band", "x": ["2007-01-11", "2017-12-18"], "label": "grand coalition"}
-    ],
     "marks": [
         {"type": "line", "by": "party", "stroke-width": 2.5, "highlight": {"stroke-width": 4}, "others": {"opacity": 0.25}},
         {"type": "point", "by": "party", "r": 3, "stroke": "white", "stroke-width": 1, "others": {"opacity": 0.25}},
         {"type": "text", "by": "party", "select": "last", "spread": 14, "dx": 8, "dominant-baseline": "middle",
-         "text": "=cat(@name, '  ', format(@y, '.1f'))", "font-size": 12, "font-weight": 600, "others": {"opacity": 0.25}}
+         "text": "=cat(@name, '  ', format(@y, '.1f'))", "font-size": 12, "font-weight": 600, "others": {"opacity": 0.25}},
+        {
+            "type": "rect",
+            "x0": "=literal('1947-01-01')",
+            "x1": "=literal('1966-04-19')",
+            "label": "grand coalition",
+            "layer": "below",
+            "fill": "var(--gen-vis-band-color, #F1F2F4)"
+        },
+        {
+            "type": "rect",
+            "x0": "=literal('1987-01-21')",
+            "x1": "=literal('2000-02-04')",
+            "label": "grand coalition",
+            "layer": "below",
+            "fill": "var(--gen-vis-band-color, #F1F2F4)"
+        },
+        {
+            "type": "rect",
+            "x0": "=literal('2007-01-11')",
+            "x1": "=literal('2017-12-18')",
+            "label": "grand coalition",
+            "layer": "below",
+            "fill": "var(--gen-vis-band-color, #F1F2F4)"
+        }
     ]
 }

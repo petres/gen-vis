@@ -27,7 +27,16 @@
             }
         }
     },
-    "marks": { "type": "line", "by": "type", "curve": "monotoneX", "stroke-width": 2, "stroke-dasharray": "@dash", "opacity": 0.7,
-               "highlight": { "opacity": 1, "stroke-width": 3 } },
-    "annotations": { "type": "line", "y": 100, "props": { "stroke": "#999", "stroke-dasharray": "3 3" } }
+    "marks": [
+        {
+            "type": "line",
+            "by": "type",
+            "curve": "monotoneX",
+            "stroke-width": 2,
+            "stroke-dasharray": "@dash",
+            "opacity": 0.7,
+            "highlight": { "opacity": 1, "stroke-width": 3 }
+        },
+        { "type": "rule", "y": 100, "layer": "below", "stroke": "#999", "stroke-dasharray": "3 3" }
+    ]
 }

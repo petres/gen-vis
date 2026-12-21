@@ -106,7 +106,7 @@
             "letter-spacing": "0.06em",
             "text": "@region",
             "fill": "#1D3557"
-        }
-    ],
-    "annotations": [{"type": "line", "x": 0.5, "props": {"stroke": "#1D3557", "stroke-dasharray": "2 3"}}]
+        },
+        {"type": "rule", "id": "rule", "x": 0.5, "layer": "below", "stroke": "#1D3557", "stroke-dasharray": "2 3"}
+    ]
 }

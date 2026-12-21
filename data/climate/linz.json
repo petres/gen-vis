@@ -10,10 +10,37 @@
         "x": {"column": "year", "parse": "%Y", "format": "%Y", "nice": "10 years"},
         "y": {"column": "temp", "name": "Mean temperature", "format": ".1f", "grid": true, "ticks": 5, "axis": {"format": ".0f"}}
     },
-    "annotations": [
-        {"type": "line", "y": 9.1, "label": "mean of 1961–1990: 9.1 °C", "props": {"stroke": "#888", "stroke-dasharray": "3 3"}},
-        {"type": "circle", "x": "2024", "y": 12.4, "layer": "above", "props": {"r": 7, "fill": "none", "stroke": "#C3423F", "stroke-width": 1.5}},
-        {"type": "text", "x": "2024", "y": 12.4, "text": "2024: 12.4 °C, the warmest year", "props": {"text-anchor": "end", "dx": -11, "dy": 4, "fill": "#C3423F", "font-size": 11}}
-    ],
-    "marks": {"type": "line", "gaps": "year", "stroke": "#1E4F77", "stroke-width": 1.5}
+    "marks": [
+        {"type": "line", "gaps": "year", "stroke": "#1E4F77", "stroke-width": 1.5},
+        {
+            "type": "rule",
+            "y": 9.1,
+            "label": "mean of 1961–1990: 9.1 °C",
+            "layer": "below",
+            "stroke": "#888",
+            "stroke-dasharray": "3 3"
+        },
+        {
+            "type": "point",
+            "x": "=literal('2024')",
+            "y": 12.4,
+            "layer": "above",
+            "r": 7,
+            "fill": "none",
+            "stroke": "#C3423F",
+            "stroke-width": 1.5
+        },
+        {
+            "type": "text",
+            "x": "=literal('2024')",
+            "y": 12.4,
+            "text": "2024: 12.4 °C, the warmest year",
+            "layer": "below",
+            "fill": "#C3423F",
+            "font-size": 11,
+            "text-anchor": "end",
+            "dx": -11,
+            "dy": 4
+        }
+    ]
 }

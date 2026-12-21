@@ -53,7 +53,7 @@ const later = (coord, charts) => (name, parts) => [`${coord}:${name}`, {
 const polar = later('polar', 'polar charts');
 const geo = later('geo', 'maps');
 const loadedLater = Object.fromEntries([
-    polar('line', { curve: true }), polar('area', { curve: true, filled: true }), polar('arc', { filled: true }), polar('circle'), polar('text'), polar('rule'),
+    polar('line', { curve: true }), polar('area', { curve: true, filled: true }), polar('arc', { filled: true, label: true }), polar('circle'), polar('text'), polar('rule', { label: true }),
     geo('base'), geo('region', { filled: true }), geo('circle'), geo('text'), geo('mesh'),
 ]);
 

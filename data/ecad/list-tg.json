@@ -99,11 +99,17 @@
             "stroke-width": 4,
             "stroke-opacity": 0.8,
             "paint-order": "stroke"
+        },
+        {"type": "rect", "id": "rect", "x0": 1961, "x1": 1990, "layer": "below", "fill": "#35d3da", "fill-opacity": 0.1},
+        {
+            "type": "rect",
+            "id": "rect-2",
+            "x0": 1991,
+            "x1": 2020,
+            "layer": "below",
+            "fill": "#f23c06",
+            "fill-opacity": 0.1
         }
-    ],
-    "annotations": [
-        {"type": "band", "x": [1961, 1990], "props": {"fill": "#35d3da", "fill-opacity": 0.1}},
-        {"type": "band", "x": [1991, 2020], "props": {"fill": "#f23c06", "fill-opacity": 0.1}}
     ],
     "hover": {"columns": []}
 }

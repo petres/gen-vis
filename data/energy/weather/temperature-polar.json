@@ -14,19 +14,16 @@
         },
         "y": {"axis": {"angle": 15, "ticks": 5}, "grid": true}
     },
-    "marks": {"type": "line"},
-    "annotations": [
+    "marks": [
+        {"type": "line"},
         {
-            "type": "band",
-            "x": ["2020-06-01", "2020-09-01"],
+            "type": "arc",
+            "x0": "=literal('2020-06-01')",
+            "x1": "=literal('2020-09-01')",
             "label": "Sommer",
-            "props": {"fill": "#FFF3D6"}
+            "layer": "below",
+            "fill": "#FFF3D6"
         },
-        {
-            "type": "line",
-            "y": 0,
-            "label": "0 °C",
-            "props": {"stroke": "#4A96D4", "stroke-dasharray": "3 3"}
-        }
+        {"type": "rule", "y": 0, "label": "0 °C", "layer": "below", "stroke": "#4A96D4", "stroke-dasharray": "3 3"}
     ]
 }
