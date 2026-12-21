@@ -1,6 +1,9 @@
 # Development
 
-Repository scripts, tests, builds, publishing and the examples site.
+For maintainers: the scripts, tests and builds of the repository, the
+examples site and the gallery, the design of the language and the engine,
+what was measured of speed and size, what is open, d3 and publishing. What
+changed in each version is in [history.md](history.md).
 
 ```sh
 npm install
@@ -40,8 +43,8 @@ step by step in `site/guide/steps.js`), the gallery is `site/gallery.html`
 (`site/Gallery.vue`: charts of `data/` of real data in sections, the basic
 charts first; the entries and their sections in `site/gallery/index.js`, the
 files they need are served from `data/` in dev and copied at the build, see
-`site/gallery/files.js`). Its audit, the features every entry shows and the
-ones without an example, is `docs/features/gallery.md`; the data of a new
+`site/gallery/files.js`). Its look and the features its entries show are in
+[the gallery](#the-gallery) below; the data of a new
 entry is real, with its source in `data/SOURCES.md`. The tests check and draw
 the examples, as the ones of `data/`.
 
@@ -67,7 +70,7 @@ before a push (`npm test`, or `npm run test:png`).
 languages can implement ([spec/README.md](../spec/README.md)),
 `tests/spec.test.js` runs them. The design of the definition language
 (the language, the translation into the form the engine reads, the
-schema of one source, the engine) is in [design-5.0.md](design-5.0.md).
+schema of one source, the engine) is in [design](#design) below.
 
 The schema of the definitions is written in JavaScript,
 `src/schema/definition.js` (with the vocabulary of `src/schema/dsl.js`),
@@ -126,6 +129,359 @@ package would be the one of its own `node_modules`, a second Vue, so the
 bundler of the application has to resolve `vue` to its own, e.g. `resolve.alias: { vue:
 path.resolve('node_modules/vue') }` of webpack or `resolve.dedupe: ['vue']` of
 vite.
+
+## The gallery
+
+The gallery (`site/gallery.html`, the entries in `site/gallery/index.js`)
+shows charts of real data (see `data/SOURCES.md`), each with its finding in
+the title: first the basic charts a newcomer looks for, then the advanced
+ones by kind, and a section of one topic (the Nationalratswahl 2024, of
+`data/politics/`). A new entry shows a feature which has no example yet, or
+the same features better. Not part of the gallery: the definitions of
+`data/` which the tests bind (`bev/def.json` and its children, `immo/`,
+`sprit-nuts/`, `ecad/`) and the copies of charts of other sites (`energy/`,
+`fti/`).
+
+The entries share one look, so the gallery reads as one set and
+a chart shows its finding before its features:
+
+- **One ink and one accent.** A single series is navy (`#1E4F77`), the series
+  or the mark the title names is red (`#C3423F`), a third one ochre
+  (`#E0A400`), context is gray (`#B8BDC4` of lines, `#9DB4C8` of bars; a text
+  on it `#6B727B`), not the defaults of other schemes.
+- **The finding is drawn, not only written.** Line chart: the two countries of
+  the title in color, the others gray (`common`), bold names. Horizontal bars:
+  the two bars of the title dark. Scatter plot: the two groups of the finding
+  in two colors with a legend, a log scale instead of two outliers which
+  squeezed all others, fewer labels with halos. Slope chart: falls navy, rises
+  red, the others fade under the pointer.
+- **Colors of categories which are told apart.** The six legal forms of the
+  housing charts (grouped bars, shares, pies; also the stacked bars and the
+  rose outside the gallery) have six hues (blue, ochre, teal, red, purple, a
+  gray of "Sonstige"); the texts in the slices have
+  the text color of their category.
+- **Less ink of the frame.** The stacked area has six ticks instead of
+  sixteen; white gaps of 1 to 2 px between stacked areas and slices; the donut
+  writes its shares; the names of the symbol map are above their circles, not
+  on them.
+
+The palettes of categories were checked by a script, not by eye (OKLab
+distances with simulated color vision deficiencies, a floor for normal
+vision): the six hues of the housing charts for neighbours in a stack, the
+five colors of the parties (`politics/`) for all pairs. Navy as the ink of a single
+series is darker than a color of a category should be, which is why the
+housing charts have a lighter blue. Ochre, the turquoise of the ÖVP and the
+green of the Greens are below 3:1 against white, so they are never the only
+mark of a value: a legend, a label or a header names them.
+
+The features the entries show:
+
+| Feature | Entries |
+|---|---|
+| marks: line | line, columns, grid, slope, ranks (`curve: monotoneX`), arrows, band, gaps (`gaps`), log, trend, density, facet-lines, radar, polar-year, panels-* |
+| marks: bar | columns, bars, dodged, balance, growth, groups, pyramid, waterfall, likert, bullet, boxplot, errorbars, histogram, marginal, panels-* |
+| marks: area | area (stack), band (y0), radar, polar-year (innerRadius) |
+| marks: point, label, text, rule, tick, rect, cell | bubbles, lollipop, dumbbell, boxplot, ranks; growth, dodged, bars, pie, ranks; line, slope, likert, choropleth, log; arrows, waterfall, errorbars; bullet, boxplot; stacked-p; heatmap, calendar, stripes |
+| marks: arc | donut, pie |
+| marks: base, region, mesh | symbol-map, europe; choropleth, districts, europe, panels-map; districts, panels-map |
+| marks: `svg:` elements | groups (`svg:line`) |
+| stack, dodge, diverging stack | balance, area, donut, pie, panels-prices; dodged, errorbars; likert |
+| select, spread of texts | line, slope, log, facet-lines, dumbbell, boxplot, panels-latest |
+| transforms | index (line, growth), rolling (columns), aggregate (heatmap, boxplot, dumbbell, slope), bin (histogram, density, marginal, limits), calc, cumulative, window, fold, filter, format, random, regression, share, lookup (radar), year, align, mean (polar-year), rank (ranks) |
+| controls | radio (line, log (the type of the scale), districts (the language), mixins, europe, groups, radar, polar-year), select (donut, symbol-map, polar-year), slider (growth, pie, europe, radar) |
+| globals and templates | line, donut, growth, pie, radar, polar-year, groups (`{group:name}`) |
+| transition | growth, pie, stacked-p |
+| parents and mixins | mixins (a list of four), europe, groups (a parent of a parent), radar, polar-year |
+| coords | cartesian; polar: donut, pie, radar, polar-year; geo: choropleth, symbol-map, districts, europe, panels-map |
+| facets | grid (cols × rows, scales per row), facet-lines, density, stacked-p, pie, mixins, panels (× panels) |
+| panels | panels, panels-prices, panels-latest, marginal (grid), panels-map (maps), histogram |
+| hover | position (default), point (bubbles, boxplot, trend, calendar, heatmap), cross (trend), box false and area facet (growth, groups), at the pointer (radar), center (polar-year), filter (histogram, likert), value false (pyramid, likert, waterfall, calendar), total (area), empty (europe) |
+| highlight, others | growth, groups (mode row), ranks, line, slope, facet-lines, stacked-p, radar, choropleth, districts, panels-map |
+| legends | categories (most), symbols (errorbars, likert, mixins), a color bar (choropleth, heatmap, calendar, panels-map), missing (europe), position and orientation (radar, groups), classes (districts), onlyData (donut), values of a color bar (stripes) |
+| marks at values (the annotations of 5) | rule (bubbles, trend, limits with labels outside, arrows, gaps), rect (band), text (stacked-p, gaps), point (gaps), in panels (panels-prices) |
+| scales | band, sqrt (bubbles, symbol-map), log (log, bubbles), sequential (heatmap, calendar, choropleth, panels-map), sequentialSqrt (europe), diverging (stripes, reversed), threshold (groups; districts, of a diverging scheme), utc (polar-year), a fixed domain with `clip` (ranks), reverse (ranks, stripes), order by a dim (bars, heatmap, growth), groups and step (groups) |
+| dates | interval (columns, panels, panels-prices, panels-latest), parse (columns, heatmap), date dims (arrows, band, calendar, gaps), `nice` (gaps: `"10 years"`, panels-latest: `"year"`), labels between periods (columns; curved around a circle, polar-year) |
+| axes | at (balance), top (slope, growth), fixed values and labels (calendar, heatmap, balance), titles (bubbles, trend, marginal, panels-prices), angular and radial (radar, polar-year) |
+| data | CSV (all), parquet (polar-year), rows of a mark (arrows), a lookup file (radar) |
+| locale | en (recipes, basics), de (balance, growth, stacked-p, panels), a locale object (polar-year, groups); texts in two languages, `language` (districts) |
+| other | message (groups), class (groups), margins measured (most) |
+
+Without an example in the gallery: the polygon grid of a radar (`gridShape`,
+`bev/def-radar.json`), the `transition` of the highlight, the control
+`hidden` (a global of the page) and `once` of a mark (only in the docs and
+the tests).
+
+## Design
+
+Goals: definitions which say what is drawn, not how its pixels are
+computed; one mechanism of state (globals); margins and the arithmetic of
+the positions of marks computed by the library, not by the author; one
+source of the description of the language; each thing said in one way and
+each concept once in the engine (6.0). The reference of the language is
+[definition.md](definition.md), the per-key texts are the ones of
+`src/schema/definition.js`, the portable rules are in `spec/`.
+
+### The language
+
+1. **Marks with channels.** A mark names dims per channel (`x`, `y`, `x0`,
+   `x1`, `y0`, `y1`, `lon`, `lat`, ...); a channel is a value on the scale
+   of its dim, the translation writes the attributes of the scaled positions
+   (`"cx": "@x:scaled"`, `"y0": "@y:start:scaled"`). Pixels only where a
+   reference says so (`@y:scaled`, `@plot:top`) or `literal(n)`. Why: the
+   attributes an author would write most are the defaults and the arithmetic
+   of positions (centers of bands, the ends of stacks, the slots of grouped
+   bars), and they are the part authors get wrong.
+2. **The keys of a mark are a closed set per mark type** (`src/marks/descriptors.js`,
+   `src/marks/keys.js`); any other SVG attribute goes into `props`. The
+   schema, the types and the check know the keys of each type.
+3. **Named dims with category tables.** A dim is a column with its type,
+   scale, axis, legend, categories and hover; the keys of its scale are keys
+   of the dim (`zero`, `domain`, `nice`, `reverse`, ...). The tables of
+   categories (`name`, `color`, `visible`, any prop) fit house-style charts of
+   fixed colors and names: the legend, the hover and the attributes read the
+   same table. Listed categories come first, the other values of the data
+   follow them (`"fromData": false` closes the list). A column works wherever
+   a dim is expected.
+4. **Globals are the only state.** A control sets a global, any part of the
+   definition is an expression of the globals (`match` of a global per
+   value), resolved before the definition is read; it can give a value, the
+   name of a dim or a part. The state of a chart is its globals and the
+   visibility of its categories.
+5. **One expression language, written as texts** (`"=@innerWidth * 0.5"`,
+   `"@name"`), parsed to the objects of `spec/expressions`
+   (`src/utils/expr-parse.js`, fixtures `spec/expressions/syntax.json`); an
+   object in a definition is always a part. The `{name}` templates of texts
+   are a mechanism of their own (texts with holes, read as text).
+6. **Marks draw in the order they are written**; `layer: "below" | "above"`
+   is the only exception. A mark which reads no column draws once per facet
+   (the reference lines and bands which were annotations in 5).
+7. **Auto margins.** The margins are measured of the axes by default, a side
+   given is used as it is; a page gives the margins of a house style once
+   (CSS variables or `registerDefaults`).
+8. **Highlight by classes and a stylesheet.** The hover toggles classes, the
+   attributes of `highlight` and `others` are the rules of a stylesheet of the
+   chart, so the engine keeps no attributes to restore.
+9. **The `$schema` names the major version.** A file of 5 is read through the
+   lazy part `v5` (`src/v5/rules.js`) with the rules of `gen-vis migrate`
+   (`bin/migrate.js`), so it draws as in 5; a page's definition object
+   without `$schema` is one of 6.
+
+Decisions of details: the default dims of the hover are the ones the marks
+use (not the dims of the facets, whose panels are titled); a categorical `y`
+runs from the top (as a table, Vega-Lite and Plot), `reverse: true` puts the
+first category at the bottom; a dim which colors a mark has a legend; the
+locale is English unless the chart has `locale` or `language`.
+
+### The pipeline
+
+```
+definition (JSON, schema.json)
+   │ resolveParents     merge of the parents and mixins (spec/merge)          portable
+   │ resolve            the expressions of the globals evaluated              portable, JSON → JSON
+   │ translate          the shorthands written out: the form the engine       portable, JSON → JSON
+   │                    reads (dims, marks with props, controls)
+   │ normalize          the defaults written out (spec/normalize)             portable, JSON → JSON
+   ▼
+normalized definition
+   │ inferTypes, transforms (spec/transforms), prepare
+   │ layout             rows stage (filters, domains), geometry stage (scales, facets, margins)
+   ▼
+renderer (JS only): facets, keyed draw of the layers, hover, highlight stylesheet
+```
+
+- `src/utils/load.js` merges the parents (`resolveParents`), keeps the merged
+  definition as written (`authored` of the store) and reads
+  `normalize(translate(resolve(authored, globals)))`, once per load
+  (`utils/compile.js`). A change of the globals resolves the definition as
+  written again and prepares only the parts which change (`applyResolved` of
+  `src/utils/def.js`). The parts a definition needs (`src/utils/lazy.js`) are
+  requested together with its data and parents, from every branch of its
+  expressions.
+- `resolve` (`src/utils/resolve.js`) replaces every expression whose names
+  are all globals by its value; the others (of rows, categories, sizes) stay
+  and the engine evaluates them when it draws. `resolve(def)` of
+  `@preschen/gen-vis/check` without names resolves the defaults of the globals.
+- `translate` (`src/utils/language.js`) is pure and does not know the rows:
+  it writes the channels into the `props` of the mark type, `stack` into the
+  stacks of the mark, `spread` and `dodge` into expressions, `anchor` into the
+  attributes of the text, the hover columns into the `hover` of the dims.
+  `authoredPath` maps the paths of the `props` back, so errors and warnings
+  name `marks[1].fill`.
+- `normalize` (`src/utils/normalize.js`, `spec/normalize`) is pure, JSON to
+  JSON: every default which does not depend on the rows. The type of a dim
+  is inferred of the definition where it follows from it, of the rows
+  otherwise (`inferTypes`). The prepared definition is never changed after
+  `prepare`.
+- The layout (`src/layout.js`) has two stages: the rows (the filters, the
+  entries shown, the domains), kept while only the width changes, and the
+  geometry (the scales, the facets, the margins: the facets are built with
+  provisional margins where a side is `auto`, the axes measured on a canvas in
+  the font of the chart, `src/utils/margins.js`, `src/utils/measure.js`, and
+  built again).
+
+The engine reads a form of its own with the shorthands written out on
+purpose: the renderer does not know them, and the snapshots
+(`tests/examples.test.js`) and the PNG baselines (`tests/png.test.js`) test
+that a translated definition draws the same picture.
+
+### One source of the schema
+
+`src/schema/definition.js` describes the language with a small vocabulary of
+JSON Schema nodes (`src/schema/dsl.js`) and the text of every key. Of it:
+`schema.json`, `types/definition.d.ts`, the structural check of
+`validateDef` (unknown keys with the name they probably are, values of the
+wrong type) and the lists of the registries which `tests/schema.test.js`
+compares with the code; `scripts/reference.js` writes
+[reference.md](reference.md) and `scripts/card.js` [card.md](card.md) of it.
+Places which take an expression of the globals are written so (`ofGlobals`).
+`validateDef` checks the definition as written, then the semantic checks on
+the translated form, in the words of the definition. The words of every
+problem of the check and of the draw are in one catalogue,
+`src/utils/messages.js`, each with an `id`.
+
+### The engine and the portable parts
+
+- The engine: one registry of mark types (`markType`, `src/marks/`), the
+  coordinate systems as a registry (cartesian; polar and geo are lazy
+  parts), one parser of references, one grammar of templates; the facets
+  draw into the elements of the draw before by key, props are diffed,
+  transitions move only what existed; the hover with the keyboard and the
+  live region (a lazy part loaded after the first draw); the export SVG and
+  the CLI with its own CDP client (`bin/cdp.js`).
+- The portable parts, which other languages can implement, each with its
+  rules and fixtures in `spec/`: the merge of parents and mixins (a deep
+  merge, lists merged by `id`, `global` or `value`), the expressions, the
+  normalized form and the transforms.
+
+**What to keep** in any rewrite: no framework and no `d3-selection` in the
+core (elements with a keyed update, `utils/draw.js`, `comp/html.js`; mark
+types return plain layers and never touch the DOM); the store with the
+prepared definition and the layout as a function of it which needs no DOM;
+rows are never changed; the expression engine and its portable suite; the
+registries, the lazy parts and the thin Vue adapter.
+
+## Speed and size
+
+**How it is measured.** `npm run bench` (`bench/bench.js`, see
+`bench/README.md`): headless Chromium (software rendering, so only relative
+numbers count), the examples of `data/` in an element of 800 px and large
+cases (a line of 50,000 rows, also of parquet, 5000 bars, 200 categories, 48
+facets, 20,000 points, four charts of one file). Two builds (a directory, a
+commit, `work`) run interleaved in the same run, the change is the median of
+the paired ratios; the verdict fails a build more than 5 % slower in a sum of
+the examples or 20 % in a large case. Pin it to the fast cores. The size
+budget is `scripts/size-budget.js` with `size-budget.json`, see
+[publishing](#publishing).
+
+**Where the time goes.** A chart is slow because of its data, not its
+drawing: of the mount of all examples about 40 % is loading and preparing
+the data (reading CSV, the types of the columns, the rows of the dims, the
+transforms), reading dates 7 %, the layout 5 %, the drawing 18 %, measuring
+the width 4 %, garbage collection 7 % (measured for 5.0). Against 5.4.0, 6.0
+is 11 % faster warm, 16 % in the hover and 42 % on a warm line of 50,000
+dates (the table is in the CHANGELOG).
+
+**The first load** of the browser module is 112.7 kB gzip / 99.0 kB brotli
+in one request (5.4.0: 117.7 / 103.6 in two); about a quarter is d3 (vendored
+in `src/vendor/d3/`). What few charts need is a part loaded for them
+(`src/utils/lazy.js`: the hover, maps, polar charts, parquet, the check, the
+transforms, the colors of d3, the legend of a scale of colors, rare scales
+and curves, panels, the table and the exports, the reader of files of 5). A
+part waits for no file but the base (`atOnce` and `inlineRuntime` of
+`vite.config.js` fail the build otherwise). The bar: a change must not make
+the first load bigger or the mount slower unless it pays for it.
+
+**Looked at and left alone:** the texts of the messages (2–3 % of the base,
+not worth moving behind the check); a lazy part of the times (about 7 kB for
+charts without dates, one more request for all the others, and most charts
+are time series); a pointer move (about 0.5 ms on a page of 72 charts, half
+of it `getScreenCTM`; CSS `contain: layout` changed nothing); a resize is a
+full layout and redraw with a flat profile.
+
+## Open
+
+Known and not done, by size (small: hours, medium: a day or two, large:
+more). A done item leaves this list and gets its line in the CHANGELOG.
+
+**Left of 6.0** (the ids of the review of 6.0, see [history](history.md)):
+
+- D3: the lists of names are in the schema and again in the code (the
+  pattern of intervals, the ops of aggregates and windows, projections); the
+  registries should be the source and the schema built of them, as for the
+  mark types (small).
+- D16, second half: the ticks of a color legend through `coords/ticks.js`
+  (medium).
+- S5 data in columns and Z14 definitions compiled ahead (both under
+  Architecture); S10 a canvas for many marks (drawing and the browser's
+  layout are 66–76 % of the warm mount of 5,000 bars and 20,000 points;
+  large, a feature). Z11: the Inter fonts stay in the package.
+- The first load is 112.7 kB gzip, the target was ≤ 108 kB: the checks of
+  E1 and the shared messages cost about 0.9 kB of it.
+
+**Architecture:**
+
+- `createFacetHover` (`comp/facet-hover.js`, about 800 lines, its `init` 460)
+  and `createFacet` (about 400) are large closures (medium).
+- `validate.js` (~1,950 lines) and `utils/data.js` (~1,330) have clear seams:
+  the schema walker, dims and scales, formats and dates, marks, transforms;
+  the parse, the dates, convert, the filters, the values, the types
+  (mechanical).
+- About eleven caches keyed by identity (WeakMaps), none redundant: the
+  values of the domains (`valueCache` of `utils/scales.js`) and the rows of
+  the filter of a mark (`markRowsKept` of `utils/rows.js`) go when the rows
+  stage of the layout computes them itself.
+- Later: **data in columns** (typed arrays, a dictionary of the categories;
+  most of the 40 % of the mount which is the data, and most of the memory of
+  large files; contained to `utils/data.js`, `utils/load.js`, the transforms
+  and the prepared rows; large) and **definitions compiled ahead**
+  (`gen-vis compile` and an entry which reads only those; only if the first
+  load matters more than today).
+
+**Speed:** large data is filtered after it is converted (`prepareData` of
+`utils/data.js`, about 80 of 112 ms warm of 252,000 rows; the gain needs the
+data in columns); the layout builds all facets twice with automatic margins
+and runs the marks of texts once more per layout (`textBoxes`).
+
+**Language:**
+
+- The orientation of bars follows the written parts, not the data: years as
+  numbers on `x` are an error of the draw ("need a width"); bars of a
+  continuous position need a default width (medium).
+- Two spellings of a text with values: an expression (`"=cat(@name, ': ', @y)"`)
+  and a template (`"{name}: {y}"`).
+- The keys of "where": `position`, `at`, `anchor`, `place`, `side`, `layer`;
+  `fit`, `overlap` and `place` have opposite defaults for maps and for labels
+  of areas.
+- The text of `label` is larger than the labels of the ticks.
+- A dim of `type: "date"` with a band scale is an error; a band per date
+  works only as categories (medium, a design question).
+- The check reports only the first error of an expression.
+- Implementations outside this package (the Python and R packages of WIFO,
+  if they parse the string syntax themselves) need the chains of mixed
+  comparisons: the cases are in `spec/expressions/syntax.json`.
+
+**Panels** (`definition.md`, "Panels"; option A of the study of 2026-12-13,
+panels as a direction of the grid of the facets):
+
+- panels in columns together with `facets.by`, e.g. a marginal plot per country;
+- a hover of a panel which is not of its value dim, the ruler of a hover of
+  points or of the crossing of the pointer;
+- stacked horizontal bars over a range (`stack` of bars of `y0`, `y1`);
+- titles of panels in columns which are not above them, a title of a row of
+  several panels;
+- the marks of the top level only in the panels of their dims;
+- mixed coordinate systems (a map beside a cartesian plot, a `coord` per
+  panel; today two charts side by side);
+- maps: a geometry of a panel of its own, panels of a map with `facets.by`,
+  the frame as the visible area of the zoom and a line to the zoom;
+- the stacks of `domainIgnores` per panel; a vertical scale shared by panels
+  is one per panel.
+
+**Docs:** the Default column of [reference.md](reference.md) is filled for
+the defaults which depend on nothing (142 of 204 keys); band padding, the
+columns of facets of a `minWidth` and the channels of marks are in the text
+only. "The rest is ~68 kB gzipped" of [usage.md](usage.md) (the build of a
+bundler) is not measured again.
 
 ## d3
 

@@ -1,5 +1,5 @@
 // the check of the CLI (gen-vis check, and the one of gen-vis export, see
-// bin/gen-vis.js and docs/export.md) in node, without a browser: a
+// bin/gen-vis.js and docs/usage.md ("Static export")) in node, without a browser: a
 // definition file merged with its parents, the JSON Schema of the package
 // (ajv) on the merged definition and validateDef with the rows of its data,
 // read as the load reads them (CSV, TSV, JSON, parquet). The files are the

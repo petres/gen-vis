@@ -1,4 +1,4 @@
-// The keys of a mark (E8 of docs/todo/review-6.0.md): its options, which the
+// The keys of a mark (E8 of docs/todo/review-6.0.md of the tag v6.0.0): its options, which the
 // translation reads (see utils/language.js), and its channels, the
 // attributes of its elements which gen-vis knows (a dim, a value or an
 // expression of the row); every other attribute of svg is one of `props`

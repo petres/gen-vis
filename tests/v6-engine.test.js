@@ -1,5 +1,5 @@
-// the engine of 6.0: one source of each concept (docs/plan-6.0.md, the D
-// findings of docs/todo/review-6.0.md)
+// the engine of 6.0: one source of each concept (docs/plan-6.0.md of the tag v6.0.0, the D
+// findings of docs/todo/review-6.0.md of the tag v6.0.0)
 import { describe, test, expect } from 'vitest';
 import { fillHtml, fillText, globalOf, templateKeys, templateRefs } from '@/utils/templates';
 import { namesOf } from '@/utils/resolve';

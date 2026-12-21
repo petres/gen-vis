@@ -115,7 +115,7 @@ export interface GenVisMethods {
     exportPng(name?: string): Promise<void>;
     copyPng(): Promise<void>;
     image(): Promise<Blob>;
-    /** The SVG of the image (a string), made for Word and editors, see docs/export.md. */
+    /** The SVG of the image (a string), made for Word and editors, see docs/usage.md ("Static export"). */
     exportSvg(options?: ExportSvgOptions): Promise<string>;
     exportCsv(name?: string): Promise<void>;
     /** Shows the rows as a table instead of the plots (true) or the chart (false), without an argument the other one. */
@@ -124,7 +124,7 @@ export interface GenVisMethods {
     setHighlight(entry: Record<string, unknown> | null): void;
 }
 
-/** The parts of the images, see docs/export.md. */
+/** The parts of the images, see docs/usage.md ("Static export"). */
 export type ImagePart = 'title' | 'subtitle' | 'selection' | 'legend' | 'plot' | 'footer';
 
 /** The options of exportSvg. */
@@ -137,7 +137,7 @@ export interface ExportSvgOptions {
     background?: string | null;
 }
 
-/** The options of `window.genVisExport` of the export page (dist-lib/export.html), version 1, see docs/export.md. */
+/** The options of `window.genVisExport` of the export page (dist-lib/export.html), version 1, see docs/usage.md ("Static export"). */
 export interface GenVisExportOptions {
     def?: Definition | string;
     defUrl?: string;
@@ -257,7 +257,7 @@ export declare function createGenVis(element: Element, props?: GenVisOptions, op
 /** The values of the props of a mark of a row, plain values, e.g. numbers of the scaled positions (`x`, `y`) or texts, any as the ones of the type of a mark. */
 export type MarkValues = Record<string, any>;
 
-/** A group of the rows of a mark, see docs/extensions.md. */
+/** A group of the rows of a mark, see docs/usage.md ("Extensions"). */
 export interface MarkGroup {
     categories: Record<string, unknown>;
     props: Record<string, unknown>;
@@ -271,7 +271,7 @@ export interface MarkGroup {
 /** An element of a layer, the values of its attributes (`text` is its text). */
 export type LayerItem = MarkValues;
 
-/** The shapes of a mark, drawn by the package, see docs/extensions.md and drawLayer of src/utils/draw.js. */
+/** The shapes of a mark, drawn by the package, see docs/usage.md ("Extensions") and drawLayer of src/utils/draw.js. */
 export interface Layer {
     /** The svg element of the items, e.g. "rect". */
     element?: string;
@@ -287,7 +287,7 @@ export interface Layer {
     fit?: boolean;
 }
 
-/** The store of a registered mark type: the parts of the chart for mark types, read-only, see docs/extensions.md. */
+/** The store of a registered mark type: the parts of the chart for mark types, read-only, see docs/usage.md ("Extensions"). */
 export interface MarkStore {
     /** The prepared definition. */
     readonly def: Readonly<Record<string, any>>;
@@ -307,7 +307,7 @@ export interface MarkStore {
     text(text: unknown): string;
 }
 
-/** The environment of a chart on its page, measured before the layout, see docs/extensions.md. */
+/** The environment of a chart on its page, measured before the layout, see docs/usage.md ("Extensions"). */
 export interface Environment {
     /** The width of the plots (without the legends beside them), null without one. */
     readonly width: number | null;
@@ -324,7 +324,7 @@ export interface Environment {
     readonly styleMargins?: Readonly<Record<string, number>>;
 }
 
-/** The context of a mark type (and of a coordinate system of a page), the facet, see docs/extensions.md; it can not be written. */
+/** The context of a mark type (and of a coordinate system of a page), the facet, see docs/usage.md ("Extensions"); it can not be written. */
 export interface MarkContext {
     readonly store: MarkStore;
     /** The svg element `g` of the marks and axes of the facet. */
@@ -340,7 +340,7 @@ export interface MarkContext {
     readonly [part: string]: any;
 }
 
-/** A mark type, see docs/extensions.md and src/marks/index.js. */
+/** A mark type, see docs/usage.md ("Extensions") and src/marks/index.js. */
 export interface MarkType {
     /** The shapes of the groups of rows of a mark (`mark` with its attributes and channels as `props`), null draws nothing. */
     marks(groups: MarkGroup[], mark: Record<string, any>, ctx: MarkContext): Layer | null;
@@ -362,7 +362,7 @@ export declare function unmountGenVisElement(element: Element): boolean;
 export declare function registerMarkType(name: string, type: MarkType): void;
 /** A mark type by its name, also as written in a definition of the coordinate system `coord` ("cartesian" by default), e.g. "bar" or "cell": its full name, its coordinate system ("svg" of the elements of every one, "annotation"), its kind and whether its marks are areas filled with the color of their category (bars, areas, arcs, regions, rects), e.g. for the colors of a house style; undefined of an unknown type. */
 export declare function markType(name: string, coord?: string): { name: string, coord: string | undefined, kind: string, filled: boolean } | undefined;
-/** A coordinate system of the page, experimental (it can change with a minor version): its functions of a facet get the context of the mark types, `prepare(ctx)` returns what it adds to the context, see docs/extensions.md. */
+/** A coordinate system of the page, experimental (it can change with a minor version): its functions of a facet get the context of the mark types, `prepare(ctx)` returns what it adds to the context, see docs/usage.md ("Extensions"). */
 export declare function registerCoord(name: string, coord: Record<string, unknown>): void;
 /** A scheme of its own, e.g. the colors of a house style, for `scheme` of the categories and the scales as the ones of d3, `colors` are CSS colors, of a scheme of several sizes entry n the n colors (others null), `observable10` also the default colors; returns a function which restores the scheme registered before under that name. */
 export declare function registerScheme(name: string, colors: string[] | (string[] | null | undefined)[]): () => void;

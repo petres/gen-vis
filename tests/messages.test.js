@@ -203,7 +203,7 @@ describe('the hints of the warnings of values which are no numbers or dates (rev
     });
 });
 
-// E2 of docs/todo/review-6.0.md: the check reports what the draw refuses as
+// E2 of docs/todo/review-6.0.md of the tag v6.0.0: the check reports what the draw refuses as
 // an error, in the words of the draw (D9: the messages of utils/messages.js)
 describe('what the draw refuses is an error of the check, in the same words', () => {
     const rows = [{ year: 2020, value: 1, land: 'Wien' }, { year: 2021, value: 2, land: 'Wien' }, { year: 2020, value: 3, land: 'Tirol' }];

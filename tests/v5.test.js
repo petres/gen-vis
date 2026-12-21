@@ -5,7 +5,7 @@
 // the html of each drawn (tests/v5/snapshots/, of the code of v6 before the
 // definitions of gen-vis 6, which drew the files of 5 as they are). Nothing
 // in it is edited: it is what "the picture is the same" means for the
-// definitions of 5 (docs/plan-6.0.md, section 5). The annotations of 5 are
+// definitions of 5 (docs/plan-6.0.md of the tag v6.0.0, section 5). The annotations of 5 are
 // marks of 6 (D16): a chart with annotations is drawn the same, of other
 // names (classes, the colors as styles), so its drawing is compared, the
 // elements of svg in their order with their geometry and the texts (see

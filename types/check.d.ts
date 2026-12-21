@@ -1,4 +1,4 @@
-// the rules of the definitions for scripts outside the browser, see docs/extensions.md
+// the rules of the definitions for scripts outside the browser, see docs/usage.md ("Extensions")
 import type { Definition, MarkType } from './index.js';
 
 /** The definition merged with its parents, `load(url)` reads a file, by default with fetch; it rejects of a part which is none of gen-vis 6 or 5 (the keys of 4.x, e.g. `mapping`, or a `$schema` of another version); a part of 5 is read as one of 6. */

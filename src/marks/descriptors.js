@@ -1,4 +1,4 @@
-// The descriptors of the mark types (E8 of docs/todo/review-6.0.md): the
+// The descriptors of the mark types (E8 of docs/todo/review-6.0.md of the tag v6.0.0): the
 // keys of the marks of each type, its channels (attributes of its elements
 // which gen-vis knows: positions, colors, sizes, texts, ...) and its options,
 // beside the ones of every mark (`general`: the options and the style

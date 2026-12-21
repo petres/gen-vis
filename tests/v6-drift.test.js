@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// the probes of the review of 5.4.0 (docs/todo/review-6.0.md, section 6):
+// the probes of the review of 5.4.0 (docs/todo/review-6.0.md of the tag v6.0.0, section 6):
 // two copies of a concept which answered differently, each as the behaviour
 // agreed on; a probe whose finding is not fixed yet is a known failure
 import { describe, test, expect } from 'vitest';

@@ -1,5 +1,5 @@
 // the static export of the CLI (gen-vis export, see bin/gen-vis.js and
-// docs/export.md): a headless browser (bin/cdp.js) loads the export
+// docs/usage.md ("Static export")): a headless browser (bin/cdp.js) loads the export
 // page of dist-lib (export.html) and calls its genVisExport, the PNG is a
 // screenshot of the box of the image, the PDF the print of the SVG, so PDF
 // and SVG are the same drawing. The files reach the page without a server:
@@ -9,7 +9,7 @@
 // the files of the directories of the definition, --root, --data and --css
 // are answered (a parent elsewhere needs --root), requests of other
 // origins fail unless
-// `allowNet` (--allow-net) lets http(s) through, see docs/export.md.
+// `allowNet` (--allow-net) lets http(s) through, see docs/usage.md ("Static export").
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -69,7 +69,7 @@ export const fileOf = (url, root) => {
  * (`data`) and of its stylesheet files (`css`, texts of css are none).
  * Not the ones of its parents: a definition is code from somewhere else,
  * a parent of its choice, e.g. "../.config/x.json", must not open a
- * directory, so a parent outside of them needs --root (see docs/export.md).
+ * directory, so a parent outside of them needs --root (see docs/usage.md ("Static export")).
  */
 export const chartDirs = (def, { base = [], data = null, css = [] } = {}) => [...new Set([
     ...base.filter(d => d != null).map(d => path.resolve(d)),
@@ -218,7 +218,7 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
 
         /**
          * Draws the definition file `def` and writes the `outputs`, the
-         * options are the ones of genVisExport (docs/export.md)
+         * options are the ones of genVisExport (docs/usage.md ("Static export"))
          * with files instead of urls (`data`, `css` files or texts) and
          * `scale` (pixels of the PNG per CSS pixel, default 2) or `dpi`.
          * Returns the result of genVisExport without the SVG, the notes of

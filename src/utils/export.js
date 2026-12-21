@@ -194,7 +194,7 @@ const placeNear = outer => wrapper => {
     document.body.append(wrapper);
 };
 
-// the parts of the images, see docs/export.md
+// the parts of the images, see docs/usage.md ("Static export")
 const parts = ['title', 'subtitle', 'selection', 'legend', 'plot', 'footer'];
 
 // the elements of a part of a copy (`.vis`), see docs/usage.md "Styles"
@@ -270,7 +270,7 @@ const renderImage = async (outer, mount, { width, fixed = false, nonce = null })
  * The SVG (a string) of the static copy of a visualisation of the given
  * `width` next to `outer` (see placeNear and staticCopy), of the `parts` chosen (default
  * all), its size in `unit`, on its `background` (by default the one of the
- * PNG, null none), see docs/export.md and utils/export-svg.js; `nonce` is
+ * PNG, null none), see docs/usage.md ("Static export") and utils/export-svg.js; `nonce` is
  * the one of a content security policy of the page, as of renderImage.
  */
 const renderSvg = async (outer, mount, { width, fixed = false, parts = null, unit = 'px', background, nonce = null }) => {

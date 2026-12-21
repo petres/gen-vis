@@ -127,7 +127,7 @@ for (const file of files) {
         fs.writeFileSync(opt.json.replace('%s', path.basename(file, '.cpuprofile')), JSON.stringify({ busy, phases: Object.fromEntries(byPhase), files: Object.fromEntries(byFile) }, null, 1));
 }
 
-// the phases of all files side by side, grouped as in docs/design-5.0.md section 6
+// the phases of all files side by side, grouped as in docs/development.md ("Speed and size")
 if (opt.matrix) {
     const groups = [
         ['read data (CSV, JSON, parquet)', p => /^read csv|^parquet/.test(p)],

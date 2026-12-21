@@ -205,7 +205,7 @@ describe('gen-vis migrate', () => {
         expect((await run(['migrate', '--check', path.join(dir, 'c')])).code).toBe(0);
     });
 
-    // the proof of the migration (docs/plan-6.0.md, section 5): the corpus
+    // the proof of the migration (docs/plan-6.0.md of the tag v6.0.0, section 5): the corpus
     // of 5.4.0 (tests/v5/) migrated passes the check of 6 without a warning
     // (its notes are the margins set by hand); as it is, each chart has some
     test('the corpus of 5 migrated passes the check of 6', async () => {

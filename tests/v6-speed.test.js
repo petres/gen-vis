@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// the changes of the speed of 6.0 (S1-S8 of docs/todo/review-6.0.md): the
+// the changes of the speed of 6.0 (S1-S8 of docs/todo/review-6.0.md of the tag v6.0.0): the
 // work they save is not done, the results are the ones of before
 import { describe, test, expect, vi } from 'vitest';
 import { getLocale } from '@/utils/locale';

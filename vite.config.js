@@ -113,7 +113,7 @@ export const lazyParts = () => Object.fromEntries([...readFileSync(fileURLToPath
     .matchAll(/^\s*(\w+): \(\) => import\('@\/([^']+)'\)/gm)].map(([, name, file]) => [name, fileURLToPath(new URL(`./src/${file}`, import.meta.url))]));
 
 // the export page next to the module of the standalone script
-// (dist-lib/export.html, it loads esm/export.js), see docs/export.md
+// (dist-lib/export.html, it loads esm/export.js), see docs/usage.md ("Static export")
 const exportPage = () => ({
     name: 'export-page',
     apply: 'build',

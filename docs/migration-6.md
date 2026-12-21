@@ -2,10 +2,9 @@
 
 gen-vis 6 has one word for each concept and one way to write an expression
 (a text). A definition of 5 still draws in 6, as it did in 5; `gen-vis
-migrate` rewrites it as one of 6. The plan behind it is
-[plan-6.0.md](plan-6.0.md) (sections 2 and 5), what changed is in the
+migrate` rewrites it as one of 6. What changed is in the
 [CHANGELOG](../CHANGELOG.md) and, one change at a time, in
-[changelog-6.0-details.md](changelog-6.0-details.md).
+[history.md](history.md#600-in-detail).
 
 ## In short
 
@@ -102,7 +101,7 @@ marks`).
 - A registered mark type declares its keys: `registerMarkType(name, {
   keys: ['width'] })`; without `keys` its marks have the keys of every
   mark, the positions, `stack` and `curve`, see
-  [extensions.md](extensions.md#mark-types). The schema knows a
+  [usage.md](usage.md#mark-types). The schema knows a
   registered type by its full name only (`"my:spike"`).
 
 ### Annotations are marks

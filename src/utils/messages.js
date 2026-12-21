@@ -1,7 +1,7 @@
 export { say, fail, suggest, quoted, similar };
 
 // The messages which the draw and the check share (D9 of
-// docs/todo/review-6.0.md): the words of a problem are written once, here,
+// docs/todo/review-6.0.md of the tag v6.0.0): the words of a problem are written once, here,
 // by an id. The draw throws (`fail`) or warns of them, the check reports
 // them with their id (see `findings` of validateDef), what the draw
 // refuses as an error. The paths and names are the ones of the definition,

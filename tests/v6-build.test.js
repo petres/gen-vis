@@ -1,4 +1,4 @@
-// the parts of the package and its loading of 6.0 (Z1–Z12 of docs/todo/review-6.0.md):
+// the parts of the package and its loading of 6.0 (Z1–Z12 of docs/todo/review-6.0.md of the tag v6.0.0):
 // what a definition needs is loaded with it, the module is one file
 import { describe, test, expect } from 'vitest';
 import { requirements } from '@/utils/load';

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// the check by itself on a local page (E1 of docs/todo/review-6.0.md): after
+// the check by itself on a local page (E1 of docs/todo/review-6.0.md of the tag v6.0.0): after
 // the first draw, in the console, off of `check: false`, never on another
 // page; `check: true` checks before the draw on every page
 import { describe, test, expect, vi, afterEach } from 'vitest';

@@ -1,5 +1,5 @@
-// a consumer of the package as docs/usage.md, docs/export.md and
-// docs/extensions.md show it, compiled against types/ (`npm run typecheck`,
+// a consumer of the package as docs/usage.md, docs/usage.md ("Static export") and
+// docs/usage.md ("Extensions") show it, compiled against types/ (`npm run typecheck`,
 // tests/review2-types.test.js), by the names of the package (the exports of
 // package.json); the definitions of data/ are typed by scripts/typecheck.js
 import { createApp, defineComponent, h, ref } from 'vue';
@@ -86,7 +86,7 @@ const all: GenVisInstance[] = mountGenVisByClass('genVis');
 const removed: boolean = unmountGenVisElement(element);
 const esmMounted: GenVisInstance[] = esm.mountGenVisByClass('genVis');
 
-// defaults and schemes, see docs/definition.md "Defaults" and docs/extensions.md
+// defaults and schemes, see docs/definition.md "Defaults" and docs/usage.md ("Extensions")
 const defaults: GenVisDefaults = { axis: { padding: 2, tickMarks: { size: 4, inset: 0 } }, margins: { left: 60 }, marks: { line: { 'stroke-width': 1.33 } } };
 registerDefaults(defaults);
 registerDefaults(null);
@@ -94,7 +94,7 @@ const restore: () => void = registerScheme('house', ['#005CA9', '#E6A000']);
 registerScheme('sizes', [null, null, ['#9EC5E8', '#005CA9']]);
 restore();
 
-// a mark type of its own, see docs/extensions.md
+// a mark type of its own, see docs/usage.md ("Extensions")
 const spike: MarkType = {
     marks: (groups, mark, ctx) => perRow(groups, 'line', ({ x, y }) => ({ x1: x, x2: x, y1: ctx.innerHeight, y2: y })),
     defaults: { stroke: 'black' },
@@ -149,7 +149,7 @@ const Page = defineComponent({
 });
 app.component('Page', Page);
 
-// the export page, see docs/export.md
+// the export page, see docs/usage.md ("Static export")
 declare global {
     interface Window { genVisExport: GenVisExport }
 }
@@ -165,7 +165,7 @@ const result: Promise<GenVisExportResult> = window.genVisExport(exportOptions);
 const merged: Promise<Definition> = window.genVisExport.resolve({ def });
 const protocol: 1 = window.genVisExport.version;
 
-// the check outside the browser, see docs/extensions.md
+// the check outside the browser, see docs/usage.md ("Extensions")
 const url = 'file:///data/ecad/polar-tg.json';
 const checked: Promise<string[]> = resolveParents(def, url, u => u).then(d => validateDef(d, [{ x: 1 }]));
 const resolved: Definition = resolve(def, { year: 2024 });

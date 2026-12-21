@@ -76,7 +76,7 @@ const createFiles = ({ store, outer, propsOf, errorOf, copyOf }) => {
     };
 
     // the visualisation as an SVG (a string) of the copy of the images, of
-    // the `parts` chosen, see docs/export.md and utils/export-svg.js
+    // the `parts` chosen, see docs/usage.md ("Static export") and utils/export-svg.js
     const exportSvg = async (options = {}) => {
         const { exporting, mount, width, fixed, nonce } = await imageSource();
         return await exporting.renderSvg(outer, mount, { ...options, width, fixed, nonce });

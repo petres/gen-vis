@@ -4,7 +4,7 @@
 // definition; the parents, the data and the geometries a definition needs
 // are part of the built page, see files.js. The entries are in the order of
 // their groups (`groups`, the sections of the page): the basic charts first,
-// then the advanced ones by kind; docs/features/gallery.md has the audit
+// then the advanced ones by kind; docs/development.md ("The gallery") has the audit
 // of the entries and the features they show.
 
 // the sections of the page, in their order

@@ -207,18 +207,22 @@ npx gen-vis check data/ --strict   # the definitions below data/: the schema, th
   [accessibility](docs/usage.md#accessibility-and-the-data),
   [state](docs/usage.md#state), [styles](docs/usage.md#styles) (classes and
   css variables).
-- [Static export](docs/export.md): [`exportSvg`](docs/export.md#exportsvg),
-  the [export page](docs/export.md#export-page) (`window.genVisExport`) and
-  the [CLI](docs/export.md#cli) `gen-vis export`.
-- [Extensions](docs/extensions.md): `registerMarkType`, `registerCoord`,
-  `registerScheme`, `registerDefaults`, the schema and the types, [checks
-  outside the browser](docs/extensions.md#checks-outside-the-browser)
-  (`validateDef`, `@preschen/gen-vis/check`).
+  The [static export](docs/usage.md#static-export):
+  [`exportSvg`](docs/usage.md#exportsvg), the [export
+  page](docs/usage.md#export-page) (`window.genVisExport`) and the
+  [CLI](docs/usage.md#cli) `gen-vis export` and `gen-vis check`. The
+  [extensions](docs/usage.md#extensions): `registerMarkType`,
+  `registerCoord`, `registerScheme`, `registerDefaults`, the schema and the
+  types, [checks outside the
+  browser](docs/usage.md#checks-outside-the-browser) (`validateDef`,
+  `@preschen/gen-vis/check`).
 - [Development](docs/development.md): the dev server, tests and
-  snapshots, builds, publishing, the examples site, `spec/`; the design of
-  the [definition language](docs/design-5.0.md).
+  snapshots, builds, publishing, the examples site and the gallery, `spec/`,
+  the [design](docs/development.md#design) of the language and the engine,
+  [what is open](docs/development.md#open).
 
-Changes by version are in the [changelog](CHANGELOG.md); definitions of
+Changes by version are in the [changelog](CHANGELOG.md) and in detail in
+[history.md](docs/history.md); definitions of
 gen-vis 5 move to 6 with `gen-vis migrate`, see [migration-6.md](docs/migration-6.md).
 
 ## License

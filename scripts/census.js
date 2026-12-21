@@ -1,6 +1,6 @@
 // The census of the definition language: which keys, values and forms the
 // definitions of some directories use, to count what a change of the
-// language costs before it is decided (see docs/plan-6.0.md).
+// language costs before it is decided (see docs/plan-6.0.md of the tag v6.0.0).
 //
 //   node scripts/census.js [name=]<dir>... [--paths] [--values] [--json]
 //

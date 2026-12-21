@@ -4,7 +4,7 @@
 // part loaded later, against size-budget.json; with --pack also the tarball
 // of the package (npm pack --dry-run). Exits with 1 if anything is over its
 // line: a change which needs more bytes moves its line and says so in the
-// CHANGELOG, nothing else moves it up (see docs/plan-6.0.md, section 4).
+// CHANGELOG, nothing else moves it up (see docs/development.md, "Publishing").
 // Runs after `npm run lib` (postlib), in prepublishOnly and in the tests
 // (tests/size.test.js); `--json` prints the sizes as JSON.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';

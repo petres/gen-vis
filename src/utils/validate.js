@@ -1738,7 +1738,7 @@ const checkCategories = ({ def, dims, rows, warn, parents }) => {
 };
 
 // the mistakes which neither the draw nor the other checks saw (E10 of
-// docs/todo/review-6.0.md): of the rows, the values of a column (also of a
+// docs/todo/review-6.0.md of the tag v6.0.0): of the rows, the values of a column (also of a
 // transform), the texts of a value which is missing are none
 const columnOf = ({ raw }, m) => typeof m?.column == 'string' ? fillTemplate(m.column, raw.globals ?? {}) : undefined;
 const columnValuesOf = ({ def, rows }, column) => {

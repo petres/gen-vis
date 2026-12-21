@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// the command line of gen-vis, see docs/export.md:
+// the command line of gen-vis, see docs/usage.md ("Static export"):
 //   gen-vis export <def.json> <out.svg|out.png|out.pdf>... [<def.json> <out>...]... [options]
 //   gen-vis check <def.json or dir>... [--data <file>] [--root <dir>] [--strict] [--json]
 //   gen-vis migrate <files or dirs>... [--write] [--check] [--root <dir>] [--json]

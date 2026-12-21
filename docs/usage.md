@@ -2,8 +2,10 @@
 
 How a page draws charts from definitions: the browser module, the
 core's JavaScript API and the Vue component, their props, events and slots,
-images and styles. The definitions themselves are in
-[definition](definition.md), the static export in [static export](export.md).
+images and styles; then the [static export](#static-export) (SVG, the export
+page and the CLI `gen-vis`) and the [extensions](#extensions) (own mark types,
+coordinate systems, schemes and defaults, the check outside the browser). The
+definitions themselves are in [definition](definition.md).
 
 ```sh
 npm install @preschen/gen-vis
@@ -59,7 +61,7 @@ other dependencies inside, so an application resolves none of them).
 the ones of the main entry).
 
 `npm run lib` builds it in `dist-lib/esm/`, with the [export
-page](export.md#export-page). `npm run upload` copies all of `dist-lib/`
+page](#export-page). `npm run upload` copies all of `dist-lib/`
 to your own server (`GEN_VIS_UPLOAD` in `.env`): the module is
 unversioned, a page loads the latest upload. The upload also writes
 compressed copies next to the files (`.br`, `.gz`) for servers which send
@@ -206,7 +208,7 @@ plugin of another Vue, the types are the ones of `@preschen/gen-vis/vue`.
 | `download` | `data-download` | a button at the right of the footer to save it as a PNG, a string is the name of the file (default the title) |
 | `copy`     | `data-copy`     | a button at the right of the footer to copy the PNG to the clipboard (only on https or localhost) |
 | `csv`      | `data-csv`      | a button at the right of the footer to save the data shown as CSV, a string is the name of the file (default the title) |
-| `svg`      | `data-svg`      | a button at the right of the footer to save it as an SVG, see [static export](export.md#static-export), a string is the name of the file (default the title) |
+| `svg`      | `data-svg`      | a button at the right of the footer to save it as an SVG, see [static export](#static-export), a string is the name of the file (default the title) |
 | `table`    | `data-table`    | a button at the right of the footer which shows the rows shown as a table instead of the plots, and the chart again, see [the data](#accessibility-and-the-data) |
 | `imageWidth` | `data-image-width` | the width of the PNG in pixels (the chart is laid out at it, also a definition with a `width` of its own), the one of the definition otherwise or 800, `screen` for the one on the screen (as it is seen, e.g. on a phone) |
 | `lazy`     | `data-lazy`     | draws the visualisation only when it is near the viewport, `true` within one height of the viewport, a string is the `rootMargin` of the `IntersectionObserver`, e.g. `"800px 0px"`, a number or a length without a unit is pixels, e.g. `800` or `"800"` (a margin the browser refuses is the default one, with a warning); its files are loaded ahead (three heights) when the browser is idle, see [lazy loading](#lazy-loading) |
@@ -264,7 +266,7 @@ hover (it also has `entries`, the formatted values of the default table),
 see [the options](definition.md#the-options)). `buttons` adds
 buttons of the page at the right of the footer, before the ones of `table`, `copy`,
 `csv`, `svg` and `download`, e.g. own icons, with `save()`, `copy()` and
-`canCopy` of the [PNG](#png), `svg()` of the [SVG](export.md#static-export),
+`canCopy` of the [PNG](#png), `svg()` of the [SVG](#static-export),
 `csv()` and `table(on)` (`tableShown` while the table is shown) of the
 [data](#accessibility-and-the-data); `save`, `csv` and `svg` take the name of
 the file without its extension, as `exportPng(name)` (e.g. `save('chart')`,
@@ -349,7 +351,7 @@ has no controls, their selection is a line below the subtitle, e.g.
 title or the subtitle names, e.g. a year of `"title": "Bevölkerung
 {year}"`, see `inImage` of the controls), the legends only have the entries shown and
 the legend of the facets is left out, their titles name them. The PNG is
-the SVG of the [static export](export.md#exportsvg) drawn on a canvas, with
+the SVG of the [static export](#exportsvg) drawn on a canvas, with
 the faces of the fonts of the package its texts draw (their weights and
 characters), so the PNG, the SVG and the PDF of the CLI are
 the same drawing. The titles of the buttons are in the language of
@@ -359,7 +361,7 @@ Besides the buttons of `download` and `copy`, the methods of the
 visualisation (of `createGenVis`, `mountGenVisElement` and a ref of the
 component) are `exportPng(name)` (saves the file), `copyPng()` (copies it, in the click
 of the user) and `image()` (the PNG as a `Blob`), e.g. for a button of the
-page, `exportSvg(options)` is the SVG, see [static export](export.md#static-export).
+page, `exportSvg(options)` is the SVG, see [static export](#static-export).
 The copy of the images is drawn next to the chart, with the styles of the
 page; of a chart in a hidden element (e.g. `display: none`, a tab not
 shown) or a transformed one (e.g. `scale(0.5)`) it is drawn at the end of
@@ -632,5 +634,680 @@ not know variables, so a value with `var(` is a style of the element, not
 an attribute, it is set at once, also with a transition, and it works for
 the attributes which are css properties of svg, e.g. colors, widths,
 opacities and fonts, not for positions, e.g. `x`. Of all attributes: of
-marks, axes (`labels`, `domain`, `tickMarks`), legends and the
+marks, axes (`labels`, `line`, `tickMarks`), legends and the
 highlight (`highlight` and `others` of marks).
+
+## Static export
+
+The static export makes images of a chart for documents: `exportSvg` is
+the SVG of a chart in the browser, the [export page](#export-page) draws
+charts for programs outside the browser and the [CLI](#cli) (`gen-vis
+export`) writes SVG, PNG and PDF files of definition files at a physical
+size, e.g. 16cm wide with texts of 8pt for Word.
+
+### `exportSvg`
+
+`exportSvg(options)` (a method of the visualisation as `exportPng`, also of
+a ref of the component) returns the SVG of the image (a string): the copy
+of the [PNG](#png) (the width of `imageWidth`, the selection below the
+subtitle, without the controls and the buttons) as one SVG of its own,
+made for Word, LaTeX (through a PDF) and editors, which draw SVG but no
+HTML and no CSS:
+
+- the texts of the HTML (the title, the subtitle, the legends, the footer)
+  are `<text>` elements at the positions the browser drew them, one per
+  line, the texts stay texts (editable, in the fonts of the computer which
+  opens it, e.g. Inter, which gen-vis brings for the PNG and the PDF but
+  an SVG does not contain), backgrounds and borders are `<rect>` and
+  `<line>` elements;
+- the svg elements of the plots are copied with their styles as
+  presentation attributes: no `foreignObject`, no `<style>`, no `class`
+  and `style` attributes, no css variables (`var()`), no images, no fonts
+  of its own;
+- colors are hex colors with opacities of their own (`fill-opacity`, no
+  `rgba()`, also of `oklch()` and `color()` in sRGB), lengths have no
+  units (also no `em` of the texts, e.g. the `dy` of the ticks), an `href`
+  is also an `xlink:href` (SVG 1.1, e.g. of the labels along a path of
+  the polar charts), the baselines of CSS
+  (`dominant-baseline`) are offsets of the texts, halos of labels
+  (`paint-order`) two texts, nested svg elements groups (with a clip only
+  where their content overflows them, e.g. a map);
+- the ids (e.g. of the clips and the gradients of color legends) have a
+  prefix of the content of the file (e.g. `gv1k3x9z-`), so several SVGs
+  inlined in one HTML page keep their own, and an export of the same
+  chart is the same file; no scripts and no handlers of events.
+
+The options:
+
+| Option | Description |
+|--------|-------------|
+| `parts` | the parts of the image, some of `title`, `subtitle`, `selection` (the line of the controls), `legend`, `plot` and `footer`, by default all; the image is cropped to them: the full width, the height from the first to the last part with the space of the image (15 pixels) above and below, e.g. `["legend", "plot"]` of a document which has the title in its text |
+| `unit` | the unit of the attributes `width` and `height`: `px` (default), `cm`, `mm` or `in` (a CSS pixel is 1/96 in), the `viewBox` is in CSS pixels |
+| `background` | a CSS color of the background, `null` none, by default the one of the PNG (`--gen-vis-background` or white) |
+
+```js
+const svg = await vis.exportSvg({ parts: ['legend', 'plot'], unit: 'cm' });
+```
+
+The prop `svg` adds a button which saves it (`exportSvg()` with the
+defaults, the name of the file is the one of `svg` or the title). The
+composer of the SVG is a part of its own, loaded with the first SVG (~5
+kB gzipped), not with the chart.
+
+Not drawn: shadows, gradients of CSS (their first color), images, rotated
+HTML texts. Word imports the SVG as a picture (with a PNG of it for old
+versions), "Convert to shape" of Word 365 makes its parts editable.
+
+### Export page
+
+For programs outside the browser (the CLI below, wrappers of Python or R),
+`dist-lib/export.html` (built by `npm run lib`, in the package
+`@preschen/gen-vis/export.html`, it loads `esm/export.js` next to it) is a
+page which draws a chart at exactly the size asked for and returns its SVG
+and the rectangle of its image in the page, so the program takes a
+screenshot of it (PNG) or prints the SVG (PDF). A wrapper drives a headless
+Chromium (Chrome, Edge) through the DevTools protocol (CDP), e.g. with
+Playwright, `chromote` of R or a client of its own:
+
+1. Open `export.html` from a server or from an origin whose requests the
+   program answers (`Fetch.enable` of CDP, a route of Playwright), not as
+   `file://` (modules need http). After the `load` event
+   `window.genVisExport` is a function and `window.genVisExport.version`
+   the version of the protocol (`1`).
+2. Call `await window.genVisExport(options)` (CDP: `Runtime.evaluate` with
+   `awaitPromise: true` and `returnByValue: true`), one chart at a time,
+   each call removes the chart before. It resolves with the result below or
+   rejects with an `Error` whose `message` is the message of gen-vis, e.g.
+   `marks[0].type: unknown mark type 'nope', e.g. 'line', 'bar' or 'point'`; of CDP, evaluate
+   `genVisExport(o).then(r => ({ result: r }), e => ({ error: e.message }))`.
+   A page in the background draws no frames: the page is the one in front
+   (`Page.bringToFront`) while it runs.
+   Each call loads its files fresh (the definition, its parents, data,
+   geometries; `resolve` too), so a page can stay open for many charts and
+   callers: a file changed since the call before is drawn as it is now.
+   Within one call each file is loaded once. Only the browser's own HTTP
+   cache can still return an old file: a server whose files change answers
+   with `Cache-Control: no-store` (the CLI does).
+3. PNG: `Page.captureScreenshot` with `clip` = `box` and its `scale` (pixels
+   per CSS pixel, e.g. 300 dpi = 300/96 = 3.125) and
+   `captureBeyondViewport: true`, of a page with a transparent default
+   background (`Emulation.setDefaultBackgroundColorOverride` of a color of
+   alpha 0), the image has its own (`background`).
+4. PDF: print the SVG in a page with only it (`@page { margin: 0 }`,
+   `html, body { margin: 0 }`, `svg { display: block }`) with
+   `Page.printToPDF`, margins 0, `printBackground: true`, `paperWidth` and
+   `paperHeight` the size of the image in inches (CSS pixels / 96), so the
+   PDF is the drawing of the SVG and its texts stay texts. The browser
+   rounds the size of the page (e.g. 16.02cm of 16cm).
+5. SVG: `svg` of the result as it is (a file of it begins with
+   `<?xml version="1.0" encoding="UTF-8"?>`).
+
+The options (one of `def` and `defUrl` is needed, the others are optional,
+unknown ones are an error):
+
+| Option | Description |
+|--------|-------------|
+| `def` | the definition, an object or a JSON string, its urls are relative to `baseUrl` (otherwise to the page) |
+| `defUrl` | the url of the definition, it loads its data and parents relative to it |
+| `data` | the data instead of the one of the definition: rows, a CSV or JSON text, or bytes (e.g. parquet) as `{ "base64": "..." }` |
+| `dataUrl` | the url of the data instead of the one of the definition (parquet by its content) |
+| `baseUrl` | the url of the relative urls of `def` (a `<base>` of the page) |
+| `width` | the width of the whole image (with its padding): a number of CSS pixels (`800`, the default), `"800px"`, `"16cm"`, `"160mm"`, `"6in"` or `"480pt"`; the chart is laid out at exactly that width, also a definition with a `width` of its own, nothing is scaled afterwards, so 8pt in it is 8pt in a document; without it a definition with a `width` is an image of that width and the padding |
+| `padding` | the space around the chart in CSS pixels, 0 or more, default 15 (the one of the PNG) |
+| `unit` | the unit of the size of the SVG (`px`, `cm`, `mm`, `in`), default the one of `width` (`px` of `pt`); a width of `"16cm"` is the attribute `width="16cm"` |
+| `css` | a stylesheet or a list of them: a text with a `{` is CSS, others are urls (loaded before the chart is drawn) |
+| `classes` | a class or a list of classes of the element of the chart (`.vis-outer`), e.g. of a theme of `css` |
+| `globals` | the globals, see [globals](definition.md#globals-and-controls) |
+| `state` | the state, see [state](#state) |
+| `defaults` | the defaults of the parts instead of the built-in ones, e.g. `{ "axis": { "padding": 2, "tickMarks": { "size": 4, "inset": 0 } }, "margins": { "left": 60 } }`, see [defaults](definition.md#defaults); also a function of the merged definition (see `resolve` below) which returns them (or a promise of them, `null` none), since 4.0.0 |
+| `parts` | the parts of the image, see above, default all |
+| `fontSize` | the size of the texts of gen-vis, e.g. `"8pt"`: 13px of most texts become it, the title (20px), the message (14px), the labels and titles of the axes and the footer (12px) and the small texts (11px) in proportion; sizes of the definition (props) stay as they are |
+| `background` | a CSS color, `null` none (a transparent PNG), default the one of gen-vis (`--gen-vis-background` or white) |
+| `schemes` | schemes of colors registered before the chart is drawn, for this call only (the next one has the schemes of the page before), e.g. `{ "house": ["#005CA9", "#E6A000"] }`, also of several sizes (`[null, null, ["#9EC5E8", "#005CA9"], ...]`), see `registerScheme` in [extensions](#schemes-of-colors); also a function of the merged definition (see `resolve` below) which returns such an object (or a promise of it), called before the chart is drawn, e.g. of colors by the mark types, since 4.0.0 |
+| `timeout` | the time to wait for the chart in milliseconds (a number more than 0), default 30000 |
+| `nonce` | the nonce of a content security policy of the page (`style-src 'nonce-…'`), of the stylesheets of `css` and the ones gen-vis adds, see [content security policy](#content-security-policy) |
+
+The result (sizes in CSS pixels):
+
+| Key | Description |
+|-----|-------------|
+| `version` | `1` |
+| `svg` | the SVG, see `exportSvg` above |
+| `width`, `height` | the size of the image (of `parts`), `width` is the one asked for (to a fraction of a pixel) |
+| `box` | `{ x, y, width, height }`, the rectangle of the image in the page (document coordinates), the `clip` of a screenshot |
+
+`await window.genVisExport.resolve(options)` (since 4.0.0, of protocol
+version 1) is the definition of `def` or `defUrl` with its parents and
+mixins, merged as the load of the chart merges them (`parent`, relative to
+`baseUrl` or to `defUrl`, the files of the chart), as it is written, not yet resolved with its
+globals; it takes the options of `genVisExport` (unknown ones are an
+error, the others than `def`, `defUrl` and `baseUrl` are not used), leaves
+the chart before as it is and rejects as `genVisExport` does, e.g. with
+`Could not load '…/base.json': 404 Not Found`. A wrapper chooses its
+colors by it, e.g. by the mark types of `merged.marks`, or gives a function
+of it as `schemes` (or `defaults`), the page calls it with the merged
+definition (its files are loaded once):
+
+```js
+await genVisExport({ defUrl, schemes: merged =>
+    ({ house: [merged.marks].flat().some(m => m?.type == 'bar') ? barColors : lineColors }) });
+```
+
+The CLI has no functions of options (they do not come from the command
+line); a program of its own evaluates them in the page.
+
+The font of gen-vis is Inter, the one of the package (`dist-lib`, also of
+the PDF of the CLI), so the images are the same on every computer; a
+stylesheet of the options sets others (`--gen-vis-font-family`), e.g. the
+one of a house style, of the computer or of a web font of the stylesheet
+(the PDF of the CLI has the fonts of the computer and Inter). The version changes only
+with changes which are not compatible, e.g. a new meaning of an option, new
+options and new keys of the result are added without a new version.
+
+### CLI
+
+`gen-vis export` is the package's `bin` (node 22 or newer, no
+dependencies beside the package's); [`gen-vis check`](#check) of the same
+`bin` checks definition files without a browser, `gen-vis migrate`
+rewrites definitions of 5 as ones of 6 ([migration-6.md](migration-6.md)), `gen-vis --version` prints the
+version of the package. `export` draws definition files on the export page in a Chromium,
+Chrome or Edge of the system and writes SVG, PNG and PDF files, chosen by
+their extensions. Each definition is followed by its outputs, and one
+browser draws them all:
+
+```sh
+npx gen-vis export data/bev/def.json bev.svg bev.png bev.pdf --width 16cm --font-size 8pt --dpi 300
+npx gen-vis export a.json a.svg b.json b.svg b.png --parts legend,plot --css house.css --class house \
+    --scheme house=#005CA9,#E6A000,#7AB51D --globals '{"lang": "en"}' \
+    --defaults '{"axis": {"padding": 2, "tickMarks": {"size": 4, "inset": 0}}}'
+```
+
+`npx gen-vis export --help` lists all options. They match the export page's
+options above:
+
+- `--width` (default the `width` of the definition and the padding,
+  else 800; it wins over the one of the definition), `--unit`, `--padding` (pixels, 0 or more,
+  default 15), `--parts` (a comma-separated list), `--background` (`none`
+  for a transparent one).
+- `--css` (a file or CSS text) and `--class`, both repeatable;
+  `--font-size`. The files a stylesheet loads (the `url()` of an
+  `@font-face`) are in the directory of the stylesheet or under `--root`,
+  others are refused (an error line, the chart falls back to another
+  font).
+- `--globals` and `--state` (JSON objects), `--defaults` (JSON or a JSON file, e.g.
+  `--defaults house-defaults.json`, also the `margins` of a house style), `--data` (a CSV, JSON or parquet file
+  instead of the definition's data), `--scheme name=color,color,...`
+  (repeatable).
+- PNG resolution: `--scale` (pixels per CSS pixel, default 2) or `--dpi`.
+  The width is rounded to whole pixels, e.g. 1890 for 16cm at 300 dpi.
+- `--timeout` (ms per chart, default 30000).
+- `--root <dir>`: the directory of site-absolute paths (see below).
+- `--allow-net`: the page may load `http://` and `https://` urls, e.g.
+  remote data or a stylesheet of web fonts (see below).
+- `--browser <path>`; otherwise `GEN_VIS_BROWSER` or `CHROME_PATH`, then
+  `chromium`, `chromium-browser`, `google-chrome`, `chrome` or `msedge` on
+  the PATH and the usual Chrome and Edge locations on macOS and Windows.
+- `--no-sandbox` (or `GEN_VIS_NO_SANDBOX=1`). The browser runs without its
+  sandbox anyway as root, or when it cannot start one (e.g. in a
+  container); it says so.
+- `--no-check`: no [check](#check) of the definitions before they are
+  drawn, only the warnings of the draw are printed.
+- `--strict`: a warning of the check or of the draw fails the chart: its
+  outputs are not written, the exit code is 1.
+
+How it works and what to expect:
+
+- No server is needed: the program answers the page's requests itself
+  (CDP `Fetch`), so a definition loads its data and parents relative to its
+  own file. Site-absolute paths such as `"/geo/europe.json"` are files in
+  `--root <dir>`, the directory the site serves (without it they fail with a
+  404 and a hint), e.g. `--root web/dist` or a directory with `geo/` in it.
+- The page reads only the files of the directories (and their
+  subdirectories) of the definition, of `--root`, of `--data` and of the
+  `--css` files. A definition is code from somewhere else (e.g. a
+  definition of a user of a server which exports charts), so it cannot put
+  another file into its image, e.g. `"data": "../../.ssh/config"`: such a
+  request fails with `refused: <file> is outside the directories gen-vis
+  reads ...` and a 403. Its parents open no directory either (else a
+  `"parent": "../.config/x.json"` would open its directory): a parent or
+  data of a sibling directory (e.g. `"parent": "../_timeline.json"`) needs
+  `--root` of a directory above both, e.g. `--root .` of a project. The
+  check is of the paths (links in these directories are followed: they are
+  the choice of their owner, not of the definition), the check before the
+  draw reads the same files.
+- Requests to other origins (`http://`, `https://`, e.g. remote data, or a
+  `url()` of an expression of a style) fail, with `refused <url>: requests
+  to other origins need --allow-net`, so an export does not reach the
+  network or the local network. With `--allow-net` the program fetches
+  `http(s)` urls itself (also of servers without CORS headers); other
+  schemes stay refused.
+- Every chart is checked first, as by `gen-vis check`, its warnings are
+  printed to the standard error with `check:` before them
+  (`gen-vis: a.json: check: dims.x.column: 'yaer' is not a column of the
+  data, did you mean 'year'?`), then the warnings of the draw (`gen-vis:
+  a.json: warning: marks[0]: none of its 66 rows is drawn, ...`).
+- A line per chart on the standard output names its outputs, the size of
+  the chart in CSS pixels and, of a PNG, the pixels of the PNG, e.g.
+  `bev.json -> bev.svg, bev.png (605x412 CSS px, PNG 1890x1287 px, 0.31 s)`.
+- A chart that fails is reported with gen-vis's message, the others are
+  still drawn, and the exit code is 1.
+- SIGINT, SIGTERM and SIGHUP close the browser and remove its profile; the
+  exit code is the shell's (130, 143, 129). The browser is driven over a
+  pipe (`--remote-debugging-pipe`), so it also ends when the program is
+  killed (SIGKILL), its profile (`gen-vis-*` in the temporary directory)
+  stays then.
+- Wrong arguments (e.g. an output of another format than `.svg`, `.png`
+  and `.pdf`, `--globals` or `--state` which are no JSON object, no
+  command) are a message of one line to the standard error and the exit
+  code 2, of an unknown option or command with the one it probably is
+  (`unknown option --widht of export, did you mean --width? (gen-vis export
+  --help)`). `gen-vis <command> --help` prints the help of the command,
+  `gen-vis --help` all of it.
+- The PDF is a print of the SVG, so PDF and SVG are the same drawing.
+
+### Check
+
+`gen-vis check <def.json or dir>...` checks definition files in node, without a
+browser, e.g. all definitions of a site before a deploy or in CI:
+
+```sh
+npx gen-vis check data/ --strict
+```
+
+Of a directory it checks the definitions below it (not of `node_modules`
+and of directories whose names start with a dot): the JSON files of a
+`$schema` of gen-vis or of a `parent`, but not the ones which are a parent
+(or mixin) of another one there, e.g. a shared `_base.json`, which is
+checked as a part of the ones of it; other JSON files, e.g. data, are left
+out. A directory given is one the check reads, e.g. a parent of a
+definition below it.
+
+A definition is merged with its parents (and mixins), then checked by the
+JSON Schema of the package (with ajv where it is installed, e.g. in a
+project which validates its definitions; `validateDef` walks the same
+schema without it) and by `validateDef` (see
+[checks outside the browser](#checks-outside-the-browser))
+with the rows of its data, read as the load reads them (CSV, TSV, JSON or
+parquet, a template of the url of the data with the defaults of the
+globals). It prints a line per finding to the standard output,
+`<def.json>: <path>: <message>` of a warning and `<def.json>: error:
+<path>: <message>` of an error (what the browser does not draw, in the
+words of its message), in the paths and words of the definition:
+
+```
+p1.json: dims.x.column: 'yaer' is not a column of the data, did you mean 'year'?
+p3.json: error: marks[0].type: unknown mark type 'lines', did you mean 'line'?
+p6.json: marks[0].strok-width: no attribute of svg, did you mean 'stroke-width'?
+```
+
+and a summary to the standard error (`gen-vis: 11 definitions, 1 error,
+5 warnings in 6, 2 not read`). A definition of gen-vis 5 is checked as one of
+6: its `$schema` and each name or form of 5 are warnings which name
+`gen-vis migrate` (see [migration-6.md](migration-6.md), which also
+describes `gen-vis migrate` itself). A definition of gen-vis 4 (of its keys
+`mapping`, `plot`, `formElements` or `options`, also of a parent, or of
+its `$schema`) is not read: one line of the standard error names the file
+and the keys, the exit code is 1; `gen-vis export` fails of it in the same
+way. The check reads only local files: data
+of an url of another origin (e.g. `https://example.org/data.csv`) is not
+checked (a `note:` line says so, `--data <file>` checks a local copy), a
+parent of one is not read. The exit code is 1 if a definition has an
+error or could not be read (a missing file, a missing or remote parent, invalid JSON, no `$schema`), with
+`--strict` also of a warning, 2 of wrong arguments. Options: `--data
+<file>` (the data instead of the one of the definitions), `--root <dir>`
+(the directory of site-absolute paths, as of `export`), `--scheme
+<name>` or `--scheme <name>=<colors>` (repeatable, a scheme the page
+registers, e.g. a house scheme of a wrapper of `genVisExport`: the check
+knows it; the check of `export` knows the schemes of its `--scheme`),
+`--strict`, `--json` (below).
+
+A definition which sets a side of `margins` to a number gets a note
+(`note: margins.bottom: 34 is set by hand, not measured: ...`): the
+margins are measured of the axes and their texts, a fixed one cuts a
+longer text or leaves a gap beside a shorter one; it is a note, not a
+warning (`--strict` does not fail of it), as a fixed margin may be meant,
+e.g. to align charts side by side. The draw warns if a text of an axis
+does reach beyond the chart of a margin set by hand (see the warnings of
+`export`).
+
+`--json` writes one JSON document to the standard output instead of the
+lines, for programs, e.g. an assistant which repairs a definition of its
+findings:
+
+```json
+{
+  "definitions": [
+    { "file": "p3.json", "findings": [
+      { "severity": "error", "id": "markType", "path": "marks[0].type", "pointer": "/marks/0/type",
+        "message": "unknown mark type 'lines', did you mean 'line'?",
+        "allowed": ["arc", "area", "bar", "..."] },
+      { "severity": "note", "path": "margins.bottom", "pointer": "/margins/bottom", "message": "34 is set by hand, ..." }
+    ] },
+    { "file": "p9.json", "error": "invalid JSON: ..." }
+  ],
+  "errors": 1,
+  "warnings": 0,
+  "notRead": 1
+}
+```
+
+`severity` is `error`, `warning` or `note`, `id` (of an error and some
+warnings) the name of the message, which the draw gives the same, e.g.
+`markType`, `dim`, `scheme`. `path` is the one of the line (null of a message without one), `pointer`
+its JSON pointer (of the definition merged with its parents; null of a
+path of the other values of a control, `controls[0].values[1] > ...`),
+`allowed` of an unknown key the keys the schema has at that place, of an
+unknown or wrong value the values of its enum (of all branches of the
+schema there, e.g. the mark types of all coordinate systems). The summary
+stays on the standard error, the exit codes are the same.
+
+## Extensions
+
+A page can register mark types, coordinate systems, color
+schemes and defaults before its visualisations load. The definition checks also run
+outside the browser, and the schema and types describe definitions for
+editors.
+
+### Mark types
+
+A mark of a definition is drawn by its type, a mark type of the engine
+(`registerMarkType`). The type gets the mark with its attributes as
+`props`, its channels as the props of the scaled positions (e.g.
+`"x": "lo"` is `"x": "@lo:scaled"`), see [the design](development.md#design). A
+mark type returns the shapes of the groups of rows of a mark
+(`marks(groups, mark, ctx)`), one group per combination of its categories,
+the package draws them, it does not draw itself. A group has
+its `rows`, the keys of its categories (`categories`), their props (`props`)
+and the values of the props of the mark: of a row `at(row)`, of one prop
+`prop(name)(row)` and the ones which are the same for all rows `attrs`
+(also the ones of the dims of `by`), e.g. the color of a line, `complete(row)` is false if a dim of the props
+has no value. The values are plain values, e.g. the position of
+`"@x:scaled"`. `perRow(groups, element, translate, key)` are the marks of an
+element per row (without the rows of missing values and the ones without
+a position: an `x`, `y`, `cx`, `cy`, `x1`, `x2`, `y1`, `y2`, `width` or
+`height` which is no finite number, e.g. of 0 of a log scale) with the
+values of its props as attributes, `translate(values, row, group)` changes
+them (null leaves the row out),
+`perGroup(groups, d)` the ones of a path per group with `attrs` (a prop
+which differs between the rows of the group, other than `d`, of its first
+row) and the path `d(group)`, both move their elements with the `transition` of the options:
+
+```js
+import { registerMarkType, perRow } from '@preschen/gen-vis';
+
+registerMarkType('my:spike', {
+    update: true,
+    keys: ['width'],
+    defaults: { x: '@x:scaled', width: 2, fill: { or: ['@color', 'currentColor'] } },
+    marks: (groups, mark, ctx) => perRow(groups, 'rect', v => ({
+        ...v, x: v.x - v.width / 2, height: ctx.innerHeight,
+    })),
+});
+```
+
+`keys` are the keys of the marks of the type beside the ones of every mark
+(`type`, `id`, `by`, `filter`, the style channels `fill`, `stroke`,
+`opacity`, `stroke-width`, ..., `props`, see
+[attributes](definition.md#attributes)), the positions (`x`, `y`, `x0`,
+`x1`, `y0`, `y1`), `stack` and `curve`, here `"width": 3` of a mark; any
+other attribute of svg of a mark of the type is one of its `props`, the
+check names other keys (`unknown key of a my:spike mark`) and the draw
+leaves them out.
+
+`defaults` are the type's default props, an object or a function of the
+mark's props. They apply under the full name (`"type": "my:spike"` of a
+mark) and the short name (`"type": "spike"`) alike; the schema knows the
+full name only (`"spike"` is no type of the schema: a short name of no
+built-in type is usually a typo, e.g. `"lines"`). A short name resolves to the type
+with the coordinate system's prefix (e.g. `cartesian:spike`), then to
+`svg:spike`, otherwise to the only registered type of that name (here
+`my:spike`). The attributes of a mark are merged
+into the defaults (nested ones deeply, `null` removes one); the built-in
+defaults are in `src/marks/defaults.js`. A registered type gets the
+channels of a mark as attributes of its elements, as written: `x: "lo"` of
+a mark is `x: "@lo:scaled"` of the item (a dim is its scaled position), a
+number stays a number; the type reads them as any other attribute, e.g.
+`x` of the defaults above, which `"x": "lo"` of a mark replaces.
+
+The shapes are a layer, `{ element, groups: [{ categories, items }] }` (an
+element per item in a `g.vis-group` per group) or `{ element, items }` (the
+elements directly in the group of the mark), an item has the attributes of
+its element (`text` is its text), `key(item)` of the layer is the key of its
+element, by default its row or its index, `class` is a class of the group of
+the mark and `fit` cuts or wraps the texts with a `max-width`, null draws
+nothing, see `drawLayer` of `src/utils/draw.js`.
+
+`ctx` is the facet: the `store` (see below), `inner` (the svg element `g` of its marks
+and axes, a DOM element, its origin is the one of the coordinate system),
+the `key` of the facet, its `rows`, the
+`scales` by the names of the dims, `axis` (the names of the dims of
+the positions and of the values), `stackOf(row)` (the start and the end of a
+stacked value), `scope` (the names of the references of the facet, see
+[names](definition.md#names)), `innerWidth`, `innerHeight` and `dims`
+(the sizes of the coordinate system, e.g. its `radius`), `env` (the
+environment of the chart on its page, e.g. the font of its texts, see
+[coordinate systems](#coordinate-systems)), of maps also the
+`projection` and the `path`. `curve: true` passes the `curve` of the mark,
+`coords` limits a type to coordinate systems, e.g. `cartesian:bar` to
+`cartesian`, `filled: true` says its marks are areas filled with the color of
+their category, as bars (see `markType`). `markType(name, coord)` of the
+package and of `/check` describes a mark type by its name as written, e.g.
+`markType('cell')` is `{ name: 'svg:rect', coord: 'svg', kind: 'rect', filled:
+true }`, e.g. for the colors of a house style. The types of `MarkType`, `MarkGroup`, `MarkContext`,
+`MarkStore` and `Layer` are in the package.
+
+The `store` of a registered mark type has the parts of the chart which are
+for mark types, all read-only (a write is a `TypeError`, also of the context
+itself):
+
+| Part | |
+|------|---|
+| `def` | the prepared definition, e.g. `def.marks` or an option of the chart |
+| `dim(name)` | a dim of the prepared definition, e.g. its `name` and its `categories` |
+| `prop(name, key)` | the props of a category of a dim, e.g. its `color` and its `name`, undefined of other values |
+| `format(format, name)` | the formatter of a d3 format in the locale of the chart, of times if the dim `name` is one of dates |
+| `text(text)` | a text of the definition with the values of the globals |
+| `locale` | the formatters of the locale of the chart |
+| `rows` | all rows of the chart (the ones of the facet are `ctx.rows`); rows are never changed |
+| `scope` | the names of the references of the chart: the globals and `totalWidth` |
+
+Other parts of the store of the package are not parts of it: they can
+change with any version.
+
+A new view, e.g. of a toggle of a legend, a control or a new width, is
+drawn into the elements of the one before, only the attributes which change
+are set. With `update: true` the marks of a type are drawn into the
+elements of the draw before (the groups are the ones of the same
+categories, the elements per row the ones of the same rows or, of
+`perRow(groups, element, translate, key)`, of the same `key(values)`, e.g.
+`geo:region` the one of the same feature after a filter), the elements of
+other types are removed before they are drawn again.
+
+### Coordinate systems
+
+A coordinate system (`registerCoord(name, coord)`) has the default ranges of
+the orientations of its scales, the parts of its axes (the ticks, labels and
+lines as layers or an axis of a side, also marks, drawn by the package), and the
+geometry of the hover, see
+`src/coords/index.js` and e.g. `src/coords/polar.js`. Its functions get DOM
+elements, no d3 selections: `hover.area(ctx, parent)` appends the element of
+the pointer events to the element `parent` and returns it,
+`hover.marker(ctx, key, names, line, nearest)` places the svg element
+`line` by its attributes (`x1`, `y1`, `x2`, `y2`, removed without a line),
+`raise(ctx)` moves elements of `ctx.inner`. `load()` of a
+coordinate system loads its parts with its first chart, e.g. the ones of maps
+(`src/coords/geo.js`), again with the next one if it failed.
+
+The interface of a coordinate system is **experimental**: it can change
+with a minor version of 6.x until a page uses it. Its functions of a facet
+(`prepare`, `axes`, `raise` and the ones of `hover`) get the
+context of the mark types above, read-only, with the same small `store`;
+`names(store)` gets that store too, and so do the functions of the module of
+`load()`. `prepare(ctx)` returns what it adds to the context of the facet,
+e.g. `{ projection, path }` of a map, which the other functions and the mark
+types then find in their `ctx`; it does not write to `ctx`.
+
+`ctx.env` is the environment of the chart on its page, measured before the
+layout: `width` (of the plots), `visWidth` (of the chart, `totalWidth` of the
+names), `rowHeaderWidth`, the `fontFamily` and `fontSize` of its texts, the
+`tickInset` and the `styleMargins` of the styles of the page (`Environment`
+of the types). It is the same for the mark types.
+
+### Schemes of colors
+
+A scheme of colors (`registerScheme(name, colors)`, `colors` an array of
+CSS colors) is one of `scheme` of the categories and of the scales as the
+ones of d3, e.g. the colors of a house style, which a stylesheet can not
+give a definition; the categories take its colors in their order (again
+from the first one if there are more), a scale of `classes` its first ones
+(all of them if it has fewer), it needs no colors of d3 and takes precedence
+over a scheme of d3 of the same name. A scheme of several sizes, as the
+ones of d3, e.g. `Blues`, is an array whose entry n is the array of n
+colors, entries without a size are `null` (holes): n categories (or
+classes) take the first n colors of the smallest size of at least n
+colors, more than the largest size its colors again from the first one,
+e.g. `registerScheme('houseBlues', [null, null, ['#9EC5E8', '#005CA9'],
+['#C6DBEF', '#6BAED6', '#005CA9']])`. A registered `observable10` is also
+the palette of the categories without colors and without a scheme (the
+default colors, d3's Observable10 otherwise), e.g. the colors of a house
+style for every definition:
+
+```js
+import { registerScheme } from '@preschen/gen-vis';
+
+registerScheme('house', ['#005CA9', '#E6A000', '#7AB51D', '#A6A6A6']);
+// "land": { "column": "Bundesland", "scheme": "house", "legend": {} }
+registerScheme('observable10', ['#005CA9', '#E6A000', '#7AB51D', '#A6A6A6']);
+```
+
+`registerScheme` returns a function that restores what was registered
+under that name before (or removes the name again), e.g. for a scheme that
+applies to one chart only:
+
+```js
+const restore = registerScheme('house', ['#005CA9', '#E6A000']);
+// … draw or export …
+restore();
+```
+
+### Defaults of the page
+
+`registerDefaults(defaults)` replaces built-in defaults of the parts of all
+charts of the page, see [defaults](definition.md#defaults): of the axes
+(of all, of a type of scale, of a position), of the attributes of the
+marks of a type, named lists of the props of categories by rank
+(`"ranks": "lines"` of a dim), of the symbols of the legends and the margins of the
+charts, e.g. of a house style:
+
+```js
+import { registerDefaults } from '@preschen/gen-vis';
+
+registerDefaults({
+    axis: { padding: 2, tickMarks: { size: 4, inset: 0 } },
+    bandAxis: { tickMarks: false },
+    marks: { line: { 'stroke-width': 1.33, 'stroke-dasharray': '@dash' }, point: { r: 2 } },
+    ranks: { lines: [{ dash: 'none' }, { dash: '8 3' }, { dash: '1 1' }] },
+    margins: { left: 64, right: 16 },
+});
+```
+
+A side of the margins which a definition does not give is the one of the
+css variable of the page (`--gen-vis-margin-left: 64px`), else the one of
+the defaults, else measured, see [margins](definition.md#margins); a
+stylesheet of a house style can give the margins instead of a script.
+
+### The check and the browser module
+
+`validateDef` knows registered mark types, coordinate systems and
+schemes; `@preschen/gen-vis/check` exports `registerMarkType`, `markType`,
+`registerCoord` and `registerScheme` too. The browser module exports
+`registerMarkType`, `registerCoord`, `registerScheme`, `registerDefaults`,
+`perRow` and `perGroup` as the package does. The schema only knows the
+built-in ones.
+
+### Schema and types
+
+The package contains the JSON Schema of the definitions, `schema.json`, see
+[`$schema`](definition.md#schema), and the types of TypeScript of the definitions and of
+the API, see [JavaScript](#javascript). Both are written of one
+source, `src/schema/definition.js` (`npm run schema`), which also has the
+text of every key the editors show, see
+[development](development.md); the schema only knows the built-in mark
+types, coordinate systems and schemes.
+
+### Checks outside the browser
+
+`@preschen/gen-vis/check` merges and checks definitions in
+scripts, e.g. all definitions of a page before a deploy, `load` reads the
+file of an url:
+
+```js
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { resolveParents, validateDef } from '@preschen/gen-vis/check';
+
+const url = pathToFileURL('data/ecad/polar-tg.json').href;
+const def = await resolveParents(JSON.parse(readFileSync(new URL(url), 'utf8')), url,
+    u => readFileSync(new URL(u), 'utf8'));
+console.log(validateDef(def));  // the warnings, e.g. unknown mark types
+```
+
+`validateDef(def, rows)` checks a definition: the keys and values of the schema, then
+the meaning, e.g. unknown dims and references, with the paths of the
+definition (`marks[0].fill: ...`), also the definition of every other
+value of the controls (`controls[0].values[1] > marks[0].type: ...`).
+It also warns of every key of a mark which is no key of its type, with the
+key it probably is (`marks[0].stak: unknown key of a line mark, did you
+mean 'stack'?`), the types whose key it is (`marks[0].r: no key of a line
+mark, one of 'circle' marks`), the way to `props` of an attribute of svg
+or a hint for the keys of other libraries, e.g. `size` or `shape` of a
+point, `color` naming a column; of attributes of `props` which are no
+attribute of the element of the mark), of keys of a transform its type does not read, of a fold whose
+key or value replaces a column, of a line or an area without a vertical
+position, of d3 formats which d3 reads as another one (`",.2q"`, an
+unknown directive of a time format) and of values of a date dim which are
+no dates (`"01/2023"`). With the `rows` of the
+data it checks the data too: a dim's column which is not one of the data
+or the transforms (`dims.x.column: 'yaer' is not a column of the data, did
+you mean 'year'?`), a column which a transform reads (also of an
+expression of a `calc` or a `filter`) and neither the data nor a transform
+before it has, a channel naming neither a dim nor a column, a `by` of
+a column without a dim, texts in a `numeric` dim, years as numbers in a
+`date` dim, a key of the listed `categories` of a dim which is no value
+of its column (of all rows; not a key of a parent) and of a closed list
+(`"fromData": false`) the values of no category; the names of filters are the dims, the columns and the
+globals (without rows any plain name may be a column). Dims without a type
+get the type the load infers from the values (also for transform
+columns). `gen-vis check` runs it on files, see [export](#check).
+
+A definition of gen-vis 4 is not read: `resolveParents` rejects of a part
+(the definition or a parent) with the keys of 4.x (`mapping`, `plot`,
+`formElements`, `options`) or with a `$schema` of another version than 6
+or 5, as the load of a chart does, see [`$schema`](definition.md#schema);
+`validateDef` of such a definition returns that one message and checks
+nothing else. A part of gen-vis 5 is read as one of 6 (the rules of
+`gen-vis migrate`); `validateDef` of a definition of 5 names its `$schema`
+and each name or form which changes (`marks[0].orient: 'orient' is
+'orientation' in gen-vis 6, see \`gen-vis migrate\``), then checks it as
+one of 6. `migrateDef(def)` of `/check` is that rewrite for build
+scripts: `{ def, changes, notes }`, the definition of 6 (a new object),
+the changes and what it does not decide, each `{ path, message }`;
+`chainLegends(parts)` the dims of a chain of parts (the root first) which
+get a legend in 6 and not in 5, with the parts which declare them (the
+CLI writes `"legend": false` into the first of them). See
+[migration-6.md](migration-6.md).
+
+The steps of the load are exported as well, each JSON to JSON:
+
+- `resolve(def, names)`: the expressions of the globals evaluated, `names`
+  are the globals (and the fields of the entries of the controls), e.g.
+  `{ "scale": "log" }`.
+
+The form the engine reads (a definition translated and normalized, see
+`spec/normalize.md`) is internal: it may change in any release, so it is
+not exported.
+
+The parts not bound to the browser (expressions, transforms, merging and
+normalize) are specified by the fixtures in `spec/` (`spec/README.md`), so
+other languages, e.g. Python or R, can implement them; the package tests
+run them.

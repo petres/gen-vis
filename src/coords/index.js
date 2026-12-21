@@ -75,7 +75,7 @@ const loadCoord = async name => {
 };
 
 // a coordinate system of a page, experimental: its functions get the
-// context of the mark types of a page, see marks/public.js and docs/extensions.md
+// context of the mark types of a page, see marks/public.js and docs/usage.md ("Extensions")
 const registerCoord = (name, coord) => {
     coords[name] = publicCoord(coord);
 };

@@ -2,8 +2,15 @@
 
 Changes by version, newest first. Every version is on npm except 0.7.0,
 2.0.0-alpha.1, 5.0.0-alpha.0 and 5.0.0-alpha.1. The details are in the
-commits. The versions before 6.0.0 (0.4.0 to 5.4.0) are in
-[docs/changelog-old.md](docs/changelog-old.md).
+commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
+6.0.0 one by one are in [docs/history.md](docs/history.md).
+
+## Unreleased
+
+- The docs are eight files: `docs/usage.md` has the static export and the
+  extensions (`docs/export.md` and `docs/extensions.md` are gone),
+  `docs/development.md` the design, the gallery and what is open,
+  `docs/history.md` the changes of 6.0.0 one by one and the versions before it.
 
 ## 6.0.0
 
@@ -13,7 +20,7 @@ file whose `$schema` is the one of 5 is read through a part of its own with
 the rules of `gen-vis migrate`, and draws as in 5. `gen-vis migrate --write`
 rewrites files as ones of 6, in their look. Every change with before and after
 is in [docs/migration-6.md](docs/migration-6.md); each change one by one, with
-what it measured, in [docs/changelog-6.0-details.md](docs/changelog-6.0-details.md)
+what it measured, in [docs/history.md](docs/history.md#600-in-detail)
 (not in the package).
 
 ### Definitions (breaking; `gen-vis migrate` rewrites all of them)
@@ -74,7 +81,7 @@ what it measured, in [docs/changelog-6.0-details.md](docs/changelog-6.0-details.
 - New checks: a categorical column as a position of a line, a legend of a
   numeric position, values outside a fixed `domain`, unknown keys of marks,
   a child whose marks with ids on some of them replace marks of its parent, and
-  more (docs/changelog-6.0-details.md, "Check and messages").
+  more (docs/history.md, "Check and messages").
 - `gen-vis check <directory>` checks the definitions below it; a wrong option
   gets one line with a guess.
 - `gen-vis check` notes no margins of maps (they have no axes).
@@ -133,4 +140,3 @@ are within ±6 %.
   (`npm run bench`, also against a published version) in the repository, a
   workflow for GitHub Actions.
 - The gallery: reworked for its look, four charts of the Nationalratswahl 2024.
-- The versions before 6.0.0 are in [docs/changelog-old.md](docs/changelog-old.md).

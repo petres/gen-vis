@@ -3,7 +3,7 @@ export { publicType, publicCoord };
 // The context of the mark types and coordinate systems of a page
 // (registerMarkType, registerCoord) is the one of the facet with a store of its own: the parts of the store which are for
 // them, read-only, so the store of the package can change without them, and
-// a mark type can not change a chart behind the draw. See docs/extensions.md.
+// a mark type can not change a chart behind the draw. See docs/usage.md ("Extensions").
 
 const fail = () => { throw new TypeError('the store of a mark type is read-only'); };
 const plain = v => v !== null && typeof v == 'object' && [Object.prototype, Array.prototype, null].includes(Object.getPrototypeOf(v));

@@ -130,7 +130,7 @@ mistakes, e.g. unknown mark types, unknown keys of the
 (`controls[0].values[1] > marks[0].type: ...`) and the data, e.g. years as
 numbers of a `date` dim, the findings are logged as warnings in the
 console, the check is only loaded then, see also [checks outside the
-browser](extensions.md#checks-outside-the-browser); a definition which can
+browser](usage.md#checks-outside-the-browser); a definition which can
 not be drawn, e.g. a dim which is no object, is an error which names the
 part. Only the `source` and the templates of the hover are HTML, e.g. the
 link of a source, the values of the globals and of the data in them are
@@ -153,7 +153,7 @@ set no handlers of events (`on...`) and no links of `javascript:`, load
 nothing of another origin (no `url()` of one in a value or a `style`, no
 `href` of an `image` or a `use` to one; relative urls, the ones of the
 page, `data:` and `url(#id)` stay; the SVG of the
-[export](export.md) has no images and no uses of other files), the
+[export](usage.md#static-export) has no images and no uses of other files), the
 symbols of the legends draw no `script`, `foreignObject`, `iframe`,
 `style` or animations of SVG, and the props of the
 [highlight](#highlight-and-others) are names of CSS properties with values
@@ -168,7 +168,7 @@ The charts of a page share their requests of the last 5 minutes, e.g. a parent
 used by all of them or a csv of two charts is loaded once (and read once,
 the charts share its rows), later ones load again, e.g. for updated data. The parents of a definition and its data are
 requested at once. The export page loads the files of each chart fresh, see
-[export](export.md#export-page).
+[export](usage.md#export-page).
 
 ## `$schema`
 
@@ -541,7 +541,7 @@ The texts, the sizes and the look are keys of the top level:
 - `coord`: the coordinate system of the marks, `cartesian` (the default, a
   horizontal and a vertical axis), `polar` (an angle and a radius, see
   [polar charts](#polar-charts)), `geo` (a map, see [maps](#maps)) or a
-  registered one, see [extensions](extensions.md#coordinate-systems).
+  registered one, see [extensions](usage.md#coordinate-systems).
 - `transition`: the elements move to their new values in this many
   milliseconds (`true` for 300) after a change of a legend, a control or
   the state, e.g. `"transition": 400`: the points, bars and lines of the
@@ -760,7 +760,7 @@ left ones), a `title.offset` of `null` of cartesian axes 8 pixels inside
 the edge of the margin. Defaults of the same shape replace them without
 changing a definition: the prop `defaults` of a chart (also
 `data-defaults`, the Vue component, `defaults` of the [export
-page](export.md#export-page) and `--defaults` of the [CLI](export.md#cli))
+page](usage.md#export-page) and `--defaults` of the [CLI](usage.md#cli))
 and `registerDefaults(defaults)` of all charts of the page (called before
 the charts are drawn, `null` removes them). Precedence: the definition,
 then the prop, then the page, then the built-in defaults (of the margins
@@ -1334,7 +1334,7 @@ a text is the color, `"Wien": "#C3423F"` is `"Wien": {"color": "#C3423F"}`:
   set by default (the key, `true`). Only visible categories are shown.
 - `scheme` sets the prop `color` of the categories in their order, a d3
   scheme, e.g. `Tableau10` or `Blues` (of the number of categories), a
-  registered one (see [extensions](extensions.md#schemes-of-colors)), a
+  registered one (see [extensions](usage.md#schemes-of-colors)), a
   `color` of the props is kept.
 - `ranks` are the props of the categories by their place in the order, of
   the first one, the second one, ..., the last entry of all others, e.g. the
@@ -1541,7 +1541,7 @@ center of polar charts is their origin), their attributes are the ones of
 the element, e.g. `"cx"`. `rect` (`cartesian:rect`) is the mark of a
 range of values (`x0` to `x1`, `y0` to `y1`), a polar `rule` a spoke or a
 circle, see [marks at values](#marks-at-values). A registered type of an extension is named
-with or without its prefix, see [extensions](extensions.md#mark-types).
+with or without its prefix, see [extensions](usage.md#mark-types).
 
 `label` is a `text` without the color of its category (`"fill": null`, the
 text color of the page, `--gen-vis-text-color`), placed beside its
@@ -1654,7 +1654,7 @@ options of its type:
 
 A mark of a registered type has the keys of every mark, the positions
 (`x`, `y`, `x0`, `x1`, `y0`, `y1`), `stack`, `curve` and the `keys` its
-type declares, see [extensions](extensions.md). Every other attribute of
+type declares, see [extensions](usage.md#extensions). Every other attribute of
 svg of its elements is one of `props`, e.g. `"props": {
 "dominant-baseline": "middle", "pointer-events": "none" }`, also `data-*`
 and `aria-*` (a key of the type in `props` is a key of the mark there too,
