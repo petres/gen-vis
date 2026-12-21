@@ -1,4 +1,4 @@
-export { validateDef, curveNames };
+export { validateDef, curveNames, checkLater };
 
 import { intervalOf, logProblems, makeScale, scaledNumber } from "@/utils/scales";
 import * as d3 from "@/utils/d3";
@@ -31,6 +31,26 @@ import { say, suggest } from "@/utils/messages";
 import { parentsOf } from "@/utils/load";
 import { drawnStack, stacks } from "@/layout";
 import { geoProjection, height as defaultHeight } from "@/schema/defaults";
+
+// the check which runs by itself on a local page after the draw (`check`
+// not given, see localPage of comp/app.js, and checkLater of utils/load.js):
+// its findings in the console, of each definition once (e.g. of several
+// charts of the same file), the first ones after a note of it
+const checkedLater = new Set();
+let toldLater = false;
+const checkLater = (def, rows, name) => {
+    const key = `${name}\n${JSON.stringify(def)}`;
+    if (checkedLater.has(key))
+        return;
+    checkedLater.add(key);
+    const found = validateDef(def, rows);
+    if (found.length && !toldLater) {
+        toldLater = true;
+        console.info('gen-vis: the check of the definitions runs by itself on a local page (localhost, a private network, a file) '
+            + 'and writes what it finds below; data-check="false" (check: false) turns it off, data-check="true" runs it on every page');
+    }
+    found.forEach(w => console.warn(`gen-vis ${name}: ${w}`));
+};
 
 // the scales loaded later (utils/more.js, which the check has) are known to
 // it, e.g. a log scale of the domains of annotations (makeScale)

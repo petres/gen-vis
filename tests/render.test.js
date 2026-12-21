@@ -1405,7 +1405,8 @@ describe('extensions', () => {
         registerMarkType('test:store', type);
         const def = lineDef({ title: 'Title of {t}', globals: { t: 'now' } });
         def.marks = { type: 'test:store', by: 'c' };
-        const el = await mount({ def, data: lineData });
+        // (a type which draws nothing, without the hint of an empty chart)
+        const el = await mount({ def, data: lineData, check: false });
         const { store } = seen;
         expect(Object.keys(store).sort()).toEqual(['def', 'dim', 'format', 'locale', 'prop', 'rows', 'scope', 'text']);
         // the parts read as the ones of the store

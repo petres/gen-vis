@@ -8,7 +8,8 @@ import { propNames } from '@/comp/app';
 // see docs/usage.md "Props"
 const props = {
     debug: { type: Boolean, default: false },
-    check: { type: Boolean, default: false },
+    // (undefined: by itself on a local page, see the prop check of comp/app.js)
+    check: { type: Boolean, default: undefined },
     defFile: { type: String, default: null },
     def: { type: [Object, String], default: null },
     data: { type: [Array, String, ArrayBuffer, Uint8Array], default: null },

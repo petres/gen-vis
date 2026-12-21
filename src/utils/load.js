@@ -378,7 +378,8 @@ const plainUrl = v => typeof v == 'string' && !v.includes('{') && !v.startsWith(
 // data if its format is known, it can be the one of a parent, `url` is
 // undefined for inline definitions
 const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtInTypes }) => {
-    const checks = check ? loadValidator() : null;
+    // (of `'auto'` after the draw, see checkLater of load)
+    const checks = check === true ? loadValidator() : null;
     const { def, url } = await readDef(given, defUrl);
 
     if (data === null && plainUrl(def.data)) {
@@ -710,5 +711,8 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         defaults,
         shown,
         data: prepRows,
+        // the check of `check` 'auto', which the chart calls after its
+        // draw (see comp/app.js), loaded then
+        checkLater: check == 'auto' && (() => loadValidator().then(v => v?.checkLater(authored, rows, url ?? 'inline definition'))),
     };
 };

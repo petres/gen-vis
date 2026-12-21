@@ -117,7 +117,8 @@ sets is declared with its default in `globals` (or by a hidden control)
 to be switched by a mixin. A `match` of other names, e.g. of the
 categories in the `props` of a legend, is a value, which a child replaces.
 
-With `check` (or `debug`) the merged definition is checked for common
+With `check` (or `debug`, by itself on a local page, see
+[the prop](usage.md#props)) the merged definition is checked for common
 mistakes, e.g. unknown mark types, unknown keys of the
 [schema](#schema) (with the name it probably is, e.g. `domian` of
 `domain`), also the definition of every other value of the controls

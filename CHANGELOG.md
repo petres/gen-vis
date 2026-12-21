@@ -356,6 +356,21 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   `"severity": "error"` and the `"id"` of the message of the draw; `validateDef` returns the same
   texts with a property `findings` (severity, id, path, message); `export` prints the check's errors
   as `check: error: ...`. See [migration-6.md](docs/migration-6.md).
+- E1: the check runs by itself on a local page: without the prop `check` (`data-check`) a chart
+  of a page of `file:`, `localhost` (also `*.localhost`), `127.0.0.1`, `[::1]` or a host of a
+  private network (`10.*`, `172.16.*`–`172.31.*`, `192.168.*`) loads the check after its first
+  draw, when the browser is idle, and writes its findings to the console, of each definition once
+  (several charts of one file are checked once), the first ones after a note which says how to
+  turn it off. Elsewhere nothing changes: a published page loads no byte of it. `check: true` checks
+  on every page before the draw (as before), `check: false` (`data-check="false"`) never; the Vue
+  component's `check` is not given by default (was `false`), the copies of the images and
+  `genVisExport` do not check. A chart whose marks draw no element of its rows (the annotations
+  aside) says so once and names the check (`the marks draw nothing, e.g. of a filter which keeps
+  no row; the check names the reason (data-check)`), not of data without rows nor after a warning
+  of rows without a position, which say more. The tests of jsdom run on `http://example.test:3000/`
+  (not a local page), the benchmark sets `check: false`. The first load is 0.33 kB gzip / 0.27 kB
+  brotli larger (111.26 / 97.96 kB; budget 111.0 → 111.3, 97.7 → 98.0): the test of the page and the
+  hint; the check part 0.21 kB (budget 47.9 → 48.1).
 
 ### Tests and tools
 

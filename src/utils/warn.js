@@ -1,4 +1,4 @@
-export { warnOnce, markPath, withPath, similar, pixelsOf, sizeOf };
+export { warnOnce, warned, markPath, withPath, similar, pixelsOf, sizeOf };
 
 import { say, similar } from "@/utils/messages";
 

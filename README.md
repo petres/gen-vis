@@ -46,7 +46,7 @@ the states of the year under the pointer.
 A page which draws it:
 
 ```html
-<div class="genVis" data-def-file="def.json" data-check data-download></div>
+<div class="genVis" data-def-file="def.json" data-download></div>
 
 <script type="module">
 import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
@@ -54,11 +54,13 @@ mountGenVisByClass('genVis');
 </script>
 ```
 
-`data-check` logs the warnings of the check of the definition in the
-console, e.g. a typo of a key or a column which is not in the data, which
-otherwise often draw a wrong or an empty chart without a message; it is
-for development (the check is loaded only with it), leave it out on the
-published page.
+On a page of your own computer (`localhost`, `127.0.0.1`, a host of a
+private network or a file) the check of the definition runs by itself
+after the chart is drawn and writes what it finds to the console, e.g. a
+typo of a key or a column which is not in the data, which otherwise often
+draw a wrong or an empty chart without a message. On the published page
+it is not loaded; `data-check` runs it there too, `data-check="false"`
+nowhere. A chart whose marks draw nothing says so in the console.
 
 The `$schema` declares the definition language version (gen-vis 5).
 Editors like VS Code use it to complete and check the definition. The
@@ -151,7 +153,8 @@ dependency). All three take the same props, events and methods (see
   16cm --font-size 8pt --dpi 300`) with the system's Chromium, Chrome or
   Edge. Other programs, e.g. Python or R wrappers, drive the same export
   page.
-- **Checks**: `check` warns about mistakes while you write a definition,
+- **Checks**: the check warns about mistakes while you write a definition
+  (by itself on a local page, `check` elsewhere),
   `@preschen/gen-vis/check` checks definitions in scripts, and
   the JSON Schema and TypeScript types describe the definitions.
 - **Extensions**: register your own mark types, coordinate systems

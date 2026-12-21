@@ -74,7 +74,7 @@ export interface GenVisProps {
     data?: Row[] | string | ArrayBuffer | Uint8Array | null;
     /** Shows the prepared definition. */
     debug?: boolean;
-    /** Logs the warnings of the check of the definition in the console. */
+    /** Logs the warnings of the check of the definition in the console: `true` before the draw, `false` never, not given on a local page (`file:`, `localhost`, `127.0.0.1`, a host of a private network) after the first draw, elsewhere not. */
     check?: boolean;
     /** The changes of the user, with v-model:state. */
     state?: State | null;

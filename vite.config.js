@@ -229,6 +229,10 @@ export default defineConfig(({ command }) => {
             // the days differ by the changes of the daylight saving time of a zone;
             // TEST_TZ runs the tests in another one, e.g. UTC (npm run test:utc)
             env: { TZ: process.env.TEST_TZ || 'Europe/Vienna' },
+            // the page of the tests of jsdom is none of an author, so the check
+            // does not run by itself (see localPage of comp/app.js; its tests
+            // set the url of a local page)
+            environmentOptions: { jsdom: { url: 'http://example.test:3000/' } },
             // the worktrees of agents, e.g. of Claude Code, have tests of their own
             exclude: ['**/node_modules/**', '.claude/**'],
             // npm run test:coverage: the lines of src/ the tests run, without

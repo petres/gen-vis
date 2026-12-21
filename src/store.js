@@ -213,7 +213,8 @@ class Store {
      * defUrl. data are rows or a CSV/JSON string, if it is null it is loaded
      * from the url given in the def. state is applied to the def, see
      * utils/state.js. check logs the warnings of the check of the definition
-     * (validateDef) in the console, it is only loaded then. Returns false if
+     * (validateDef) in the console, it is only loaded then, of `'auto'` by
+     * `checkLater()` after the draw (see comp/app.js). Returns false if
      * a newer init was started meanwhile,
      * its result (or its error) is the one of the store.
      */
