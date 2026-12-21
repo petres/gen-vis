@@ -33,13 +33,10 @@ version, or need an alias for a while.
 ## Defaults which surprise
 
 - The text of `label` is larger than the labels of the ticks.
-- The `marks` of a child without ids replace the marks of its parent without a message.
 
 ## The check
 
 - Only the first error of an expression is reported.
-- A closed set of attributes per mark type (with a way out) would report every unknown key of a mark;
-  today the check warns of keys which are no attribute of the element.
 - Without the check most mistakes are silent in the browser (a page without `data-check`). The
   warnings of the draw could name the check once when a chart is empty.
 

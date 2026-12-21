@@ -918,7 +918,7 @@ describe('the props of a path per group (lines and areas) of an expression of a 
         // of the dims of `by`, the props of their categories, globals and sizes none
         expect(validateDef({ ...def([{ type: 'area', by: 'country', fill: color, opacity: '=@innerWidth > 300 ? 1 : 0.5', props: { 'data-c': '@country:formatted', 'data-m': '@y:scaled:max' } }]), globals: { focus: 'AT' } })).toEqual([]);
         // a line without `by` is one path of all rows
-        expect(validateDef(def([{ type: 'line', props: { title: '@x' } }]))).toEqual([`marks[0].title: a line is a path per group of its rows, its 'title' is one per path: '@x' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`]);
+        expect(validateDef(def([{ type: 'line', props: { title: '@x' } }]))).toEqual([`marks[0].props.title: a line is a path per group of its rows, its 'title' is one per path: '@x' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`]);
         // not of points, one per row
         expect(validateDef(def([{ type: 'point', by: 'country', r: '@y' }]))).toEqual([]);
     });

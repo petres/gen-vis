@@ -32,6 +32,7 @@ import { ownKeys } from "@/marks/keys";
 import { similar, pixelsOf } from "@/utils/warn";
 import { quoted, say, suggest } from "@/utils/messages";
 import { parentsOf } from "@/utils/load";
+import { mergeAll } from "@/utils/def";
 import { geoProjection, height as defaultHeight } from "@/schema/defaults";
 
 // the check which runs by itself on a local page after the draw (`check`
@@ -2059,8 +2060,31 @@ const checkResolved = (authored, names, rows) => {
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, implicit: f.implicit, parents: parentsOf.get(authored) ?? [] })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...stackFilters(resolved, readers),
-        ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine), ...colorWarnings(resolved, columns)];
+        ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine), ...colorWarnings(resolved, columns), ...replacedMarks(authored)];
     return { resolved, warnings };
+};
+
+/**
+ * The marks of a child which replace the marks of its parents with ids
+ * (see "Parents and mixins" of docs/definition.md): a list of marks is
+ * merged by ids only if all of its marks have one, else it replaces the
+ * list of the parents. Ids of the parents are written to be merged into, so
+ * the ones the definition (`authored`, merged with its parents) lost are
+ * named; ids on all marks of the child merge them, { "id": …, "type": null }
+ * removes one on purpose. Marks of parents without ids are replaced
+ * without a message.
+ */
+const replacedMarks = authored => {
+    const parents = parentsOf.get(authored) ?? [];
+    if (parents.length == 0)
+        return [];
+    // (lists of ids on all marks are merged, a mark of the parents is lost on purpose then, of "type": null)
+    const hasId = m => typeof m?.id == 'string' || typeof m?.id == 'number';
+    const before = listOf(mergeAll(parents).marks), after = listOf(authored.marks);
+    const kept = new Set(after.map(m => m?.id));
+    const lost = before.filter(m => hasId(m) && !kept.has(m.id)).map(m => m.id);
+    return lost.length == 0 || (before.every(hasId) && after.every(hasId)) ? [] : [['marks', `the marks replace the ones of the parent${parents.length > 1 ? 's' : ''} with the id${lost.length > 1 ? 's' : ''} ${quoted(lost)}: `
+        + `a list of marks is merged by ids only if all of its marks have one (a new id adds a mark, e.g. { "id": "${lost[0]}", "type": null } removes one)`]];
 };
 
 // a line, a point or a text with `stack` which reads the stacks of bars,

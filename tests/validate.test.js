@@ -252,6 +252,19 @@ describe('validateDef', () => {
         ]);
     });
 
+    test('the marks of a child without ids replace the ones of its parent, a message names the ids of the parent it loses', async () => {
+        const six = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
+        const child = async (marks, parent = { marks: [{ id: 'points', type: 'point' }, { id: 'labels', type: 'label', text: '@y' }] }) =>
+            validateDef(await resolveParents({ ...base(), $schema: six, marks, parent: 'parent.json' }, 'http://x/def.json', () => JSON.stringify(parent)));
+        expect(await child([{ type: 'line' }])).toEqual([`marks: the marks replace the ones of the parent with the ids 'points', 'labels': `
+            + `a list of marks is merged by ids only if all of its marks have one (a new id adds a mark, e.g. { "id": "points", "type": null } removes one)`]);
+        // ids on all of them merge them, "type": null removes one on purpose
+        expect(await child([{ id: 'points', fill: 'red' }, { id: 'line', type: 'line' }])).toEqual([]);
+        expect(await child([{ id: 'points', type: null }, { id: 'labels', type: null }, { id: 'line', type: 'line' }])).toEqual([]);
+        // the marks of a parent without ids are replaced without a message
+        expect(await child([{ type: 'line' }], { marks: [{ type: 'point' }] })).toEqual([]);
+    });
+
     test('unknown mark types and categories', () => {
         const def = base();
         def.marks = [{ ...def.marks, type: 'path', by: ['land'] }];
