@@ -2723,7 +2723,7 @@ describe('texts in several languages', () => {
                 categories: { Wien: { name: { de: 'Wien', en: 'Vienna' } }, Tirol: { name: 'Tirol' } } },
         },
         marks: [{ type: 'line', by: 'c' }, { type: 'rule', y: 1500, label: { de: 'Ziel', en: 'Target' } },
-            { type: 'text', x: 2020, y: 3000, text: { de: 'Hoch', en: 'High' } }],
+            { type: 'text', x: 2020, y: 1500, text: { de: 'Hoch', en: 'High' } }],
     });
     const data = 'year,value,land\n2020,1000,Wien\n2021,2000,Wien\n2020,3000,Tirol\n2021,3500,Tirol';
     const texts = el => ({
