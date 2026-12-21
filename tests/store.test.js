@@ -640,8 +640,8 @@ describe('controls of the values of a column (review of 4.1)', () => {
 
     test('the names of a format in the language of the definition, also of a format per language', async () => {
         let s = createStore();
-        await s.init({ def: monthDef('%B', 'en'), data: monthData });
-        expect(names(s)).toEqual(['September', 'October']);
+        await s.init({ def: monthDef('%B', 'de'), data: monthData });
+        expect(names(s)).toEqual(['September', 'Oktober']);
         s = createStore();
         await s.init({ def: monthDef({ de: '%B %Y', en: '%B, %Y' }, 'en'), data: monthData });
         expect(names(s)).toEqual(['September, 2026', 'October, 2026']);

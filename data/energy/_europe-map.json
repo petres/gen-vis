@@ -1,5 +1,6 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "locale": "de",
     "height": "=steps(@totalWidth, {0: 340, 450: 420, 550: 500})",
     "margins": {"top": 10, "right": 10, "bottom": 10, "left": 10},
     "coord": "geo",

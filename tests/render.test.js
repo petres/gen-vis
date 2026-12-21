@@ -536,7 +536,7 @@ describe('events and slots', () => {
         expect(el.querySelector('.vis-hover-title').innerHTML).toBe('<b>2020</b> (Mio.)');
         expect(el.querySelector('.vis-hover table')).toBeNull();
         const rows = [...el.querySelectorAll('.vis-hover-row')];
-        expect(rows.map(r => r.innerHTML)).toEqual(['Tirol: <i>2,0</i> Mio. (2)', 'Wien: <i>1,0</i> &lt;u&gt; (1)']);
+        expect(rows.map(r => r.innerHTML)).toEqual(['Tirol: <i>2.0</i> Mio. (2)', 'Wien: <i>1.0</i> &lt;u&gt; (1)']);
         expect(rows.map(r => r.classList.contains('vis-nearest'))).toEqual([true, false]);
 
         const { validateDef } = await import('@/utils/validate');
@@ -565,8 +565,8 @@ describe('events and slots', () => {
         await nextTick();
         const cells = [...el.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(tr => [...tr.cells].filter(td => !td.classList.contains('vis-swatch')).map(td => [td.dataset.dim, td.dataset.prop ?? null, td.textContent]));
         expect(cells).toEqual([
-            [['c', null, 'Tirol'], ['c', 'unit', 'Tsd.'], ['y', null, '2,0']],
-            [['c', null, 'Wien'], ['c', 'unit', 'Mio.'], ['y', null, '1,0']],
+            [['c', null, 'Tirol'], ['c', 'unit', 'Tsd.'], ['y', null, '2.0']],
+            [['c', null, 'Wien'], ['c', 'unit', 'Mio.'], ['y', null, '1.0']],
         ]);
 
         // without the name
@@ -574,7 +574,7 @@ describe('events and slots', () => {
         const other = await mount({ def, data: lineData });
         other.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 40, clientY: 150 }));
         await nextTick();
-        expect([...other.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(tr => tr.textContent)).toEqual(['Tsd.2,0', 'Mio.1,0']);
+        expect([...other.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(tr => tr.textContent)).toEqual(['Tsd.2.0', 'Mio.1.0']);
     });
 
     // the styles of the rows of the props of their categories, e.g. the lines
@@ -645,7 +645,7 @@ describe('events and slots', () => {
         expect(el.querySelector('.vis-footer small').textContent).toBe('Quelle!');
         el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 549, clientY: 0 }));
         await nextTick();
-        expect(el.querySelector('.vis-hover .own').textContent).toBe('2023: Wien, Tirol 4,0 2,0');
+        expect(el.querySelector('.vis-hover .own').textContent).toBe('2023: Wien, Tirol 4.0 2.0');
         expect(el.querySelector('.vis-hover table')).toBeNull();
         expect(errors).toEqual([]);
     });
@@ -1107,8 +1107,8 @@ describe('formatted values', () => {
         def.globals = { g: 0.25 };
         const el = await mount({ def, data: lineData.replace('2023,4,40,Wien', '2023,1234.5,40,Wien') });
         const texts = [...el.querySelectorAll('g.vis-mark text')];
-        expect(texts.map(t => t.textContent)).toEqual(['1.234,50', '2,00']);
-        expect(texts.map(t => t.getAttribute('data-x'))).toEqual(['2023,0', '2023,0']);
+        expect(texts.map(t => t.textContent)).toEqual(['1,234.50', '2.00']);
+        expect(texts.map(t => t.getAttribute('data-x'))).toEqual(['2023.0', '2023.0']);
         expect(texts[0].getAttribute('data-g')).toBe('25%');
 
         // the default of the locale, dates
@@ -1118,7 +1118,7 @@ describe('formatted values', () => {
         dates.marks = { type: 'text', by: 'c', text: '@y:formatted', 'data-d': '@x:formatted', 'data-m': "=format(@x, '%b %Y')" };
         const other = await mount({ def: dates, data: 'date,value,land\n2020-03-15,1234.5,Wien' });
         const text = other.querySelector('g.vis-mark text');
-        expect([text.textContent, text.getAttribute('data-d'), text.getAttribute('data-m')]).toEqual(['1234,5', '15.03.2020', 'Mrz 2020']);
+        expect([text.textContent, text.getAttribute('data-d'), text.getAttribute('data-m')]).toEqual(['1234.5', '3/15/2020', 'Mar 2020']);
         expect(errors).toEqual([]);
     });
 });
@@ -1149,9 +1149,9 @@ describe('horizontal bars and several value axes', () => {
         el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 500, clientY: 10 + y }));
         await nextTick();
         expect(el.querySelector('.vis-hover-title').textContent).toBe('2023');
-        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Tirol2,0', 'Wien4,0']);
+        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Tirol2.0', 'Wien4.0']);
         // the segment under the pointer, Tirol from 4 to 6
-        expect(el.querySelector('.vis-hover tr.vis-nearest').textContent).toBe('Tirol2,0');
+        expect(el.querySelector('.vis-hover tr.vis-nearest').textContent).toBe('Tirol2.0');
         expect(highlighted(el, 'rect')).toHaveLength(1);
         const line = el.querySelector('.vis-hover-marker line');
         expect(line.getAttribute('y1')).toBe(line.getAttribute('y2'));
@@ -1171,10 +1171,10 @@ describe('horizontal bars and several value axes', () => {
             await nextTick();
             return [...el.querySelectorAll('.vis-hover tr')].map(tr => [...tr.cells].filter(td => !td.classList.contains('vis-swatch')).map(td => td.textContent));
         };
-        expect(await values(def)).toEqual([['Tirol', '2,0'], ['Wien', '1,0']]);
+        expect(await values(def)).toEqual([['Tirol', '2.0'], ['Wien', '1.0']]);
         def.dims.y2.hover = { format: '.0f' };
         // two values: a row of their names above
-        expect(await values(def)).toEqual([['', 'y', 'y2'], ['Tirol', '2,0', '20'], ['Wien', '1,0', '10']]);
+        expect(await values(def)).toEqual([['', 'y', 'y2'], ['Tirol', '2.0', '20'], ['Wien', '1.0', '10']]);
     });
 
     test('a dim of a channel with an axis of its own is a second axis of its own scale, not the one of the axis of the channel', async () => {
@@ -1227,13 +1227,13 @@ describe('transforms', () => {
             return [...el.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(tr => tr.textContent);
         };
         // 2023 of 2020 = 100: Wien 4 of 1, Tirol 2 of 2
-        expect(await values()).toEqual(['Wien400,0', 'Tirol100,0']);
+        expect(await values()).toEqual(['Wien400.0', 'Tirol100.0']);
         const slider = el.querySelector('.vis-slider input');
         slider.value = 2;
         slider.dispatchEvent(new Event('change'));
         await nextTick();
         // of 2022: Wien 4 of 3
-        expect(await values()).toEqual(['Wien133,3', 'Tirol100,0']);
+        expect(await values()).toEqual(['Wien133.3', 'Tirol100.0']);
 
         const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
         const blobs = [];
@@ -1413,7 +1413,7 @@ describe('extensions', () => {
         expect(Object.keys(store.dim('c').categories)).toEqual(['Wien', 'Tirol']);
         expect(store.def.marks[0].type).toBe('test:store');
         expect(store.prop('c', 'Wien').color).toBe('red');
-        expect(store.format(',.1f', 'y')(1234.5)).toBe('1.234,5');
+        expect(store.format(',.1f', 'y')(1234.5)).toBe('1,234.5');
         expect(store.text('Title of {t}')).toBe('Title of now');
         expect(store.rows).toHaveLength(8);
         expect(store.scope.t).toBe('now');
@@ -1510,20 +1510,20 @@ describe('locale and font', () => {
     // thousands separators of a domain reaching 10 000
     const bigData = 'year,value,land\n2020,10000,Wien\n2021,25000,Wien';
 
-    test('german by default, also the ticks of axes without format', async () => {
+    test('english by default, also the ticks of axes without format', async () => {
         const def = lineDef();
-        def.dims.x.axis.format = ',.1f';
-        const el = await mount({ def, data: bigData });
-        expect(labels(el, 'bottom')).toContain('2.020,0');
-        expect(labels(el, 'left')).toContain('20.000');
-    });
-
-    test('a built-in locale', async () => {
-        const def = lineDef({ locale: 'en' });
         def.dims.x.axis.format = ',.1f';
         const el = await mount({ def, data: bigData });
         expect(labels(el, 'bottom')).toContain('2,020.0');
         expect(labels(el, 'left')).toContain('20,000');
+    });
+
+    test('a built-in locale', async () => {
+        const def = lineDef({ locale: 'de' });
+        def.dims.x.axis.format = ',.1f';
+        const el = await mount({ def, data: bigData });
+        expect(labels(el, 'bottom')).toContain('2.020,0');
+        expect(labels(el, 'left')).toContain('20.000');
     });
 
     test('a locale merged into a built-in one', async () => {
@@ -1536,7 +1536,9 @@ describe('locale and font', () => {
         const def = lineDef();
         def.dims.x = { column: 'date', type: 'date', scale: { type: 'time' } };
         const el = await mount({ def, data: 'date,value,land\n2020-01-15,1,Wien\n2020-05-15,2,Wien' });
-        expect(labels(el, 'bottom')).toContain('März');
+        expect(labels(el, 'bottom')).toContain('March');
+        const de = await mount({ def: { ...def, locale: 'de' }, data: 'date,value,land\n2020-01-15,1,Wien\n2020-05-15,2,Wien' });
+        expect(labels(de, 'bottom')).toContain('März');
     });
 
     test('an unknown locale is an error', async () => {
@@ -1565,8 +1567,8 @@ describe('locale and font', () => {
 
     test('the currency of the german locale', async () => {
         const { getLocale } = await import('@/utils/locale');
-        expect(getLocale().number.format('$,.2f')(1234.5)).toBe('1.234,50 €');
-        expect(getLocale('en').number.format('$,.2f')(1234.5)).toBe('$1,234.50');
+        expect(getLocale('de').number.format('$,.2f')(1234.5)).toBe('1.234,50 €');
+        expect(getLocale().number.format('$,.2f')(1234.5)).toBe('$1,234.50');
     });
 
     test('the values of the hover without format in the locale, years without separators', async () => {
@@ -1578,25 +1580,26 @@ describe('locale and font', () => {
             await nextTick();
             return [el.querySelector('.vis-hover-title').textContent, ...[...el.querySelectorAll('.vis-hover td.vis-value')].map(td => td.textContent)];
         };
-        expect(await values('year,value,land\n2020,1234.5,Wien\n2021,0.25,Wien')).toEqual(['2020', '1234,5']);
-        expect(await values('year,value,land\n2020,12345.678,Wien\n2021,0.25,Wien')).toEqual(['2020', '12.345,678']);
-        expect(await values('year,value,land\n2020,12345.678,Wien\n2021,0.25,Wien', 'en')).toEqual(['2020', '12,345.678']);
-        expect(await values('year,value,land\n2020,0.1234567891,Wien\n2021,0.25,Wien')).toEqual(['2020', '0,123457']);
+        expect(await values('year,value,land\n2020,1234.5,Wien\n2021,0.25,Wien')).toEqual(['2020', '1234.5']);
+        expect(await values('year,value,land\n2020,12345.678,Wien\n2021,0.25,Wien')).toEqual(['2020', '12,345.678']);
+        expect(await values('year,value,land\n2020,12345.678,Wien\n2021,0.25,Wien', 'de')).toEqual(['2020', '12.345,678']);
+        expect(await values('year,value,land\n2020,0.1234567891,Wien\n2021,0.25,Wien')).toEqual(['2020', '0.123457']);
 
         const { getLocale } = await import('@/utils/locale');
         const date = getLocale().valueFormat({ type: 'date', scale: { type: 'time' } });
-        expect(date(new Date(2024, 2, 5))).toBe('05.03.2024');
+        expect(date(new Date(2024, 2, 5))).toBe('3/5/2024');
+        expect(getLocale('de').valueFormat({ type: 'date', scale: { type: 'time' } })(new Date(2024, 2, 5))).toBe('05.03.2024');
         expect(getLocale().valueFormat({ type: 'categorical' })('Wien')).toBe('Wien');
     });
 
     test('dates of times of the day have the time by default (they were all the date of their day)', async () => {
         const labels = async data => [...(await mount({ def: { dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }, { type: 'label', text: '@x:formatted', anchor: 'top' }] }, data }))
             .querySelectorAll('g.vis-mark text')].map(t => t.textContent);
-        expect(await labels('d,v\n2024-01-01 06:00,1\n2024-01-01 18:00,2')).toEqual(['01.01.2024 06:00', '01.01.2024 18:00']);
+        expect(await labels('d,v\n2024-01-01 06:00,1\n2024-01-01 18:00,2')).toEqual(['1/1/2024 06:00', '1/1/2024 18:00']);
         // days stay dates, also of a utc scale
-        expect(await labels('d,v\n2024-01-01,1\n2024-01-02,2')).toEqual(['01.01.2024', '02.01.2024']);
+        expect(await labels('d,v\n2024-01-01,1\n2024-01-02,2')).toEqual(['1/1/2024', '1/2/2024']);
         const utc = await mount({ def: { dims: { x: { column: 'd', scale: { type: 'utc' } }, y: 'v' }, marks: [{ type: 'label', text: '@x:formatted' }] }, data: 'd,v\n2024-01-01,1\n2024-01-02 12:30,2' });
-        expect([...utc.querySelectorAll('g.vis-mark text')].map(t => t.textContent)).toEqual(['01.01.2024 00:00', '02.01.2024 12:30']);
+        expect([...utc.querySelectorAll('g.vis-mark text')].map(t => t.textContent)).toEqual(['1/1/2024 00:00', '1/2/2024 12:30']);
     });
 
     test('the font', async () => {
@@ -2614,9 +2617,9 @@ describe('the ticks of whole numbers and of periods', () => {
         expect([...el.querySelectorAll('g.vis-axis-left g.tick text')].map(t => t.textContent)).toEqual(['1', '2', '3']);
         // decimals of the data, and a domain beyond 10 000 with separators
         const el2 = await mount({ def: years, data: 'year,value,land\n0.5,1,Wien\n2,2,Wien' });
-        expect(labels(el2)).toContain('0,6');
+        expect(labels(el2)).toContain('0.6');
         const el3 = await mount({ def: years, data: 'year,value,land\n0,1,Wien\n20000,2,Wien' });
-        expect(labels(el3)).toContain('10.000');
+        expect(labels(el3)).toContain('10,000');
         expect(errors).toEqual([]);
     });
 
@@ -3147,14 +3150,14 @@ describe('the texts of html of an expression (review of 5.2)', () => {
 
 describe('format() of an expression of only globals (review of 5.2)', () => {
     test('is in the locale of the chart (it was the plain value)', async () => {
-        const def = { title: "=format(@g, '.1f')", globals: { g: 1.25 }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
+        const def = { locale: 'de', title: "=format(@g, '.1f')", globals: { g: 1.25 }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
         const el = await mount({ def, data: [{ x: 1, y: 1 }, { x: 2, y: 2 }] });
         expect(el.querySelector('.vis-title').textContent).toBe('1,3');
     });
     test('of a locale of a global', async () => {
-        const def = { locale: '=@lang', title: "=format(@g, '.1f')", globals: { g: 1.25, lang: 'en' }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
+        const def = { locale: '=@lang', title: "=format(@g, '.1f')", globals: { g: 1.25, lang: 'de' }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
         const el = await mount({ def, data: [{ x: 1, y: 1 }, { x: 2, y: 2 }] });
-        expect(el.querySelector('.vis-title').textContent).toBe('1.3');
+        expect(el.querySelector('.vis-title').textContent).toBe('1,3');
     });
 });
 

@@ -6,7 +6,7 @@ Values can be expressions: `"=@innerWidth * 0.5"`, `"@globals.year"`, `"=match(@
 The other keys of a mark are the attributes of its svg elements, of the props of the row (`"stroke": "@color"`,
 `"r": 3`, `"fill-opacity": 0.5`); a dim's categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).
 Texts in several languages are objects of language tags, e.g. `"title": { "de": "Bevölkerung", "en": "Population" }`.
-Defaults: numbers and dates in German (`"locale": "de"`: `1.234,5`; `"en"` for English); a dim which colors a mark
+Defaults: numbers, dates and buttons in English (`"locale": "en"`: `1,234.5`; `"de"`: `1.234,5`; without a locale the one of `language`); a dim which colors a mark
 has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); annotations below the
 marks (`"layer": "above"` over them); the margins measured (leave them out).
 
@@ -20,6 +20,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
     "data": "data.csv",
     "transform": [{ "type": "filter", "expr": "@Bundesland != 'ÖSTERREICH'" }],
     "title": "Bevölkerung nach Bundesland",
+    "locale": "de",
     "height": 300,
     "dims": {
         "x": "Jahr",

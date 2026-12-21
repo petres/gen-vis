@@ -89,9 +89,10 @@ the pointer; a value of the other axis).
 
 - **Listed `categories` are all of them.** The check names the fix; a closed list is how
   energy-monitor selects its series.
-- **The locale is `de`**, annotations are below the marks, a legend lists its categories also when
-  a filter removed their rows. The first pages say it (E12). Changing them would change every chart
-  for a gain on the first day only.
+- Annotations are below the marks, a legend lists its categories also when a filter removed their
+  rows. The first pages say it (E12). Changing them would change every chart for a gain on the
+  first day only. (**The locale** was in this list as `de`: it is `en` in 6, `migrate` writes
+  `"locale": "de"`, section 5.)
 - **A band scale of dates**, `fit`, `overlap` and `place` of maps against labels of areas: not
   looked at closely enough to decide; they stay in `todo/language.md`.
 - **Annotations stay** as the short way to write reference lines, bands and texts. They are
@@ -201,7 +202,9 @@ gen-vis migrate <files or directories> [--write] [--check] [--root <dir>] [--jso
 - **A file is migrated by itself**: the renames need no parents. A changed default (the legend)
   needs the resolved chain: `migrate` resolves each chart and writes the old default
   (`"legend": false`) into the root-most file of its chain which declares the dim and is migrated
-  in the same run, so a shared parent gets it once (the lead's decision of 2026-12-20).
+  in the same run, so a shared parent gets it once (the lead's decision of 2026-12-20). So does the
+  locale, `en` in 6: `"locale": "de"` into the root-most file of a chain without `locale` and
+  `language`.
 - **Notes** for what it will not decide, with the path: a `scale.order` on a dim of colors, a
   number on a line it wrote as `literal(n)`.
 

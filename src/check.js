@@ -19,3 +19,5 @@ export { resolve, variants } from '@/utils/resolve';
 // migrate`, see docs/migration-6.md), of a definition and of the legends of
 // the chain of a chart
 export { migrate as migrateDef, chainLegends } from '@/v5/rules.js';
+// the locale of 5 by default (de, 6: en) of the chain of a chart
+export { chainLocale } from '@/v5/rules.js';

@@ -287,7 +287,7 @@
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
-                        "base": { "type": "string", "description": "de, en or a language of Intl.", "default": "de" },
+                        "base": { "type": "string", "description": "de, en or a language of Intl.", "default": "en" },
                         "texts": {
                             "type": "object",
                             "additionalProperties": false,
@@ -313,7 +313,7 @@
                                 "keys": { "type": "string", "description": "The description of the keys of the hover." },
                                 "total": {
                                     "type": "string",
-                                    "description": "The name of the row of the sum of the stacked values of the hover (hover.total true), Gesamt of de."
+                                    "description": "The name of the row of the sum of the stacked values of the hover (hover.total true), Total of en, Gesamt of de."
                                 }
                             },
                             "description": "The titles of the buttons, the texts of screen readers and the name of the total of the hover."
@@ -344,7 +344,7 @@
                     }
                 }
             ],
-            "description": "Number and date formats, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one."
+            "description": "Number and date formats and the texts of the buttons and screen readers, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one; without one the one of `language` (if it is one), else en."
         },
         "margins": {
             "anyOf": [

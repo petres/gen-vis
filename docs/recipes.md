@@ -785,8 +785,8 @@ the histograms of x and y beside it, in
 
 ## Things to know
 
-- The default locale is `de` (decimal commas, `1.234,5`): `"locale": "en"`
-  for English numbers and dates.
+- The default locale is `en` (`1,234.5`, English months and buttons):
+  `"locale": "de"` for German ones, `language` for the ones of the texts.
 - The categories of a vertical axis run from the top down, `reverse` puts the
   first one at the bottom; a horizontal axis runs from the left.
 - The keys of an object of a `filter` are dims, not columns:

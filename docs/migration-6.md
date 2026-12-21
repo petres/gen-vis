@@ -37,6 +37,7 @@ npx gen-vis migrate data/ --check      # exit code 1 if a file would change (CI)
 |---|---|
 | `"$schema": ".../gen-vis@5/schema.json"` | `"$schema": ".../gen-vis@6/schema.json"` |
 | a dim which colors a mark has no legend without `legend` | it has one by default; `"legend": false` none (below) |
+| without `locale` and `language`: numbers, dates and the texts of the buttons in German (`1.234,5`) | in English (`1,234.5`); `"locale": "de"` German (below) |
 | `"scale": { "domain": [0, 100], "pad": 0.1 }` of a dim, also `zero`, `nice`, `include`, `reverse` | `"domain": [0, 100], "pad": 0.1` of the dim (the scale keeps `type`, `range`, `padding`, `orientation`, `of`, ...) |
 | `"scale": { "order": { "by": "x", "descending": true } }` | `"order": { "by": "x", "descending": true }` of the dim (also `"ascending"`, `"descending"`, `"rows"`, a list of keys, as before) |
 | `"axis": { "domain": { "props": {...} } }` (the line of the axis) | `"axis": { "line": { "props": {...} } }` |
@@ -85,6 +86,29 @@ in 6 unless it says `"legend": false`. 5 drew one only with `legend`.
   is. A file which declares such a dim and is not migrated (e.g. a parent
   of an url) gets a note.
 - To take the new default, delete those lines after the migration.
+
+### The locale by default
+
+A chart without `locale` is drawn in English in 6: `1,234.5`, `March`,
+`Save as PNG`, `Total` of the hover. 5 drew it in German (`de`). The rule
+is the same in both: without a `locale` the `language` of the texts is the
+locale (if it is one, e.g. `de` or a language of `Intl`), else the
+default, which is `en` in 6.
+
+```json
+// 5: German numbers by default
+{ "$schema": ".../gen-vis@5/schema.json", "data": "data.csv", "title": "Bevölkerung", ... }
+// 6, as gen-vis migrate writes it
+{ "$schema": ".../gen-vis@6/schema.json", "data": "data.csv", "locale": "de", "title": "Bevölkerung", ... }
+```
+
+- A chart whose file is of 5 is drawn in `de` in the browser, as before.
+- `gen-vis migrate` writes `"locale": "de"` into the root-most file of the
+  chain of each chart of 5 which sets neither `locale` nor `language` (after
+  its `$schema`, `parent` and `data`), so a shared parent gets it once. Not
+  into a parent of a chart whose `language` is its locale: that chart would
+  be German then; if the parent is drawn alone too, it gets a note.
+- An English chart of 5 which said `"locale": "en"` can drop it.
 
 ## `gen-vis migrate`
 

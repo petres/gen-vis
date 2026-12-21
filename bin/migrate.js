@@ -8,7 +8,9 @@
 // ones of the files which name it. A chart of 5 draws no legend of a dim
 // without `legend`, one of 6 draws one of a dim which colors a mark: the
 // root-most file of its chain which declares the dim and is migrated gets
-// "legend": false, if no file of the chain sets a legend of it. `-` is a
+// "legend": false, if no file of the chain sets a legend of it. A chart of 5
+// without a locale and a language is drawn in de, one of 6 in en: the
+// root-most file of its chain which is migrated gets "locale": "de". `-` is a
 // definition of stdin, e.g. of a program which keeps its definitions
 // elsewhere (as YAML): its parents relative to the working directory.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -60,7 +62,7 @@ export const filesOf = inputs => {
  * a definition of 5 also without `$schema`.
  */
 export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) => {
-    const { migrateDef, chainLegends } = await import(checkModule);
+    const { migrateDef, chainLegends, chainLocale } = await import(checkModule);
     const given = filesOf(inputs);
     const errors = [];
     // the files read, of the inputs and the parents of their definitions
@@ -194,6 +196,41 @@ export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) =
             target.def.dims[dim] = typeof d == 'string' ? { column: d, legend: false } : { ...d, legend: false };
             target.changes.push({ path: `dims.${dim}.legend`, message: `a dim of the colors of a mark has a legend by default in gen-vis 6, "legend": false keeps the chart${part == chart ? '' : ` ${path.relative(path.dirname(part.file), chart.file)}`} of 5` });
         });
+    });
+    // the locale of the charts of 5 by default, de (6: en): "locale": "de"
+    // into the root-most file of the chain which is migrated, not one of the
+    // chain of a chart whose language is its locale (it would be de then; a
+    // parent of such a chart which is drawn alone gets a note)
+    const charts5 = targets.filter(r => versionOf(r) === 5 && defs.includes(r));
+    const languageParts = new Set(defs.flatMap(r => {
+        const parts = chainOf(r);
+        const sets = key => parts.some(p => p.def[key] != null);
+        return sets('language') && !sets('locale') ? parts : [];
+    }));
+    charts5.forEach(chart => {
+        const parts = chainOf(chart);
+        let old;
+        try {
+            old = chainLocale(parts.map(p => migratedOf(p).def));
+        } catch (error) {
+            migratedOf(chart).notes.push({ path: '', message: `the locale of the chart is not known: ${error.message}` });
+            return;
+        }
+        if (!old)
+            return;
+        const part = parts.find(p => targets.includes(p) && !languageParts.has(p));
+        if (!part) {
+            migratedOf(chart).notes.push({ path: 'locale', message: `the locale is en by default in gen-vis 6, "locale": "de" keeps the chart of 5, it is not written into a parent of a chart whose language is its locale` });
+            return;
+        }
+        const target = migratedOf(part);
+        if (target.def.locale === 'de')
+            return;
+        // (after the $schema, the parents and the data, as the files of gen-vis write it)
+        const keys = Object.keys(target.def);
+        const at = Math.max(...['$schema', 'parent', 'data'].map(k => keys.indexOf(k))) + 1;
+        target.def = Object.fromEntries([...keys.slice(0, at).map(k => [k, target.def[k]]), ['locale', 'de'], ...keys.slice(at).map(k => [k, target.def[k]])]);
+        target.changes.push({ path: 'locale', message: `the locale is en by default in gen-vis 6, "locale": "de" keeps the chart${part == chart ? '' : ` ${path.relative(path.dirname(part.file), chart.file)}`} of 5` });
     });
     const results = targets.map(r => {
         const m = migratedOf(r);

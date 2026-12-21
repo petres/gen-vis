@@ -80,6 +80,18 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
 - The legend by default: a dim of `dims` whose categories or scale color a mark (the `by` of a mark
   in the colors of its categories, a dim of `fill` or `stroke`) has a legend unless
   `"legend": false` (5: only with `legend`; 2 of the failed first attempts of the review, E11).
+- The locale by default is `en` (5: `de`): a chart without `locale` writes its numbers and dates
+  in English (`1,234.5`, `March`) and its buttons, its texts for screen readers and the total of
+  the hover in English (`Save as PNG`, `Total`). The rule is the one of 5 with another end:
+  without `locale` the `language` of the texts is the locale (if it is one), else `en`, so a page
+  which picks German texts gets German formats. A chart whose file is of 5 is drawn in `de`
+  (`withLocale5` of the part `v5`); `gen-vis migrate` writes `"locale": "de"` into the root-most
+  file of the chain of a chart of 5 which sets neither `locale` nor `language` (not into a parent
+  of a chart whose language is its locale, a note if that parent is drawn alone), `chainLocale(parts)`
+  of `@preschen/gen-vis/check` says it for build scripts. Of `data/` 31 files got it (the charts
+  in German), their snapshots and PNGs are the same; the corpus of 5 (29 files of `tests/v5/`)
+  draws as before and migrated passes the check of 6. Tests which are about the German formats
+  set `"locale": "de"`, the others expect the English ones.
 - `gen-vis migrate <files or dirs> [--write] [--check] [--root <dir>] [--json]` (`bin/migrate.js`)
   rewrites definitions of 5 as ones of 6 in the look of their files (it edits the text at the
   changed keys, `bin/json-text.js`), writes `"legend": false` where 6 would add a legend into the

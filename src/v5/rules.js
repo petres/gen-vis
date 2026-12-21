@@ -492,3 +492,24 @@ const withoutLegends = def => {
 const chainLegends = parts => legendDims(mergeAll(parts)).map(dim => ({
     dim, parts: parts.map((p, i) => isObject(p?.dims) && Object.hasOwn(p.dims, dim) ? i : -1).filter(i => i >= 0),
 }));
+
+// the defaults of 5 which 6 changed besides the legend: the locale (de, 6:
+// en) and the listed categories (all of them, 6: the other values of the
+// data follow them)
+export { chainLocale, withLocale5 };
+
+/**
+ * Whether the merged definition of a chart of 5 is drawn in the locale of 5
+ * by default, de: it sets no locale and no language (a language is the
+ * locale without one, in 5 as in 6); 6 draws it in en. `gen-vis migrate`
+ * writes "locale": "de" into the root-most file of its chain.
+ */
+const defaultLocale5 = def => isObject(def) && def.locale == null && def.language == null;
+
+// the merged definition of a chart of 5 with "locale": "de" if it has the
+// default one (see defaultLocale5), so it is drawn as by 5
+const withLocale5 = def => defaultLocale5(def) ? { ...def, locale: 'de' } : def;
+
+// whether the chain of a chart of 5 (its definitions as the ones of 6,
+// root-most first) has the locale of 5 by default, see defaultLocale5
+const chainLocale = parts => defaultLocale5(mergeAll(parts));

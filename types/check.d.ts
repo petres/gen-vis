@@ -32,3 +32,5 @@ export interface MigrationMessage { path: string, message: string }
 export declare function migrateDef(def: Record<string, unknown>, options?: { kind?: 'definition' | 'defaults', unambiguous?: boolean }): { def: Definition, changes: MigrationMessage[], notes: MigrationMessage[] };
 /** The legends a chart of 5 had not and 6 draws by default (a dim written in `dims` whose categories or scale color a mark): of the definitions of its chain as the ones of 6 (of migrateDef), root-most first, the dims and the indexes of the definitions which declare them; `"legend": false` in one of them keeps the chart of 5. */
 export declare function chainLegends(parts: Record<string, unknown>[]): { dim: string, parts: number[] }[];
+/** Whether a chart of 5 is drawn in the locale of 5 by default, `de` (6: `en`): its chain (the definitions as the ones of 6, of migrateDef, root-most first) sets no `locale` and no `language`; `"locale": "de"` in one of them keeps the chart of 5. */
+export declare function chainLocale(parts: Record<string, unknown>[]): boolean;

@@ -155,14 +155,14 @@ const definitions = {
                 more: string('The note below the table of the rows not drawn, {n} is their number, e.g. "… and {n} more rows".'),
                 chart: string('The kind of a facet with a hover, e.g. chart.'),
                 keys: string('The description of the keys of the hover.'),
-                total: string('The name of the row of the sum of the stacked values of the hover (hover.total true), Gesamt of de.'),
+                total: string('The name of the row of the sum of the stacked values of the hover (hover.total true), Total of en, Gesamt of de.'),
             }, 'The titles of the buttons, the texts of screen readers and the name of the total of the hover.'),
             number: describe({ type: 'object' }, 'See d3.formatLocale, e.g. decimal, thousands, grouping and currency ([prefix, suffix]).'),
             time: describe({ type: 'object' }, 'See d3.timeFormatLocale, e.g. date, months and shortMonths.'),
             timeTicks: object(Object.fromEntries(['millisecond', 'second', 'minute', 'hour', 'day', 'week', 'month', 'year'].map(k => [k, string()])),
                 'The formats of the ticks of time axes without format, by the interval of the date.'),
         }),
-    ], 'Number and date formats, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one.'),
+    ], 'Number and date formats and the texts of the buttons and screen readers, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one; without one the one of `language` (if it is one), else en.'),
 
     margins: anyOf([
         object(Object.fromEntries(['top', 'right', 'bottom', 'left'].map(side => [side, anyOf([ref('number'), constant('auto')])]))),

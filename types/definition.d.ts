@@ -28,7 +28,7 @@ export type Margins =
  */
 export type NumberValue = number | `=${string}` | `@${string}`;
 /**
- * Number and date formats, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one.
+ * Number and date formats and the texts of the buttons and screen readers, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one; without one the one of `language` (if it is one), else en.
  */
 export type Locale =
     | ('de' | 'en')
@@ -83,7 +83,7 @@ export type Locale =
                */
               keys?: string;
               /**
-               * The name of the row of the sum of the stacked values of the hover (hover.total true), Gesamt of de.
+               * The name of the row of the sum of the stacked values of the hover (hover.total true), Total of en, Gesamt of de.
                */
               total?: string;
           };

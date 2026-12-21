@@ -570,7 +570,7 @@ The texts, the sizes and the look are keys of the top level:
 - `hover` and `highlight`: see [`hover`](#hover) and [`highlight`](#highlight).
 
 `locale` sets the number and date formats of the axes and the hover, also of
-axes without `format` (also of `log` and `symlog` scales): `de` (the default) or `en`, a language of the browser
+axes without `format` (also of `log` and `symlog` scales): `en` (the default) or `de`, a language of the browser
 (`Intl`), e.g. `fr`, `it` or `de-CH`, or an object with a `base` locale and the
 parts which are changed, see d3's
 [formatLocale](https://d3js.org/d3-format#formatLocale) and
@@ -610,7 +610,7 @@ region (`de` of `de-AT`) or the first one. `language` is a tag or a global
 (`"@lang"`, e.g. of a control as above or of the page, see
 [globals](#globals-and-controls)), by default the language of `locale`;
 without a `locale` of its own the language is also the locale of the numbers
-and dates, e.g. the names of the months (a language of `Intl` is loaded with
+and dates (else they are in `en`), e.g. the names of the months (a language of `Intl` is loaded with
 the definition if it is a value of the global of a control or the
 global). The texts which can be in several languages are the title, the
 subtitle, the source and `empty`, `title`, `row` and `total` of `hover`, of

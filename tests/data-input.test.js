@@ -369,9 +369,9 @@ describe('the dates of a column of a transform in the time format of the dim (pa
     };
 
     test('the hover title of a date dim of a calc, as of the same column of the data', async () => {
-        expect(await title(await mount({ def: def({ column: 'd', parse: '%Y-%m' }, false), data: csv }))).toBe('Dezember 2021');
-        expect(await title(await mount({ def: def({ column: 'date', parse: '%Y-%m' }), data: csv }))).toBe('Dezember 2021');
-        expect(await title(await mount({ def: def({ column: 'date', type: 'date', parse: '%Y-%m' }), data: csv }))).toBe('Dezember 2021');
+        expect(await title(await mount({ def: def({ column: 'd', parse: '%Y-%m' }, false), data: csv }))).toBe('December 2021');
+        expect(await title(await mount({ def: def({ column: 'date', parse: '%Y-%m' }), data: csv }))).toBe('December 2021');
+        expect(await title(await mount({ def: def({ column: 'date', type: 'date', parse: '%Y-%m' }), data: csv }))).toBe('December 2021');
         expect(errors).toEqual([]);
     });
 
@@ -539,7 +539,7 @@ describe('the time format of a dim (parse) (review of 5.2)', () => {
         expect(dates('%e.%m.%Y', '1.06.2024')).toEqual([Date.UTC(2024, 5, 1)]);
         // times since 1970, of a weekday which is the one of the date (of the default locale, de)
         expect(dates('%Q', '1704067200000', '0001704067200000')).toEqual([1704067200000, 1704067200000]);
-        expect(dates('%a %d.%m.%Y', 'Sa 01.06.2024', 'Mo 01.06.2024')).toEqual([Date.UTC(2024, 5, 1), null]);
+        expect(dates('%a %d.%m.%Y', 'Sat 01.06.2024', 'Mon 01.06.2024')).toEqual([Date.UTC(2024, 5, 1), null]);
         // an offset of a time zone and microseconds are read as d3 reads them
         expect(dates('%Y-%m-%dT%H:%M%Z', '2024-06-01T13:00+0200')).toEqual([Date.UTC(2024, 5, 1, 11)]);
         expect(dates('%H:%M:%S.%f %d.%m.%Y', '13:00:01.123456 01.06.2024')).toEqual([Date.UTC(2024, 5, 1, 13, 0, 1, 123)]);

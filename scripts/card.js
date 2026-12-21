@@ -122,7 +122,7 @@ export const cardText = () => [
     'The other keys of a mark are the attributes of its svg elements, of the props of the row (`"stroke": "@color"`,',
     '`"r": 3`, `"fill-opacity": 0.5`); a dim\'s categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).',
     'Texts in several languages are objects of language tags, e.g. `"title": { "de": "Bevölkerung", "en": "Population" }`.',
-    `Defaults: numbers and dates in German (\`"locale": "${localeBase}"\`: \`1.234,5\`; \`"en"\` for English); a dim which colors a mark`,
+    `Defaults: numbers, dates and buttons in English (\`"locale": "${localeBase}"\`: \`1,234.5\`; \`"de"\`: \`1.234,5\`; without a locale the one of \`language\`); a dim which colors a mark`,
     'has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); annotations below the',
     'marks (`"layer": "above"` over them); the margins measured (leave them out).',
     '',
