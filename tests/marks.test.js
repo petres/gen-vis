@@ -258,7 +258,7 @@ describe('a value of a line between missing values', () => {
 describe('templates in the text of a mark', () => {
     test('{name} of a global is its value (as in titles), also where a dim has its name, after a change of the global; other braces stay', async () => {
         const { el, vis } = await mountVis({ def: { globals: { target: 5, unit: '%' }, dims: { x: 'x', y: 'v', target: 'v' },
-            marks: [{ type: 'point' }, { type: 'text', text: 'Ziel {target}{unit}, {x} @{unit}', x: 10, y: 10 }] }, data: 'x,v\n1,2\n2,3' });
+            marks: [{ type: 'point' }, { type: 'text', text: 'Ziel {target}{unit}, {x} @{unit}', x: 1.5, y: 2.5 }] }, data: 'x,v\n1,2\n2,3' });
         const text = () => [...el.querySelectorAll('g.vis-mark text')].map(t => t.textContent);
         expect(text()).toEqual(['Ziel 5%, {x} @%']);
         vis.update({ globals: { target: 7 } });
@@ -404,12 +404,12 @@ describe('ticks', () => {
 });
 
 describe('arrows', () => {
-    test('marker-end and marker-start "arrow": a marker of an arrowhead per color in the defs of the svg, also of annotations and lines', async () => {
+    test('marker-end and marker-start "arrow": a marker of an arrowhead per color in the defs of the svg, also of rules at a value and lines', async () => {
         const rows = 'year,value,lo,hi\n2020,2,1,3\n2021,6,4,8';
         const def = {
             dims: { x: { column: 'year', type: 'categorical' }, y: { column: 'value', domain: [0, 10] }, lo: 'lo', hi: 'hi' },
-            annotations: { type: 'line', y: 5, props: { 'marker-end': 'arrow' } },
             marks: [
+                { type: 'rule', id: 'at', y: 5, layer: 'below', stroke: 'var(--gen-vis-line-color, #9AA0A8)', props: { 'marker-end': 'arrow' } },
                 { type: 'rule', y0: 'lo', y1: 'hi', stroke: '#C3423F', props: { 'marker-end': 'arrow', 'marker-start': 'arrow' } },
                 { type: 'line', stroke: '#1E4F77', props: { 'marker-end': 'arrow' } },
                 { type: 'rule', y: 9, props: { 'marker-end': 'url(#own)' } },
@@ -418,7 +418,7 @@ describe('arrows', () => {
         const el = await mount({ def, data: rows });
         const svg = el.querySelector('.vis-facet svg');
         const markers = [...svg.querySelectorAll(':scope > defs.vis-defs > marker.vis-arrow')];
-        // one per color: the rules, the line and the annotation of the color of the styles
+        // one per color: the rules, the line and the rule at a value of the color of the styles
         expect(markers.map(m => m.getAttribute('data-color'))).toEqual(['var(--gen-vis-line-color, #9AA0A8)', '#C3423F', '#1E4F77']);
         expect(markers[1].querySelector('path').style.fill).toBe('rgb(195, 66, 63)');
         const url = color => `url(#${markers.find(m => m.getAttribute('data-color') == color).id})`;
@@ -429,7 +429,7 @@ describe('arrows', () => {
             expect(r.getAttribute('marker-start')).toBe(url('#C3423F'));
         });
         expect(el.querySelector('g.vis-mark path').getAttribute('marker-end')).toBe(url('#1E4F77'));
-        expect(el.querySelector('line.vis-annotation').getAttribute('marker-end')).toBe(url('var(--gen-vis-line-color, #9AA0A8)'));
+        expect(el.querySelector('g.vis-mark.at line').getAttribute('marker-end')).toBe(url('var(--gen-vis-line-color, #9AA0A8)'));
         // other values as they are
         expect(lines(el).find(l => l.getAttribute('marker-end') == 'url(#own)')).toBeDefined();
         // the ids are the ones of the facet, unique on the page

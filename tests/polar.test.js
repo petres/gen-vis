@@ -444,18 +444,17 @@ const tau = 2*Math.PI;
 
 const months = [...Array(12).keys()];
 
-describe('bands of polar annotations (review of 5.1)', () => {
+describe('bands of polar annotations (review of 5.1): arcs from x0 to x1', () => {
     const polarData = 'month,value\n' + months.map(m => `${m},${m + 1}`).join('\n');
-    const polarDef = (x = {}, annotations = []) => ({
+    const polarDef = (x = {}, marks = []) => ({
         coord: 'polar', width: 400, height: 400, margins: { top: 50, right: 50, bottom: 50, left: 50 },
         dims: { x: { column: 'month', type: 'numeric', domain: [0, 12], ...x }, y: { column: 'value', type: 'numeric', domain: [0, 12] } },
-        marks: [{ type: 'point' }],
-        annotations,
+        marks: [{ type: 'point' }, ...marks],
     });
 
     // the angle of the band in degrees, from the start and the end of its outer arc
     const bandAngle = el => {
-        const d = el.querySelector('path.vis-band').getAttribute('d');
+        const d = el.querySelector('g.vis-mark.band path').getAttribute('d');
         const large = +d.match(/A[\d.e-]+,[\d.e-]+,[\d.e-]+,([01]),/)[1];
         const [x0, y0] = d.match(/^M(-?[\d.e-]+),(-?[\d.e-]+)/).slice(1).map(Number);
         const [x1, y1] = d.match(/A[^A]*?,(-?[\d.e-]+),(-?[\d.e-]+)L/).slice(1).map(Number);
@@ -465,14 +464,14 @@ describe('bands of polar annotations (review of 5.1)', () => {
 
     test('of a counterclockwise range or a reversed domain the angles between the values', async () => {
         for (const x of [{}, { range: [0, -tau] }, { domain: [12, 0] }]) {
-            const el = await mount({ def: polarDef(x, [{ type: 'band', x: [2, 4] }]), data: polarData });
+            const el = await mount({ def: polarDef(x, [{ type: 'arc', id: 'band', x0: 2, x1: 4 }]), data: polarData });
             expect(bandAngle(el)).toBe(60);
         }
     });
 
     test('also across the top, e.g. from November to February', async () => {
         for (const x of [{}, { range: [0, -tau] }, { domain: [12, 0] }]) {
-            const el = await mount({ def: polarDef(x, [{ type: 'band', x: [11, 1] }]), data: polarData });
+            const el = await mount({ def: polarDef(x, [{ type: 'arc', id: 'band', x0: 11, x1: 1 }]), data: polarData });
             expect(bandAngle(el)).toBe(60);
         }
     });

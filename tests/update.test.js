@@ -163,9 +163,9 @@ describe('the update of the facets', () => {
         expect(draws).toBe(before);
     });
 
-    test('the built-in mark types update their elements, the annotations are drawn anew', () => {
+    test('the built-in mark types update their elements (D16: no annotations drawn anew)', () => {
         const types = Object.entries(markTypes).filter(([, t]) => !t.update).map(([n]) => n);
-        expect(types).toEqual(['annotation:band', 'annotation:line', 'annotation:text', 'annotation:circle']);
+        expect(types).toEqual([]);
     });
 
     test('an open hover shows the rows of the new draw, e.g. of a toggle by the keyboard', async () => {

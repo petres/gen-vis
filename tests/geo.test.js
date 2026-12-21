@@ -93,25 +93,23 @@ describe('the errors of the geometry and the projection', () => {
         expect(errorOf(el2)).toMatch(/no features.*geo\.include.*key 'id'/);
     });
 
-    test('a fit to the data without rows keeps the annotations finite', async () => {
+    test('a fit to the data without rows keeps the map finite; a point at a lon and a lat (an annotation of 5) is a mark of no rows, not drawn', async () => {
         const def = mapDef({ fit: 'data' });
-        def.annotations = [{ type: 'circle', lon: 0.5, lat: 0.5 }];
+        def.marks.push({ type: 'point', id: 'at', lon: 0.5, lat: 0.5 });
         const el = await mount({ def, data: 'region,value' });
-        const c = el.querySelector('.vis-annotation.vis-circle');
-        expect(Number.isFinite(parseFloat(c.getAttribute('cx')))).toBe(true);
-        expect(Number.isFinite(parseFloat(c.getAttribute('cy')))).toBe(true);
+        expect(el.querySelector('.vis-svg').outerHTML).not.toMatch(/NaN|Infinity/);
+        expect(el.querySelector('g.vis-mark.at circle')).toBe(null);
     });
 });
 
-test('an annotation a map has not warns once, at its path', async () => {
+test('a mark at a lon and a lat is drawn once (an annotation of 5), a rect a map has not is an error at its path', async () => {
     const def = mapDef();
-    def.annotations = [{ type: 'band', x: [0, 1] }, { type: 'band', x: [1, 2] }, { type: 'circle', lon: 0.5, lat: 0.5 }];
-    const el = await mount({ def, data: 'region,value\n01,1' });
-    expect(el.querySelectorAll('.vis-annotation.vis-circle')).toHaveLength(1);
-    const w = warnings().filter(e => e.includes("'band'"));
-    expect(w).toHaveLength(2);
-    expect(w[0]).toMatch(/annotations\[0\]\.type: the coordinate system 'geo' has no annotations of the type 'band', expected one of 'text', 'circle', it is not drawn$/);
-    expect(w[1]).toMatch(/^gen-vis inline definition: annotations\[1\]\.type: /);
+    def.marks.push({ type: 'point', id: 'at', lon: 0.5, lat: 0.5 });
+    const el = await mount({ def, data: 'region,value\n01,1\n02,2' });
+    expect(el.querySelectorAll('g.vis-mark.at circle')).toHaveLength(1);
+    def.marks.push({ type: 'rect', x0: 0, x1: 1 });
+    const other = await mount({ def, data: 'region,value\n01,1' });
+    expect(other.querySelector('.vis-error').textContent).toMatch(/^marks\[\d\]\.type: /);
 });
 
 describe('the place of the labels of a map', () => {
@@ -557,14 +555,14 @@ describe('maps', () => {
         const def = mapDef();
         def.geo.include = ['A', 'B'];
         def.geo.exclude = ['B'];
-        def.annotations = [{ type: 'text', lon: 0.5, lat: 0.5, text: 'A' }, { type: 'circle', lon: 0.5, lat: 0.5, layer: 'above' }];
+        def.marks.push({ type: 'text', id: 'a', lon: 0.5, lat: 0.5, text: "=literal('A')" }, { type: 'point', id: 'b', lon: 0.5, lat: 0.5, layer: 'above' });
         const el = await mount({ def, data: mapData });
         expect([...el.querySelectorAll('g.vis-mark.mark-0 path')].map(p => p.getAttribute('data-geo-key'))).toEqual(['A']);
         // A fills the facet, B has no feature, it is not drawn
         expect([...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => p.getAttribute('data-geo-key'))).toEqual(['A']);
-        const text = el.querySelector('g.vis-annotations text.vis-text');
+        const text = el.querySelector('g.vis-mark.a text');
         expect([num(text, 'x'), num(text, 'y')].map(Math.round)).toEqual([150, 50]);
-        expect(el.querySelector('g.vis-annotations.vis-above circle')).not.toBeNull();
+        expect(el.querySelector('g.vis-mark.b.vis-above circle')).not.toBeNull();
         expect(errors).toEqual([]);
     });
 
@@ -610,11 +608,11 @@ describe('the projections and the labels of maps (review of 5.1)', () => {
             { type: 'text', by: 'region', text: '@region' },
             { type: 'point', by: 'region' },
         ]);
-        def.annotations = [{ type: 'circle', lon: -169, lat: -45 }, { type: 'circle', lon: 11, lat: 47 }];
+        def.marks.push({ type: 'point', id: 'at', lon: -169, lat: -45 }, { type: 'point', id: 'at2', lon: 11, lat: 47 });
         const el = await mount({ def, data: 'region\na\nb\nc' });
         expect(texts(el).map(t => t.textContent)).toEqual(['a', 'c']);
         expect(el.querySelectorAll('g.vis-mark.mark-2 circle')).toHaveLength(2);
-        expect(el.querySelectorAll('circle.vis-annotation')).toHaveLength(1);
+        expect(el.querySelectorAll('g.vis-mark.at circle, g.vis-mark.at2 circle')).toHaveLength(1);
         // points at their lon and lat
         const at = await mount({ def: mapDef(features, { fit: ['a', 'c'], projection: { type: 'orthographic' } },
             [{ type: 'point', lon: '=@region == "b" ? -169 : 11', lat: '=@region == "b" ? -45 : 47' }]), data: 'region\na\nb' });

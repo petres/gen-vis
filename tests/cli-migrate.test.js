@@ -122,9 +122,15 @@ describe('gen-vis migrate', () => {
     "parent": "base.json",
     "marks": [
         { "type": "line", "by": "land" },
-        { "type": "text", "by": "land", "select": "last", "spread": 12, "text": "@land" }
-    ],
-    "annotations": [{ "type": "line", "y": 1, "label": { "text": "Ziel", "position": "outside" } }]
+        { "type": "text", "by": "land", "select": "last", "spread": 12, "text": "@land" },
+        {
+            "type": "rule",
+            "y": 1,
+            "label": { "text": "Ziel", "position": "outside" },
+            "layer": "below",
+            "stroke": "var(--gen-vis-line-color, #9AA0A8)"
+        }
+    ]
 }
 `);
         // the legend of the chart which sets one is its own

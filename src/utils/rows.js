@@ -326,6 +326,21 @@ const perRowTypes = new Set(['cartesian:rule', 'cartesian:rect', 'cartesian:bar'
 const sameForAll = mark => perRowTypes.has(mark.type) && mark.once === undefined && mark.by.length == 0
     && mark.data === undefined && !mark.dodge && !mark.spread && mark.place === undefined;
 
+// a point or a text of such a mark at a position beyond the range of a
+// continuous scale, e.g. a text at a date before a fixed domain, is not
+// drawn, as a rule there (see valueBeyond of marks/cartesian.js) and a rect
+// (spanOf of marks/elements.js)
+const positionsOf = { 'svg:text': ['x', 'y'], 'svg:circle': ['cx', 'cy'] };
+const beyondRange = (mark, at, row, ctx) => (positionsOf[mark.type] ?? []).some(k => {
+    const name = refNames(mark.props[k]).map(refParts).find(r => /^(scaled|scale)(:|$)/.test(r.field) && ctx.scales?.[r.dim])?.dim;
+    const s = name === undefined ? undefined : ctx.scales[name];
+    if (!s || s.step || !s.range().every(r => typeof r == 'number'))
+        return false;
+    const [r0, r1] = d3.extent(s.range());
+    const p = at.entries.get(k)?.(row);
+    return typeof p == 'number' && (p < r0 - 0.5 || p > r1 + 0.5);
+});
+
 /**
  * The groups of the rows of a mark by its categories, see marks/index.js:
  * the props of their categories (`props`), their `rows`, the values of the
@@ -363,7 +378,7 @@ const markGroups = (mark, rows, ctx) => {
         return {
             categories: g.group,
             props,
-            rows: at.constant && sameForAll(mark) ? (g.entries.length ? onceRowOf(ctx.rows) : [])
+            rows: at.constant && sameForAll(mark) ? (g.entries.length && !beyondRange(mark, at, onceRowOf(ctx.rows)[0], ctx) ? onceRowOf(ctx.rows) : [])
                 : mark.select === undefined ? g.entries : selected(g.entries.filter(complete), mark.select, dims, mark, ctx),
             at,
             prop: name => at.entries.get(name) ?? constant(undefined),

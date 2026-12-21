@@ -107,26 +107,25 @@ describe('the layout of panels', () => {
         expect(translate({ ...def, panels: def.panels.map(p => ({ ...p, marks: { type: 'bar' } })) }).dims.y.scale.zero).toBe(true);
     });
 
-    test('the marks and annotations of the top level in every panel, the ones of a panel only in it, y of its annotations on its value dim', async () => {
+    test('the marks of the top level in every panel, the ones of a panel only in it, y of a rule of a panel on its value dim', async () => {
         const def = pricesAndVolumes({
             width: 400,
-            marks: { type: 'rule', data: [{ when: '2024-03-01' }], x: 'when', id: 'now' },
-            annotations: { type: 'line', x: '2024-02-01' },
+            marks: [{ type: 'rule', data: [{ when: '2024-03-01' }], x: 'when', id: 'now' }, { type: 'rule', x: "=literal('2024-02-01')", id: 'start' }],
         });
-        def.panels[1].annotations = { type: 'line', y: 50 };
+        def.panels[1].marks = [def.panels[1].marks, { type: 'rule', y: 50, id: 'fifty' }];
         const engine = translate(def);
-        // (the panel knows its annotations, their keys are dims)
-        expect(engine.annotations.at(-1)).toEqual({ type: 'line', volume: 50 });
-        expect(engine.facets.panels.map(p => p.annotations)).toEqual([{}, { 1: 'panels[1].annotations' }]);
         expect(engine.marks.map(m => [m.type, m.panel, m.path])).toEqual([
-            ['cartesian:rule', undefined, undefined], ['cartesian:line', 0, 'panels[0].marks'], ['cartesian:bar', 1, 'panels[1].marks']]);
+            ['cartesian:rule', undefined, undefined], ['cartesian:rule', undefined, undefined], ['cartesian:line', 0, 'panels[0].marks'],
+            ['cartesian:bar', 1, 'panels[1].marks[0]'], ['cartesian:rule', 1, 'panels[1].marks[1]']]);
+        // (y of the rule of a panel is its value dim)
+        expect(engine.marks.at(-1).props.y).toEqual({ '+': ['@volume:scaled:50', { '/': ['@volume:bandwidth', 2] }] });
         const el = await mount({ def, data: wide });
         const [top, bottom] = [...el.querySelectorAll('.vis-facet svg')];
-        const ids = svg => [...svg.querySelectorAll('g.vis-mark')].map(g => g.getAttribute('data-mark'));
-        expect(ids(top)).toEqual(expect.arrayContaining(['now', 'mark-1', 'annotation-0']));
-        expect(ids(top)).not.toContain('annotation-1');
-        expect(ids(bottom)).toEqual(expect.arrayContaining(['now', 'mark-2', 'annotation-0', 'annotation-1']));
-        expect(ids(bottom)).not.toContain('mark-1');
+        const ids = svg => [...svg.querySelectorAll('g.vis-mark')].filter(g => g.querySelector('line, path, rect')).map(g => g.getAttribute('data-mark'));
+        expect(ids(top)).toEqual(expect.arrayContaining(['now', 'start', 'mark-2']));
+        expect(ids(top)).not.toContain('fifty');
+        expect(ids(bottom)).toEqual(expect.arrayContaining(['now', 'start', 'mark-3', 'fifty']));
+        expect(ids(bottom)).not.toContain('mark-2');
     });
 
     test('panels by the categories of a dim: the panels are the rows, the categories the columns', async () => {
@@ -206,7 +205,7 @@ describe('the check of panels', () => {
     const panels = () => pricesAndVolumes().panels;
 
     test('none of a definition of panels', () => {
-        expect(warnings({ panels: panels(), facets: { by: 'country' }, annotations: { type: 'line', x: '2024-02-01' } })).toEqual([]);
+        expect(warnings({ panels: panels(), facets: { by: 'country' }, marks: { type: 'rule', x: "=literal('2024-02-01')" } })).toEqual([]);
     });
 
     test('unknown keys, ids of two panels, a height of no weight', () => {
@@ -226,14 +225,14 @@ describe('the check of panels', () => {
             .toEqual([expect.stringMatching(/^panels\[1\]\.marks\.facet: the mark is drawn in its panel only/)]);
     });
 
-    test('the warnings of the marks and annotations of a panel name their paths', () => {
+    test('the warnings of the marks of a panel name their paths', () => {
         const [a, b] = panels();
         expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, 'strok-width': 2 } }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\.strok-width: /)]);
         // (a by of no dim is the dim of its column, E4, of the rows given a column of them)
         const rows = [{ date: '2024-01-01', country: 'AT', price: 96, volume: 14 }, { date: '2024-01-01', country: 'DE', price: 104, volume: 42 }];
         expect(validateDef({ dims: dims(), panels: [a, { ...b, marks: { ...b.marks, by: 'land' } }] }, rows))
             .toEqual([expect.stringMatching(/^panels\[1\]\.marks\.by: no dim and no column 'land' in the data/)]);
-        expect(warnings({ panels: [a, { ...b, annotations: { type: 'line', z: 1 } }] })).toEqual(["panels[1].annotations.z: unknown dim 'z', the dims are 'x', 'price', 'volume', 'country'"]);
+        expect(warnings({ panels: [a, { ...b, marks: [b.marks, { type: 'rule', y: 50, colour: 'red' }] }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\[1\]\.colour: /)]);
     });
 });
 
@@ -355,10 +354,10 @@ describe('the panels after a review', () => {
                 .toEqual([['bottom', 'left', 'right'], ['bottom', 'left', 'right']]);
         });
 
-        test('a panel without marks or of annotations only: x and the axes at the left (of no value dim of its own)', async () => {
-            for (const marks of [[], undefined]) {
+        test('a panel without marks or of a rule at a value of x only: x and the axes at the left (of no value dim of its own)', async () => {
+            for (const marks of [[], undefined, { type: 'rule', x: "=literal('2024-02-01')" }]) {
                 const def = pricesAndVolumes({ width: 400 });
-                def.panels[1] = { ...def.panels[1], marks, annotations: { type: 'line', x: '2024-02-01' } };
+                def.panels[1] = { ...def.panels[1], marks };
                 const { view: v } = await view(def);
                 expect(v.facets.map(f => f.axes)).toEqual([['x', 'price'], ['x', 'price']]);
                 expect(axesOf(await mount({ def, data: wide }))).toEqual([['bottom', 'left'], ['bottom', 'left']]);
@@ -366,13 +365,13 @@ describe('the panels after a review', () => {
         });
     });
 
-    test('dims named panel and path are dims of the annotations', async () => {
+    test('dims named panel and path are dims of a rule at a value (keys of the engine of a mark)', async () => {
         for (const name of ['panel', 'path']) {
             const def = { width: 400, height: 300, dims: { x: { column: 'date', interval: 'month' }, y: 'price', [name]: { column: 'volume', axis: { position: 'right' } } },
-                marks: { type: 'line' }, annotations: { type: 'line', [name]: 30 } };
+                marks: [{ type: 'line' }, { type: 'point', y: name, r: 1 }, { type: 'rule', id: 'r', y: `@${name}:scaled:30` }] };
             expect(validateDef(def)).toEqual([]);
             const el = await mount({ def, data: wide });
-            const line = el.querySelector('g.vis-mark[data-mark="annotation-0"] line');
+            const line = el.querySelector('g.vis-mark[data-mark="r"] line');
             expect(line).not.toBeNull();
             expect(+line.getAttribute('y1')).toBeGreaterThan(0);
         }

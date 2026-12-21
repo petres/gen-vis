@@ -148,10 +148,11 @@ describe('the schema', () => {
         expect(errors({ locale: { texts: { downlaod: 'x' } } })).not.toEqual([]);
         expect(errors({ locale: 'fr' })).toEqual([]);
         expect(errors({ locale: 'not a locale' })).not.toEqual([]);
-        expect(errors({ annotations: { type: 'line', y: '=@target * 1.1', label: 'Ziel' } })).toEqual([]);
-        expect(errors({ annotations: { type: 'line', y: 1, label: { text: 'Ziel', position: 'outside' }, layer: 'above' } })).toEqual([]);
-        expect(errors({ annotations: { type: 'line', y: 1, label: { de: 'Ziel', en: 'Target' } } })).toEqual([]);
-        // (labelPosition and above of 5 are keys of dims to the schema, the check names them, see tests/validate.test.js)
+        // the marks at values (the annotations of 5, D16): a label, a legend entry, a layer
+        expect(errors({ marks: { type: 'rule', y: '=@target * 1.1', label: 'Ziel', legend: 'Ziel' } })).toEqual([]);
+        expect(errors({ marks: { type: 'rule', y: 1, label: { text: 'Ziel', position: 'outside' }, layer: 'above' } })).toEqual([]);
+        expect(errors({ marks: [{ type: 'rect', x0: 1, x1: 2, label: { de: 'Ziel', en: 'Target' } }, { type: 'text', x: 1, y: 2, text: { de: 'a', en: 'b' } }] })).toEqual([]);
+        expect(errors({ annotations: { type: 'line', y: 1 } })).not.toEqual([]);
         expect(errors({ facets: { by: { rows: 'c', cols: 'g' }, scales: { y: 'shared' } } })).toEqual([]);
         expect(errors({ facets: { by: { rows: 'c', cols: 'g' }, scales: { y: 'all' } } })).not.toEqual([]);
     });
@@ -205,7 +206,7 @@ describe('the schema', () => {
         expect(own({ marks: [{ type: 'Line' }] })).toEqual(['/marks/0/type enum']);
         expect(own({ marks: { type: 'line', curve: 'smooth' } })).toEqual(['/marks/curve enum']);
         expect(own({ transform: [{ type: 'index', colum: 'a' }] })).toEqual(['/transform/0 additionalProperties']);
-        expect(own({ annotations: { type: 'line', layer: 'top' } })).toEqual(['/annotations/layer enum']);
+        expect(own({ marks: { type: 'rule', layer: 'top' } })).toEqual(['/marks/layer enum']);
         expect(own({ controls: [{ type: 'radio', global: 'g', values: { colum: 'year' } }] })).toEqual(['/controls/0/values required', '/controls/0/values additionalProperties']);
         expect(own({ coord: 'Polar' })).toEqual(['/coord enum']);
         expect(own({ title: 5 })).toEqual(['/title type']);
@@ -228,7 +229,7 @@ describe('the schema', () => {
         const types = readFileSync(new URL('../types/definition.d.ts', import.meta.url), 'utf8');
         expect(types).toContain('coord?: `=${string}` | (\'cartesian\' | \'polar\' | \'geo\') | (string & {});');
         // a registered mark type by its full name; a mark of a built-in type has the keys of its type (E8)
-        expect(types).toMatch(/'annotation:circle'\n\s+\)\n\s+\| `\$\{string\}:\$\{string\}`;/);
+        expect(types).toMatch(/'geo:mesh'\n\s+\)\n\s+\| `\$\{string\}:\$\{string\}`;/);
         expect(types).toContain("| (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'cx' | 'cy' | 'r' | 'stack' | 'dodge' | 'orientation'> & { type: 'svg:circle' | 'circle' })");
         expect(types).toContain('export interface Dim ');
         expect(types).toContain('export type Mark =');
@@ -244,7 +245,6 @@ describe('the Default column of docs/reference.md (review of 5.2)', () => {
         'The axis of a dim': { angle: 0 },
         'The legend of a dim': { symbol: 'auto' },
         'A mark': { size: 1 },
-        'An annotation': { layer: 'below' },
         'The hover': { value: true, mode: 'position', radius: 30 },
         'The facets': { scales: 'own' },
         'A map': { key: 'id', name: 'name', fit: 'all' },

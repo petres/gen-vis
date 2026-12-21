@@ -491,8 +491,8 @@ describe('parents and mixins (review of 5.2)', () => {
     test('a mark of an id as an object merges into the marks of ids of a parent, it does not replace them', () => {
         expect(mergeAll([{ marks: [{ id: 'a', type: 'line' }, { id: 'b', type: 'point' }] }, { marks: { id: 'b', r: 5 } }]).marks)
             .toEqual([{ id: 'a', type: 'line' }, { id: 'b', type: 'point', r: 5 }]);
-        expect(mergeAll([{ annotations: { id: 'a', type: 'line', y: 1 } }, { annotations: [{ id: 'a', label: 'Ziel' }, { id: 'c', type: 'band', x: [1, 2] }] }]).annotations)
-            .toEqual([{ id: 'a', type: 'line', y: 1, label: 'Ziel' }, { id: 'c', type: 'band', x: [1, 2] }]);
+        expect(mergeAll([{ marks: { id: 'a', type: 'rule', y: 1 } }, { marks: [{ id: 'a', label: 'Ziel' }, { id: 'c', type: 'rect', x0: 1, x1: 2 }] }]).marks)
+            .toEqual([{ id: 'a', type: 'rule', y: 1, label: 'Ziel' }, { id: 'c', type: 'rect', x0: 1, x1: 2 }]);
         // the defaults of the marks of the types are no marks (merged key by key)
         expect(mergeAll([{ defaults: { marks: { line: { 'stroke-width': 2 } } } }, { defaults: { marks: { point: { r: 2 } } } }]).defaults.marks)
             .toEqual({ line: { 'stroke-width': 2 }, point: { r: 2 } });

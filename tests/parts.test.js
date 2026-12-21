@@ -201,13 +201,13 @@ describe('scales', () => {
         const def = lineDef();
         def.dims.y = { column: 'land', scale: { type: 'band', padding: 0 } };
         def.dims.x.pad = 0;
-        def.marks = [{ id: 'zero', type: 'rect', x: '@x:scaled:2021', height: '@y:bandwidth', width: '@y:step' }];
-        def.annotations = [{ type: 'text', x: 2020, y: 'Wien', text: 'a', props: { dy: '@y:bandwidth' } }];
+        def.marks = [{ id: 'zero', type: 'svg:rect', x: '@x:scaled:2021', height: '@y:bandwidth', width: '@y:step' },
+            { id: 't', type: 'text', x: 2020, y: "=literal('Wien')", text: "=literal('a')", dy: '@y:bandwidth' }];
         const el = await mount({ def, data: lineData });
         // 250 pixels, two bands
         const rect = el.querySelector('g.vis-mark[data-mark="zero"] rect');
         expect(['x', 'height', 'width'].map(a => Math.round(rect.getAttribute(a)))).toEqual([183, 125, 125]);
-        expect(el.querySelector('.vis-annotation.vis-text').getAttribute('dy')).toBe('125');
+        expect(el.querySelector('g.vis-mark.t text').getAttribute('dy')).toBe('125');
     });
 });
 
@@ -1019,7 +1019,7 @@ describe('the categories of every format of the data', () => {
         ]),
     };
     // the fixed values of the definition as strings or as numbers: the order
-    // of the domain, the ticks (2016 is no category), the annotations, the
+    // of the domain, the ticks (2016 is no category), a rect and a rule at values, the
     // rows of a mark and a position of a reference
     const barsDef = fixed => ({
         width: 600, height: 300, margins: { top: 10, right: 10, bottom: 40, left: 40 },
@@ -1033,15 +1033,18 @@ describe('the categories of every format of the data', () => {
             { id: 'label', type: 'text', data: [{ x: fixed([2010])[0], label: 'mark' }], x: '@x:scaled', y: '=literal(0)', text: '@label' },
             { id: 'rule', type: 'svg:line', data: [{}], x1: `@x:scaled:${2008}`, x2: `@x:scaled:${2008}`, y1: 0, y2: 10 },
         ],
-        annotations: [{ type: 'band', x: fixed([2006, 2008]) }, { type: 'line', x: fixed([2010])[0] }],
     });
+    // (a fixed text at a channel is a literal, a text alone names a dim)
+    const at = v => typeof v == 'string' ? `=literal('${v}')` : v;
+    const withValues = (def, fixed) => ({ ...def, marks: [...def.marks, { id: 'band', type: 'rect', x0: at(fixed([2006])[0]), x1: at(fixed([2008])[0]) },
+        { id: 'line', type: 'rule', x: at(fixed([2010])[0]) }] });
     const drawn = el => ({
         ticks: [...el.querySelectorAll('.vis-axis-bottom .tick')].map(t => [t.textContent, t.getAttribute('transform')]),
         bars: [...el.querySelectorAll('g.vis-mark.bars rect')].map(r => r.getAttribute('x')),
         label: el.querySelector('g.vis-mark.label text').getAttribute('x'),
         rule: el.querySelector('g.vis-mark.rule line').getAttribute('x1'),
-        band: ['x', 'width'].map(a => el.querySelector('.vis-annotation.vis-band').getAttribute(a)),
-        line: el.querySelector('.vis-annotation.vis-line').getAttribute('x1'),
+        band: ['x', 'width'].map(a => el.querySelector('g.vis-mark.band rect').getAttribute(a)),
+        line: el.querySelector('g.vis-mark.line line').getAttribute('x1'),
     });
 
     test('the same chart of csv, JSON and parquet, the fixed values as strings or as numbers', async () => {
@@ -1049,7 +1052,7 @@ describe('the categories of every format of the data', () => {
         const hovers = {};
         for (const [format, data] of Object.entries(formats))
             for (const [kind, fixed] of Object.entries({ strings: v => v.map(String), numbers: v => v })) {
-                const el = await mount({ def: barsDef(fixed), data: data(), onHover: e => hovers[format] = e });
+                const el = await mount({ def: withValues(barsDef(fixed), fixed), data: data(), onHover: e => hovers[format] = e });
                 results[`${format} ${kind}`] = drawn(el);
                 const { pointer } = await import('./dom.js');
                 el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 500, clientY: 100 }));
@@ -1431,14 +1434,14 @@ describe('the defaults of the parts', () => {
 });
 
 describe('css variables in props', () => {
-    test('a value with a css variable is a style, also of the highlight, annotations, lines of axes and legends', async () => {
+    test('a value with a css variable is a style, also of the highlight, a rect at values, lines of axes and legends', async () => {
         const def = lineDef();
         def.globals = { lineColor: 'var(--line-color)' };
         def.marks[1] = { ...def.marks[1], highlight: { stroke: 'black', fill: 'var(--highlight-color)' }, stroke: '@lineColor' };
         def.dims.c.categories.Wien = 'var(--wien-color)';
         def.dims.c.legend = { symbol: { size: 16, elements: [{ type: 'rect', props: { width: 12, height: 12, fill: '@color' } }] } };
         def.dims.y.axis = { line: { props: { stroke: 'var(--gen-vis-grid-color)' } } };
-        def.annotations = [{ type: 'band', x: [2021, 2022], props: { fill: 'var(--band-color)' } }];
+        def.marks.push({ type: 'rect', x0: 2021, x1: 2022, fill: 'var(--band-color)' });
         const el = await mount({ def, data: lineData });
         const style = (e, k) => e.style.getPropertyValue(k);
         const circle = el.querySelector('g.vis-group[data-group-c="Wien"] circle');
@@ -1450,7 +1453,7 @@ describe('css variables in props', () => {
         expect(style(el.querySelector('g.vis-group[data-group-c="Tirol"] circle'), 'fill')).toBe('');
         expect(el.querySelector('g.vis-group[data-group-c="Tirol"] circle').getAttribute('fill')).toBe('blue');
         expect(style(el.querySelector('.vis-axis-left path.domain'), 'stroke')).toBe('var(--gen-vis-grid-color)');
-        expect(style(el.querySelector('.vis-annotation.vis-band'), 'fill')).toBe('var(--band-color)');
+        expect(style(el.querySelector('.vis-mark-rect rect'), 'fill')).toBe('var(--band-color)');
         expect(style(el.querySelector('.vis-legend-entry[data-key="Wien"] rect'), 'fill')).toBe('var(--wien-color)');
 
         // the highlight is a class, the styles of the elements stay as they are

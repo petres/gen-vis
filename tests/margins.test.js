@@ -140,11 +140,11 @@ describe('auto margins', () => {
         expect(await margins({ dims, marks: [{ type: 'line' }, { type: 'text', select: 'first', text: 'a', dx: 4, 'font-size': 12 }] })).toEqual(await margins({ dims }));
     });
 
-    test('the labels of annotations beyond the plot area are in the margins, of cartesian charts', async () => {
+    test('the labels of marks at values (annotations of 5) beyond the plot area are in the margins, of cartesian charts', async () => {
         const dims = { x: { column: 'year', type: 'numeric', domain: [2020, 2021] }, y: { column: 'value', type: 'numeric', zero: true, format: ',.0f' } };
         const plain = await margins({ dims });
         // a band at the end of x, its label starts at its start (the end of the plot area)
-        const band = await margins({ dims, annotations: [{ type: 'band', x: [2021, 2021], label: 'abcdefghijklmnop' }] });
+        const band = await margins({ dims, marks: [{ type: 'line' }, { type: 'rect', x0: 2021, x1: 2021, label: 'abcdefghijklmnop' }] });
         expect(band.right).toBeGreaterThan(plain.right);
         // the label of 11 pixels (the size of its style) from about the end of the plot area
         expect(band.right).toBeGreaterThanOrEqual(Math.floor(textWidth('abcdefghijklmnop', '11px sans-serif')) - 8);
@@ -289,31 +289,31 @@ describe('the plot area keeps half of the size', () => {
     };
 
     test('labels outside of the plot area make the margins: two rows above it, right of it', async () => {
-        const def = annotations => ({ width: 640, height: 400, dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }], annotations });
+        const def = marks => ({ width: 640, height: 400, dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }, ...marks] });
         const plain = await of(def([]), months);
-        const above = await of(def([{ type: 'line', x: '2024-02-01', label: { text: 'Grenze alt', position: 'outside' } },
-            { type: 'line', x: '2024-02-03', label: { text: 'Grenze neu', position: 'outside' } }]), months);
+        const above = await of(def([{ type: 'rule', x: "=literal('2024-02-01')", label: { text: 'Grenze alt', position: 'outside' } },
+            { type: 'rule', x: "=literal('2024-02-03')", label: { text: 'Grenze neu', position: 'outside' } }]), months);
         expect(above.margins.top).toBeGreaterThanOrEqual(4 + 13 + 11);
-        const right = await of(def([{ type: 'line', y: 2, label: { text: 'Ziel', position: 'outside' } }]), months);
+        const right = await of(def([{ type: 'rule', y: 2, label: { text: 'Ziel', position: 'outside' } }]), months);
         expect(right.margins.right).toBeGreaterThanOrEqual(4 + 24);
         expect(plain.margins.right).toBeLessThan(20);
     });
 
-    test('an annotation outside of the domain is not drawn and makes no margin, also not its label', async () => {
-        for (const a of [{ type: 'line', y: 10, label: 'Ziel' }, { type: 'line', y: -20, label: 'Min' }, { type: 'line', x: '2030-01-01', label: 'out' },
-            { type: 'text', x: '2024-06-01', y: 2, text: 'Event' }, { type: 'band', x: ['2024-06-01', '2024-07-01'], label: 'Sommer' }]) {
-            const def = { width: 640, height: 400, dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }], annotations: [a] };
+    test('a rule, a text or a rect at values outside of the domain is not drawn and makes no margin, also not its label', async () => {
+        for (const a of [{ type: 'rule', y: 10, label: 'Ziel' }, { type: 'rule', y: -20, label: 'Min' }, { type: 'rule', x: "=literal('2030-01-01')", label: 'out' },
+            { type: 'text', x: "=literal('2024-06-01')", y: 2, text: "=literal('Event')" }, { type: 'rect', x0: "=literal('2024-06-01')", x1: "=literal('2024-07-01')", label: 'Sommer' }]) {
+            const def = { width: 640, height: 400, dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }, { id: 'a', ...a }] };
             const f = await of(def, months);
             expect(f.innerHeight).toBeGreaterThan(300);
             expect(f.innerWidth).toBeGreaterThan(560);
             const el = await mount({ def, data: months });
-            expect(el.querySelector('.vis-annotation, .vis-annotation-label')).toBeNull();
+            expect(el.querySelector('g.vis-mark.a :is(line, rect, text), .vis-mark-label')).toBeNull();
         }
-        // a band partly in the domain is drawn up to its edge
-        const el = await mount({ def: { width: 640, dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }], annotations: [{ type: 'band', x: ['2024-02-01', '2024-07-01'], label: 'Sommer' }] }, data: months });
-        expect(el.querySelector('rect.vis-annotation')).not.toBeNull();
+        // a rect partly in the domain is drawn up to its edge
+        const el = await mount({ def: { width: 640, dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }, { type: 'rect', x0: "=literal('2024-02-01')", x1: "=literal('2024-07-01')", label: 'Sommer' }] }, data: months });
+        expect(el.querySelector('.vis-mark-rect rect')).not.toBeNull();
         // `include` takes it into the domain, its label above the line
-        const f = await of({ dims: { x: 'd', y: { column: 'v', include: 10 } }, marks: [{ type: 'line' }], annotations: [{ type: 'line', y: 10, label: 'Ziel' }] }, months);
+        const f = await of({ dims: { x: 'd', y: { column: 'v', include: 10 } }, marks: [{ type: 'line' }, { type: 'rule', y: 10, label: 'Ziel' }] }, months);
         expect(f.scales.y.domain()[1]).toBeGreaterThanOrEqual(10);
         expect(f.innerHeight).toBeGreaterThan(300);
     });
@@ -1072,18 +1072,18 @@ describe('an axis above the marks (`raise`) stays there at the next draw (review
         expect(back.parentNode.querySelector(':scope > .vis-axis-bottom ~ .vis-mark')).not.toBeNull();
     });
 
-    test('of a chart of labels of annotations: their group after the marks, before the axis, one per draw', async () => {
+    test('of a chart of labels of marks: their group after the marks, before the axis, one per draw', async () => {
         const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } },
-            marks: [{ type: 'bar', props: { 'data-g': '@g' } }], annotations: [{ type: 'line', y: 2, label: 'Ziel' }] };
+            marks: [{ type: 'bar', props: { 'data-g': '@g' } }, { type: 'rule', y: 2, label: 'Ziel' }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
         const axis = el.querySelector('.vis-axis-at');
         for (let i = 0; i < 3; i++)
             expect(await moves(el, axis, redraw(vis, el))).toBe(0);
         const order = [...axis.parentNode.children].map(c => c.getAttribute('class'));
-        expect(order.filter(c => c == 'vis-annotation-labels')).toHaveLength(1);
-        expect(order.indexOf('vis-annotation-labels')).toBeGreaterThan(order.findLastIndex(c => c?.includes('vis-mark')));
-        expect(order.indexOf('vis-annotation-labels')).toBeLessThan(order.findIndex(c => c?.includes('vis-axis-at')));
-        expect(el.querySelectorAll('.vis-annotation-label')).toHaveLength(1);
+        expect(order.filter(c => c == 'vis-mark-labels')).toHaveLength(1);
+        expect(order.indexOf('vis-mark-labels')).toBeGreaterThan(order.findLastIndex(c => c?.includes('vis-mark ')));
+        expect(order.indexOf('vis-mark-labels')).toBeLessThan(order.findIndex(c => c?.includes('vis-axis-at')));
+        expect(el.querySelectorAll('.vis-mark-label')).toHaveLength(1);
     });
 
     test('of a radial axis of a polar chart', async () => {

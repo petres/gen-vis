@@ -191,15 +191,15 @@ describe('markGroups', () => {
 
     test('the props of one group do not leak into others', async () => {
         const def = { dims: { ...dims(), c: { column: 'land', categories: { Wien: { color: 'red', bold: 'bold' }, Tirol: 'blue' } } } };
-        const { groups: [a, b] } = await groups({ type: 'rect', by: 'c', fill: '@color', 'font-weight': '@bold' }, def);
+        const { groups: [a, b] } = await groups({ type: 'svg:rect', by: 'c', fill: '@color', 'font-weight': '@bold' }, def);
         expect(a.attrs).toEqual({ fill: 'red', 'font-weight': 'bold' });
         expect(b.attrs).toEqual({ fill: 'blue', 'font-weight': undefined });
     });
 
     test('the names of the rows, their scaled and stacked values', async () => {
-        // values stacked by a mark of an element, e.g. of rects: the dims of the stacks it reads (5: `stacked` of the dim)
+        // values stacked by a mark of an element, e.g. of svg rects: the dims of the stacks it reads (5: `stacked` of the dim)
         const def = {};
-        const { groups: [wien, tirol], facet } = await groups({ type: 'rect', by: 'c', x: 'x', stack: true, props: {
+        const { groups: [wien, tirol], facet } = await groups({ type: 'svg:rect', by: 'c', x: 'x', stack: true, props: {
             v: '@y', zero: '@y:scaled:0', max: '@y:scaled:max', start: '@y:start', end: '@y:end', top: '@y:end:scaled', h: '@y:height:scaled',
             mid: '@y:mid', midY: '@y:mid:scaled',
         } }, def);
@@ -212,7 +212,7 @@ describe('markGroups', () => {
 
     test('the props of the categories, then the rows, then the globals and the facet', async () => {
         const def = { globals: { y: 'global', g: 'global' }, margins: { top: 0, right: 0, bottom: 0, left: 0 }, dims: { ...dims(), c: { column: 'land', categories: { Wien: { x: 'category' }, Tirol: {} } } } };
-        const { groups: [wien, tirol] } = await groups({ type: 'rect', by: 'c', props: { a: '@x', b: '@y', c: '@g', d: '@innerWidth' } }, def);
+        const { groups: [wien, tirol] } = await groups({ type: 'svg:rect', by: 'c', props: { a: '@x', b: '@y', c: '@g', d: '@innerWidth' } }, def);
         expect(wien.at(wien.rows[0])).toEqual({ a: 'category', b: 1, c: 'global', d: 400 });
         expect(tirol.at(tirol.rows[0])).toEqual({ a: 2020, b: 10, c: 'global', d: 400 });
     });
