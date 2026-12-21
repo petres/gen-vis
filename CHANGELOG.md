@@ -397,6 +397,13 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   `unknown command chek, did you mean check? ...`), no definition with an example; `gen-vis check
   --help` (also `export --help`) prints the whole help of that command, without the ones of the
   others, `gen-vis --help` all of it.
+- E12, E11: the first pages say what surprised the readers of the review: the README names the
+  version 6 of its `$schema`, the default legend, the German formats of numbers and dates
+  (`"locale": "en"` for English), annotations below the marks and the path after its example (the
+  card, the recipes, then `definition.md` to look things up); `docs/card.md` starts with these
+  defaults (also the legend of all categories, `onlyData`, and the measured margins) instead of a
+  note for maintainers (it is in `scripts/card.js`); its test allows 13,300 characters (was 13,000). `definition.md` said that unknown globals of a template are
+  warnings: only the check names them.
 
 ### Tests and tools
 

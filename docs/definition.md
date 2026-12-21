@@ -3084,8 +3084,8 @@ control of the kind of the chart:
 
 ### Templates
 
-`{name}` in a text is the value of the global (unknown globals are kept and
-reported as warnings), `{group:name}` a field of the entry selected, both also
+`{name}` in a text is the value of the global (an unknown global is kept as
+it is written, the check names it, the draw says nothing), `{group:name}` a field of the entry selected, both also
 as `{globals.name}` (of a global a dim of the same name shadows, as
 `@globals.name` of an expression); a name of the rows, e.g. `{land.unit}`, is
 one of the templates of the hover only. A text without a value of a global
