@@ -99,6 +99,9 @@ const checkProp = (value, path, warn, names = null) => {
         return checkRef(value.substring(1), path, warn, names);
     if (!isObject(value))
         return;
+    // a value on the scale of a channel, e.g. "y": "@target" (see channelOf of utils/language.js)
+    if (Array.isArray(value['@scale']) && Object.keys(value).length == 1)
+        return checkProp(value['@scale'][1], path, warn, names);
     if (!isOperator(value)) {
         const keys = Object.keys(value);
         const close = keys.length == 1 ? similar(keys[0], operators.filter(o => /^[a-z]/.test(o))) : undefined;
@@ -1163,12 +1166,14 @@ const constantOf = v => typeof v == 'number' || (typeof v == 'string' && !v.star
 // of the last period of an interval); not when other values are on the
 // scale, e.g. of stacks, of the dims of the scale of another one or of the
 // rows of marks of their own, nor of the columns of transforms
-const checkMarkDomains = ({ def, dims, rows, warn, coord, marks }) => {
+const checkMarkDomains = ({ def, dims, rows, warn, coord, marks, asWritten }) => {
     const values = marks.map(([i, p]) => [i, p, ['cartesian:rule', 'polar:rule'].includes(p.type) && p.data === undefined
         ? ['x', 'y', 'angle', 'radius'].filter(k => p.props?.[k] !== undefined).map(k => [k == 'angle' ? 'x' : k == 'radius' ? 'y' : k,
             refNames(p.props[k]).map(refDim).find(n => Object.hasOwn(dims, n)), [constantOf(p.props[k])]]).slice(0, 1)
-        : isObject(p.spans) && p.data === undefined ? [['x', ['x', 'x0', 'x1']], ['y', ['y', 'y0', 'y1']]].map(([k, keys]) => [k,
-            keys.map(c => p.spans[c]).find(n => n !== undefined), keys.filter(c => p.spans[c] !== undefined).map(c => constantOf(p.props?.[c]))])
+        // (of a range the path of its first end, e.g. x0; not of a range of
+        // one end, which reaches the edge of the domain)
+        : isObject(p.spans) && p.data === undefined ? [['x', 'x0', 'x1'], ['y', 'y0', 'y1']].map(keys => [keys.find(c => p.spans[c] !== undefined) ?? keys[0],
+            keys.map(c => p.spans[c]).find(n => n !== undefined), (given => given.length == 1 && given[0] != keys[0] ? [] : given.map(c => constantOf(p.props?.[c])))(keys.filter(c => p.spans[c] !== undefined))])
         : []]).map(([i, p, channels]) => [i, p, channels.filter(([, n, ends]) => n !== undefined && ends.length > 0)]).filter(([, , channels]) => channels.length > 0);
     if (!Array.isArray(rows) || rows.length == 0 || values.length == 0)
         return;
@@ -1204,8 +1209,10 @@ const checkMarkDomains = ({ def, dims, rows, warn, coord, marks }) => {
         domains.set(n, domain);
         return domain;
     };
+    // (not of a global as written, which a control may change, e.g. "@target")
+    const ofGlobals = (i, k) => (raw => [raw?.[k], raw?.props?.[k]].some(v => typeof v == 'string' && v.includes('@')))([asWritten?.marks ?? []].flat()[i]);
     values.forEach(([i, p, channels]) => channels.forEach(([k, n, ends]) => {
-        if (!ends.every(constant))
+        if (!ends.every(constant) || ofGlobals(i, k))
             return;
         const domain = domainOf(n);
         if (!domain)
@@ -2033,7 +2040,7 @@ const checkResolved = (authored, names, rows) => {
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
-    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, implicit: f.implicit, parents: parentsOf.get(authored) ?? [] })
+    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, asWritten: authored, implicit: f.implicit, parents: parentsOf.get(authored) ?? [] })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...stackFilters(resolved, readers),
         ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine), ...colorWarnings(resolved, columns), ...replacedMarks(authored)];
     return { resolved, warnings };

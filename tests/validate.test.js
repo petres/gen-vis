@@ -141,8 +141,8 @@ describe('validateDef', () => {
             "dims.y.axis.domain: 'axis.domain' is 'axis.line' in gen-vis 6, see `gen-vis migrate`",
             "facets.scales.y: 'all' is 'shared' in gen-vis 6, see `gen-vis migrate`",
             "marks[1].dodge: 'dodge' of texts (a number) is 'spread' in gen-vis 6, see `gen-vis migrate`",
-            `annotations[0].above: 'above' is 'layer': "above" in gen-vis 6, see \`gen-vis migrate\``,
-            `annotations[0].labelPosition: 'labelPosition' is 'label': { "text", "position" } in gen-vis 6, see \`gen-vis migrate\``,
+            // (D16: the annotations are marks, the message writes the mark)
+            `annotations[0]: 'annotations' are marks in gen-vis 6: { "type": "rule", "y": 1, "label": { "text": "Ziel", "position": "outside" }, "layer": "above", "stroke": "var(--gen-vis-line-color, #9AA0A8)" }, see \`gen-vis migrate\``,
             `marks[0].stroke-width: an object is a part in gen-vis 6, the expression is "=@totalWidth * 0.005", see \`gen-vis migrate\``,
         ]);
     });
@@ -388,12 +388,10 @@ describe('validateDef', () => {
         def.dims.y.hover = 1;
         def.dims.x.scale = { type: 'implicit' };
         def.marks = [{ ...def.marks, by: 'c' }, { ...def.marks, by: [1] }];
-        def.annotations = [null];
         def.controls = [{ id: 'g', name: 'G', global: 'g', type: 'radio', values: [{ id: 'a', name: 'A' }] }, { id: 'h', name: 'H', global: 'h', type: 'radio' }];
         def.locale = 5;
         expect(validateDef(def)).toEqual([
             'dims.y.hover: expected an object, e.g. {}, true (of the defaults), null or false (none)',
-            `annotations[0]: expected an annotation, e.g. { "type": "line", "y": 0 }`,
             "dims.x.scale.type: unknown scale 'implicit', e.g. 'linear', 'time' or 'band'",
             'marks[1].by: expected a dim or a list of dims, e.g. ["land"]',
             "controls[0].values: no value of 'a'",
@@ -486,22 +484,23 @@ describe('validateDef', () => {
         def.marks = { ...def.marks, stroke: '@color', props: { title: '@name', 'data-g': '@g', 'data-w': '@totalWidth', 'data-i': '@innerWidth', 'data-0': '@y:scaled:0' } };
         def.height = '=steps(@totalWidth, {0: 300})';
         def.filter = { c: '@g' };
-        def.annotations = [{ type: 'line', y: 1, props: { stroke: '@g', 'stroke-width': '=@innerWidth * 0.01' } }];
         expect(validateDef(def)).toEqual([]);
+        // a mark at a value of the globals and the sizes, once per facet
+        expect(validateDef({ ...def, marks: [def.marks, { type: 'rule', y: 1, stroke: '@g', 'stroke-width': '=@innerWidth * 0.01' }] })).toEqual([]);
+        expect(validateDef({ ...def, marks: [def.marks, { type: 'rule', y: 1, stroke: '@h' }] }))
+            .toEqual(["marks[1].stroke: unknown reference 'h'"]);
 
         def.dims.c.legend.props.title = '@innerWidth';
         def.dims.x.scale.range = [0, '@radius'];
         def.marks = { ...def.marks, fill: '@colour', props: { 'data-y0': '@y:start:scaled' } };
         def.height = '=steps(@innerWidth, {0: 300})';
         def.filter.c = '@h';
-        def.annotations[0].props.stroke = '@color';
         expect(validateDef(def)).toEqual([
             "dims.x.scale.range[1]: unknown reference 'radius', expected one of 'g', 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
             "dims.c.legend.props.title: unknown reference 'innerWidth', expected one of 'g', 'totalWidth', 'name', 'visible', 'color'",
             "marks[0].props.data-y0: unknown reference 'y:start:scaled'",
             "marks[0].fill: unknown reference 'colour', did you mean 'color'?",
             "filter.c: unknown reference 'h', expected one of 'g', 'totalWidth'",
-            "annotations[0].props.stroke: unknown reference 'color'",
             `height: expression "=steps(@innerWidth, {0: 300})": unknown reference 'innerWidth', expected one of 'g', 'totalWidth'`,
         ]);
 
@@ -564,11 +563,12 @@ describe('validateDef', () => {
         // the names of the rows of a url are not known
         def.marks[1] = { type: 'svg:text', data: 'events.csv', select: { max: 'z' }, text: '@label' };
         expect(validateDef(def)).toEqual(["marks[1].select.max: unknown dim 'z'"]);
-        def.marks[1] = { type: 'annotation:band', data: 3 };
-        def.annotations = [{ type: 'line', y: '@target' }, { type: 'line', y: '@nope' }];
+        def.marks[1] = { type: 'rule', data: 3 };
+        def.marks[2] = { type: 'rule', y: '@target' };
+        def.marks[3] = { type: 'rule', y: '@nope' };
         expect(validateDef(def)).toEqual([
             "marks[1].data: expected a list of rows or the url of the data",
-            "annotations[1].y: unknown reference 'nope', expected one of 'target', 'totalWidth', 'width', 'innerWidth', 'height', 'innerHeight', 'plot:left', 'plot:top', 'plot:right', 'plot:bottom', 'plot:width', 'plot:height'",
+            "marks[3].y: unknown reference 'nope'",
         ]);
     });
 
@@ -581,14 +581,10 @@ describe('validateDef', () => {
         ]);
     });
 
-    test('annotations and the highlight of a mark', () => {
+    test('the highlight of a mark, the marks of maps', () => {
         const def = base();
         def.marks.highlight = { mode: 'element' };
-        def.annotations = [{ type: 'band', x: [0, 1], z: 2 }, { type: 'arrow' }, { type: 'text', c: 'Wien' }];
         expect(validateDef(def)).toEqual([
-            "annotations[0].z: unknown dim 'z', the dims are 'x', 'y', 'c'",
-            "annotations[1].type: unknown annotation type 'arrow', expected one of 'band', 'line', 'text', 'circle'",
-            "annotations[2].c: the dim has no scale",
             "marks[0].highlight.mode: unknown mode 'element', expected one of 'group', 'row'",
         ]);
         def.marks.highlight = { mode: 'row' };
@@ -596,14 +592,12 @@ describe('validateDef', () => {
         def.geo = { data: 'regions.json' };
         def.marks = { type: 'geo:region' };
         def.dims.x.scale = { orientation: 'horizontal' };
-        def.annotations = [{ type: 'band' }, { type: 'text', lon: 16.4, lat: 48.2 }];
+        def.marks = [def.marks, { type: 'rect' }, { type: 'text', lon: 16.4, lat: 48.2, text: 'Wien' }];
         expect(validateDef(def).sort()).toEqual([
-            "annotations[0].type: the coordinate system 'geo' has no annotations of the type 'band', expected one of 'text', 'circle', it is not drawn",
-            "annotations[0]: an annotation of a map needs 'lon' and 'lat'",
+            "marks[1].type: the mark type 'rect' is not available in the coordinate system 'geo'",
             "dims.x.scale.orientation: the coordinate system 'geo' has no orientations, e.g. a scale of colors has none",
         ].sort());
         // the object and the borders of geo:mesh
-        def.annotations = [];
         def.marks = [
             { type: 'geo:mesh', object: 'states', borders: 'inner' },
             { type: 'geo:mesh', object: 1, borders: 'between' },
@@ -635,12 +629,12 @@ describe('validateDef', () => {
         def.dims.y.name = '{c}';
         def.dims.y.domain = [0, '@a'];
         def.dims.c.categories.Wien.name = '{a}{d}';
-        def.annotations = [{ type: 'text', text: '{e}' }];
+        def.marks = [def.marks, { type: 'text', x: 1, y: 1, text: '{e}' }];
         expect(validateDef(def)).toEqual([
             "source: unknown global 'b' in the text",
             "dims.y.name: unknown global 'c' in the text",
             "dims.c.categories.Wien.name: unknown global 'd' in the text",
-            "annotations[0].text: unknown global 'e' in the text",
+            "marks[1].text: unknown global 'e' in the text",
         ]);
         def.dims.y.domain = [0, '@z'];
         expect(validateDef(def)).toContainEqual(expect.stringMatching(/^dims.y.domain\[1\]: unknown reference 'z'/));
@@ -949,43 +943,42 @@ describe('the names and the keys of 4.1', () => {
         expect(validateDef(d)).toEqual([]);
     });
 
-    test('the facet of a mark or an annotation of a grid: its rows and columns', () => {
+    test('the facet of a mark of a grid: its rows and columns', () => {
         const d = grid();
-        d.marks = { ...d.marks, facet: { g: 'Bau' } };
-        d.annotations = [{ type: 'line', y: 0, facet: { land: 'Wien' } }];
-        expect(validateDef(d)).toEqual([`annotations[0].facet.land: expected the dim of the rows or the columns of the grid, 'c', 'g'`]);
-        expect(validateDef({ ...d, annotations: [], facets: { by: 'c' } })).toEqual(
+        d.marks = [{ ...d.marks, facet: { g: 'Bau' } }, { type: 'rule', y: 0, facet: { land: 'Wien' } }];
+        expect(validateDef(d)).toEqual([`marks[1].facet.land: expected the dim of the rows or the columns of the grid, 'c', 'g'`]);
+        expect(validateDef({ ...d, marks: d.marks[0], facets: { by: 'c' } })).toEqual(
             [`marks[0].facet: an object of the rows and columns of a grid of facets ("rows", "cols"), of other facets their keys, e.g. "Wien"`]);
     });
 
-    test('a facet of a mark or an annotation which matches no facet of the data', () => {
+    test('a facet of a mark which matches no facet of the data', () => {
         const rows = [{ year: 1, value: 1, land: 'Wien', group: 'Bau' }, { year: 1, value: 2, land: 'Graz', group: 'Supplies and services' }];
         const d = grid();
+        const rule = facet => ({ type: 'rule', y: 1.5, facet });
         // a value of the column dim as a plain key: the key of a facet of a grid is the pair of its row and column
-        d.annotations = [{ type: 'line', y: 1.5, facet: 'Supplies and services' }];
-        expect(validateDef(d, rows)).toEqual([`annotations[0].facet: the facets of a grid are an object of the values of the dims of its rows and columns, `
+        d.marks = [d.marks, rule('Supplies and services')];
+        expect(validateDef(d, rows)).toEqual([`marks[1].facet: the facets of a grid are an object of the values of the dims of its rows and columns, `
             + `e.g. { "g": "Supplies and services" } (a column), a key matches no facet`]);
         // also without the rows
-        expect(validateDef(d)).toEqual([`annotations[0].facet: the facets of a grid are an object of the values of the dims of its rows and columns, `
+        expect(validateDef(d)).toEqual([`marks[1].facet: the facets of a grid are an object of the values of the dims of its rows and columns, `
             + `e.g. { "g": "Supplies and services" }, a key matches no facet`]);
         // a value of a dim which is not in the data
-        d.annotations = [{ type: 'line', y: 1.5, facet: { g: 'Supplies and service' } }];
-        d.marks = { ...d.marks, facet: { c: ['Wien', 'Linz'] } };
+        d.marks = [{ ...d.marks[0], facet: { c: ['Wien', 'Linz'] } }, rule({ g: 'Supplies and service' })];
         expect(validateDef(d, rows)).toEqual([
             `marks[0].facet.c: 'Linz' is no value of the dim 'c' in the data, the row is in no facet, expected one of 'Wien', 'Graz'`,
-            `annotations[0].facet.g: 'Supplies and service' is no value of the dim 'g' in the data, the column is in no facet, did you mean 'Supplies and services'?`,
+            `marks[1].facet.g: 'Supplies and service' is no value of the dim 'g' in the data, the column is in no facet, did you mean 'Supplies and services'?`,
         ]);
-        d.annotations[0].facet.g = 'Supplies and services';
-        d.marks.facet.c = 'Graz';
+        d.marks[1].facet.g = 'Supplies and services';
+        d.marks[0].facet.c = 'Graz';
         expect(validateDef(d, rows)).toEqual([]);
         // the facets of one dim
-        const one = { ...base(), facets: { by: 'c' }, annotations: [{ type: 'line', y: 1.5, facet: ['Wien', 'Wein'] }] };
-        expect(validateDef(one, rows)).toEqual([`annotations[0].facet: 'Wein' is no value of the dim of the facets 'c' in the data, it is in no facet, did you mean 'Wien'?`]);
+        const one = { ...base(), facets: { by: 'c' }, marks: [base().marks, rule(['Wien', 'Wein'])] };
+        expect(validateDef(one, rows)).toEqual([`marks[1].facet: 'Wein' is no value of the dim of the facets 'c' in the data, it is in no facet, did you mean 'Wien'?`]);
         // without facets a mark of a facet is drawn in none
         expect(validateDef({ ...base(), marks: { ...base().marks, facet: 'Wien' } }, rows)).toEqual(
             [`marks[0].facet: the chart has no facets ("facets": { "by": ... }), the mark is drawn in none`]);
         // the key of a cell of a grid as the engine writes it matches
-        expect(validateDef({ ...grid(), annotations: [{ type: 'line', y: 1.5, facet: '["Wien","Bau"]' }] }, rows)).toEqual([]);
+        expect(validateDef({ ...grid(), marks: [grid().marks, rule('["Wien","Bau"]')] }, rows)).toEqual([]);
         // not of a column of a transform, its values are not known
         expect(validateDef({ ...one, transform: { type: 'calc', as: 'land', expr: '=@group' } }, rows)).toEqual([]);
     });
@@ -1036,7 +1029,7 @@ describe('validateDef in the words of 5.0, the keys of marks and the data', () =
             "marks[0].curv: unknown key of a line mark, did you mean 'curve'?",
             "marks[0].highligt: unknown key of a line mark, did you mean 'highlight'?",
             "marks[0].strok-width: unknown key of a line mark, did you mean 'stroke-width'?",
-            "marks[0].label: unknown key of a line mark, did you mean 'layer'?",
+            "marks[0].label: no key of a line mark, one of 'rule', 'rect', 'arc' marks",
             // a key which is neither one of a mark nor an attribute of svg
             'marks[0].mode: unknown key of a line mark',
             // a key of other marks
@@ -1228,28 +1221,29 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
             `marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`]);
     });
 
-    test('an annotation at a constant value outside of the values of its dim (of all rows), which is not drawn; not within the domain of the scale, of references or of other values on the scale', () => {
-        const ann = (annotations, parts = {}) => validateDef(def({ annotations, ...parts }), rows);
-        expect(ann([{ type: 'line', y: 10, label: 'Ziel' }])).toEqual([
-            `annotations[0].y: 10 is outside of the values of dim 'y', the line is not drawn; "include": 10 of the dim (dims.y) takes it into the domain`]);
-        expect(ann([{ type: 'line', x: '2030-01-01', label: 'out' }])).toEqual([
-            `annotations[0].x: "2030-01-01" is outside of the values of dim 'x', the line is not drawn; "include": "2030-01-01" of the dim (dims.x) takes it into the domain`]);
+    test('a rule or a rect at a constant value outside of the values of its dim (of all rows), which is not drawn; not within the domain of the scale, of references or of other values on the scale', () => {
+        // the marks at values after the ones of the definition (a line by default)
+        const ann = (marks, parts = {}) => validateDef(def({ ...parts, marks: [...[parts.marks ?? def().marks].flat(), ...marks] }), rows);
+        expect(ann([{ type: 'rule', y: 10, label: 'Ziel' }])).toEqual([
+            `marks[1].y: 10 is outside of the values of dim 'y', the rule is not drawn; "include": 10 of the dim (dims.y) takes it into the domain`]);
+        expect(ann([{ type: 'rule', x: "=literal('2030-01-01')", label: 'out' }])).toEqual([
+            `marks[1].x: "2030-01-01" is outside of the values of dim 'x', the rule is not drawn; "include": "2030-01-01" of the dim (dims.x) takes it into the domain`]);
         // a range: both ends beyond the same end, the include of both
-        expect(ann([{ type: 'band', x: ['2024-06-01', '2024-07-01'] }])).toEqual([
-            `annotations[0].x: ["2024-06-01","2024-07-01"] is outside of the values of dim 'x', the band is not drawn; "include": ["2024-06-01","2024-07-01"] of the dim (dims.x) takes it into the domain`]);
-        expect(ann([{ type: 'band', x: ['2024-02-01', '2024-07-01'] }, { type: 'band', x: ['2024-06-01', null] }])).toEqual([]);
+        expect(ann([{ type: 'rect', x0: "=literal('2024-06-01')", x1: "=literal('2024-07-01')" }])).toEqual([
+            `marks[1].x0: ["2024-06-01","2024-07-01"] is outside of the values of dim 'x', the rect is not drawn; "include": ["2024-06-01","2024-07-01"] of the dim (dims.x) takes it into the domain`]);
+        expect(ann([{ type: 'rect', x0: "=literal('2024-02-01')", x1: "=literal('2024-07-01')" }, { type: 'rect', x0: "=literal('2024-06-01')" }])).toEqual([]);
         // in the domain: of the data, the nice end (3.0 of 1 to 3), include, a fixed domain, zero, a reference
-        expect(ann([{ type: 'line', y: 2.5 }, { type: 'line', y: 3 }, { type: 'line', x: '2024-02-15' }])).toEqual([]);
-        expect(ann([{ type: 'line', y: 10 }], { dims: { x: 'month', y: { column: 'revenue', include: 10 }, region: 'region' } })).toEqual([]);
-        expect(ann([{ type: 'line', y: 10 }], { dims: { x: 'month', y: { column: 'revenue', domain: [0, 20] }, region: 'region' } })).toEqual([]);
-        expect(ann([{ type: 'line', y: 0 }], { marks: { type: 'bar', x: 'region' } })).toEqual([]);
-        expect(ann([{ type: 'line', y: '@target' }], { globals: { target: 10 } })).toEqual([]);
+        expect(ann([{ type: 'rule', y: 2.5 }, { type: 'rule', y: 3 }, { type: 'rule', x: "=literal('2024-02-15')" }])).toEqual([]);
+        expect(ann([{ type: 'rule', y: 10 }], { dims: { x: 'month', y: { column: 'revenue', include: 10 }, region: 'region' } })).toEqual([]);
+        expect(ann([{ type: 'rule', y: 10 }], { dims: { x: 'month', y: { column: 'revenue', domain: [0, 20] }, region: 'region' } })).toEqual([]);
+        expect(ann([{ type: 'rule', y: 0 }], { marks: { type: 'bar', x: 'region' } })).toEqual([]);
+        expect(ann([{ type: 'rule', y: '@target' }], { globals: { target: 10 } })).toEqual([]);
         // the rows of the filter do not count
-        expect(ann([{ type: 'line', y: 3 }], { filter: '@region == "North"' })).toEqual([]);
+        expect(ann([{ type: 'rule', y: 3 }], { filter: '@region == "North"' })).toEqual([]);
         // other values on the scale: stacks, rows of a mark of its own; without rows nothing is known
-        expect(ann([{ type: 'line', y: 5 }], { marks: { type: 'bar', x: 'region', stack: true } })).toEqual([]);
-        expect(ann([{ type: 'line', y: 10 }], { marks: [{ type: 'line' }, { type: 'point', data: [{ x: '2024-01-01', y: 10 }] }] })).toEqual([]);
-        expect(validateDef(def({ annotations: [{ type: 'line', y: 10 }] }))).toEqual([]);
+        expect(ann([{ type: 'rule', y: 5 }], { marks: { type: 'bar', x: 'region', stack: true } })).toEqual([]);
+        expect(ann([{ type: 'rule', y: 10 }], { marks: [{ type: 'line' }, { type: 'point', data: [{ x: '2024-01-01', y: 10 }] }] })).toEqual([]);
+        expect(validateDef(def({ marks: [def().marks, { type: 'rule', y: 10 }] }))).toEqual([]);
     });
 
     test('a channel is a value on the scale of its dim (E3): an expression text of a number needs no warning', () => {
@@ -1363,8 +1357,7 @@ describe('the messages', () => {
 
     test('an unknown dim of a definition without dims, an unknown type of none', () => {
         expect(validateDef({ marks: { type: 'line' }, facets: { by: 'land' } })).toContain(`facets.by: unknown dim 'land', the definition has no dims`);
-        expect(validateDef({ ...base(), annotations: [{ x: 1 }], transform: [{ column: 'b' }] })).toEqual([
-            `annotations[0].type: no type, expected one of 'band', 'line', 'text', 'circle'`,
+        expect(validateDef({ ...base(), transform: [{ column: 'b' }] })).toEqual([
             expect.stringMatching(/^transform\[0\]\.type: no type, expected one of 'year', 'align', /),
         ]);
     });
