@@ -262,3 +262,48 @@ describe('the parts of a file are requested when its text is read, with its pare
         }
     });
 });
+
+describe('a definition mounted again is not compiled again (S9)', () => {
+    test('by its text, anew of another text and of other mark types', async () => {
+        const { createStore } = await import('@/store');
+        const { registerMarkType, markTypes } = await import('@/marks');
+        let calls = 0;
+        registerMarkType('svg:counted', { ...markTypes['svg:circle'], defaults: () => (calls++, { r: 2 }) });
+        try {
+            const def = (title = 'A') => ({ title, dims: { x: { column: 'x', type: 'numeric' }, y: { column: 'y', type: 'numeric' } },
+                controls: [{ global: 'g', type: 'radio', values: ['a', 'b'] }], globals: { g: 'a' },
+                marks: [{ type: 'svg:counted', cx: '@x:scaled', cy: '@y:scaled', r: "=match(@g, {a: 2}, 3)" }] });
+            const data = [{ x: 1, y: 2 }, { x: 2, y: 3 }];
+            const load = async d => {
+                const store = createStore();
+                await store.init({ def: d, data });
+                return store;
+            };
+            const first = await load(def());
+            const compiled = calls;
+            expect(compiled).toBeGreaterThan(0);
+            const again = await load(def());
+            expect(calls).toBe(compiled);
+            // the same definitions, each its own (a load may change its own)
+            expect(again.defOrg).toEqual(first.defOrg);
+            expect(again.defOrg).not.toBe(first.defOrg);
+            expect(again.def).toEqual(first.def);
+            const { variantsOf } = await import('@/utils/def');
+            expect(again.defOrg[variantsOf][0]).toBe(again.defOrg);
+            expect(again.defOrg[variantsOf].slice(1)).toEqual(first.defOrg[variantsOf].slice(1));
+            [first, again].forEach(s => s.select('g', 'b'));
+            expect(again.def).toEqual(first.def);
+            expect(again.def.globals.g).toBe('b');
+            // another text, other mark types
+            await load(def('B'));
+            expect(calls).toBeGreaterThan(compiled);
+            const before = calls;
+            registerMarkType('svg:other', { ...markTypes['svg:circle'] });
+            await load(def('B'));
+            expect(calls).toBeGreaterThan(before);
+        } finally {
+            delete markTypes['svg:counted'];
+            delete markTypes['svg:other'];
+        }
+    });
+});

@@ -210,6 +210,13 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   is read, together with its data and its parents, no more after the chain is merged and compiled;
   the load asks again for what the merged definition needs (the same requests, a part only the
   merge decides is loaded then). +25 bytes gzip.
+- S9: a definition which is mounted again (a second chart of its file, a mount again, a page which
+  applies the same definition) is not compiled again: the engine's form of the merged definition and
+  of the values of its controls is kept by its text (and the mark types: all anew when one is
+  registered or the ones of polar plots are loaded), the last 50 definitions (`keptOf` of
+  `utils/compile.js`), each load gets its own copy; a definition whose dims take their types of the
+  rows (a stacked arc of a column of names) keeps them by the rows of its load. The first load
+  +0.17 kB gzip / +0.16 kB brotli (110.75 / 97.41 kB; budget 110.6 → 110.8, 97.3 → 97.5).
 - Measured and dropped: the first measure of the charts of a page in one pass (a stub without any
   measure changes nothing measurable, see review-6.0.md section 3); its item of
   `docs/todo/speed-size.md` is gone.

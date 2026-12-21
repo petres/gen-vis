@@ -7,7 +7,7 @@ import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/uti
 import { applyResolved, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
 import { fillTemplate } from "@/utils/templates";
 import { authoredPath, entriesOf, pieDims } from "@/utils/language";
-import { compile, compileResolved, implicitOf, typedOf } from "@/utils/compile";
+import { compile, compileResolved, implicitOf, keptOf, typedOf } from "@/utils/compile";
 import { namesOf, variants as resolvedVariants } from "@/utils/resolve";
 import { applyGlobals, applyState, shownOf, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
@@ -444,10 +444,17 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
         }
     };
     // (an own copy, see compile, it is changed by prepare), again with the
-    // types of the rows (`typedOf` of `authored`, see pieTypes)
+    // types of the rows (`typedOf` of `authored`, see pieTypes); the
+    // variants are kept with the definition as text too (see keptOf of
+    // utils/compile.js), a definition mounted again resolves none again
     const build = () => {
         const own = engine(() => compile(authored, namesOf(authored), markTypes));
-        own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => compileResolved(v, markTypes, authored[typedOf])));
+        const kept = keptOf(authored, markTypes);
+        if (kept.variants === undefined) {
+            own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => compileResolved(v, markTypes, authored[typedOf])));
+            kept.variants = JSON.stringify(own[variantsOf].slice(1));
+        } else
+            own[variantsOf] = [own, ...JSON.parse(kept.variants)];
         return own;
     };
     // the check of the definition (as written) with the rows, e.g.
