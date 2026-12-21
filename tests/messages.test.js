@@ -89,12 +89,16 @@ describe('the messages of the draw', () => {
         }
     });
 
-    test('an unknown dim of a filter object, the expressions read columns', async () => {
+    // E4: a key of a filter object which names no dim is the dim of its column
+    test('a column as a key of a filter object, of no column a warning', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         try {
-            await mount({ def: def({ marks: { type: 'line', by: 'land', filter: { year: 2020 } } }), data });
+            const el = await mount({ def: def({ marks: { type: 'point', by: 'land', filter: { year: 2020 } } }), data });
+            expect(warn).not.toHaveBeenCalled();
+            expect(el.querySelectorAll('.vis-mark circle')).toHaveLength(2);
+            await mount({ def: def({ marks: { type: 'line', by: 'land', filter: { jahr: 2020 } } }), data });
             expect(warn).toHaveBeenCalledWith(expect.stringContaining(
-                `marks[0].filter.year: unknown dim 'year', the keys of a filter object are the names of dims, not columns (an expression reads columns, e.g. "@year == 1"), no row is drawn`));
+                `marks[0].filter.jahr: no dim and no column 'jahr' in the data`));
         } finally {
             warn.mockRestore();
             errors.length = 0;
@@ -206,7 +210,7 @@ describe('what the draw refuses is an error of the check, in the same words', ()
     const dims = () => def().dims;
     const refused = {
         'an unknown mark type': def({ marks: { type: 'lines', by: 'land' } }),
-        'an unknown dim of by': def({ marks: { type: 'line', by: 'lnad' } }),
+        // (a `by` of no dim is the dim of its column, of no column a warning, E4)
         'mark without a type': def({ marks: { by: 'land' } }),
         'an unknown annotation type': def({ annotations: [{ type: 'lien', x: 2020 }] }),
         'the facets of an unknown dim': def({ facets: { by: 'lnad' } }),

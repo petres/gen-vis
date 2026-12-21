@@ -1,4 +1,4 @@
-export { compile, compileResolved, forms, implicitOf, typedOf };
+export { compile, compileResolved, forms, implicitOf, keptOf, typedOf };
 
 import { translated, checkDims, typedDims } from '@/utils/language';
 import { normalize } from '@/utils/normalize';
@@ -71,16 +71,39 @@ const resolvedForms = (resolved, markTypes, typer, names, check) => {
 // the engine's form of a resolved definition, e.g. of a variant (see utils/load.js)
 const compileResolved = (resolved, markTypes, typer) => resolvedForms(resolved, markTypes, typer, undefined, true).def;
 
-const kept = new WeakMap();
+/**
+ * What is kept of a definition as written (`authored`) with the mark types
+ * `markTypes` (an object of its own, e.g. the result of compile, `last`):
+ * by its text (S9), so a definition mounted again (a second chart of its
+ * file, a mount again, a page which applies the same definition) is not
+ * compiled again; the last 50 definitions are kept, all anew when the
+ * mark types change (one registered, the ones of polar plots loaded).
+ * Of a definition with the types of its rows (`typedOf`, the rows of one
+ * load) by them.
+ */
+const keptBy = new WeakMap();
+const texts = new WeakMap();
+const keptOf = (authored, markTypes) => {
+    const types = Object.values(markTypes);
+    let kept = keptBy.get(markTypes);
+    if (kept?.types.length !== types.length || kept.types.some((t, i) => types[i] !== t))
+        keptBy.set(markTypes, kept = { types, texts: new Map() });
+    if (authored[typedOf])
+        return texts.get(authored[typedOf]) ?? texts.set(authored[typedOf], {}).get(authored[typedOf]);
+    const text = texts.get(authored) ?? texts.set(authored, JSON.stringify(authored)).get(authored);
+    if (!kept.texts.has(text) && kept.texts.set(text, {}).size > 50)
+        kept.texts.delete(kept.texts.keys().next().value);
+    return kept.texts.get(text);
+};
 
 const compile = (authored, names, markTypes) => {
-    const key = `${keyOf(names)}\0${authored[typedOf] ? 'typed' : ''}`;
-    let last = kept.get(authored);
-    if (last?.key !== key || last.markTypes !== markTypes) {
+    const key = keyOf(names);
+    const entry = keptOf(authored, markTypes);
+    let last = entry.last;
+    if (last?.key !== key) {
         const { def, implicit } = forms(authored, names, markTypes, undefined, true);
         const text = JSON.stringify(def);
-        last = { key, markTypes, text, implicit: Object.freeze(implicit.map(d => Object.freeze(d))) };
-        kept.set(authored, last);
+        last = entry.last = { key, text, implicit: Object.freeze(implicit.map(d => Object.freeze(d))) };
     }
     const def = JSON.parse(last.text);
     def[implicitOf] = last.implicit;

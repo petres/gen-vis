@@ -1,9 +1,17 @@
-// the parts which are loaded when a chart needs them, so a bundler of an
-// application puts them into chunks of their own: the check of the
-// definitions, the colors of d3, the layout of panels,
-// the parts of maps, the parquet reader, the SVG of the images and their PNG, the table of
-// the rows shown, the hover (after the first draw, see comp/lazy-hover.js) and the reader of
-// the definitions of gen-vis 5.
+// The table of the parts which are loaded when a chart needs them, one line
+// each, its name and its module, a dynamic import, so the build puts it
+// into a file of its own (a chunk, see vite.config.js): the check of the
+// definitions, the computation of the transforms, the labels inside bands,
+// the locales of Intl, the legend of a scale of colors, the colors of d3, the
+// rare scales and curves, the parts of maps, the polar plots, the parquet
+// reader, the files of a chart (its SVG, its PNG, its CSV), the table of the
+// rows shown, the layout of panels, the hover (after the first draw, see
+// comp/lazy-hover.js) and the reader of the definitions of gen-vis 5.
+// Read by the modules which load a part (`lazy.<name>()`), by the load of
+// a definition (the parts it needs, see requirements of utils/load.js), by
+// the build (the parts a part may import, which part is which file:
+// dist-lib/parts.json), by the size budget (every part has its line, see
+// scripts/size-budget.js) and by the tests. No imports: node reads it.
 export const lazy = {
     validate: () => import('@/utils/validate.js'),
     transform: () => import('@/utils/transform-types.js'),

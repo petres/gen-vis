@@ -306,7 +306,8 @@ describe('the columns of rows of JSON (review of 5.1)', () => {
         await mount({ def: { dims: { x: 'a' }, marks: [{ type: 'point', y: 'b' }] }, data: [{ a: 1 }, { a: 2, b: 3 }] });
         expect(errors.filter(e => e.includes('no dim and no column'))).toEqual([]);
         await mount({ def: { dims: { x: 'a' }, marks: [{ type: 'point', y: 'b', props: { 'data-c': '@c' } }] }, data: [{ a: 1 }, { a: 2, b: 3, c: 'x' }] });
-        expect(errors.filter(e => e.includes("'@c'"))).toEqual([expect.stringContaining("'@c' is a column of the data without a dim")]);
+        // (a column of a later row which an attribute references is the dim of it, E4)
+        expect(errors).toEqual([]);
     });
 
     test('the names in the order they first appear, of CSV the ones of the header', async () => {
