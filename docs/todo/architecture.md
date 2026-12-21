@@ -19,6 +19,18 @@ the first hover (S1), which change the same lines.
   `data.js` the parse, the dates, convert, the filters, the values, the types. (Mechanical.)
 
 - **About eleven caches keyed by identity** (WeakMaps) around a layout which is computed as a whole.
+  Listed 2026-12-21: none is redundant after the two stages of the layout (D10) and the compile cache
+  (S9), which caches definitions, not draws. Work of the geometry stage of another width on the rows
+  the rows stage kept: the values of the domains (`valueCache` of `utils/scales.js`) and the rows of
+  the filter of a mark (`markRowsKept` of `utils/rows.js`); they go when the rows stage computes
+  the values of the domains and the rows of the marks itself (then the geometry reads them, no
+  cache). One computation of a draw for two readers: the points of stacked areas
+  (`stackedPoints` of `marks/elements.js`, the areas and the labels inside), the annotations of a
+  facet (`drawn` of `marks/annotations.js`, the margins and the draw), the poles of the labels of
+  a map (`poles` of `coords/geo-map.js`). The identity of the elements of a transition: `ids` of
+  `utils/draw.js`, `onceRows` and `ownRowsKept` of `utils/rows.js`. Once per object: the typed
+  channels of the props (`channelsKept` of `utils/channels.js`), the compiled expressions (`compiled`
+  of `utils/expr.js`), the integer keys of a geometry (`integerKeys` of `marks/geo.js`).
 
 ## Later
 
