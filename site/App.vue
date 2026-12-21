@@ -175,7 +175,7 @@ import vueSource from './components/VueDemo.vue?raw';
 import examples from './examples/index.js';
 
 const repo = 'https://github.com/petres/gen-vis';
-const cdn = 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@5/dist-lib/esm/gen-vis.js';
+const cdn = 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
 
 export default {
     components: { Example, Comparison, VueDemo },

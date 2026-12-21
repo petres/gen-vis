@@ -3,6 +3,17 @@
 The plan which follows from the review of 5.4.0, [todo/review-6.0.md](todo/review-6.0.md)
 (2026-12-20). The ids (S, Z, E, D with a number) are the findings there, with their evidence.
 
+**Status (2026-12-21, 6.0.0 ready to publish).** Done in one go on the branch `v6`, without the
+5.5 and 5.6 of phase 1 (the editor and the WIFO chain stay on 5.4.0 for now; energy-monitor is
+migrated on a branch and draws all 61 charts as 5.4.0 did). Beyond this plan, decided on the way:
+annotations are marks, the keys of a mark are a closed set (`props` for the rest), the locale is
+English by default, listed categories are open, no resolving per value of a control. What is
+left: D3 beyond the names of mark types, the ticks of a color legend through `coords/ticks.js`
+(the second half of D16), S5, S10, Z14 (as planned, later), Z11 (the fonts stay). The target of the
+first load (≤ 108 kB gzip) is not reached: 112.7 kB (5.4.0: 117.7); the hover is a part of its
+own, the new checks of E1 and the shared messages of D9 cost about 0.9 kB of it. Speed and sizes
+against 5.4.0 are in the CHANGELOG.
+
 **6.0 in one sentence.** The language says each thing in one way, the engine has each concept
 once, and the first load and the mount are smaller and faster, with tests which keep them there.
 6.0 is no release of features: what is in [features/](features/) waits for 6.1 unless it falls out.

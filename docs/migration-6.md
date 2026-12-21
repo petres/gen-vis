@@ -3,8 +3,9 @@
 gen-vis 6 has one word for each concept and one way to write an expression
 (a text). A definition of 5 still draws in 6, as it did in 5; `gen-vis
 migrate` rewrites it as one of 6. The plan behind it is
-[plan-6.0.md](plan-6.0.md) (sections 2 and 5), what changed in the code is
-in the [CHANGELOG](../CHANGELOG.md).
+[plan-6.0.md](plan-6.0.md) (sections 2 and 5), what changed is in the
+[CHANGELOG](../CHANGELOG.md) and, one change at a time, in
+[changelog-6.0-details.md](changelog-6.0-details.md).
 
 ## In short
 
