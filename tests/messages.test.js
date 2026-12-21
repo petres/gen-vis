@@ -198,3 +198,41 @@ describe('the hints of the warnings of values which are no numbers or dates (rev
         expect(w).toContain(`no dates of the format '%Y%m%d'`);
     });
 });
+
+// E2 of docs/todo/review-6.0.md: the check reports what the draw refuses as
+// an error, in the words of the draw (D9: the messages of utils/messages.js)
+describe('what the draw refuses is an error of the check, in the same words', () => {
+    const rows = [{ year: 2020, value: 1, land: 'Wien' }, { year: 2021, value: 2, land: 'Wien' }, { year: 2020, value: 3, land: 'Tirol' }];
+    const dims = () => def().dims;
+    const refused = {
+        'an unknown mark type': def({ marks: { type: 'lines', by: 'land' } }),
+        'an unknown dim of by': def({ marks: { type: 'line', by: 'lnad' } }),
+        'mark without a type': def({ marks: { by: 'land' } }),
+        'an unknown annotation type': def({ annotations: [{ type: 'lien', x: 2020 }] }),
+        'the facets of an unknown dim': def({ facets: { by: 'lnad' } }),
+        'facets without their dim': def({ facets: { cols: 2 } }),
+        'an unknown transform': def({ transform: [{ type: 'rollin', column: 'value', size: 2 }] }),
+        'an unknown scale': def({ dims: { ...dims(), y: { column: 'value', type: 'numeric', scale: { type: 'logarithmic' } } } }),
+        'an unknown scheme': def({ dims: { ...dims(), land: { column: 'land', scheme: 'Tableau' } } }),
+        'a format of numbers d3 has not': def({ dims: { ...dims(), y: { column: 'value', type: 'numeric', format: '%,.0f' } } }),
+        'an unknown coordinate system': def({ coord: 'polr' }),
+        'an unknown locale': def({ locale: 'xx' }),
+        'bars without a width on a continuous scale': def({ marks: { type: 'bar' } }),
+        'an expression which does not parse': def({ filter: '@year >= 2020 and' }),
+        'an unknown function': def({ marks: [{ type: 'line', by: 'land' }, { type: 'label', text: "=fmt(@y, '.1f')" }] }),
+    };
+    test.each(Object.entries(refused))('%s', async (name, d) => {
+        const drawn = await errorOf(d);
+        expect(drawn, 'the draw refuses it').toBeTruthy();
+        const findings = validateDef(d, rows).findings;
+        const own = findings.filter(f => f.severity == 'error').map(f => f.path === null ? f.message : `${f.path}: ${f.message}`);
+        expect(own).toContain(drawn);
+        errors.length = 0;
+    });
+    test('the ids of the catalogue', () => {
+        expect(validateDef(refused['an unknown mark type'], rows).findings).toEqual([
+            { severity: 'error', id: 'markType', path: 'marks[0].type', message: "unknown mark type 'lines', did you mean 'line'?" }]);
+        // a definition the draw draws has no error
+        expect(validateDef(def(), rows).findings.filter(f => f.severity == 'error')).toEqual([]);
+    });
+});

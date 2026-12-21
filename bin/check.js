@@ -41,16 +41,18 @@ const pointerOf = segments => segments.map(s => `/${String(s).replace(/~/g, '~0'
 
 /**
  * The finding of a line of the check ("path: message"), as an object:
- * `path` (as in the line, null without one), `pointer` (the JSON pointer of
+ * `severity` ("error" of what the draw refuses, "warning" or "note"), `id`
+ * (of a message of the catalogue, see src/utils/messages.js, e.g.
+ * "markType"), `path` (as in the line, null without one), `pointer` (the JSON pointer of
  * the part, of the definition merged with its parents), `message` and of an
  * unknown key or value the keys or the values the schema allows there
  * (`allowed`, all branches of the schema at that place).
  */
-const findingOf = (line, severity, schema) => {
+const findingOf = (line, severity, schema, id) => {
     const m = /^(.+?): (.*)$/s.exec(line);
     const segments = m ? segmentsOf(m[1]) : null;
     const path = m && (segments || / > /.test(m[1])) ? m[1] : null;
-    const finding = { severity, path, pointer: segments ? pointerOf(segments) : null, message: path ? m[2] : line };
+    const finding = { severity, ...(id ? { id } : {}), path, pointer: segments ? pointerOf(segments) : null, message: path ? m[2] : line };
     if (schema && segments && /^unknown key/.test(finding.message)) {
         const keys = keysAt(schema, segments.slice(0, -1));
         if (keys.length)
@@ -137,10 +139,11 @@ const quiet5 = async f => {
 
 /**
  * The checker of definition files: `check(file, { data })` resolves to the
- * warnings of the file (texts "path: message", `notes` of the parts not
+ * findings of the file (texts "path: message", `notes` of the parts not
  * checked, e.g. data of an url of another origin, and of margins set by
- * hand, `findings` the notes and warnings as objects { severity, path,
- * pointer, message, allowed }, see findingOf), `data` is a file of the
+ * hand, `findings` the notes, errors and warnings as objects { severity, id, path,
+ * pointer, message, allowed }, see findingOf, `errors` the number of the
+ * errors: what the draw refuses), `data` is a file of the
  * data instead of the one of the definition; it rejects of an error, e.g.
  * a missing parent (or one of another origin, e.g. of https:), invalid
  * JSON, a definition or a parent of gen-vis 4 or a file outside of the directories it reads (as the ones of the export, see chartDirs). `root` is the
@@ -232,7 +235,8 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         // axes, a fixed one cuts a longer text or leaves a gap (a note, it
         // may be meant, e.g. to align charts)
         handMargins(def).forEach(([side, v]) => notes.push(`margins.${side}: ${v} is set by hand, not measured: a longer text of the axis is cut, a shorter one leaves a gap; leave it out, unless it aligns charts`));
-        const warnings = [...read, ...gv.validateDef(def, rows)];
+        const checked = gv.validateDef(def, rows);
+        const warnings = [...read, ...checked];
         // the errors of the schema, not the ones validateDef names
         // (of the file as it is written, as an editor checks it, not of the
         // merge of its parts)
@@ -242,8 +246,11 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         // `notes` what is not checked, e.g. remote data, and margins set by
         // hand; `findings` all of them as objects, see findingOf
         const all = [...warnings, ...extra.map(([p, m]) => `${p || 'the definition'}: ${m}`)];
-        const findings = [...notes.map(n => findingOf(n, 'note', schema)), ...all.map(w => findingOf(w, 'warning', schema))];
-        return Object.assign(all, { notes, findings });
+        // the severity of a finding of validateDef: an error what the draw refuses
+        const of = new Map((checked.findings ?? []).map((f, i) => [checked[i], f]));
+        const findings = [...notes.map(n => findingOf(n, 'note', schema)),
+            ...all.map(w => findingOf(w, of.get(w)?.severity ?? 'warning', schema, of.get(w)?.id))];
+        return Object.assign(all, { notes, findings, errors: findings.filter(f => f.severity == 'error').length });
     };
     return { check };
 };

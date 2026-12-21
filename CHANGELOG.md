@@ -348,6 +348,14 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   larger (110.93 / 97.69 kB; budget 110.4 → 111.0, 97.2 → 97.7): the texts which the draw has now
   in the words of the check (a "did you mean" of every unknown name, the dims of bars without a
   width); the check part 0.14 kB (budget 47.7 → 47.9).
+- E2: what the draw refuses is an error of the check, not a warning: `gen-vis check` prints it as
+  `<def.json>: error: <path>: <message>`, counts it apart (`gen-vis: 11 definitions, 1 error, 5
+  warnings in 6`) and **exits with 1 of an error without `--strict`** (5 exited with 0 of every
+  finding): a script or CI step which reads its exit code fails of a definition the browser does
+  not draw. `--strict` still fails of a warning too. `--json` has `"errors"` and per finding
+  `"severity": "error"` and the `"id"` of the message of the draw; `validateDef` returns the same
+  texts with a property `findings` (severity, id, path, message); `export` prints the check's errors
+  as `check: error: ...`. See [migration-6.md](docs/migration-6.md).
 
 ### Tests and tools
 

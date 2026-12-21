@@ -57,21 +57,24 @@ check checks definitions without a browser: merged with their parents, the
 JSON Schema of the package and the checks of gen-vis (validateDef) with the
 rows of their data (CSV, TSV, JSON or parquet), e.g. unknown keys and mark
 types, typos of the keys of marks, columns which are not in the data. It
-prints a line per warning, "<def.json>: <path>: <message>", and notes
-("<def.json>: note: ...") of what it does not check, e.g. remote data, and
-of margins set by hand (not measured); the exit code is 1 if a definition
-could not be read, with --strict also of a warning (not of a note).
+prints a line per warning, "<def.json>: <path>: <message>", per error (what
+the browser refuses to draw, e.g. an unknown mark type) "<def.json>: error:
+<path>: <message>", and notes ("<def.json>: note: ...") of what it does not
+check, e.g. remote data, and of margins set by hand (not measured). The exit
+code is 1 if a definition has an error or could not be read, with --strict
+also of a warning (not of a note).
   --data <file>           the data instead of the one of the definition
   --root <dir>            the directory of site-absolute paths; check reads the files export
                           reads (of the directories of the definition, --root and --data)
   --scheme <name[=colors]> a scheme of colors the page has, e.g. of a wrapper which registers
                           it, repeatable (its colors are optional, e.g. --scheme wifo-blue)
-  --strict                exit code 1 of a warning
+  --strict                exit code 1 of a warning too
   --json                  one JSON document on stdout instead of the lines: { "definitions": [{ "file",
-                          "findings": [{ "severity": "warning" or "note", "path": "marks[2].y",
-                          "pointer": "/marks/2/y", "message", "allowed": [...] }] } or { "file",
-                          "error" }], "warnings", "notRead" }; "allowed" of an unknown key or value:
-                          the keys or values the schema has at that place
+                          "findings": [{ "severity": "error", "warning" or "note", "id": "markType",
+                          "path": "marks[2].y", "pointer": "/marks/2/y", "message", "allowed": [...] }] }
+                          or { "file", "error" }], "errors", "warnings", "notRead" }; "id" of a message
+                          the draw has too; "allowed" of an unknown key or value: the keys or values
+                          the schema has at that place
 
 migrate rewrites definitions of gen-vis 5 as the ones of 6, see gen-vis migrate --help
 and docs/migration-6.md.
@@ -253,7 +256,8 @@ const exportCommand = async args => {
             try {
                 // the warnings of the check, with --strict no draw
                 const warnings = checker ? await checker.check(def, { data: o.data ?? null }).catch(() => []) : [];
-                warnings.forEach(w => note(`${def}: check: ${w}`));
+                const severity = new Map((warnings.findings ?? []).map(f => [f.path === null ? f.message : `${f.path}: ${f.message}`, f.severity]));
+                warnings.forEach(w => note(`${def}: check: ${severity.get(w) == 'error' ? 'error: ' : ''}${w}`));
                 if (o.strict && warnings.length)
                     throw new Error(`${warnings.length} warning${warnings.length > 1 ? 's' : ''} of the check (--strict), no output is written`);
                 const r = await exporter.exportChart(def, outputs, options);
@@ -301,7 +305,7 @@ const checkCommand = async args => {
     } catch (error) {
         fail(error.message, 1);
     }
-    let failed = 0, warned = 0, count = 0;
+    let failed = 0, warned = 0, count = 0, errors = 0;
     // --json: one document of all definitions on stdout, the summary on stderr
     const results = [];
     for (const file of files) {
@@ -311,9 +315,11 @@ const checkCommand = async args => {
                 results.push({ file, findings: warnings.findings });
             else {
                 warnings.notes?.forEach(n => process.stdout.write(`${file}: note: ${n}\n`));
-                warnings.forEach(w => process.stdout.write(`${file}: ${w}\n`));
+                const severity = new Map(warnings.findings.map(f => [f.path === null ? f.message : `${f.path}: ${f.message}`, f.severity]));
+                warnings.forEach(w => process.stdout.write(`${file}: ${severity.get(w) == 'error' ? 'error: ' : ''}${w}\n`));
             }
-            count += warnings.length;
+            errors += warnings.errors;
+            count += warnings.length - warnings.errors;
             warned += warnings.length > 0;
         } catch (error) {
             failed++;
@@ -324,10 +330,10 @@ const checkCommand = async args => {
         }
     }
     if (o.json)
-        process.stdout.write(`${JSON.stringify({ definitions: results, warnings: count, notRead: failed }, null, 2)}\n`);
-    process.stderr.write(`gen-vis: ${files.length} definition${files.length > 1 ? 's' : ''}, ${count} warning${count == 1 ? '' : 's'}`
+        process.stdout.write(`${JSON.stringify({ definitions: results, errors, warnings: count, notRead: failed }, null, 2)}\n`);
+    process.stderr.write(`gen-vis: ${files.length} definition${files.length > 1 ? 's' : ''}, ${errors ? `${errors} error${errors == 1 ? '' : 's'}, ` : ''}${count} warning${count == 1 ? '' : 's'}`
         + `${warned ? ` in ${warned}` : ''}${failed ? `, ${failed} not read` : ''}\n`);
-    return failed || (o.strict && count) ? 1 : 0;
+    return failed || errors || (o.strict && count) ? 1 : 0;
 };
 
 const [command, ...rest] = process.argv.slice(2);
