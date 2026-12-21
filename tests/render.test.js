@@ -179,13 +179,13 @@ describe('rendering', () => {
         def.controls = [{ type: 'radio', global: 'accent', name: 'Farbe', values: [{ value: 'green', name: 'Grün' }, { value: 'black', name: 'Schwarz' }] }];
         def.marks[1] = { ...def.marks[1], stroke: '@accent', props: { 'data-x': '@x', 'data-width': '@totalWidth' } };
         def.dims.c.legend = { props: { 'data-accent': '@accent' } };
-        def.annotations = [{ type: 'line', y: 2, props: { stroke: '@accent', 'stroke-width': '=@totalWidth * 0.005' } }];
+        def.marks.push({ type: 'rule', y: 2, stroke: '@accent', 'stroke-width': '=@totalWidth * 0.005' });
         const el = await mount({ def, data: lineData });
         const circle = () => el.querySelector('g.vis-mark.mark-1 circle');
         expect(circle().getAttribute('stroke')).toBe('green');
         expect(circle().getAttribute('data-x')).toBe('2020');
         expect(circle().getAttribute('data-width')).toBe('600');
-        const line = () => el.querySelector('g.vis-annotations line');
+        const line = () => el.querySelector('g.vis-mark-rule line');
         expect(line().getAttribute('stroke')).toBe('green');
         expect(line().getAttribute('stroke-width')).toBe('3');
         const legend = () => el.querySelector('.vis-legend .vis-legend-entries > div').getAttribute('data-accent');
@@ -651,142 +651,140 @@ describe('events and slots', () => {
     });
 });
 
-describe('annotations', () => {
+// D16: the annotations of 5 are marks: rules, rects, texts and points at
+// values, drawn once per facet, with a label and an entry of the legend
+describe('marks at values (the annotations of 5)', () => {
     const num = (e, a) => parseFloat(e.getAttribute(a));
-    const annotated = annotations => {
+    const annotated = marks => {
         const def = lineDef();
         // inner size 550 x 250, 2020 to 2023
         def.dims.x.domain = [2020, 2023];
         def.dims.y.domain = [0, 4];
-        def.annotations = annotations;
+        def.marks = [...def.marks, ...marks];
         return def;
     };
 
-    test('an annotation at a category which is not one of the scale is not drawn, with a warning', async () => {
-        const def = { dims: { x: { column: 'k', type: 'categorical' }, y: 'v' }, marks: [{ type: 'bar' }],
-            annotations: [{ type: 'band', x: 'zz', label: 'none' }, { type: 'line', x: 'zz' }, { type: 'text', x: 'zz', y: 1, text: 'none' }, { type: 'band', x: 'b' }] };
+    test('a mark at a category which is not one of the scale is not drawn', async () => {
+        const def = { dims: { x: { column: 'k', type: 'categorical' }, y: 'v' }, marks: [{ type: 'bar' },
+            { type: 'rect', x: "=literal('zz')", label: 'none' }, { type: 'rule', x: "=literal('zz')" }, { type: 'text', x: "=literal('zz')", y: 1, text: 'none' },
+            { type: 'rect', x: "=literal('b')" }] };
         const el = await mount({ def, data: 'k,v\na,1\nb,2\nc,3' });
-        expect(el.querySelectorAll('.vis-annotation').length).toBe(1);
-        expect(el.querySelectorAll('.vis-annotation-label').length).toBe(0);
+        expect(el.querySelectorAll('.vis-mark-rect rect').length).toBe(1);
+        expect(el.querySelectorAll('.vis-mark-rule line').length).toBe(0);
+        expect(el.querySelectorAll('.vis-mark-label').length).toBe(0);
         expect(el.querySelector('.vis-svg').outerHTML).not.toMatch(/NaN/);
-        expect(errors).toEqual(['band', 'line', 'text'].map((t, i) => expect.stringContaining(`annotations[${i}]: the ${t} has no position (x: "zz"`)));
-        errors.length = 0;
-        // a category of rows a filter leaves out is known, no warning
-        const filtered = await mount({ def: { ...def, filter: '=@x != "b"' }, data: 'k,v\na,1\nb,2\nc,3' });
-        expect(filtered.querySelectorAll('.vis-annotation').length).toBe(0);
-        expect(errors.filter(e => e.includes('"b"'))).toEqual([]);
         errors.length = 0;
     });
 
-    test('bands, lines, texts and circles of cartesian charts', async () => {
+    test('rects, rules, texts and points of cartesian charts, in the order of the marks and their layers', async () => {
         const el = await mount({ def: annotated([
-            { type: 'band', x: [2021.5, null], label: 'Schätzung' },
-            { type: 'line', y: 2, props: { stroke: 'red' } },
-            { type: 'line', x: '2021', label: 'Lockdown' },
-            { type: 'text', x: 2021, y: 3, text: 'Hinweis' },
-            { type: 'circle', x: 2022, y: 1, layer: 'above' },
+            { type: 'rect', x0: 2021.5, label: 'Schätzung', layer: 'below' },
+            { type: 'rule', y: 2, stroke: 'red', layer: 'below' },
+            { type: 'rule', x: 2021, label: 'Lockdown', layer: 'below' },
+            { type: 'text', x: 2021, y: 3, text: 'Hinweis', layer: 'below' },
+            { type: 'point', x: 2022, y: 1, layer: 'above' },
         ]), data: lineData });
-        const band = el.querySelector('g.vis-annotations.vis-below rect.vis-band');
-        expect(band.parentNode.getAttribute('data-mark')).toBe('annotation-0');
+        const band = el.querySelector('g.vis-mark-rect.vis-below rect');
+        expect(band.closest('.vis-mark').getAttribute('data-mark')).toBe('mark-2');
         expect(['x', 'y', 'width', 'height'].map(a => num(band, a))).toEqual([275, 0, 275, 250]);
         // the labels are above the marks
-        expect(el.querySelector('g.vis-annotation-labels .vis-annotation-label').textContent).toBe('Schätzung');
-        const [horizontal, vertical] = el.querySelectorAll('g.vis-annotations line');
+        expect(el.querySelector('g.vis-mark-labels .vis-mark-label').textContent).toBe('Schätzung');
+        const [horizontal, vertical] = el.querySelectorAll('g.vis-mark-rule line');
         expect(['x1', 'x2', 'y1', 'y2'].map(a => num(horizontal, a))).toEqual([0, 550, 125.5, 125.5]);
         expect(horizontal.getAttribute('stroke')).toBe('red');
         expect(num(vertical, 'x1')).toBeCloseTo(550/3 + 0.5);
-        expect(el.querySelector('g.vis-annotations text.vis-text').textContent).toBe('Hinweis');
-        expect(num(el.querySelector('g.vis-annotations.vis-above circle'), 'cx')).toBeCloseTo(1100/3);
-        // below the grid lines and the marks, the circle above them
+        expect(el.querySelector('g.vis-mark-text text').textContent).toBe('Hinweis');
+        expect(num(el.querySelector('g.vis-mark.vis-above circle'), 'cx')).toBeCloseTo(1100/3);
+        // below the grid lines and the marks, the point above them
         const order = [...el.querySelector('svg.vis-svg > g').children].map(c => c.getAttribute('data-mark') ?? c.getAttribute('class'));
-        expect(order.indexOf('annotation-3')).toBeLessThan(order.indexOf('vis-grid'));
-        expect(order.indexOf('annotation-3')).toBeLessThan(order.indexOf('mark-0'));
-        expect(order.indexOf('annotation-4')).toBeGreaterThan(order.indexOf('mark-1'));
-        expect(order.indexOf('vis-annotation-labels')).toBeGreaterThan(order.indexOf('annotation-4'));
+        expect(order.indexOf('mark-5')).toBeLessThan(order.indexOf('vis-grid'));
+        expect(order.indexOf('mark-5')).toBeLessThan(order.indexOf('mark-0'));
+        expect(order.indexOf('mark-6')).toBeGreaterThan(order.indexOf('mark-1'));
+        expect(order.indexOf('vis-mark-labels')).toBeGreaterThan(order.indexOf('mark-6'));
         expect(errors).toEqual([]);
     });
 
-    test('a band of a category, dates and facets', async () => {
+    test('a rect and a text of a category, of a facet', async () => {
         const def = annotated([
-            { type: 'band', x: '2020' },
-            { type: 'text', x: '2021-06-01', text: 'Wien', facet: 'Wien' },
+            { type: 'rect', x: "=literal('2020')" },
+            { type: 'text', x: "=literal('2021')", y: 2, text: 'Wien', facet: 'Wien' },
         ]);
         def.dims.x = { column: 'year', type: 'categorical', scale: { type: 'band' } };
-        def.dims.d = { column: 'date', type: 'date', domain: ['2021-01-01', '2022-01-01'], scale: { type: 'utc', orientation: 'horizontal' } };
-        def.annotations[1] = { type: 'text', d: '2021-07-02', text: 'Wien', facet: 'Wien' };
         def.facets = { by: 'c', cols: 2 };
-        def.marks = { type: 'bar', by: 'c' };
-        const el = await mount({ def, data: lineData.replace('year,', 'date,year,').replace(/\n(\d{4})/g, (m, y) => `\n${y}-01-01,${y}`) });
+        def.marks = [{ type: 'bar', by: 'c' }, ...def.marks.slice(2)];
+        const el = await mount({ def, data: lineData });
         const [wien, tirol] = el.querySelectorAll('svg.vis-svg');
-        const band = wien.querySelector('rect.vis-band');
-        const bar = wien.querySelectorAll('g.vis-mark rect')[0];
+        const band = wien.querySelector('g.vis-mark-rect rect');
+        const bar = wien.querySelectorAll('g.vis-mark-bar rect')[0];
         // the band of the category, the bar is in its middle
         expect(num(band, 'width')).toBeGreaterThanOrEqual(num(bar, 'width') - 1e-9);
         expect(num(band, 'x') + num(band, 'width')/2).toBeCloseTo(num(bar, 'x') + num(bar, 'width')/2);
-        // in the middle of the year, the inner width of a facet is 250
-        expect(num(wien.querySelector('text.vis-text'), 'x')).toBeCloseTo(125, -1);
-        expect(tirol.querySelector('text.vis-text')).toBeNull();
-        expect(tirol.querySelector('rect.vis-band')).not.toBeNull();
+        // in the middle of the band of its category, only in its facet
+        // (the bar of 2021 of Tirol, Wien has no value of it; the facets share x)
+        const bar2021 = tirol.querySelectorAll('g.vis-mark-bar rect')[1];
+        expect(wien.querySelectorAll('g.vis-mark-text text').length).toBe(1);
+        expect(num(wien.querySelector('g.vis-mark-text text'), 'x')).toBeCloseTo(num(bar2021, 'x') + num(bar2021, 'width')/2);
+        expect(tirol.querySelector('g.vis-mark-text text')).toBeNull();
+        expect(tirol.querySelector('g.vis-mark-rect rect')).not.toBeNull();
     });
 
-    test('null is no value, references to globals and templates', async () => {
+    test('the edges of the plot area without a value, references to globals and templates', async () => {
         const def = annotated([
-            { type: 'text', x: null, y: '@target', text: "=cat('Ziel ', @target)" },
-            { type: 'line', x: null, y: '@target', label: 'Ziel {target}' },
+            { type: 'text', x: '=@plot:left', y: '@target', text: "=cat('Ziel ', @target)" },
+            { type: 'rule', y: '@target', label: 'Ziel {target}' },
         ]);
         def.globals = { target: 2 };
         const el = await mount({ def, data: lineData });
-        const text = el.querySelector('text.vis-text');
+        const text = el.querySelector('g.vis-mark-text text');
         expect([num(text, 'x'), num(text, 'y')]).toEqual([0, 125]);
         expect(text.textContent).toBe('Ziel 2');
-        const line = el.querySelector('line.vis-line');
+        const line = el.querySelector('g.vis-mark-rule line');
         expect(['x1', 'x2', 'y1', 'y2'].map(a => num(line, a))).toEqual([0, 550, 125.5, 125.5]);
-        expect(el.querySelector('.vis-annotation-label').textContent).toBe('Ziel 2');
+        expect(el.querySelector('.vis-mark-label').textContent).toBe('Ziel 2');
         expect(errors).toEqual([]);
     });
 
-    test('lines on the ticks of their values, at the half pixel of the axes', async () => {
-        const el = await mount({ def: annotated([{ type: 'line', y: 2 }, { type: 'line', x: 2022 }]), data: lineData });
+    test('rules on the ticks of their values, at the half pixel of the axes', async () => {
+        const el = await mount({ def: annotated([{ type: 'rule', y: 2 }, { type: 'rule', x: 2022 }]), data: lineData });
         const tickAt = (axis, value) => [...el.querySelectorAll(`.vis-axis-${axis} .tick`)]
-            .find(t => parseFloat(t.textContent.replace(/\./g, '').replace(',', '.')) == value).getAttribute('transform');
-        const [horizontal, vertical] = el.querySelectorAll('g.vis-annotations line');
+            .find(t => parseFloat(t.textContent.replace(/,/g, '')) == value).getAttribute('transform');
+        const [horizontal, vertical] = el.querySelectorAll('g.vis-mark-rule line');
         expect(tickAt('left', 2)).toBe(`translate(0,${horizontal.getAttribute('y1')})`);
         expect(tickAt('bottom', 2022)).toBe(`translate(${vertical.getAttribute('x1')},0)`);
         expect(horizontal.getAttribute('y1')).toBe('125.5');
     });
 
-    test('annotations of the rows of a mark, e.g. events, with attributes of the rows', async () => {
-        const def = annotated([]);
-        def.marks = [def.marks[0], {
-            type: 'annotation:line',
+    test('rules of the rows of a mark, e.g. events, with attributes and labels of the rows', async () => {
+        const def = annotated([{
+            type: 'rule',
             data: [{ x: 2021, label: 'A', color: 'red' }, { x: 2022, label: 'B', color: 'blue' }],
-            stroke: '@color',
-        }];
+            stroke: '@color', label: '{label}',
+        }]);
         const el = await mount({ def, data: lineData });
-        const lines = [...el.querySelectorAll('g.vis-mark.mark-1 line.vis-line')];
+        const lines = [...el.querySelectorAll('g.vis-mark.mark-2 line')];
         expect(lines.map(l => [Math.round(num(l, 'x1')), l.getAttribute('stroke')])).toEqual([[184, 'red'], [367, 'blue']]);
-        expect([...el.querySelectorAll('.vis-annotation-label')].map(l => l.textContent)).toEqual(['A', 'B']);
+        expect([...el.querySelectorAll('.vis-mark-label')].map(l => l.textContent)).toEqual(['A', 'B']);
     });
 
-    test('the labels of the annotations of a facet do not overlap: a label moves by a line, down at the top of the plot area, else up; outside of the plot area', async () => {
-        const at = el => Object.fromEntries([...el.querySelectorAll('.vis-annotation-label')].map(l => [l.textContent,
+    test('the labels of the marks of a facet do not overlap: a label moves by a line, down at the top of the plot area, else up; outside of the plot area', async () => {
+        const at = el => Object.fromEntries([...el.querySelectorAll('.vis-mark-label')].map(l => [l.textContent,
             [num(l, 'x'), num(l, 'y'), l.getAttribute('text-anchor') ?? 'start', l.getAttribute('dominant-baseline')]]));
         // 2021 and 2021.2 are 37 pixels apart, the labels are 61 pixels wide (0.55 em per character in jsdom), 2023 is far
-        const lines = [{ type: 'line', x: 2021, label: 'Grenze 2021' }, { type: 'line', x: 2021.2, label: 'Grenze 2022' }, { type: 'line', x: 2023, label: 'Grenze 2023' }];
+        const lines = [{ type: 'rule', x: 2021, label: 'Grenze 2021' }, { type: 'rule', x: 2021.2, label: 'Grenze 2022' }, { type: 'rule', x: 2023, label: 'Grenze 2023' }];
         const x = v => (v - 2020)*550/3;
         const inside = at(await mount({ def: annotated(lines), data: lineData }));
         expect(inside['Grenze 2021'][1]).toBe(4);
         expect(inside['Grenze 2022'][1]).toBe(17);
         expect(inside['Grenze 2023'][1]).toBe(4);
         expect(inside['Grenze 2022'][0]).toBeCloseTo(x(2021.2) + 4);
-        // horizontal lines: up from their line; a band and a line at its edge
-        const near = at(await mount({ def: annotated([{ type: 'line', y: 2, label: 'a' }, { type: 'line', y: 2.04, label: 'b' },
-            { type: 'band', x: [2022, null], label: 'Prognose' }, { type: 'line', x: 2022, label: 'Bruch' }]), data: lineData }));
+        // horizontal rules: up from their line; a rect and a rule at its edge
+        const near = at(await mount({ def: annotated([{ type: 'rule', y: 2, label: 'a' }, { type: 'rule', y: 2.04, label: 'b' },
+            { type: 'rect', x0: 2022, label: 'Prognose' }, { type: 'rule', x: 2022, label: 'Bruch' }]), data: lineData }));
         expect(near.a[1]).toBe(121);
         expect(near.b[1]).toBeCloseTo(125 - 2.5 - 4 - 13);
         expect(near.Bruch[1]).toBe(near.Prognose[1] + 13);
         // outside: above the plot area, centered, rows up; of y right of it, in the middle
-        const el = await mount({ def: annotated([...lines.map(l => ({ ...l, label: { text: l.label, position: 'outside' } })), { type: 'line', y: 2, label: { text: 'Ziel', position: 'outside' } }]), data: lineData });
+        const el = await mount({ def: annotated([...lines.map(l => ({ ...l, label: { text: l.label, position: 'outside' } })), { type: 'rule', y: 2, label: { text: 'Ziel', position: 'outside' } }]), data: lineData });
         const outside = at(el);
         expect(outside['Grenze 2021']).toEqual([expect.closeTo(x(2021)), -4, 'middle', 'auto']);
         expect(outside['Grenze 2022'][1]).toBe(-17);
@@ -796,29 +794,28 @@ describe('annotations', () => {
         expect(errors).toEqual([]);
     });
 
-    test('sectors and rings of polar charts', async () => {
+    test('arcs and rules of polar charts: sectors, rings, spokes and circles', async () => {
         const def = lineDef({ coord: 'polar', width: 400, height: 400, margins: { top: 50, right: 50, bottom: 50, left: 50 } });
         def.dims.x = { column: 'year', type: 'numeric', domain: [2020, 2024] };
         def.dims.y = { column: 'value', type: 'numeric', domain: [0, 4] };
-        def.marks = { type: 'line', by: 'c' };
-        def.annotations = [
+        def.marks = [{ type: 'line', by: 'c' },
             // across the top, from 2023.5 to 2020.5
-            { type: 'band', x: [2023.5, 2020.5], label: 'Winter' },
-            { type: 'line', y: 2 },
-            { type: 'line', x: 2022 },
+            { type: 'arc', x0: 2023.5, x1: 2020.5, label: 'Winter' },
+            { type: 'rule', y: 2 },
+            { type: 'rule', x: 2022 },
             { type: 'text', x: 2021, y: 4, text: 'Osten' },
         ];
         const el = await mount({ def, data: lineData });
-        const sector = el.querySelector('path.vis-band');
+        const sector = el.querySelector('g.vis-mark-arc path');
         expect(sector.getAttribute('d')).toMatch(/^M/);
         // the label of the sector is above the center
-        const label = el.querySelector('.vis-annotation-label');
+        const label = el.querySelector('.vis-mark-label');
         expect(Math.abs(num(label, 'x'))).toBeLessThan(1);
         expect(num(label, 'y')).toBeLessThan(0);
-        expect(num(el.querySelector('circle.vis-line'), 'r')).toBeCloseTo(75);
-        const spoke = el.querySelector('line.vis-line');
+        expect(num(el.querySelector('g.vis-mark-rule circle'), 'r')).toBeCloseTo(75);
+        const spoke = el.querySelector('g.vis-mark-rule line');
         expect([num(spoke, 'x2'), num(spoke, 'y2')].map(Math.round)).toEqual([0, 150]);
-        const text = el.querySelector('text.vis-text');
+        const text = el.querySelector('g.vis-mark-text text');
         expect([num(text, 'x'), num(text, 'y')].map(Math.round)).toEqual([150, 0]);
         expect(errors).toEqual([]);
     });
@@ -831,12 +828,12 @@ describe('annotations', () => {
         setup(store);
         return layout(store, width);
     };
-    test('a band of a date of an interval covers its period (review of 5.1)', async () => {
+    test('a rect of a date of an interval covers its period (review of 5.1)', async () => {
         const def = { width: 400, height: 200, margins, dims: { x: { column: 'd', interval: 'year' }, y: { column: 'v', zero: true } },
-            marks: [{ type: 'bar' }], annotations: [{ type: 'band', x: '2020' }] };
+            marks: [{ type: 'bar' }, { type: 'rect', x: "=literal('2020')" }] };
         const el = await mount({ def, data: 'd,v\n2020,1\n2021,2' });
-        const band = el.querySelector('rect.vis-band');
-        const v = await view({ height: 200, margins, dims: def.dims, marks: def.marks }, 'd,v\n2020,1\n2021,2', 400);
+        const band = el.querySelector('g.vis-mark-rect rect');
+        const v = await view({ height: 200, margins, dims: def.dims, marks: def.marks.slice(0, 1) }, 'd,v\n2020,1\n2021,2', 400);
         const s = v.facets[0].scales.x;
         expect(+band.getAttribute('x')).toBeCloseTo(s(new Date(2020, 0, 1)), 6);
         expect(+band.getAttribute('width')).toBeCloseTo(s(new Date(2021, 0, 1)) - s(new Date(2020, 0, 1)), 6);
@@ -2210,42 +2207,44 @@ describe('axes at a value of the other axis (`at`)', () => {
     });
 });
 
-describe('the layer of annotations', () => {
-    test('right before a mark (`before`), above all marks or below them', async () => {
+describe('the layer of a mark', () => {
+    test('right before a mark (`before`), above all marks or below them, else in their order', async () => {
         const def = lineDef();
         def.marks[1].id = 'points';
-        def.annotations = [
-            { type: 'line', y: 2, before: 'points' },
-            { type: 'line', y: 3, layer: 'above' },
-            { type: 'line', y: 1 },
-        ];
+        def.marks.push(
+            { type: 'rule', y: 2, before: 'points' },
+            { type: 'rule', y: 3, layer: 'above' },
+            { type: 'rule', y: 1, layer: 'below' },
+            { type: 'rule', y: 0.5 },
+        );
         const el = await mount({ def, data: lineData });
         const order = [...el.querySelectorAll('.vis-facet svg > g > g[data-mark]')].map(g => g.getAttribute('data-mark'));
-        expect(order).toEqual(['annotation-2', 'mark-0', 'annotation-0', 'points', 'annotation-1']);
+        // (the ids of the marks without one by their place)
+        expect(order).toEqual(['mark-4', 'mark-0', 'mark-1', 'points', 'mark-5', 'mark-3']);
         const { validateDef } = await import('@/utils/validate');
-        expect(validateDef({ ...def, annotations: [{ type: 'line', y: 2, before: 'nope' }] }))
-            .toEqual([`annotations[0].before: unknown mark 'nope', expected one of 'mark-0', 'points'`]);
+        expect(validateDef({ ...def, marks: [...def.marks.slice(0, 2), { type: 'rule', y: 2, before: 'nope' }] }))
+            .toEqual([`marks[2].before: unknown mark 'nope', expected one of 'mark-0', 'points'`]);
     });
 });
 
-describe('annotations in the legend', () => {
-    test('an entry per name with the symbol of the annotation, after the legends of the dims', async () => {
+describe('marks in the legend', () => {
+    test('an entry per name with the symbol of the mark, after the legends of the dims', async () => {
         const def = lineDef();
         def.globals = { year: '2021' };
-        def.annotations = [
-            { type: 'line', x: 2021, legend: 'Reform {year}', props: { stroke: 'red', 'stroke-dasharray': '2 2' } },
-            { type: 'line', y: 3, legend: 'Ziel' },
-            { type: 'band', x: [2022, null], legend: 'Prognose' },
-            { type: 'line', x: 2022, legend: 'Reform {year}' },
-            { type: 'line', x: 2023 },
-        ];
+        def.marks.push(
+            { type: 'rule', x: 2021, legend: 'Reform {year}', stroke: 'red', 'stroke-dasharray': '2 2' },
+            { type: 'rule', y: 3, legend: 'Ziel' },
+            { type: 'rect', x0: 2022, legend: 'Prognose' },
+            { type: 'rule', x: 2022, legend: 'Reform {year}' },
+            { type: 'rule', x: 2023 },
+        );
         const el = await mount({ def, data: lineData });
         const legends = [...el.querySelectorAll('.vis-legends .vis-legend')];
-        expect(legends.at(-1).classList.contains('vis-legend-annotations')).toBe(true);
+        expect(legends.at(-1).classList.contains('vis-legend-marks')).toBe(true);
         const entries = [...legends.at(-1).querySelectorAll('.vis-legend-entry')];
         expect(entries.map(e => e.textContent)).toEqual(['Reform 2021', 'Ziel', 'Prognose']);
         const [vertical, horizontal] = entries.map(e => e.querySelector('svg').firstElementChild);
-        expect(['x1', 'x2', 'y1', 'y2', 'stroke', 'stroke-dasharray', 'class'].map(a => vertical.getAttribute(a))).toEqual(['8', '8', '0', '16', 'red', '2 2', 'vis-annotation vis-line']);
+        expect(['x1', 'x2', 'y1', 'y2', 'stroke', 'stroke-dasharray'].map(a => vertical.getAttribute(a))).toEqual(['8', '8', '0', '16', 'red', '2 2']);
         expect(['y1', 'y2'].map(a => horizontal.getAttribute(a))).toEqual(['8', '8']);
         expect(entries[2].querySelector('svg').firstElementChild.tagName).toBe('rect');
         expect(errors).toEqual([]);
@@ -2723,8 +2722,7 @@ describe('texts in several languages', () => {
             c: { column: 'land', name: { de: 'Land', en: 'State' }, legend: {}, hover: {},
                 categories: { Wien: { name: { de: 'Wien', en: 'Vienna' } }, Tirol: { name: 'Tirol' } } },
         },
-        marks: { type: 'line', by: 'c' },
-        annotations: [{ type: 'line', y: 1500, label: { de: 'Ziel', en: 'Target' } }],
+        marks: [{ type: 'line', by: 'c' }, { type: 'rule', y: 1500, label: { de: 'Ziel', en: 'Target' } }],
     });
     const data = 'year,value,land\n2020,1000,Wien\n2021,2000,Wien\n2020,3000,Tirol\n2021,3500,Tirol';
     const texts = el => ({
@@ -2735,7 +2733,7 @@ describe('texts in several languages', () => {
         axis: el.querySelector('.vis-axis-title').textContent,
         // the numbers of the locale: 1.000,0 (de) or 1,000.0 (en)
         tick: [...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent).some(t => /^\d\.\d{3},\d$/.test(t)) ? 'de' : 'en',
-        label: el.querySelector('.vis-annotation-label')?.textContent,
+        label: el.querySelector('.vis-mark-label')?.textContent,
     });
 
     test('the texts of the language of a global, the locale of the numbers with it, a switch of the language', async () => {
@@ -3159,17 +3157,17 @@ describe('format() of an expression of only globals (review of 5.2)', () => {
     });
 });
 
-describe('single marks and annotations of a parent and a child (review of 5.2)', () => {
+describe('single marks of a parent and a child (review of 5.2)', () => {
     test('two objects of the same type (or one without a type) are merged key by key', () => {
-        expect(mergeAll([{ annotations: { type: 'line', y: 3 } }, { annotations: { type: 'line', stroke: 'red' } }]).annotations)
-            .toEqual({ type: 'line', y: 3, stroke: 'red' });
+        expect(mergeAll([{ marks: { type: 'rule', y: 3 } }, { marks: { type: 'rule', stroke: 'red' } }]).marks)
+            .toEqual({ type: 'rule', y: 3, stroke: 'red' });
         expect(mergeAll([{ marks: { type: 'line', stroke: 'red' } }, { marks: { 'stroke-width': 2 } }]).marks)
             .toEqual({ type: 'line', stroke: 'red', 'stroke-width': 2 });
     });
 
     test('two objects of different types: the later one replaces the earlier one', () => {
-        expect(mergeAll([{ annotations: { type: 'line', y: 3, label: 'a' } }, { annotations: { type: 'band', x: [1, 2] } }]).annotations)
-            .toEqual({ type: 'band', x: [1, 2] });
+        expect(mergeAll([{ marks: { type: 'rule', y: 3, label: 'a' } }, { marks: { type: 'rect', x0: 1, x1: 2 } }]).marks)
+            .toEqual({ type: 'rect', x0: 1, x1: 2 });
         expect(mergeAll([{ marks: { type: 'line', stroke: 'red' } }, { marks: { type: 'bar' } }]).marks).toEqual({ type: 'bar' });
     });
 
@@ -3180,10 +3178,10 @@ describe('single marks and annotations of a parent and a child (review of 5.2)',
             .toEqual({ id: 'a', type: 'line', stroke: 'red' });
     });
 
-    test('"type": null of an id removes the mark (the annotation) of the id', () => {
-        const parent = { marks: [{ id: 'bars', type: 'bar' }, { id: 'labels', type: 'label', text: '@y' }], annotations: [{ id: 'zero', type: 'line', y: 0 }] };
-        expect(mergeAll([parent, { marks: { id: 'labels', type: null }, annotations: [{ id: 'zero', type: null }] }]))
-            .toEqual({ marks: [{ id: 'bars', type: 'bar' }], annotations: [] });
+    test('"type": null of an id removes the mark of the id', () => {
+        const parent = { marks: [{ id: 'bars', type: 'bar' }, { id: 'labels', type: 'label', text: '@y' }, { id: 'zero', type: 'rule', y: 0 }] };
+        expect(mergeAll([parent, { marks: [{ id: 'labels', type: null }, { id: 'zero', type: null }] }]))
+            .toEqual({ marks: [{ id: 'bars', type: 'bar' }] });
         // of a single mark of the id, and of an id the parent has not
         expect(mergeAll([{ marks: { id: 'a', type: 'line' } }, { marks: { id: 'a', type: null } }]).marks).toEqual([]);
         expect(mergeAll([parent, { marks: [{ id: 'x', type: null }] }]).marks).toEqual(parent.marks);

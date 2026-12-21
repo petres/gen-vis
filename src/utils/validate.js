@@ -930,6 +930,10 @@ const checkMarks = ctx => {
             warn(`${path}.halo`, `a halo behind the texts of a text or label mark (also of polar charts and maps), true or its width`);
         if (p.object !== undefined && typeof p.object != 'string' && p.type == 'geo:mesh')
             warn(`${path}.object`, `the object of the TopoJSON of a mark of 'geo:mesh', a string`);
+        // (right before another mark of its layer, see placed of utils/def.js)
+        const others = ids.filter((_, j) => j != i);
+        if (p.before !== undefined && !others.includes(p.before))
+            warn(`${path}.before`, `unknown mark '${p.before}'${others.length ? `, expected one of ${list(others)}` : ''}`);
         if (p.label && !['inside', 'outside'].includes(p.label.position))
             warn(`${path}.label.position`, `expected 'inside' (of the element, the default) or 'outside' (of the plot area)`);
         // the names of the rows of a url are not known

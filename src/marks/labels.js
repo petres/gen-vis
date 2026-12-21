@@ -5,7 +5,8 @@
 export { labelsOf, labelSize };
 
 import { markTypes } from "@/marks/index";
-import { directOf, elementOf } from "@/utils/draw";
+import { directOf, elementOf, rowOf } from "@/utils/draw";
+import { fillText } from "@/utils/templates";
 import { textWidth } from "@/utils/measure";
 
 // the size of the labels of the styles (styles.css), of their boxes, see
@@ -44,17 +45,23 @@ const dodgeLabels = (labels, family) => {
  * the mark (`layerOf(mark)`), at the place its type gives (`label` of the
  * type, see marks/index.js), `"position": "outside"` of the plot area; in
  * the order of the marks, moved apart (see dodgeLabels). The text is a text
- * of the chart (templates of the globals); the colors are the ones of the
+ * of the chart, a template of the globals and of the row of the element,
+ * e.g. "{label}" of the rows of the mark; the colors are the ones of the
  * styles, see styles.css.
  */
 const labelsOf = (ctx, layerOf) => {
     const labels = (ctx.marks ?? []).filter(p => p.label && typeof markTypes[p.type]?.label == 'function').flatMap(p => {
-        const text = ctx.store.text(p.label.text);
-        const layer = text === '' || text === null || text === undefined ? null : layerOf(p);
+        const layer = layerOf(p);
         if (!layer)
             return [];
+        // (a template of the row and the globals, e.g. "{label}" of the rows of the mark)
+        const own = ctx.store.textOf(p.label.text);
         const items = layer.groups ? layer.groups.flatMap(g => g.items) : layer.items ?? [];
         return items.map(item => {
+            const row = item[rowOf];
+            const text = typeof own == 'string' && row && Object.keys(row).length ? fillText(own, { ...ctx.store.names, ...row }) : ctx.store.text(p.label.text);
+            if (text === '' || text === null || text === undefined)
+                return null;
             const at = markTypes[p.type].label(item, p, ctx, p.label.position == 'outside');
             return at && {
                 [elementOf]: 'text',
