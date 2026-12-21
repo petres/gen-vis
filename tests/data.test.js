@@ -330,9 +330,11 @@ describe('the columns a definition uses', () => {
     });
 
     test('the names of the expressions of filters, stacks and the hover filter, which can be columns', () => {
-        const engine = translate({ dims: { x: 'year', y: { column: 'value', stacked: "@kind != 'total'" } }, filter: "@region == 'W'",
-            hover: { filter: "@flag == 1" }, marks: { type: 'line', filter: "@other:scaled > 2" } });
-        expect(usedColumns(engine)).toEqual(['year', 'value', 'region', 'other', 'kind', 'flag']);
+        const def = { dims: { x: 'year', y: 'value' }, filter: "@region == 'W'",
+            hover: { filter: "@flag == 1" }, marks: [{ type: 'line', filter: "@other:scaled > 2" }, { type: 'area', stack: "@kind != 'total'" }] };
+        expect(usedColumns(translate(def))).toEqual(['year', 'value', 'region', 'other', 'kind', 'flag']);
+        // (of the definition as written, the stack of its mark)
+        expect(usedColumns(def)).toContain('kind');
     });
 
     test('a template is a column of every value of its globals', () => {

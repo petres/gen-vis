@@ -20,7 +20,7 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   its name in 6, also in a definition of 6 (`marks[0].orient: 'orient' is 'orientation' in gen-vis
   6, see \`gen-vis migrate\``).
 - Files of 5 still draw: a file whose `$schema` is the one of 5 is read through the part `v5`
-  (`src/v5/`, 3.5 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
+  (`src/v5/`, 3.9 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
   file of a chain by its own `$schema` (a parent without one by the file which names it), with one
   warning in the console which names `gen-vis migrate`. A chart whose file is of 5 keeps the
   legends of 5. `validateDef` of a definition of 5 names its `$schema` and every change, then
@@ -36,7 +36,17 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   `include`, `reverse` and `order` (with `{ "by": dim }` for the `scale.order` of 5) are keys of the
   dim, not of `scale` (which keeps `type`, `range`, `padding`, `orientation`, `of`, …); the
   conditions `{ "not" }` and `{ "range" }` of a filter are an expression of the rows. The stack
-  keys (`stacked`, `stackBy`) move with D11.
+  keys (`stacked`, `stackBy`) moved with D11 (below).
+- D11, a stack belongs to its mark: `stacked` and `stackBy` of a dim are gone, `stack` of the mark
+  which stacks the dim says it, `{ "by": dim }` what `stackBy` said (`{ "by": "lo", "rows": … }`
+  with a condition of the rows). Every stacked mark draws: a chart stacks as many dims as its
+  marks do (5 stacked the one of the axis of the values, the bars of a second stacked dim drew
+  nothing, D1). An element of svg or a mark of a registered type with `stack` stacks the dims of
+  the fields of stacks it reads (`"y": "@y:end:scaled"` of a rect). `gen-vis migrate` writes the
+  `stack` onto the mark which reads the stacks of the dim, else its first bar, area or arc, and
+  notes a dim no mark stacks; of `data/` 2 files (`rechtsform/def-stacked-p.json`,
+  `stats/histogram.json`), the pictures the same. The part `v5` +0.47 kB gzip (3.92 kB; budget
+  3.5 → 4.0).
 - E6, expressions are texts: an object in a definition is always a part or a value, never an
   operator (5 read `{ "*": ["@innerWidth", 0.5] }` as an expression at some places, decided by a
   table of keys, `expressionKeys`, which is gone). The schema, the types and the docs have one
@@ -326,6 +336,18 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   continuous for the translation), a format of numbers says numeric (it did for the types only, so
   points of a dim `"format": "c"` were at `@x:scaled:center`, now `@x:scaled`, the same place). The
   pictures and snapshots are the same. The first load −0.03 kB gzip.
+- D11, typed channels: one parser and writer of the references of the engine's form,
+  `utils/channels.js` (`refParts`, `refDim`, `refOf`, the fields of the stacks, `ofScale`,
+  `scaledDimOf`, and `channelsOf(mark)`, the references of the props of a mark by their prop, read
+  once per object of props), instead of the `split(':')` and the patterns of the strings in the
+  layout, the panels, the rows, the marks, the highlight, the data and the check. The stacks are a
+  part of the engine's form of their own, `def.stacks` by dim (`rows`, `diverging`, `by`,
+  `groups`, the `path` of the `stack` of the mark for the messages), each mark has its `stack`
+  (`{ dim, by, reads }`), a panel its `stacks`; the layout computes the stacks of every stacked dim
+  (`allStacks`), the facets and `rowValue` read the stacks of the dim of a reference
+  (`ctx.stacks`), the domain of a scale includes the ends of the stacks of the dims on it. A switch
+  of a control prepares `stacks` again (a part of `applyResolved`). The first load +0.70 kB gzip /
+  +0.67 kB brotli (111.07 / 97.71 kB; budget 110.4 → 111.1, 97.2 → 97.8).
 - A coordinate system of a page (`registerCoord`) is experimental (docs, types): its functions of a
   facet get the read-only context of the mark types (`marks/public.js`), no more the store of the
   package, and `prepare(ctx)` returns what it adds to the context (e.g. the projection of a map)

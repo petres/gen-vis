@@ -48,7 +48,10 @@ describe('the language of 5.0', () => {
             marks: { type: 'bar', by: 'type', stack: true, opacity: 0.7, highlight: { mode: 'row', opacity: 1 } },
         });
         // the stacks start at 0, the domain includes it
-        expect(def.dims.y).toEqual({ column: 'Anzahl', stacked: true, scale: { zero: true } });
+        expect(def.dims.y).toEqual({ column: 'Anzahl', scale: { zero: true } });
+        // a stack belongs to its mark, the engine's form has the stacks by their dim
+        expect(def.stacks).toEqual({ y: { path: 'marks[0].stack', rows: true } });
+        expect(def.marks[0].stack).toEqual({ dim: 'y' });
         // the categories of dims without listed ones are the ones of the data, in their order
         // the dims of the facets have the categories of the data, in their order, the `by` of a mark groups rows of any type
         // a dim of the groups of a mark in the colors of its categories (the bars) has the categories of the data
@@ -177,7 +180,7 @@ describe('the language of 5.0', () => {
             marks: [{ type: 'arc', by: 'c', stack: true, innerRadius: 50 }, { type: 'line', by: 'c', curve: 'linearClosed' }] });
         expect(polar.marks[0].props).toEqual({ innerRadius: 50, startAngle: '@x:start:scaled', endAngle: '@x:end:scaled' });
         expect(polar.marks[1]).toEqual({ type: 'polar:line', by: ['c'], curve: 'linearClosed', props: { d: { angle: '@x:scaled', radius: '@y:scaled' } } });
-        expect(polar.dims.x.stacked).toBe(true);
+        expect(polar.stacks.x.rows).toBe(true);
         const geo = translate({ coord: 'geo', geo: { data: 'a.json', key: 'id', join: 'nuts' }, dims: { nuts: 'nuts2', lon: 'lon', lat: 'lat' },
             marks: [{ type: 'base', fill: '#eee' }, { type: 'region', by: 'nuts', fill: '#ccc' }, { type: 'point', lon: 'lon', lat: 'lat', r: 3 }] });
         expect(geo.marks.map(p => p.type)).toEqual(['geo:base', 'geo:region', 'geo:circle']);
@@ -316,7 +319,7 @@ test('a control of 5.0 sets its global, `ref` is no key of it (review of 5.0)', 
 test('stack of arcs: of categories around the circle the radius (a rose), else the angle (a pie)', () => {
     const rose = translate({ coord: 'polar', dims: { x: { column: 'year', type: 'categorical' }, y: 'n', t: { column: 't', legend: {} } }, marks: { type: 'arc', by: 't', stack: true } });
     expect(rose.marks[0].props).toMatchObject({ angle: '@x:scaled', innerRadius: '@y:start:scaled', outerRadius: '@y:end:scaled' });
-    expect(rose.dims.y.stacked).toBe(true);
+    expect(rose.stacks.y.rows).toBe(true);
     const pie = translate({ coord: 'polar', dims: { x: 'share', t: { column: 't', legend: {} } }, marks: { type: 'arc', by: 't', stack: true } });
     expect(pie.marks[0].props).toMatchObject({ startAngle: '@x:start:scaled', endAngle: '@x:end:scaled' });
 });
@@ -336,8 +339,8 @@ test('the corners as anchors of labels', () => {
 
 test('"stack": "diverging" stacks all rows, the negative values in the reverse order', () => {
     const def = translate({ dims: { x: 'part', y: { column: 'statement', type: 'categorical' }, answer: { column: 'answer', legend: {} } }, marks: { type: 'bar', by: 'answer', stack: 'diverging' } });
-    expect(def.dims.x).toMatchObject({ stacked: true, stackDiverging: true });
-    expect(translate({ dims: { x: 'year', y: 'n', t: 't' }, marks: { type: 'bar', by: 't', stack: true } }).dims.y.stackDiverging).toBeUndefined();
+    expect(def.stacks.x).toEqual({ path: 'marks[0].stack', rows: true, diverging: true });
+    expect(translate({ dims: { x: 'year', y: 'n', t: 't' }, marks: { type: 'bar', by: 't', stack: true } }).stacks.y.diverging).toBeUndefined();
 });
 
 test('compile: the engine form of the last names is kept, every call gets an own copy of it', () => {
@@ -380,14 +383,14 @@ describe('stacks of labels, points and lines (review of 5.1)', () => {
 
     test('an inside label without the filter of its bars reads their stacks, it does not widen them', () => {
         const def = translate({ dims: { x: 'cat', y: 'v' }, marks: [bars, { type: 'text', by: 'type', stack: true, anchor: 'inside', text: '@y' }] });
-        expect(def.dims.y.stacked).toEqual({ '==': ['@year', 2024] });
+        expect(def.stacks.y.rows).toEqual({ '==': ['@year', 2024] });
         expect(def.marks[1].props.inside).toMatchObject({ start: '@y:start:scaled', end: '@y:end:scaled' });
         // the label first: the same
         const later = translate({ dims: { x: 'cat', y: 'v' }, marks: [{ type: 'text', by: 'type', stack: true, anchor: 'inside', text: '@y' }, bars] });
-        expect(later.dims.y.stacked).toEqual({ '==': ['@year', 2024] });
+        expect(later.stacks.y.rows).toEqual({ '==': ['@year', 2024] });
         // without bars of the dim the stack of the label is the one of the dim
         const alone = translate({ dims: { x: 'cat', y: 'v' }, marks: [{ type: 'bar', by: 'type' }, { type: 'text', by: 'type', stack: true, anchor: 'inside', text: '@y' }] });
-        expect(alone.dims.y.stacked).toBe(true);
+        expect(alone.stacks.y.rows).toBe(true);
     });
 
     test('a stacked label of another anchor at the end of its segment, centered in its middle, a point at the end, a line on the stack', () => {
@@ -400,7 +403,7 @@ describe('stacks of labels, points and lines (review of 5.1)', () => {
         expect(def.marks[2].props.y).toBe('@y:end:scaled');
         expect(def.marks[3].props.cy).toBe('@y:end:scaled');
         expect(def.marks[4].props.d.y).toBe('@y:end:scaled');
-        expect(def.dims.y.stacked).toBe(true);
+        expect(def.stacks.y.rows).toBe(true);
         // of horizontal bars along x
         const h = translate({ dims: { y: { column: 'cat', type: 'categorical' }, x: 'v' }, marks: [{ type: 'bar', by: 'type', stack: true },
             { type: 'label', by: 'type', stack: true, anchor: 'end', text: '@x' }] });
@@ -417,7 +420,7 @@ describe('stacks of labels, points and lines (review of 5.1)', () => {
         const dims = { x: 'cat', y: 'v', c: 'c' };
         expect(validateDef({ dims, marks: [{ type: 'bar', anchor: 'top' }, { type: 'rule', y: 0, stack: true }, { type: 'line', dodge: true, by: 'c' }] })).toEqual([
             'marks[0].anchor: no effect on a bar mark, it places texts beside their position',
-            'marks[1].stack: no effect on a rule mark, the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked',
+            'marks[1].stack: no effect on a rule mark, the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked, of another mark the dims of the stacks it reads, e.g. "@y:end:scaled"',
             'marks[2].dodge: no effect on a line mark, the bars of cartesian charts are dodged, points, texts and rules beside them of a dim or true',
         ]);
         expect(validateDef({ coord: 'polar', dims: { ...dims, x: { column: 'cat', type: 'numeric' } }, marks: [{ type: 'arc' }, { type: 'text', anchor: 'inside', text: '@y' }] }))

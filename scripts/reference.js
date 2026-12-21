@@ -33,7 +33,7 @@ const parts = [
 // not as a value; a key which the part does not have is an error
 const dependent = {
     null: { dataFormat: 'by the extension', margins: 'measured', language: 'of locale', fontFamily: '--gen-vis-font-family, else Inter' },
-    dim: { zero: 'true of bars, areas, r', order: 'of the rows', legend: 'of a dim which colors a mark', fromData: 'rows without categories', stackBy: 'the position' },
+    dim: { zero: 'true of bars, areas, r', order: 'of the rows', legend: 'of a dim which colors a mark', fromData: 'rows without categories' },
     scale: { type: 'by the dim', range: 'the plot', padding: '0.4; 0.5 of polar points', classes: 'of the scale, else 5' },
     axis: { at: 'of the defaults', tickMarks: '9 px, of angles 6; bands none' },
     legend: { format: 'of the hover' },

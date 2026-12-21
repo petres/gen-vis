@@ -5,12 +5,12 @@ import { evaluate } from "@/utils/expr";
 import { continuous, convert } from "@/utils/data";
 import { isLogType } from "@/utils/normalize";
 import { comparison } from "@/utils/values";
+import { scaledNumber } from "@/utils/channels";
 
 // the position of a value of the name of a reference, the part after the
 // dim, e.g. "scaled:-5" or "scaled:2.5e-3" of "@y:scaled:2.5e-3": a number
 // with a sign and an exponent, as in JSON, see rowValue of utils/rows.js, the
 // names of the check (utils/validate.js) and of the string syntax
-const scaledNumber = /^scaled:(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)$/;
 
 // the periods of the dates of a dim (`interval`): minute, hour, day,
 // week, month, quarter, half (a year), year or a number of them, e.g.
@@ -244,9 +244,9 @@ const logValues = values => {
  * another scale: values without a position (0, the ones of the other sign,
  * see logValues), which are not drawn, `zero` (a log scale has no 0), a
  * fixed end of the `domain` without a position (of the names of `scope`,
- * the one of the data is used, see makeScale) and stacks (they start at 0).
+ * the one of the data is used, see makeScale) and stacks (`stacked`: they start at 0).
  */
-const logProblems = (name, dim, rows, scope = {}) => {
+const logProblems = (name, dim, rows, scope = {}, stacked = false) => {
     const type = dim?.scale?.type;
     if (dim?.type != 'numeric' || typeof type != 'string' || !isLog(type) || dim.scale.of !== undefined)
         return [];
@@ -269,7 +269,7 @@ const logProblems = (name, dim, rows, scope = {}) => {
     const ends = domain.filter(v => v !== null && v !== undefined && v !== '' && Number.isFinite(+v) && !(+v*sign > 0));
     if (ends.length > 0)
         problems.push(`a ${type} scale has no position of ${ends.join(' and ')} of its \`domain\`${ends.some(v => +v !== 0) ? ` (its values are ${sign > 0 ? 'positive' : 'negative'})` : ''}, that end is the one of the data, e.g. "domain": [${sign > 0 ? '1, 1000' : '-1000, -1'}]`);
-    if (dim.stacked !== undefined && dim.stacked !== false)
+    if (stacked)
         problems.push(`stacks start at 0, which a ${type} scale has no position of, the stacked marks are not drawn`);
     return problems;
 };
@@ -283,9 +283,11 @@ const logProblems = (name, dim, rows, scope = {}) => {
 // a log scale (`log`) only the ones with a position, see logValues, the
 // extent is null without values. The values are read only, they are kept
 // for the same rows, e.g. of the scales of a new width, see valuesOf
-const computeValues = (name, numeric, rows, stackOf, also, log) => {
+const computeValues = (name, numeric, rows, stackOf, also, log, alsoStacks = []) => {
     const values = [...new Set(rows.map(d => d[name]))];
-    const others = also.flatMap(n => rows.map(d => d[n])).filter(v => v !== null && v !== undefined);
+    // (of a stacked dim of this scale its stacks, see allStacks of layout.js)
+    const others = [...also.flatMap(n => rows.map(d => d[n])), ...(numeric ? alsoStacks.flatMap(f => rows.flatMap(f)) : [])]
+        .filter(v => v !== null && v !== undefined);
     // a row without a value is in no category, e.g. one of another mark
     if (!numeric)
         return { values: [...new Set([...values, ...others])].filter(v => v !== null && v !== undefined) };
@@ -317,18 +319,18 @@ const computeValues = (name, numeric, rows, stackOf, also, log) => {
 // the values of computeValues of the rows, kept per rows: the rows of a
 // view are new ones after a change of the data or the state, see layout.js
 const valueCache = new WeakMap();
-const valuesOf = (name, dim, rows, stackOf, also = [], log = false) => {
+const valuesOf = (name, dim, rows, stackOf, also = [], log = false, alsoStacks = []) => {
     const numeric = continuous(dim);
-    const stacks = numeric && dim.stacked && stackOf ? stackOf : null;
+    const stacks = numeric && stackOf ? stackOf : null;
     const key = JSON.stringify([name, also, numeric, log]);
     let cached = valueCache.get(rows);
     if (!cached)
         valueCache.set(rows, cached = new Map());
     const hit = cached.get(key);
-    if (hit?.stacks === stacks)
+    if (hit?.stacks === stacks && hit.alsoStacks.length == alsoStacks.length && hit.alsoStacks.every((f, i) => f === alsoStacks[i]))
         return hit.result;
-    const result = computeValues(name, numeric, rows, stacks, also, log);
-    cached.set(key, { stacks, result });
+    const result = computeValues(name, numeric, rows, stacks, also, log, alsoStacks);
+    cached.set(key, { stacks, alsoStacks, result });
     return result;
 };
 
@@ -343,7 +345,7 @@ const valuesOf = (name, dim, rows, stackOf, also = [], log = false) => {
  * The values of the domain are the ones of `domainRows` if given, e.g. the
  * rows of `domainIgnores` (see layout.js), with their stacks `domainStackOf`.
  */
-const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf, also = [], allDims, domainRows, domainStackOf } = {}) => {
+const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf, also = [], alsoStacks = [], allDims, domainRows, domainStackOf } = {}) => {
     const scaleDef = dim.scale;
     const ranges = coord.ranges ?? {};
     // the end of a cyclic range is its start, e.g. of the angles of a circle
@@ -352,10 +354,10 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
     // the domain is the one of `domainRows` (and their stacks), e.g. of all
     // months of `domainIgnores`, the nearest value with data is one of `rows`
     const all = domainRows ?? rows;
-    const found = valuesOf(name, dim, all, domainRows ? domainStackOf : stackOf, also, log);
+    const found = valuesOf(name, dim, all, domainRows ? domainStackOf : stackOf, also, log, domainRows ? [] : alsoStacks);
     // computed once, at the first hover
     let nearValues = null;
-    const near = () => nearValues ??= (domainRows ? valuesOf(name, dim, rows, stackOf, also, log) : found).values;
+    const near = () => nearValues ??= (domainRows ? valuesOf(name, dim, rows, stackOf, also, log, alsoStacks) : found).values;
     let extent = found.extent;
     // the periods of the dates (`interval`) of a time scale: the domain of
     // the data reaches the end of the last one

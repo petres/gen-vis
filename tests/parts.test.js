@@ -1552,10 +1552,11 @@ describe('rows which are not stacked', () => {
         expect([...below.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Wind3,0', 'Wasser1,0', 'Verbrauch4,0']);
 
         const wrong = loadDef();
-        wrong.dims.y.stacked = { kind: 'load' };
-        wrong.dims.x.stacked = 'yes';
+        wrong.marks[0] = { ...wrong.marks[0], filter: undefined, stack: 'yes' };
         expect(validateDef(wrong)).toEqual([
-            `dims.x.stacked: expected true or the conditions of the rows which are stacked, e.g. { "type": "load" } or "=@type != 'load'"`,
+            `marks[0].stack: expected true, "diverging" or the conditions of the rows which are stacked, e.g. { "type": "load" } or "=@type != 'load'"`,
         ]);
+        wrong.marks[0].stack = { by: 'hours' };
+        expect(validateDef(wrong)).toEqual([`marks[0].stack.by: unknown dim 'hours'`]);
     });
 });

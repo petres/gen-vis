@@ -5,7 +5,8 @@ export { markRows, markGroups, withColor, unknownOf, gridOf, inFacet, distinctKe
 import { continuous, convert, filterRows, groupBy, sourceRows } from "@/utils/data";
 import * as d3 from "@/utils/d3";
 import { bind, constant, evaluate, refNames } from "@/utils/expr";
-import { barBand, centerOf, periodExtent, scaledNumber } from "@/utils/scales";
+import { barBand, centerOf, periodExtent } from "@/utils/scales";
+import { ofScale, refParts, scaledNumber } from "@/utils/channels";
 import { compareCategories } from "@/utils/values";
 import { facetBy } from "@/utils/normalize";
 import { markPath, warnOnce } from "@/utils/warn";
@@ -196,12 +197,13 @@ const rowValue = (ctx, name, rows) => {
         const index = new Map(rows.map((r, i) => [r, i]));
         return row => index.get(row);
     }
-    const [m, ...parts] = name.split(':');
+    const { dim: m, field: kind } = refParts(name);
     // the other names of the rows of the data of a mark, e.g. a label
     if (!Object.hasOwn(ctx.store.def.dims, m))
         return rows !== ctx.rows && rows.some(r => Object.hasOwn(r, name)) ? (row => row[name]) : undefined;
     const s = ctx.scales[m];
-    const stackOf = ctx.axis.v == m ? ctx.stackOf : null;
+    // (the stacks of every stacked dim, see allStacks of layout.js)
+    const stackOf = ctx.stacks ? (ctx.stacks[m]?.stackOf ?? null) : ctx.axis.v == m ? ctx.stackOf : null;
     // the format of the hover of the dim or the one of the locale
     const format = () => {
         const f = ctx.store.valueFormat(m, s);
@@ -267,7 +269,6 @@ const rowValue = (ctx, name, rows) => {
             : (ctx.slotKeys?.(m) ?? distinctKeys(rows, m));
         return keysOf;
     };
-    const kind = parts.join(':');
     // the position of a value, e.g. "@x:scaled:0" or "@y:scaled:100"
     const at = scaledNumber.exec(kind);
     if (at)
@@ -300,9 +301,6 @@ const withColor = parts => {
     return props;
 };
 
-// the names of the rows which are not values of the row, e.g. "@y:scaled:max"
-// of the end of the scale, a row needs no value of their dim, see rowValue
-const ofScale = kind => /^(scaled:(min|max)|bandwidth|step)$/.test(kind) || scaledNumber.test(kind);
 
 // the note of a column which is not in the data (no row and no transform
 // has it), e.g. of a typo of a dim's column
@@ -336,8 +334,7 @@ const sameForAll = mark => perRowTypes.has(mark.type) && mark.once === undefined
  */
 const markGroups = (mark, rows, ctx) => {
     const dims = ctx.store.def.dims;
-    const needed = [...new Set(refNames(mark.props).filter(n => !ofScale(n.split(':').slice(1).join(':')))
-        .map(n => n.split(':')[0]))].filter(m => Object.hasOwn(dims, m));
+    const needed = [...new Set(refNames(mark.props).map(refParts).filter(r => !ofScale(r.field)).map(r => r.dim))].filter(m => Object.hasOwn(dims, m));
     // (a row of the data of a mark may lack a dim, e.g. { "y": 2 } of a point)
     const missing = (row, m) => row[m] === null || row[m] === undefined;
     const complete = row => !needed.some(m => missing(row, m));

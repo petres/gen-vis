@@ -197,9 +197,9 @@ describe('markGroups', () => {
     });
 
     test('the names of the rows, their scaled and stacked values', async () => {
-        // values stacked by no mark type, e.g. of rects: `stacked` of the dim
-        const def = { dims: { ...dims(), y: { ...dims().y, stacked: true } } };
-        const { groups: [wien, tirol], facet } = await groups({ type: 'rect', by: 'c', x: 'x',
+        // values stacked by a mark of an element, e.g. of rects: the dims of the stacks it reads (5: `stacked` of the dim)
+        const def = {};
+        const { groups: [wien, tirol], facet } = await groups({ type: 'rect', by: 'c', x: 'x', stack: true,
             v: '@y', zero: '@y:scaled:0', max: '@y:scaled:max', start: '@y:start', end: '@y:end', top: '@y:end:scaled', h: '@y:height:scaled',
             mid: '@y:mid', midY: '@y:mid:scaled',
         }, def);
@@ -302,7 +302,7 @@ describe('the plot area', () => {
     });
 });
 
-describe('stacks at the positions of another dim (stackBy)', () => {
+describe('stacks at the positions of another dim (`stack: { by }`, 5: stackBy)', () => {
     test('the classes of a bin stacked at their start, the rows of the values not', async () => {
         const store = createStore();
         await store.init({ def: {
@@ -311,10 +311,10 @@ describe('stacks at the positions of another dim (stackBy)', () => {
             dims: {
                 x: { column: 'v', type: 'numeric' },
                 lo: { column: 'lo', type: 'numeric' },
-                y: { column: 'count', stacked: true, stackBy: 'lo', zero: true, pad: 0 },
+                y: { column: 'count', zero: true, pad: 0 },
                 g: { column: 'g', categories: { a: {}, b: {} } },
             },
-            marks: { type: 'bar', by: 'g', x0: 'lo', x1: 'lo', y0: '@y:start:scaled', y1: '@y:end:scaled' },
+            marks: { type: 'bar', by: 'g', x0: 'lo', x1: 'lo', stack: { by: 'lo' } },
         }, data: 'v,g\n1,a\n2,b\n3,b\n7,a' });
         const v = layout(store, 400);
         const classes = v.rows.filter(r => r.lo !== null);

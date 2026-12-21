@@ -7,6 +7,7 @@ import { line, lineRadial } from '@/vendor/d3/d3-shape/index.js';
 import { areaPoints, curve, finite, propScale, bandOffset } from '@/marks/elements';
 import { bandCenter } from '@/utils/scales';
 import { convert } from '@/utils/data';
+import { refDim } from '@/utils/channels';
 
 const tau = 2*Math.PI;
 
@@ -362,4 +363,4 @@ const placeInside = (groups, mark, ctx, polar) => {
 };
 
 // the dim of a reference, e.g. x of "@x:scaled"
-const dimOf = prop => typeof prop == 'string' && prop.startsWith('@') ? prop.slice(1).split(':')[0] : undefined;
+const dimOf = prop => typeof prop == 'string' && prop.startsWith('@') ? refDim(prop) : undefined;

@@ -1479,18 +1479,10 @@ an entry with it is bold, e.g. of a total,
 
 ### Stacked values of a dim
 
-`stack` of a [mark](#stacking-and-dodging) stacks the values of its dim;
-`stacked` of a dim does the same without a mark which stacks them, e.g. the
-values of the hover of a pie of a mark of its own: `true` stacks all rows,
-an expression of the rows (or the values of dims, as a [`filter`](#filter))
-only the rows of it, the others are not stacked, their start and end are
-their value. `stackBy` is the dim of the positions of the stacks, by default
-the one of the other axis (`x` of vertical bars), e.g. the start of the
-class of a [bin](#transform) (`"stackBy": "lo"`) of a stacked histogram
-above a strip plot whose `x` are the values; rows without a value of it are
-not stacked. The hover is at the positions of the stacks then, e.g. a row
-per category of the class under the pointer (example
-`data/stats/jitter.json`).
+The values of a dim are stacked by the marks which stack them, see `stack`
+of a [mark](#stacking-and-dodging); a dim has no key of its stacks (5:
+`stacked` and `stackBy` of the dim, `gen-vis migrate` writes them as the
+`stack` of the mark). A chart may stack several dims, each by its marks.
 
 ## `marks`
 
@@ -1697,11 +1689,20 @@ attributes are merged into the defaults, e.g. `d` of a path.
   A stacked area of a group without a row at a position of the others has
   no height there (at its place in the stack), so the areas do not overlap,
   e.g. a series which starts later.
-  A chart stacks one dim, the one of its values, of an axis of its own:
-  the stacks of a second stacked dim or of a dim on the scale of another
-  one (`"y": "other"` of a mark) are not drawn, `gen-vis check` warns of
-  them (the values of both in one column, a `fold` transform, with a dim
-  of the columns in `by`; or an axis of its own of the dim).
+  Every stacked mark draws its stacks: a chart stacks as many dims as its
+  marks do, e.g. stacked bars of `y` and stacked areas of a dim `w` (`"y":
+  "w"`) on its scale, whose domain has the ends of both stacks.
+  `{ "by": dim, "rows": … }` names the dim of the positions of the stacks,
+  by default the one of the other axis (`x` of vertical bars), e.g. the
+  start of the class of a [bin](#transform) (`"stack": { "by": "lo" }`) of
+  a stacked histogram above a strip plot whose `x` are the values; rows
+  without a value of it are not stacked, `rows` are the rows which are
+  stacked (`true` by default, as `stack` itself). The hover is at the
+  positions of the stacks then, e.g. a row per category of the class under
+  the pointer (example `data/stats/histogram.json`). An element of svg or a
+  mark of a registered type ([mark types](#mark-types)) with `stack` stacks the
+  dims of the stacks it reads, e.g. a rect with `"y": "@y:end:scaled"`
+  (`data/rechtsform/def-stacked-p.json`).
   The value dim of a stacked mark has the start and the end of the stacked
   value of a row, `@y:start`, `@y:end`, `@y:start:scaled`, `@y:end:scaled`,
   `@y:height:scaled` the difference and `@y:mid`, `@y:mid:scaled` the

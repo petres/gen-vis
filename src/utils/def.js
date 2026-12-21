@@ -650,7 +650,7 @@ const textsIn = (name, part, language) => {
 };
 
 // the parts of a definition which the globals can change, see resolvedParts
-const patchable = [...optionKeys, 'dims', 'marks', 'annotations', 'filter', 'facets', 'geo', 'transform'];
+const patchable = [...optionKeys, 'dims', 'marks', 'stacks', 'annotations', 'filter', 'facets', 'geo', 'transform'];
 
 // the definitions of the engine of all values of the controls of a
 // definition, kept on the one of its load (see load of utils/load.js), e.g.
@@ -797,6 +797,10 @@ const applyResolved = (def, defOrg, { dataKeys = () => [], transform = () => {},
     part('geo', patched.geo ?? null, g => g ?? undefined);
     if (!def.geo)
         delete def.geo;
+    // the stacks of the marks by their dim, see translate of utils/language.js
+    part('stacks', patched.stacks ?? null, s => s ?? undefined);
+    if (!def.stacks)
+        delete def.stacks;
     part('marks', [patched.marks ?? null, patched.annotations ?? null, patched.facets?.panels ?? null], ([p, a, panels]) => prepareMarks(p, a, files, panels));
     delete def.annotations;
     part('transform', patched.transform ?? null, t => t ?? undefined);

@@ -21,18 +21,6 @@ before without a message. Controls of the values of a column have no variants at
 - Or: a part is loaded when a control changes to a value which needs it (large: `applyControls`
   becomes asynchronous).
 
-## Channels as strings; one stack per chart (large)
-
-The translation writes what it knows of a channel into reference strings (`"@y:start:scaled"`,
-`mark` of `utils/language.js`, one function of about 500 lines: colors, dodge and orient, texts and
-anchors, the channels), and at least nine places read it
-back by patterns (`layout.js`, `utils/normalize.js`, `marks/elements.js`, `marks/cartesian.js`,
-`utils/validate.js`). A typed model of the channels of a mark (dim, part, scaled or not) instead.
-
-A consequence which is a bug today: stacks are written per mark but there is one stacked dim per chart
-(`layout.js`). A second stacked bar mark of another value dim draws nothing, without an error or a
-warning.
-
 ## The components are large closures (medium)
 
 From the general review of 2026-12-13 and D12 of the review of 6.0: `createGenVis` and `createVis` are

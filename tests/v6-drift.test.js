@@ -71,19 +71,21 @@ describe('the probes of the review of 5.4.0', () => {
         expect(dimKind('v')).toBeUndefined();
     });
 
-    // D1: the stacked dim drawn is the one whose stack marks exist, whatever
-    // the order of the dims, and the check names it
-    test('P5: the stacked dim drawn and the one of the check', async () => {
-        const dims = order => Object.fromEntries(order.map(n => [n, { column: n, stacked: true, scale: { orientation: 'vertical' } }]));
-        const def = order => ({ height: 200, dims: { x: { column: 'k' }, c: 'c', ...dims(order) },
-            marks: [{ type: 'svg:rect', by: 'c', x: '@x:scaled', y: '@w:end:scaled', height: '@w:height:scaled', width: 5 }] });
+    // D1, D11: a stack belongs to its mark, every stacked mark draws its
+    // stacks, whatever the order of the dims, and the check says nothing
+    test('P5: the stacks of two stacked dims are drawn', async () => {
+        const dims = order => Object.fromEntries(order.map(n => [n, { column: n, scale: { orientation: 'vertical' } }]));
+        const rect = (n, dx) => ({ type: 'svg:rect', by: 'c', stack: true, x: `=@x:scaled + ${dx}`, y: `@${n}:end:scaled`, height: `@${n}:height:scaled`, width: 5 });
+        const def = (order, marks) => ({ height: 200, dims: { x: { column: 'k' }, c: 'c', ...dims(order) }, marks });
         const rows = 'k,c,v,w\na,p,1,2\na,q,2,3';
-        for (const order of [['v', 'w'], ['w', 'v']]) {
-            const el = await mount({ def: def(order), data: rows });
-            expect(el.querySelectorAll('.vis-mark rect')).toHaveLength(2);
-            expect(validateDef({ ...def(order), data: [{ k: 'a', c: 'p', v: 1, w: 2 }, { k: 'a', c: 'q', v: 2, w: 3 }] }).filter(w => /stack/.test(w)))
-                .toEqual([expect.stringMatching(/^dims\.v\.stacked: the stacks of 'v' are not drawn: a chart draws the stacks of one dim \(of its values\), the ones of 'w' \(marks\[0\]\);/)]);
-        }
+        for (const order of [['v', 'w'], ['w', 'v']])
+            for (const marks of [[rect('w', 0)], [rect('v', 0), rect('w', 6)]]) {
+                const el = await mount({ def: def(order, marks), data: rows });
+                const rects = [...el.querySelectorAll('.vis-mark rect')];
+                expect(rects).toHaveLength(2*marks.length);
+                rects.forEach(r => expect(+r.getAttribute('height')).toBeGreaterThan(0));
+                expect(validateDef({ ...def(order, marks), data: [{ k: 'a', c: 'p', v: 1, w: 2 }, { k: 'a', c: 'q', v: 2, w: 3 }] }).filter(w => /stack/.test(w))).toEqual([]);
+            }
     });
 });
 

@@ -40,6 +40,7 @@ npx gen-vis migrate data/ --check      # exit code 1 if a file would change (CI)
 | `{ "type": "text", "dodge": 12 }` (texts apart by pixels) | `{ "type": "text", "spread": 12 }` (`dodge` of bars stays) |
 | annotation `"above": true` | `"layer": "above"` (`"above": false` is left out) |
 | annotation `"label": "Ziel", "labelPosition": "outside"` | `"label": { "text": "Ziel", "position": "outside" }` |
+| `"stacked": true, "stackBy": "lo"` of a dim y | `"stack": { "by": "lo" }` of the mark which stacks y (`"stacked": true` alone: `"stack": true`; a condition: `{ "by": "lo", "rows": … }`) |
 | `"facets": { "scales": "all" }` (also per dim) | `"facets": { "scales": "shared" }` |
 | `"filter": { "year": { "range": [2000, 2010] }, "type": { "not": "load" } }` | `"filter": "=@year >= 2000 and @year <= 2010 and not (@type == 'load')"` |
 | `"height": { "*": ["@innerWidth", 0.5] }` (an operator as an object) | `"height": "=@innerWidth * 0.5"` |

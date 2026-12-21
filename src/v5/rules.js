@@ -97,6 +97,7 @@ const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
         eachPart(p, 'marks', at(path, 'marks'), markRules, ctx);
         eachPart(p, 'annotations', at(path, 'annotations'), annotationRules, ctx);
     });
+    stackRules(def, ctx);
     objectExpressions(def, '', ctx);
     return { def, changes, notes };
 };
@@ -243,7 +244,48 @@ const dimRules = (d, path, ctx) => {
     }
     if (isObject(d.axis))
         axisRules(d.axis, at(path, 'axis'), ctx);
+    // (then `stack` of a mark, see stackRules)
     filterRule(d, 'stacked', at(path, 'stacked'), ctx);
+};
+
+/**
+ * `stacked` and `stackBy` of a dim of 5 as `stack` of the mark which
+ * stacks it in 6 (D11, a stack belongs to its mark): a mark which reads the
+ * stacks of the dim (e.g. "@y:end:scaled" of a rect) and is no line, point
+ * or text (these read the stacks of others), else the first bar, area or
+ * arc of the values of the dim (its `y` or `x`, of a dim y or x also
+ * without one), of the top level or of a panel, which has no `stack`;
+ * `"stackBy": "lo"` is `{ "by": "lo" }`, with a condition of `stacked`
+ * `{ "by": "lo", "rows": … }`.
+ */
+const stackRules = (def, { change, note }) => {
+    const marks = [...partsOf(def.marks, 'marks'), ...partsOf(def.panels, 'panels').flatMap(([p, path]) => partsOf(p.marks, at(path, 'marks')))];
+    Object.entries(isObject(def.dims) ? def.dims : {}).forEach(([n, d]) => {
+        const { stacked, stackBy: by } = isObject(d) ? d : {};
+        if (stacked === undefined && by === undefined)
+            return;
+        delete d.stacked;
+        delete d.stackBy;
+        const path = at('dims', n);
+        Object.entries({ stacked, stackBy: by }).forEach(([k, v]) => v !== undefined
+            && change(at(path, k), `'stacked' and 'stackBy' of a dim are 'stack' of the mark which stacks it in gen-vis 6, 'stackBy' as { "by": … }`));
+        if (stacked == null || stacked === false)
+            return;
+        const value = by === undefined ? stacked : stacked === true ? { by } : { by, rows: stacked };
+        const kind = m => String(m.type).replace(/.*:/, '');
+        const of = m => m.y == n || m.x == n || (m.y === undefined && n == 'y');
+        const reads = m => !/^(line|point|circle|label|text|tick)$/.test(kind(m))
+            && ['start', 'end', 'mid', 'height'].some(f => JSON.stringify({ ...m, filter: 0, by: 0 }).includes(`@${n}:${f}`));
+        // (a mark of the dim which stacks it already: its stack, of all rows)
+        if (stacked === true && by === undefined && marks.some(([m]) => m.stack != null && m.stack !== false && of(m)))
+            return;
+        const owner = marks.find(([m]) => m.stack === undefined && reads(m))
+            ?? marks.find(([m]) => m.stack === undefined && /^(bar|area|arc)$/.test(kind(m)) && of(m));
+        if (!owner)
+            return note(at(path, 'stacked'), `no mark stacks the dim '${n}': 'stack' of the mark of its stacks, e.g. "stack": ${JSON.stringify(value)}`);
+        owner[0].stack = value;
+        change(at(owner[1], 'stack'), `the stacks of the dim '${n}'`);
+    });
 };
 
 const axisRules = (axis, path, { change, note }) => {

@@ -1987,10 +1987,9 @@ describe('fixed bugs', () => {
 
     test('facets and stacks in the order of the categories, not of the rows', async () => {
         const def = lineDef();
-        def.dims.y.stacked = true;
         def.dims.type = { column: 'type', type: 'categorical', categories: { a: {}, b: {} } };
         def.facets = { by: 'c', cols: 2 };
-        def.marks = { type: 'point', by: 'type', r: 2, y: '@y:end:scaled' };
+        def.marks = { type: 'point', by: 'type', r: 2, stack: true };
         const data = 'year,value,land,type\n2020,2,Tirol,b\n2020,1,Tirol,a\n2020,2,Wien,b\n2020,1,Wien,a';
         const el = await mount({ def, data });
 

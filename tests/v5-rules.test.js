@@ -111,6 +111,29 @@ describe('the names', () => {
             .toEqual(['dims.z.scale.pad', 'dims.w.scale.order', 'dims.v.scale.order']);
     });
 
+    // D11: a stack belongs to its mark
+    test('stacked and stackBy of a dim are the stack of the mark which stacks it', () => {
+        // a rect of the stacks of the dim (not the text, which reads them)
+        const rects = migrated({ dims: { x: 'x', y: { column: 'v', stacked: true }, t: 't' }, marks: [
+            { type: 'rect', by: 't', y: '@y:end:scaled', height: '@y:height:scaled' }, { type: 'text', by: 't', y: '@y:mid:scaled', text: '@y' }] });
+        expect(rects.dims.y).toEqual({ column: 'v' });
+        expect(rects.marks.map(m => m.stack)).toEqual([true, undefined]);
+        // the bars of the values of the dim of a panel, the positions of stackBy, a condition
+        const bins = migrated({ dims: { x: 'x', y: { column: 'n', stacked: "@g != 'x'", stackBy: 'lo' } },
+            panels: [{ marks: { type: 'bar', x0: 'lo', x1: 'hi' } }, { marks: { type: 'line', y: 'other' } }] });
+        expect(bins.panels[0].marks.stack).toEqual({ by: 'lo', rows: "@g != 'x'" });
+        expect(bins.panels[1].marks.stack).toBeUndefined();
+        expect(changed({ dims: { y: { column: 'n', stacked: true, stackBy: 'lo' } }, marks: { type: 'area' } }))
+            .toEqual(['$schema', 'dims.y.stacked', 'dims.y.stackBy', 'marks.stack']);
+        // a mark of the dim which stacks it already: nothing more
+        const own = migrated({ dims: { y: { column: 'n', stacked: true } }, marks: [{ type: 'area', by: 't', stack: true }, { type: 'bar' }] });
+        expect(own.marks.map(m => m.stack)).toEqual([true, undefined]);
+        // no mark: a note
+        expect(noted({ dims: { y: { column: 'n', stacked: true } }, marks: { type: 'line' } })).toEqual(['dims.y.stacked']);
+        // a definition of 6 is answered with the new names
+        expect(oldNames({ dims: { y: { column: 'n', stacked: true } }, marks: { type: 'area' } }).names.map(([p]) => p)).toEqual(['dims.y.stacked', 'marks.stack']);
+    });
+
     test('facets.scales: all is shared', () => {
         expect(migrated({ facets: { by: { rows: 'a', cols: 'b' }, scales: { y: 'all', x: 'col' } } }).facets.scales).toEqual({ y: 'shared', x: 'col' });
         expect(migrated({ facets: { by: 'a', scales: 'shared' } }).facets.scales).toBe('shared');

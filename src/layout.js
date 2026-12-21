@@ -1,4 +1,4 @@
-export { layout, axisNames, drawnStack, stacks, facetDims, stacksOf };
+export { layout, axisNames, drawnStack, stacks, facetDims, stacksOf, allStacks };
 
 import { categoryOrder, continuous, filter, filterRows, groupBy, keptRows, stack, withoutConditions } from "@/utils/data";
 import { evaluate, isOperator, refNames } from "@/utils/expr";
@@ -6,9 +6,10 @@ import { isObject } from "@/utils/values";
 import { autoMargins, textBoxes } from "@/utils/margins";
 import { logProblems, makeScale } from "@/utils/scales";
 import { facetBy } from "@/utils/normalize";
-import { sizeOf, warnOnce, withPath } from "@/utils/warn";
+import { markPath, sizeOf, warnOnce, withPath } from "@/utils/warn";
 import { distinctKeys, gridOf, inFacet, unknownOf } from "@/utils/rows";
 import { height as defaultHeight } from "@/schema/defaults";
+import { channelsOf, refDim } from "@/utils/channels";
 
 /**
  * The view of a visualisation, computed from its store without Vue: the rows
@@ -35,20 +36,21 @@ const axisNames = (store, panel) => {
     if (store.coord.names)
         return store.coord.names(store);
     const dims = store.def.dims;
+    const stacked = store.def.stacks ?? {};
     const of = orientation => {
         const names = Object.keys(dims).filter(n => dims[n].scale?.orientation == orientation);
-        return drawnStack(dims, store.def.marks, names) ?? names.find(n => dims[n].hover) ?? names[0];
+        return drawnStack(stacked, store.def.marks, names) ?? names.find(n => dims[n].hover) ?? names[0];
     };
     let h = panel?.h ?? of(store.coord.axis.h);
     let v = !panel ? of(store.coord.axis.v) : Object.hasOwn(dims, panel.v) ? panel.v : undefined;
     const categorical = n => n !== undefined && !continuous(dims[n]);
     const flip = store.coord.flip;
-    if (flip && h !== undefined && (v === undefined ? dims[h].stacked
-        : (dims[h].stacked && !dims[v].stacked) || (flip !== 'stacked' && categorical(v) && !categorical(h))))
+    if (flip && h !== undefined && (v === undefined ? stacked[h]
+        : (stacked[h] && !stacked[v]) || (flip !== 'stacked' && categorical(v) && !categorical(h))))
         [h, v] = [v, h];
-    // the positions of the stacks of `stackBy` are the ones of the hover,
-    // e.g. the start of the class of a bin, not the values of the rows
-    const by = v === undefined ? undefined : dims[v].stacked && dims[v].stackBy;
+    // the positions of the stacks of `by` (of `stack` of a mark) are the ones
+    // of the hover, e.g. the start of the class of a bin, not the values of the rows
+    const by = v === undefined ? undefined : stacked[v]?.by;
     if (by && Object.hasOwn(dims, by))
         h = by;
     // the classes of bars over a range of the horizontal position (x0 to
@@ -62,26 +64,28 @@ const axisNames = (store, panel) => {
     return { ...(h === undefined ? {} : { h }), ...(v === undefined ? {} : { v }) };
 };
 
-// a mark stacks the values of the dim `n`: it reads their start or end,
-// e.g. "@w:end:scaled" of a bar
-const stacks = (mark, n) => refNames(mark.props).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`);
+// a mark stacks the values of the dim `n` (`stack` of the engine's form,
+// see utils/language.js) or reads their start or end, e.g. "@w:end:scaled"
+const stacks = (mark, n) => mark.stack?.dim == n
+    || refNames(mark.props).some(r => r == `${n}:start:scaled` || r == `${n}:end:scaled`);
 
-// the stacked dim whose stacks a chart draws, of the dims `names` of an
+// the stacked dim of the values of the hover, of the dims `names` of an
 // axis of their own (e.g. the ones of an orientation): the first stacked one
-// which a mark stacks, else the first one, whatever the order of the dims;
-// also the one the check names (see checkStacks of utils/validate.js)
-const drawnStack = (dims, marks, names) => {
-    const stacked = names.filter(n => dims[n].stacked);
-    return stacked.find(n => marks.some(p => stacks(p, n))) ?? stacked[0];
+// (of `stacks` of the engine's form) which a mark stacks, else the first
+// one, whatever the order of the dims; the stacks of the others are drawn
+// as well (see allStacks)
+const drawnStack = (stacked, marks, names) => {
+    const own = names.filter(n => stacked[n]);
+    return own.find(n => marks.some(p => stacks(p, n))) ?? own[0];
 };
 
 // the dims of the start and the end of the first mark of vertical bars over
 // a range of the horizontal position (`x0` and `x1` of a dim each) to the
 // values of `v`, e.g. the classes of a bin, null without one
 const barRange = (marks, v) => {
-    const dim = p => typeof p == 'string' ? /^@([^:\s]+):scaled$/.exec(p)?.[1] : undefined;
-    const bar = [marks ?? []].flat().find(p => p?.type == 'cartesian:bar' && dim(p.props?.x0) && dim(p.props?.x1) && dim(p.props?.y1) == v);
-    return bar ? { start: dim(bar.props.x0), end: dim(bar.props.x1) } : null;
+    const dim = c => c?.field == 'scaled' ? c.dim : undefined;
+    const bar = [marks ?? []].flat().find(p => p?.type == 'cartesian:bar' && dim(channelsOf(p).x0) && dim(channelsOf(p).x1) && dim(channelsOf(p).y1) == v);
+    return bar ? { start: dim(channelsOf(bar).x0), end: dim(channelsOf(bar).x1) } : null;
 };
 
 // the visible categories of the dims with categories, e.g. of the legends,
@@ -225,8 +229,8 @@ const stepHeight = (store, rowsOf, scope) => {
 // of the rows, the rows without one are not stacked; the slices of a pie
 // (stacked angles) have no negative size, see aroundOf
 const stackSource = (def, axis, rows) => {
-    const by = def.dims[axis.v]?.stackBy;
-    const around = aroundOf(def, axis) ? { positive: true } : def.dims[axis.v]?.stackDiverging ? { diverging: true } : {};
+    const by = def.stacks?.[axis.v]?.by;
+    const around = aroundOf(def, axis) ? { positive: true } : def.stacks?.[axis.v]?.diverging ? { diverging: true } : {};
     return by === undefined ? [rows, { ...axis, ...around }] : [rows.filter(r => r[by] !== null && r[by] !== undefined), { ...axis, ...around, h: by }];
 };
 // stacks around the circle (of an angular scale), e.g. the slices of a pie:
@@ -235,9 +239,9 @@ const stackSource = (def, axis, rows) => {
 const aroundOf = (def, axis) => def.dims[axis.v]?.scale?.orientation == 'angular';
 
 // the dims of the groups of the stacks besides the facets: the slots of
-// dodged stacked bars (`stackGroups` of the stacked dim, see translate of
+// dodged stacked bars (`groups` of the stacks of the dim, see translate of
 // utils/language.js), a stack per position and slot
-const stackGroups = (def, axis) => [...facetDims(def), ...(def.dims[axis.v]?.stackGroups ?? [])];
+const stackGroups = (def, axis) => [...facetDims(def), ...(def.stacks?.[axis.v]?.groups ?? [])];
 
 // the stacks of the stacked dim (`axis.v`) of the rows of the conditions of
 // `stacked` (all of `true`, e.g. { "type": { "not": "load" } }), per
@@ -247,13 +251,30 @@ const stackGroups = (def, axis) => [...facetDims(def), ...(def.dims[axis.v]?.sta
 // the start and the end of the stacked value of a row, the others have their
 // own value as start and end, e.g. a line of a total on stacked areas
 const stacksOf = (store, def, axis, scope, stacked, rows, stackOrder, more = []) => {
-    const stackedRows = stacked !== true ? filterRows(rows, stacked, def.dims, scope, { columns: store.columns, path: `dims.${axis.v}.stacked` }) : rows;
+    const stackedRows = stacked !== true ? filterRows(rows, stacked, def.dims, scope, { columns: store.columns, path: stackPath(def, axis.v) }) : rows;
     const stacks = stack(...stackSource(def, axis, stackedRows), [...stackGroups(def, axis), ...more], stackOrder);
     return { rows: stackedRows, has: row => stacks.has(row), stackOf: row => stacks.get(row) ?? [row[axis.v], row[axis.v]] };
 };
+// the path of the stacks of the dim `n`: `stack` of the first mark which stacks it
+const stackPath = (def, n) => def.stacks?.[n]?.path ?? `dims.${n}`;
+
+// the axes of the stacks of the dim `n`: its values and the positions of
+// the other axis (or of `by` of its stacks, see stackSource)
+const stackAxis = (axis, n) => ({ v: n, h: n == axis.h ? axis.v : axis.h });
+
+/**
+ * The stacks of every stacked dim (`stacked`: `stacks` of the engine's form
+ * or of a panel, the rows which are stacked by the dim) of the rows, by the
+ * dim, see stacksOf: a chart draws the stacks of all its stacked marks, e.g.
+ * of two value dims, not only the ones of the values of the hover (`axis.v`).
+ */
+const allStacks = (store, def, axis, scope, stacked, rows, stackOrder, more = []) => Object.fromEntries(Object.entries(stacked ?? {})
+    .filter(([n]) => Object.hasOwn(def.dims, n))
+    .map(([n, s]) => [n, stacksOf(store, def, stackAxis(axis, n), scope, s.rows, rows, stackOrder, more)]));
 
 // the rows of a view, see layout
 const rowsOf = (store, def, axis, scope, stacked) => {
+    // (`stacked`: the stacks of the engine's form, see allStacks)
     // the rows of the conditions of `filter`, e.g. of a global of a form
     // element, see rowFilter, and of them the ones of the visible categories
     const visible = visibleKeys(store, def);
@@ -264,7 +285,8 @@ const rowsOf = (store, def, axis, scope, stacked) => {
     // the start and the end of the stacked values of the rows, stacked in the
     // order of the categories, not of the rows, see stacksOf
     const stackOrder = categoryOrder(visible.map(f => ({ dim: f.dim, keys: f.key })));
-    const stacks = stacked ? stacksOf(store, def, axis, scope, stacked, rows, stackOrder) : null;
+    const all = stacked ? allStacks(store, def, axis, scope, stacked, rows, stackOrder) : {};
+    const stacks = axis.v !== undefined && Object.hasOwn(all, axis.v) ? all[axis.v] : null;
     const negative = stacks && aroundOf(def, axis) ? stacks.rows.filter(r => r[axis.v] < 0).length : 0;
     if (negative > 0)
         warnOnce(store, `around:${axis.v}`, `dims.${axis.v}: ${negative} negative values of dim '${axis.v}' are left out of the stacks around the circle (e.g. the slices of a pie), a slice has no negative size`);
@@ -274,7 +296,7 @@ const rowsOf = (store, def, axis, scope, stacked) => {
     // without facets, or if no facet has rows, one of all rows
     const entries = def.facets ? facetEntries(store, rows, scope) : [];
     return {
-        rows, stackOrder, stackOf, isStacked, entries,
+        rows, stackOrder, stackOf, isStacked, entries, stacks: all,
         // the value dim of each panel and its stacks
         panels: def.facets?.panels && store.panels.stacks(store, entries, scope, stackOrder),
         domains: domainRows(store, def, axis, scope, stacked, shown, stackOrder),
@@ -284,7 +306,7 @@ const rowsOf = (store, def, axis, scope, stacked) => {
             .map(n => [n, new Set(filtered.map(r => String(r[n])))])),
         // the rows are kept for another width if their conditions do not
         // depend on it, see layout
-        keep: !ofWidth(def.filter) && !(stacked && stacked !== true && ofWidth(stacked)),
+        keep: !ofWidth(def.filter) && !Object.values(stacked ?? {}).some(s => ofWidth(s.rows)),
     };
 };
 
@@ -299,7 +321,7 @@ const domainRows = (store, def, axis, scope, stacked, shown, stackOrder) => {
     // the conditions of the filter: the keys of an object of conditions, the dims
     // an expression references, `true` ignores all of them
     const expression = def.filter !== undefined && def.filter !== null && !(isObject(def.filter) && !isOperator(def.filter));
-    const conditions = def.filter === undefined || def.filter === null ? [] : expression ? [...new Set(refNames(def.filter).map(n => n.split(':')[0]))] : Object.keys(def.filter);
+    const conditions = def.filter === undefined || def.filter === null ? [] : expression ? [...new Set(refNames(def.filter).map(refDim))] : Object.keys(def.filter);
     const kept = new Map();
     const domains = {};
     Object.entries(def.dims).forEach(([n, m]) => {
@@ -314,7 +336,7 @@ const domainRows = (store, def, axis, scope, stacked, shown, stackOrder) => {
         }
         const rows = kept.get(key);
         const dims = facetDims(def);
-        const stackOf = n == axis.v && stacked ? stacksOf(store, def, axis, scope, stacked, rows, stackOrder, names).stackOf : null;
+        const stackOf = stacked?.[n] ? stacksOf(store, def, stackAxis(axis, n), scope, stacked[n].rows, rows, stackOrder, names).stackOf : null;
         const facets = def.facets ? new Map(groupBy(rows, dims).map(g => [String(facetKey(def, g.group)), g.entries])) : null;
         domains[n] = { rows, stackOf, facets };
     });
@@ -348,17 +370,17 @@ const ofWidth = raw => raw !== undefined && raw !== null && typeof raw != 'boole
 const layoutRows = (store, axis, scope) => {
     const def = store.def;
     // (the stacks of panels are their own, see rowsOf)
-    const stacked = stackedOf(store, axis);
+    const stacked = stackedOf(store);
     return {
         ...rowsOf(store, def, axis, scope, stacked),
         axis, store, def, data: store.data, columns: store.columns, coord: store.coord, shown: store.shown, loads: store.loads, stacked,
     };
 };
-const stackedOf = (store, axis) => axis.v && !store.def.facets?.panels ? store.dim(axis.v).stacked : undefined;
+const stackedOf = store => store.def.facets?.panels ? undefined : store.def.stacks;
 // the rows stage `kept` is the one of the store as it is, of its axes `axis`
 const sameRows = (kept, store, axis) => kept.keep && kept.store === store && kept.def === store.def && kept.data === store.data
     && kept.columns === store.columns && kept.coord === store.coord && kept.shown === store.shown && kept.loads === store.loads
-    && kept.axis.v === axis.v && kept.axis.h === axis.h && kept.stacked === stackedOf(store, axis);
+    && kept.axis.v === axis.v && kept.axis.h === axis.h && kept.stacked === stackedOf(store);
 
 /**
  * The view of the store in the environment `env` (the width of the plots and
@@ -391,7 +413,7 @@ const layout = (store, environment, before = null) => {
 const layoutGeometry = (store, parts, env, scope) => {
     const width = env.width;
     const def = parts.def;
-    const { rows, stackOrder, stackOf, isStacked, entries, domains, axis } = parts;
+    const { rows, stackOrder, stackOf, isStacked, stacks, entries, domains, axis } = parts;
 
     // the rows of the domain of a scale with `domainIgnores`, of the rows of
     // a facet (`key`, of a panel the one of its rows, `group`) or of all rows (undefined), null of other scales
@@ -411,7 +433,7 @@ const layoutGeometry = (store, parts, env, scope) => {
     };
 
     // values a log scale has no position of, e.g. 0, once per dim
-    Object.keys(def.dims).forEach(n => logProblems(n, def.dims[n], rows, scope)
+    Object.keys(def.dims).forEach(n => logProblems(n, def.dims[n], rows, scope, Object.hasOwn(def.stacks ?? {}, n))
         .forEach(p => warnOnce(store, `log:${n}:${p.split(',')[0]}`, `dims.${n}.scale: ${p}`)));
 
     // the sizes of a facet
@@ -478,7 +500,7 @@ const layoutGeometry = (store, parts, env, scope) => {
     // marks of other facets beside its own, e.g. of the value dim of another
     // panel at the left (of cartesian charts)
     const usedBy = marks => new Set(marks.filter(p => !String(p.type).startsWith('annotation:'))
-        .flatMap(p => refNames(p.props ?? {}).map(r => r.split(':')[0]))
+        .flatMap(p => refNames(p.props ?? {}).map(refDim))
         .flatMap(n => [n, def.dims[n]?.scale?.of]).filter(n => typeof n == 'string'));
     const axesOf = f => {
         const all = store.dimNamesWithKey('axis');
@@ -522,10 +544,11 @@ const layoutGeometry = (store, parts, env, scope) => {
         // `domain` if given, of the values and the stacks of `own` (of a
         // panel), an error names the dim, e.g. of a domain which is no list
         const scaleOf = (name, rows, key, domain = domainOf(name, key), z = first, own = null) => {
-            const a = own?.axis ?? axis;
+            const of = own ? own.stacks : stacks;
             try {
                 return makeScale(name, own ? store.panels.dimOf(store, name, own.panel) : store.dim(name), rows, { dims: z.dims, coord: store.coord, scope: z.facetScope, allDims: def.dims,
-                    stackOf: name == a.v ? (own ? own.stackOf : stackOf) : null, also: also(name), domainRows: domain?.rows, domainStackOf: domain?.stackOf });
+                    stackOf: of?.[name]?.stackOf ?? null, also: also(name), alsoStacks: also(name).map(n => of?.[n]?.stackOf).filter(Boolean),
+                    domainRows: domain?.rows, domainStackOf: domain?.stackOf });
             } catch (error) {
                 throw withPath(error, `dims.${name}.scale`);
             }
@@ -581,6 +604,8 @@ const layoutGeometry = (store, parts, env, scope) => {
                 axis: own?.axis ?? axis,
                 stackOf: own ? own.stackOf : stackOf,
                 isStacked: own ? own.isStacked : isStacked,
+                // the stacks of every stacked dim, by the dim, see allStacks
+                stacks: own ? own.stacks : stacks,
                 stackOrder,
                 outer: outerOf(i, f.cell),
                 axes: axesOf(f),

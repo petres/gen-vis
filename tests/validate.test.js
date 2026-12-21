@@ -491,7 +491,7 @@ describe('validateDef', () => {
         ]);
 
         // stacked values and the radius of polar charts
-        def.dims.y.stacked = true;
+        def.marks = { ...def.marks, stack: true };
         def.coord = 'polar';
         def.dims.x.axis = false;
         def.dims.y.axis = false;
@@ -928,7 +928,7 @@ describe('the names and the keys of 4.1', () => {
         const d = base();
         d.hover = { total: true, title: '{title}: {total}' };
         expect(validateDef(d)).toEqual([`hover.total: the sum of the stacked values, there is no stacked dim`]);
-        d.dims.y.stacked = true;
+        d.marks = [d.marks, { type: 'area', by: 'c', stack: true }];
         expect(validateDef(d)).toEqual([]);
         // its name in several languages
         d.hover.total = { de: 'Gesamt', en: 'Total' };

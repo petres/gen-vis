@@ -10,7 +10,8 @@ import { bind, constant, evaluate, isOperator, refNames } from "@/utils/expr";
 import { comparison, inherited, isObject, missing, ownValue, sameValue, toNumber, truthy } from "@/utils/values";
 import { thousandsOf, timeFormat, wholeNumber } from "@/utils/formats";
 import { dimKind, scaleDef } from "@/utils/normalize";
-import { pieDims } from "@/utils/language";
+import { refDim } from "@/utils/channels";
+import { pieDims, stackParts } from "@/utils/language";
 
 const dataFormats = ['csv', 'tsv', 'json', 'parquet'];
 
@@ -1054,13 +1055,14 @@ const usedColumns = def => {
 // the names of the expressions of the rows a definition filters by, which
 // can be columns of the data, not only dims, see rowResolver: of the
 // `filter` of the definition and of its marks, the conditions of the
-// stacked dims and of the hover (the conditions of an object name
+// stacks of its marks and of the hover (the conditions of an object name
 // dims), e.g. "@region == 'W'" of a column `region`
 const expressionColumns = def => {
     const expressions = [def.filter, ...[def.marks ?? []].flat().map(p => p?.filter),
-        ...Object.values(def.dims ?? {}).map(m => m?.stacked), def.hover?.filter];
+        ...[def.marks ?? []].flat().map(p => stackParts(p?.stack).rows).filter(r => r !== 'diverging'),
+        ...Object.values(def.stacks ?? {}).map(s => s?.rows), def.hover?.filter];
     return expressions.filter(e => e !== undefined && e !== null && typeof e != 'boolean' && !(isObject(e) && !isOperator(e)))
-        .flatMap(e => refNames(e)).filter(n => typeof n == 'string').map(n => n.split(':')[0]);
+        .flatMap(e => refNames(e)).filter(n => typeof n == 'string').map(refDim);
 };
 
 // the distinct values of a column of the rows (or of a transform, see
