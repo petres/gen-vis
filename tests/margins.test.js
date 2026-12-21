@@ -377,22 +377,22 @@ describe('fixed values of an axis are labelled in the locale (review of 5.1)', (
     const data = 'x,y\n1,1000\n2,4000';
     test('numbers: the decimal mark of the locale, as many decimals as a value has (as the hover)', async () => {
         const def = { width: 400, height: 200, margins, dims: { x: 'x', y: { column: 'y', axis: { values: [2000, 3500.5] } } }, marks: { type: 'line' } };
-        expect(labels(await mount({ def, data }), 'left')).toEqual(['2000', '3500,5']);
-        expect(labels(await mount({ def: { ...def, locale: 'en' }, data }), 'left')).toEqual(['2000', '3500.5']);
+        expect(labels(await mount({ def, data }), 'left')).toEqual(['2000', '3500.5']);
+        expect(labels(await mount({ def: { ...def, locale: 'de' }, data }), 'left')).toEqual(['2000', '3500,5']);
         // thousands separators of a domain to 10 000
         def.dims.y.axis.values = [5000, 15000];
-        expect(labels(await mount({ def, data: 'x,y\n1,1000\n2,20000' }), 'left')).toEqual(['5.000', '15.000']);
+        expect(labels(await mount({ def, data: 'x,y\n1,1000\n2,20000' }), 'left')).toEqual(['5,000', '15,000']);
     });
 
     test('dates: the names of the locale', async () => {
         const def = { width: 400, height: 200, margins, dims: { x: { column: 'd', type: 'date', axis: { values: ['2020-03-01', '2021-01-01'] } }, y: 'v' }, marks: { type: 'line' } };
-        expect(labels(await mount({ def, data: 'd,v\n2020-01-01,1\n2021-06-01,2' }), 'bottom')).toEqual(['März', '2021']);
+        expect(labels(await mount({ def, data: 'd,v\n2020-01-01,1\n2021-06-01,2' }), 'bottom')).toEqual(['March', '2021']);
     });
 
     test('the auto margins measure the labels of the locale', async () => {
-        // "3500,5" of 6 characters, not "3,501" of 5
+        // "3500.5" of 6 characters, not "3,501" of 5
         const v = await view({ height: 200, dims: { x: 'x', y: { column: 'y', axis: { values: [2000, 3500.5] } } }, marks: { type: 'line' } }, data);
-        expect(v.facets[0].margins.left).toBe(Math.ceil(9 - 5 + 3 + textWidth('3500,5', '12px sans-serif') + 2));
+        expect(v.facets[0].margins.left).toBe(Math.ceil(9 - 5 + 3 + textWidth('3500.5', '12px sans-serif') + 2));
     });
 });
 
@@ -714,7 +714,7 @@ describe('"labels": {"between": true} of a continuous axis of dates (review of 5
         const el = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-12-31') });
         const ticks = ticksOf(el, 'bottom');
         // (the domain a bit beyond the 1st of January of the next year: its tick without a label)
-        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Feb', 'Mrz', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez', '']);
+        expect(textsOf(el, 'bottom')).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', '']);
         expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(13);
         ticks.slice(0, -1).forEach((t, i) => expect(along(t)).toBeCloseTo((tickAt(t) + tickAt(ticks[i + 1]))/2, 6));
         // December: up to the 1st of January
@@ -728,23 +728,23 @@ describe('"labels": {"between": true} of a continuous axis of dates (review of 5
         // the domain up to the middle of December (the data to its 10th and 2% more)
         const el = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-12-10') });
         const texts = textsOf(el, 'bottom');
-        expect(texts.at(-1)).toBe('Dez');
+        expect(texts.at(-1)).toBe('Dec');
         const dec = ticksOf(el, 'bottom').at(-1);
         // (the tick marks on half pixels)
         expect(along(dec)).toBeCloseTo((tickAt(dec) + 640)/2, 0);
-        // up to the first days of December: "Dez" does not fit, its tick mark stays
+        // up to the first days of December: "Dec" does not fit, its tick mark stays
         const short = await mount({ def: def({ between: true }), data: days('2024-01-01', '2024-11-26') });
         expect(textsOf(short, 'bottom').slice(-2)).toEqual(['Nov', '']);
         expect(short.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(textsOf(short, 'bottom').length);
     });
 
     test('a rotated label of a span in part in the domain: shown if its end is in it', async () => {
-        // "Dezember 2024" of 45 degrees ends at its anchor, in the middle of the days of December
+        // "December 2024" of 45 degrees ends at its anchor, in the middle of the days of December
         const d = def({ between: true });
         d.dims.x.axis.format = '%B %Y';
         d.dims.x.axis.rotate = 45;
         const el = await mount({ def: d, data: days('2024-01-01', '2024-12-03') });
-        expect(textsOf(el, 'bottom').at(-1)).toBe('Dezember 2024');
+        expect(textsOf(el, 'bottom').at(-1)).toBe('December 2024');
         d.dims.x.axis.rotate = 0;
         const flat = await mount({ def: d, data: days('2024-01-01', '2024-12-03') });
         expect(textsOf(flat, 'bottom').at(-1)).toBe('');
@@ -772,7 +772,7 @@ describe('"labels": {"between": true} of a continuous axis of dates (review of 5
         d.dims.x.axis.values = values;
         const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
         const ticks = ticksOf(el, 'bottom');
-        expect(textsOf(el, 'bottom')).toEqual(['Sep', 'Okt', 'Nov', 'Dez']);
+        expect(textsOf(el, 'bottom')).toEqual(['Sep', 'Oct', 'Nov', 'Dec']);
         const last = ticks.at(-1);
         // November of 30 days, December of 31
         expect(along(last) - tickAt(last)).toBeCloseTo((tickAt(last) - tickAt(ticks.at(-2)))/2*31/30, 0);
@@ -785,7 +785,7 @@ describe('"labels": {"between": true} of a continuous axis of dates (review of 5
         d.dims.x.grid = true;
         const el = await mount({ def: d, data: days('2024-01-01', '2024-12-31') });
         const ticks = ticksOf(el, 'bottom');
-        expect(textsOf(el, 'bottom')).toEqual(['Jan', '', '', 'Apr', '', '', 'Jul', '', '', 'Okt', '', '', '']);
+        expect(textsOf(el, 'bottom')).toEqual(['Jan', '', '', 'Apr', '', '', 'Jul', '', '', 'Oct', '', '', '']);
         expect(el.querySelectorAll('.vis-axis-bottom .tick line').length).toBe(13);
         [0, 3, 6, 9].forEach(i => expect(along(ticks[i])).toBeCloseTo((tickAt(ticks[i]) + tickAt(ticks[i + 1]))/2, 6));
         expect(el.querySelectorAll('.vis-grid line, .grid line').length).toBe(4);
@@ -851,7 +851,7 @@ describe('"labels": {"between": true} of a continuous axis of dates (review of 5
         const ticks = ticksOf(el, 'bottom');
         expect(ticks.length).toBe(13);
         expect(textsOf(el, 'bottom').at(-1)).toBe('');
-        expect(textsOf(el, 'bottom').at(-2)).toBe('Dez');
+        expect(textsOf(el, 'bottom').at(-2)).toBe('Dec');
         expect(tickAt(ticks.at(-1))).toBe(640.5);
         expect(el.querySelectorAll('.vis-grid line').length).toBe(12);
         // up to the 10th of December: no tick at the end

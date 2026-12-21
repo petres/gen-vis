@@ -149,10 +149,10 @@ describe('accessibility and the data', () => {
         ];
         const el = await mount({ def, data: lineData });
         expect([...el.querySelectorAll('svg.vis-svg')].map(s => [s.getAttribute('role'), s.getAttribute('aria-label'), s.getAttribute('aria-roledescription')]))
-            .toEqual([['application', 'Bevölkerung Personen: Wien', 'Diagramm'], ['application', 'Bevölkerung Personen: Tirol', 'Diagramm']]);
+            .toEqual([['application', 'Bevölkerung Personen: Wien', 'chart'], ['application', 'Bevölkerung Personen: Tirol', 'chart']]);
         // the description of the keys, of the language of the locale
         const svg = el.querySelector('svg.vis-svg');
-        expect(document.getElementById(svg.getAttribute('aria-describedby')).textContent).toMatch(/^Die Pfeiltasten/);
+        expect(document.getElementById(svg.getAttribute('aria-describedby')).textContent).toMatch(/^The arrow keys/);
         // without a hover an image
         def.dims.y.scale = { orientation: null };
         def.dims.y.axis = false;
@@ -177,7 +177,7 @@ describe('accessibility and the data', () => {
         el.querySelector('.vis-buttons .vis-csv').click();
         await vi.waitFor(() => expect(saved.name).toBe('Bevölkerung.csv'));
         expect(await saved.blob.text()).toBe('year,value,land\n2020,1,Wien\n2021,,Wien\n2022,3,Wien\n2023,4,Wien');
-        expect(el.querySelector('.vis-csv').title).toBe('Die Daten als CSV speichern');
+        expect(el.querySelector('.vis-csv').title).toBe('Save the data as CSV');
     });
 
     // the rows of the table, the texts of the header and of the cells
@@ -190,12 +190,12 @@ describe('accessibility and the data', () => {
         const button = el.querySelector('.vis-buttons .vis-table');
         // the first one of the buttons, a toggle of a constant name
         expect([...el.querySelectorAll('.vis-buttons > button')].map(b => b.classList[1])).toEqual(['vis-table', 'vis-csv']);
-        expect([button.title, button.getAttribute('aria-label'), button.getAttribute('aria-pressed')]).toEqual(['Als Tabelle zeigen', 'Als Tabelle zeigen', 'false']);
+        expect([button.title, button.getAttribute('aria-label'), button.getAttribute('aria-pressed')]).toEqual(['Show as table', 'Show as table', 'false']);
         expect(el.querySelector('.vis-table-wrapper')).toBeNull();
 
         button.click();
         await vi.waitFor(() => expect(el.querySelector('table.vis-table')).not.toBeNull());
-        expect([button.title, button.getAttribute('aria-pressed')]).toEqual(['Als Diagramm zeigen', 'true']);
+        expect([button.title, button.getAttribute('aria-pressed')]).toEqual(['Show chart', 'true']);
         // the marks are hidden, the title, the legend and the footer stay
         expect(el.querySelector('.vis-body').hidden).toBe(true);
         expect(el.querySelector('.vis-legend')).not.toBeNull();
@@ -204,14 +204,14 @@ describe('accessibility and the data', () => {
         expect(wrapper.nextElementSibling.classList.contains('vis-footer')).toBe(true);
         expect(el.querySelector('table.vis-table caption').textContent).toBe('Bevölkerung');
         // the columns of the CSV, the values as the hover has them, numbers at the right
-        expect(tableRows(el)).toEqual([['year', 'value', 'land'], ['2020', '1,0', 'Vienna'], ['2021', '', 'Vienna'], ['2022', '3,0', 'Vienna'], ['2023', '4,0', 'Vienna']]);
+        expect(tableRows(el)).toEqual([['year', 'value', 'land'], ['2020', '1.0', 'Vienna'], ['2021', '', 'Vienna'], ['2022', '3.0', 'Vienna'], ['2023', '4.0', 'Vienna']]);
         expect([...el.querySelectorAll('thead th')].map(th => [th.scope, th.className])).toEqual([['col', 'vis-number'], ['col', 'vis-number'], ['col', '']]);
 
         // a change of the legend changes the rows
         el.querySelector('.vis-legend-entry[data-key="Tirol"]').click();
         await nextTick();
         expect(tableRows(el).length).toBe(9);
-        expect(tableRows(el)[5]).toEqual(['2020', '2,0', 'Tirol']);
+        expect(tableRows(el)[5]).toEqual(['2020', '2.0', 'Tirol']);
 
         // the chart again, with the marks of the rows of now
         button.click();
@@ -270,7 +270,7 @@ describe('accessibility and the data', () => {
         el.querySelector('.own').click();
         await vi.waitFor(() => expect(el.querySelector('table.vis-table')).not.toBeNull());
         // without a title the caption is the kind of the chart
-        expect(el.querySelector('table.vis-table caption').textContent).toBe('Diagramm');
+        expect(el.querySelector('table.vis-table caption').textContent).toBe('chart');
         expect(seen).toEqual([false, true]);
         el.querySelector('.own').click();
         await nextTick();

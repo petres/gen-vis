@@ -4,7 +4,6 @@
     "title": "Electricity generation of {country}, 2024",
     "subtitle": "shares by source: half of Austria's from hydro, two thirds of France's from nuclear, half of Poland's from coal",
     "source": "Eurostat (nrg_bal_peh); other: bioenergy, oil, waste, pumped storage",
-    "locale": "en",
     "coord": "polar",
     "height": 320,
     "globals": {"country": "Austria"},

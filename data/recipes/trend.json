@@ -4,7 +4,6 @@
     "title": "Unemployment in Spain follows growth the most",
     "subtitle": "change of the unemployment rate against real GDP growth, 2010–2025, with linear trends",
     "source": "Eurostat (nama_10_gdp, une_rt_a)",
-    "locale": "en",
     "height": 380,
     "transform": {"type": "regression", "column": "unemp_change", "x": "growth", "by": "country", "as": "trend"},
     "dims": {

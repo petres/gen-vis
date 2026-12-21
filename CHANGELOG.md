@@ -20,7 +20,7 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   its name in 6, also in a definition of 6 (`marks[0].orient: 'orient' is 'orientation' in gen-vis
   6, see \`gen-vis migrate\``).
 - Files of 5 still draw: a file whose `$schema` is the one of 5 is read through the part `v5`
-  (`src/v5/`, 5.7 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
+  (`src/v5/`, 5.9 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
   file of a chain by its own `$schema` (a parent without one by the file which names it), with one
   warning in the console which names `gen-vis migrate`. A chart whose file is of 5 keeps the
   legends of 5. `validateDef` of a definition of 5 names its `$schema` and every change, then
@@ -80,6 +80,41 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
 - The legend by default: a dim of `dims` whose categories or scale color a mark (the `by` of a mark
   in the colors of its categories, a dim of `fill` or `stroke`) has a legend unless
   `"legend": false` (5: only with `legend`; 2 of the failed first attempts of the review, E11).
+- The locale by default is `en` (5: `de`): a chart without `locale` writes its numbers and dates
+  in English (`1,234.5`, `March`) and its buttons, its texts for screen readers and the total of
+  the hover in English (`Save as PNG`, `Total`). The rule is the one of 5 with another end:
+  without `locale` the `language` of the texts is the locale (if it is one), else `en`, so a page
+  which picks German texts gets German formats. A chart whose file is of 5 is drawn in `de`
+  (`withLocale5` of the part `v5`); `gen-vis migrate` writes `"locale": "de"` into the root-most
+  file of the chain of a chart of 5 which sets neither `locale` nor `language` (not into a parent
+  of a chart whose language is its locale, a note if that parent is drawn alone), `chainLocale(parts)`
+  of `@preschen/gen-vis/check` says it for build scripts. Of `data/` 31 files got it (the charts
+  in German), their snapshots and PNGs are the same; the corpus of 5 (29 files of `tests/v5/`)
+  draws as before and migrated passes the check of 6. Tests which are about the German formats
+  set `"locale": "de"`, the others expect the English ones. The 40 examples of `data/` (the
+  recipes among them) and `site/` which said `"locale": "en"` take the default now, the same
+  pictures.
+- Listed `categories` are no longer all of them: the other values of the data follow the listed
+  ones, in the order of the rows, in the colors which continue the scheme (`"fromData": "rows"` is
+  the default of every dim with categories; 5: only without listed ones). `"fromData": false`
+  closes the list (the rows of other values are in no category), `"fromData": "ascending"` is what
+  `true` was (`gen-vis migrate` rewrites it, also in a file of 6). One listed category to give it
+  a color no longer leaves the other series out (2 of the failed first attempts of the review).
+  A chart whose file is of 5 keeps its closed lists (`withClosedCategories` of the part `v5`);
+  `gen-vis migrate` writes `"fromData": false` for each dim of a chart of 5 with listed
+  categories and no `fromData` in its chain, into the root-most file which lists them, always
+  (whether the data has other values needs the data), `chainCategories(parts)` of
+  `@preschen/gen-vis/check`. The check warns of a listed category which is no value of its column
+  also of an open list, and of a closed list of the values of no category. Of the corpus of 5,
+  60 dims in 46 files get `"fromData": false` (it draws as before, migrated the check of 6 has no
+  warning); of energy-monitor (main, 81 definitions of 5) 36 dims in 33 files, with 13 `locale`.
+  Of `data/` and `site/`, 4 dims of 3 files have values of the data which are not listed and got
+  `"fromData": false` (`bev/def-radar.json` `x` and `year`, `energy/_europe-map.json` `country`,
+  `site/examples/days.json` `year`), the other lists are complete and stay open; 8 files of
+  `data/` and 2 of `site/` say `"ascending"`. The pictures are the same. The part `v5` is 0.20 kB
+  gzip larger than before the two defaults (4.51 kB; budget 4.4 → 4.6), the check part 0.01 kB
+  (budget 49.2 → 49.3), `check.js` 0.01 kB (budget 0.3 → 0.31); the first load is as large as
+  before (112.64 kB gzip; 99.08 kB brotli, which v6 is too here, 99.09: budget 99.0 → 99.1).
 - E4, a column where a dim is expected: a name of `by`, a key of a filter object, a reference of
   an attribute (`@unit`) and a name of `hover.columns` which names no dim but a column of the data
   is the dim of its column, as a channel already was (5 needed a dim of it; 2 of the 9 failed
@@ -139,11 +174,11 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   ids on all marks merge them, `{ "id": "bars", "type": null }` removes one on purpose; marks of
   parents without ids are replaced without a message. energy-monitor:
   `economy/household-prices-at.json` gets it.
-- The size of E8: the first load is 0.21 kB gzip / 0.19 kB brotli larger (the groups of keys the
+- The size of E8: the first load is 0.21 kB gzip / 0.09 kB brotli larger (the groups of keys the
   translation reads, `src/marks/keys.js`, and the keys of registered types; budget 112.7 → 112.9,
-  99.0 → 99.2); the check part 1.4 kB (the descriptors in the schema: a node per channel and the
-  branches per type, its check; 49.2 → 50.6), the part `v5` 1.4 kB (the descriptors and the
-  attributes of svg, which the check shares with it; 4.4 → 5.8); `schema.json` is 172 kB (was 150),
+  99.1 → 99.2); the check part 1.4 kB (the descriptors in the schema: a node per channel and the
+  branches per type, its check; 49.3 → 50.7), the part `v5` 1.4 kB (the descriptors and the
+  attributes of svg, which the check shares with it; 4.6 → 6.0); `schema.json` is 172 kB (was 150),
   the tarball 6 kB packed / 40 kB unpacked larger.
 
 ### Package and loading

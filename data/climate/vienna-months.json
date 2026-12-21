@@ -4,7 +4,6 @@
     "title": "106 of the 120 months of 2016–2025 in Vienna were warmer than in 1961–1990",
     "subtitle": "monthly mean temperature at Hohe Warte, the difference to the mean of the month of 1961–1990 in °C",
     "source": "GeoSphere Austria (klima-v2-1m), CC BY 4.0",
-    "locale": "en",
     "height": 260,
     "transform": [
         {"type": "format", "column": "month", "format": "%Y", "as": "year"},

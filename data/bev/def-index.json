@@ -1,6 +1,7 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
+    "locale": "de",
     "transform": {
         "type": "index",
         "column": "Einwohner",
@@ -41,7 +42,7 @@
         },
         "land": {
             "column": "Bundesland",
-            "fromData": true,
+            "fromData": "ascending",
             "scheme": "Tableau10",
             "common": {"stroke-width": 1.5},
             "categories": {"ÖSTERREICH": {"name": "Gesamt", "color": "#000", "stroke-width": 3}},

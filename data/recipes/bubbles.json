@@ -4,7 +4,6 @@
     "title": "The poorer EU countries grew faster",
     "subtitle": "GDP per capita 2015 (log scale) and the average growth of real GDP per capita 2015–2025, circle area: population 2025",
     "source": "Eurostat (prc_ppp_ind, nama_10_pc, demo_pjan)",
-    "locale": "en",
     "height": 380,
     "transform": {"type": "calc", "as": "group", "expr": "=@gdp_pc < 100 ? 'below' : 'above'"},
     "dims": {

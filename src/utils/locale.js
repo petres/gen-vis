@@ -153,7 +153,7 @@ const localeOf = tag => {
 /**
  * The formatters of a locale, `locale` is the name of a built-in locale (de
  * or en), a language tag of Intl (e.g. "fr" or "de-CH", loaded before, see
- * loadLocale) or an object with the `base` locale (`de` by default) and
+ * loadLocale) or an object with the `base` locale (`en` by default) and
  * `number`, `time`, `timeTicks` and `texts` parts which are merged into it.
  */
 // the half of the year of a date in time formats, `%K` (1 or 2, d3 has

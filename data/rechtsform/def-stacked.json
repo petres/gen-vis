@@ -1,6 +1,7 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
+    "locale": "de",
     "title": "Wohnungsbestände nach Rechtsform",
     "subtitle": "Anzahl Wohnungen",
     "source": "<strong>Q:</strong> GWZ/HWZ 1971-2001, RZ 2011, MZ 2020",

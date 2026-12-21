@@ -360,14 +360,14 @@ describe('requirements', () => {
             transform: { type: 'share', column: 'value', as: 'share' },
             dims: {
                 c: { column: 'c', scale: { type: 'sequential', interpolator: 'Blues' }, legend: {} },
-                k: { column: 'k', scheme: 'Tableau10', fromData: true, legend: {} },
+                k: { column: 'k', scheme: 'Tableau10', fromData: 'ascending', legend: {} },
             },
         });
         expect(need).toEqual({ colors: true, more: false, coords: ['polar'], geo: true, transforms: true, colorLegend: true, inside: false, panels: false, locales: ['de'] });
         expect(requirements({ dims: { c: { scale: { scheme: 'Blues' } } } }).colors).toBe(true);
         expect(requirements({ dims: { k: { scheme: 'Tableau10' } } }).colors).toBe(true);
         // a legend of categories is no legend of colors
-        expect(requirements({ dims: { k: { fromData: true, legend: {} } } }).colorLegend).toBe(false);
+        expect(requirements({ dims: { k: { fromData: 'ascending', legend: {} } } }).colorLegend).toBe(false);
     });
 
     test('the parts of the other values of controls', () => {
@@ -417,7 +417,7 @@ describe('controls of globals, coordinate systems and maps', () => {
         globals: { lang: 'de' },
         controls: [{ type: 'select', global: 'lang', values: ['de', 'en'] }],
         transform: [{ type: 'lookup', column: 'land', data: 'names.csv', key: 'code', value: '{lang}', as: 'label' }],
-        dims: { c: { column: 'label', fromData: true, legend: {} }, x: 'year' },
+        dims: { c: { column: 'label', fromData: 'ascending', legend: {} }, x: 'year' },
         marks: [],
     };
     const lookupRows = [{ land: 'W', year: 1 }, { land: 'T', year: 1 }];
@@ -667,8 +667,8 @@ describe('controls of the values of a column (review of 4.1)', () => {
 
     test('the names of a format in the language of the definition, also of a format per language', async () => {
         let s = createStore();
-        await s.init({ def: monthDef('%B', 'en'), data: monthData });
-        expect(names(s)).toEqual(['September', 'October']);
+        await s.init({ def: monthDef('%B', 'de'), data: monthData });
+        expect(names(s)).toEqual(['September', 'Oktober']);
         s = createStore();
         await s.init({ def: monthDef({ de: '%B %Y', en: '%B, %Y' }, 'en'), data: monthData });
         expect(names(s)).toEqual(['September, 2026', 'October, 2026']);

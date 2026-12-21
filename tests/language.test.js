@@ -28,9 +28,9 @@ describe('the language of 5.0', () => {
         expect(def.options).toBeUndefined();
         // the dims the marks use are in the hover
         expect(def.dims.y).toEqual({ column: 'Einwohner', format: ',.0f', scale: { zero: true }, axis: { grid: true }, hover: {} });
-        // listed categories are all of them, the hover has the dims of `by`, a dim of the colors of a mark has a legend (6)
+        // the other values of the data follow the listed categories, the hover has the dims of `by`, a dim of the colors of a mark has a legend (6)
         expect(def.dims.land).toEqual({ column: 'Bundesland', scheme: 'Tableau10', 'stroke-width': 2.5, hover: {}, legend: {},
-            categories: { Wien: { color: '#123' }, Tirol: { name: 'T' } } });
+            categories: { Wien: { color: '#123' }, Tirol: { name: 'T' } }, fromData: 'rows' });
         expect(def.marks).toEqual([
             { type: 'cartesian:line', by: ['land'], highlight: { opacity: 1 }, props: { opacity: 0.7, d: { x: '@x:scaled', y: '@y:scaled' } } },
             // x of a number format is continuous (as the types of the rows read it, dimKind), its points at

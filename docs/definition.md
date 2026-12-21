@@ -24,7 +24,6 @@ states:
         "land": {
             "column": "Bundesland",
             "scheme": "Tableau10",
-            "fromData": "rows",
             "legend": {},
             "categories": { "ÖSTERREICH": { "name": "Gesamt", "color": "#1E4F77", "visible": false } }
         }
@@ -41,7 +40,7 @@ whole and below 10 000 have no thousands separator, so the years need no
 format (see `format` of [axes](#axes)). `zero` includes 0 in the domain of
 `y`, `grid` draws the lines of its ticks. The dim `land` has a category per
 state, the total first, hidden at the start, the others of the data after
-it in the order of the rows (`fromData`), with the colors of the scheme
+it in the order of the rows (by default, see `fromData`), with the colors of the scheme
 `Tableau10`; its legend shows and hides them, its symbols are the ones of
 the marks (a line with a dot). A line and a point per state (`by`) are drawn
 in the color of its category, the hover lists the states of the year under
@@ -575,7 +574,7 @@ The texts, the sizes and the look are keys of the top level:
 - `hover` and `highlight`: see [`hover`](#hover) and [`highlight`](#highlight).
 
 `locale` sets the number and date formats of the axes and the hover, also of
-axes without `format` (also of `log` and `symlog` scales): `de` (the default) or `en`, a language of the browser
+axes without `format` (also of `log` and `symlog` scales): `en` (the default) or `de`, a language of the browser
 (`Intl`), e.g. `fr`, `it` or `de-CH`, or an object with a `base` locale and the
 parts which are changed, see d3's
 [formatLocale](https://d3js.org/d3-format#formatLocale) and
@@ -615,7 +614,7 @@ region (`de` of `de-AT`) or the first one. `language` is a tag or a global
 (`"@lang"`, e.g. of a control as above or of the page, see
 [globals](#globals-and-controls)), by default the language of `locale`;
 without a `locale` of its own the language is also the locale of the numbers
-and dates, e.g. the names of the months (a language of `Intl` is loaded with
+and dates (else they are in `en`), e.g. the names of the months (a language of `Intl` is loaded with
 the definition if it is a value of the global of a control or the
 global). The texts which can be in several languages are the title, the
 subtitle, the source and `empty`, `title`, `row` and `total` of `hover`, of
@@ -1295,11 +1294,14 @@ a text is the color, `"Wien": "#C3423F"` is `"Wien": {"color": "#C3423F"}`:
 }
 ```
 
-- Listed categories are all of them: rows of other values are in no
-  category of the dim, e.g. a line `by` it leaves them out. `fromData` adds
-  the values of the column which are not listed, after them: in ascending
-  order (`true`, numbers by their value), e.g. new regions of the data, or
-  in the order of the rows (`"rows"`).
+- The listed categories come first, the other values of the column follow
+  them as categories of their own (`fromData`): in the order of the rows
+  (`"rows"`, the default), e.g. new regions of the data, or ascending
+  (`"ascending"`, numbers by their value). Their colors continue the ones
+  of the scheme (`scheme`, else the default colors if no category has a
+  color). `"fromData": false` closes the list: the listed categories are
+  all of them, rows of other values are in no category of the dim, e.g. a
+  line `by` it leaves them out (a series is selected by listing it).
 - Without listed categories a dim with a legend or with parts of its
   categories (`scheme`, `common`, `ranks`, `order`) and a dim of the
   facets has the categories of the data, in the order of the rows

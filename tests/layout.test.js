@@ -94,7 +94,7 @@ describe('layout', () => {
                 filter: { month: '@globals.month', fuel: '@globals.fuel' },
                 dims: {
                     month: { column: 'month', type: 'categorical' },
-                    fuel: { column: 'fuel', type: 'categorical', fromData: true },
+                    fuel: { column: 'fuel', type: 'categorical', fromData: 'ascending' },
                     x: { column: 'zone', type: 'categorical' },
                     y: { column: 'price', pad: 0, ...own, scale },
                     color: { column: 'price', ...own, scale: { type: 'sequential', interpolator: 'Reds', ...scale } },
@@ -224,8 +224,8 @@ describe('rows without a value', () => {
     const dims = {
         x: { column: 'x', type: 'numeric' },
         y: { column: 'y', type: 'numeric' },
-        kind: { column: 'kind', type: 'categorical', fromData: true },
-        label: { column: 'label', type: 'categorical', fromData: true },
+        kind: { column: 'kind', type: 'categorical', fromData: 'ascending' },
+        label: { column: 'label', type: 'categorical', fromData: 'ascending' },
     };
     const marks = [
         { id: 'steps', type: 'line', filter: { kind: 'step' } },

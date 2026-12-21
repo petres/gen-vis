@@ -209,7 +209,7 @@ describe('maps', () => {
         expect(fills(el)).toEqual([['A', d3.interpolateBlues(0)], ['B', d3.interpolateBlues(1)]]);
         expect(el.querySelector('.vis-color-legend .vis-legend-title').textContent).toBe('Wert');
         // 2 to 4 now
-        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toContain('3,0');
+        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toContain('3.0');
         expect(errors).toEqual([]);
     });
 
@@ -225,7 +225,7 @@ describe('maps', () => {
         expect([slider.min, slider.max, slider.value]).toEqual(['0', '1', '1']);
         expect(el.querySelector('.vis-control .vis-slider .vis-slider-value').textContent).toBe('2021');
         // 2 to 4
-        expect(legend()).toContain('3,0');
+        expect(legend()).toContain('3.0');
         // moved to 2020, while it is moved, in the next frame
         slider.value = '0';
         slider.dispatchEvent(new Event('input'));
@@ -234,7 +234,7 @@ describe('maps', () => {
         await new Promise(r => requestAnimationFrame(r));
         await nextTick();
         expect(el.querySelector('.vis-control .vis-slider .vis-slider-value').textContent).toBe('2020');
-        expect(legend()).toContain('2,0');
+        expect(legend()).toContain('2.0');
         expect(updates).toEqual([{ globals: { year: '2020' } }]);
 
         // the moves of a frame are drawn once, the end of the move at once
@@ -300,7 +300,7 @@ describe('maps', () => {
             return el.querySelector('.vis-hover .vis-hover-title')?.textContent;
         };
         expect(await at(150)).toBe('Region B');
-        expect([...el.querySelectorAll('.vis-hover td')].map(t => t.textContent)).toEqual(['3.0'.replace('.', ',')]);
+        expect([...el.querySelectorAll('.vis-hover td')].map(t => t.textContent)).toEqual(['3.0']);
         // the region is highlighted
         expect(highlighted(el, 'g.vis-mark.mark-1 path')).toHaveLength(1);
         expect(highlightCss(el)).toContain('[data-mark="mark-1"] .vis-highlight:not(g)');
@@ -440,7 +440,7 @@ describe('maps', () => {
         delete def.dims.value.legend.format;
         delete def.dims.value.hover;
         const plain = await mount({ def, data: 'region,year,value\nA,2020,0.04\nB,2020,1' });
-        expect([...plain.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['0', '0,02', '0,1', '0,2', '0,5', '1']);
+        expect([...plain.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['0', '0.02', '0.1', '0.2', '0.5', '1']);
         expect(errors).toEqual([]);
     });
 
@@ -466,7 +466,7 @@ describe('maps', () => {
         Object.assign(def.dims.value, { domain: [-1, 0, 3], scale: { type: 'diverging', interpolator: 'RdBu' } });
         const el = await mount({ def, data: mapData });
         const ticks = [...el.querySelectorAll('.vis-color-legend line')].map(l => [Math.round(num(l, 'x1')), l.nextSibling.textContent]);
-        expect(ticks).toEqual([[0, '−1,0'], [60, '−0,5'], [120, '0,0'], [160, '1,0'], [200, '2,0']]);
+        expect(ticks).toEqual([[0, '−1.0'], [60, '−0.5'], [120, '0.0'], [160, '1.0'], [200, '2.0']]);
         expect(errors).toEqual([]);
     });
 
@@ -479,8 +479,8 @@ describe('maps', () => {
         const stops = [...el.querySelectorAll('.vis-color-legend stop')].map(s => s.getAttribute('stop-color'));
         expect([stops[0], stops.at(-1)]).toEqual([d3.interpolateRdBu(0.5), d3.interpolateRdBu(1)]);
         const ticks = [...el.querySelectorAll('.vis-color-legend line')].map(l => [Math.round(num(l, 'x1')), l.nextSibling.textContent]);
-        expect(ticks[0]).toEqual([0, '0,0']);
-        expect(ticks.at(-1)).toEqual([160, '2,0']);
+        expect(ticks[0]).toEqual([0, '0.0']);
+        expect(ticks.at(-1)).toEqual([160, '2.0']);
         expect(errors).toEqual([]);
     });
 
@@ -490,7 +490,7 @@ describe('maps', () => {
         const el = await mount({ def, data: mapData });
         expect(fills(el)).toEqual([['A', d3.schemeGreens[3][0]], ['B', d3.schemeGreens[3][1]]]);
         expect(el.querySelectorAll('.vis-color-legend rect')).toHaveLength(3);
-        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['2,0', '3,5']);
+        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['2.0', '3.5']);
     });
 
     test('the limits of a threshold scale as given, with the digits to tell them apart (0,25 was 0,3)', async () => {
@@ -502,9 +502,9 @@ describe('maps', () => {
             delete def.dims.value.hover;
             return [...(await mount({ def, data: mapData })).querySelectorAll('.vis-color-legend text')].map(t => t.textContent);
         };
-        expect(await labels({ type: 'threshold', domain: [0.25, 0.5, 0.75], scheme: 'Greens' })).toEqual(['0,25', '0,50', '0,75']);
-        expect(await labels({ type: 'threshold', domain: [1, 1.5, 12000], scheme: 'Greens' })).toEqual(['1,0', '1,5', '12.000,0']);
-        expect(await labels({ type: 'threshold', domain: [0.125, 0.25], scheme: 'Greens' }, { classes: true })).toEqual(['< 0,125', '0,125–0,250', '≥ 0,250']);
+        expect(await labels({ type: 'threshold', domain: [0.25, 0.5, 0.75], scheme: 'Greens' })).toEqual(['0.25', '0.50', '0.75']);
+        expect(await labels({ type: 'threshold', domain: [1, 1.5, 12000], scheme: 'Greens' })).toEqual(['1.0', '1.5', '12,000.0']);
+        expect(await labels({ type: 'threshold', domain: [0.125, 0.25], scheme: 'Greens' }, { classes: true })).toEqual(['< 0.125', '0.125–0.250', '≥ 0.250']);
         // a format of the legend is the one given
         expect(await labels({ type: 'threshold', domain: [0.25, 0.5], scheme: 'Greens' }, { format: '.0%' })).toEqual(['25%', '50%']);
         expect(errors).toEqual([]);
@@ -515,11 +515,11 @@ describe('maps', () => {
         Object.assign(def.dims.value, { domain: [2, 3.5], scale: { type: 'threshold', scheme: 'Greens' } });
         def.dims.value.legend = { ...def.dims.value.legend, classes: true };
         const el = await mount({ def, data: mapData });
-        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['< 2,0', '2,0–3,5', '≥ 3,5']);
+        expect([...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['< 2.0', '2.0–3.5', '≥ 3.5']);
         expect(el.querySelectorAll('.vis-color-legend line')).toHaveLength(0);
         def.dims.value.scale.closed = 'right';
         const right = await mount({ def, data: mapData });
-        expect([...right.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['≤ 2,0', '2,0–3,5', '> 3,5']);
+        expect([...right.querySelectorAll('.vis-color-legend text')].map(t => t.textContent)).toEqual(['≤ 2.0', '2.0–3.5', '> 3.5']);
         // a vertical legend as wide as the labels, after or before the scale
         def.dims.value.domain = [2000, 3500];
         def.dims.value.legend = { ...def.dims.value.legend, orientation: 'vertical' };

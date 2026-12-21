@@ -13,7 +13,7 @@
 // here), the styles in styles.css. The defaults of the transforms are the
 // ones of utils/transform-details.js (loaded with their computation).
 export const height = 400;
-export const localeBase = 'de';
+export const localeBase = 'en';
 export const hoverRadius = 30;
 export const axisPadding = 3;
 export const axisTitleGap = 8;

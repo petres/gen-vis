@@ -4,7 +4,6 @@
     "title": "Inflation peaked above 20% in Hungary and the Baltic states",
     "subtitle": "annual rate of consumer prices (HICP) by month, in %, the countries of the EU sorted by their peak",
     "source": "Eurostat (prc_hicp_minr)",
-    "locale": "en",
     "transform": {"type": "aggregate", "column": "rate", "by": "country", "op": "max", "as": "peak"},
     "dims": {
         "x": {"column": "month", "type": "categorical", "axis": {"values": ["2021-01", "2022-01", "2023-01", "2024-01", "2025-01", "2026-01"],

@@ -5,7 +5,7 @@
         "files": 1
     },
     "parts": {
-        "validate": 50.6,
+        "validate": 50.7,
         "parquet": 18.3,
         "geo-map": 17.6,
         "colors": 8.1,
@@ -14,7 +14,7 @@
         "export-svg": 5.4,
         "inside": 3.1,
         "more": 4.5,
-        "v5": 5.8,
+        "v5": 6.0,
         "export": 3,
         "panels": 2.4,
         "facet-hover": 7,
@@ -23,7 +23,7 @@
         "raster": 1.5,
         "table": 1,
         "locale-intl": 0.9,
-        "check.js": 0.3,
+        "check.js": 0.31,
         "vue.js": 0.2,
         "vue-adapter.js": 1.2
     },

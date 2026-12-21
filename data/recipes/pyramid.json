@@ -4,7 +4,6 @@
     "title": "Austria's largest age group is 55 to 59",
     "subtitle": "population on 1 January 2025 by age and sex, in thousands",
     "source": "Eurostat (demo_pjangroup)",
-    "locale": "en",
     "height": 420,
     "transform": {"type": "calc", "as": "signed", "expr": "@sex == 'Men' ? -@pop : @pop"},
     "dims": {

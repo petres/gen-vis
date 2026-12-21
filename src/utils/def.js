@@ -405,7 +405,8 @@ const prepareDim = (m, name, dataKeys = () => [], marks = [], symbols = {}, rank
         // categories are the keys of an object of the JSON, their order is
         // the one of the object, `order` sets another one.)
         const categories = new Map(Object.entries(m.categories ?? {}));
-        // `fromData` of "rows": the categories in the order of the rows, not ascending
+        // the values of the data which are not listed, after the listed ones:
+        // `fromData` "rows" in the order of the rows, "ascending" ascending
         if (m.fromData && typeof m.column == 'string')
             dataKeys(m.column, m.fromData == 'rows').filter(k => !categories.has(k)).forEach(k => categories.set(k, {}));
         // `"order": "rows"`: all categories in the order of the rows of the

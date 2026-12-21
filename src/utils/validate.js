@@ -1711,8 +1711,8 @@ const checkData = ctx => {
     checkCategories(ctx);
 };
 
-// the keys of the listed categories of a dim (without `fromData`, which
-// adds the ones of the data), not the ones of a parent, which are no
+// the keys of the listed categories of a dim of only them ("fromData":
+// false, else the ones of the data follow them), not the ones of a parent, which are no
 // value of its column, of all rows of the data, before the filters,
 // e.g. of a control, and the values of no category, whose rows are not
 // drawn; not of a column of a transform, whose values are not known here
@@ -1739,7 +1739,7 @@ const checkCategories = ({ def, dims, rows, warn, parents }) => {
         return;
     const made = madeColumns(def.transform);
     Object.entries(dims).forEach(([n, m]) => {
-        if (!isObject(m.categories) || m.fromData || m.type == 'date' || typeof m.column != 'string' || isTemplate(m.column) || made.has(m.column))
+        if (!isObject(m.categories) || m.type == 'date' || typeof m.column != 'string' || isTemplate(m.column) || made.has(m.column))
             return;
         const values = distinctTexts(rows, m.column);
         if (values.length == 0)
@@ -1752,8 +1752,8 @@ const checkCategories = ({ def, dims, rows, warn, parents }) => {
         const unknown = keys.filter(k => !known.has(k) && !inherited(k));
         unknown.forEach(k => warn(`dims.${n}.categories.${k}`, `'${k}' is no value of the column '${m.column}', the category has no rows${similar(k, values) !== undefined ? choices(k, values) : values.length <= 12 ? `, its values are ${list(values)}` : ''}`));
         const left = values.filter(v => !keys.includes(v));
-        if (unknown.length > 0 && left.length > 0)
-            warn(`dims.${n}.categories`, `the listed categories are all of them, the rows of ${left.length == 1 ? 'the value' : `${left.length} values`} ${list(left.slice(0, 12))}${left.length > 12 ? ', ...' : ''} of '${m.column}' are in none and not drawn, "fromData": "rows" adds the ones of the data`);
+        if (!m.fromData && unknown.length > 0 && left.length > 0)
+            warn(`dims.${n}.categories`, `the listed categories are all of them ("fromData": false), the rows of ${left.length == 1 ? 'the value' : `${left.length} values`} ${list(left.slice(0, 12))}${left.length > 12 ? ', ...' : ''} of '${m.column}' are in none and not drawn, without it the ones of the data follow the listed ones`);
     });
 };
 

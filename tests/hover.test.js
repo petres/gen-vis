@@ -205,14 +205,16 @@ describe('accessibility', () => {
     test('the name of the chart without a title: the subtitle or the localized name of a chart', async () => {
         const named = await mount({ def: pointDef({ title: 'Titel', subtitle: 'Untertitel' }), data });
         expect(svg(named).getAttribute('aria-label')).toBe('Titel');
-        expect(described(named)).toEqual(['Untertitel', expect.stringMatching(/Pfeiltasten/)]);
+        expect(described(named)).toEqual(['Untertitel', expect.stringMatching(/arrow keys/)]);
 
         const subtitle = await mount({ def: pointDef({ subtitle: 'Untertitel' }), data });
         expect(svg(subtitle).getAttribute('aria-label')).toBe('Untertitel');
-        expect(described(subtitle)).toEqual([expect.stringMatching(/Pfeiltasten/)]);
+        expect(described(subtitle)).toEqual([expect.stringMatching(/arrow keys/)]);
 
-        const none = await mount({ def: pointDef({ locale: 'en' }), data });
+        const none = await mount({ def: pointDef(), data });
         expect(svg(none).getAttribute('aria-label')).toBe('chart');
+        const de = await mount({ def: pointDef({ locale: 'de' }), data });
+        expect(svg(de).getAttribute('aria-label')).toBe('Diagramm');
         expect(errors).toEqual([]);
     });
 
@@ -575,29 +577,29 @@ describe('the hover by the keyboard', () => {
         expect(el.querySelector('svg.vis-svg').getAttribute('tabindex')).toBe('0');
         await press(el, 'ArrowRight');
         // the first position, the top row
-        expect(shown(el)).toEqual(['2020', 'Tirol2,0']);
+        expect(shown(el)).toEqual(['2020', 'Tirol2.0']);
         await press(el, 'ArrowDown');
-        expect(shown(el)).toEqual(['2020', 'Wien1,0']);
+        expect(shown(el)).toEqual(['2020', 'Wien1.0']);
         await press(el, 'ArrowDown');
-        expect(shown(el)).toEqual(['2020', 'Wien1,0']);
+        expect(shown(el)).toEqual(['2020', 'Wien1.0']);
         await press(el, 'ArrowRight');
         // 2021 has no value of Wien
-        expect(shown(el)).toEqual(['2021', 'Tirol2,0']);
+        expect(shown(el)).toEqual(['2021', 'Tirol2.0']);
         await press(el, 'End');
-        expect(shown(el)).toEqual(['2023', 'Wien4,0']);
+        expect(shown(el)).toEqual(['2023', 'Wien4.0']);
         await press(el, 'ArrowRight');
-        expect(shown(el)).toEqual(['2023', 'Wien4,0']);
+        expect(shown(el)).toEqual(['2023', 'Wien4.0']);
         expect(el.querySelector('[aria-live="polite"] .vis-hover')).not.toBeNull();
 
         // a toggle by the keyboard keeps the position
         el.querySelector('.vis-legend-entry[data-key="Wien"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
         await nextTick();
-        expect(shown(el)).toEqual(['2023', 'Tirol2,0']);
+        expect(shown(el)).toEqual(['2023', 'Tirol2.0']);
 
         await press(el, 'Escape');
         expect(el.querySelector('.vis-hover')).toBeNull();
         await press(el, 'ArrowLeft');
-        expect(shown(el)).toEqual(['2023', 'Tirol2,0']);
+        expect(shown(el)).toEqual(['2023', 'Tirol2.0']);
         el.querySelector('svg.vis-svg').dispatchEvent(new FocusEvent('blur'));
         await nextTick();
         expect(el.querySelector('.vis-hover')).toBeNull();
@@ -621,11 +623,11 @@ describe('the hover by the keyboard', () => {
         const el = vm.el.parentNode;
         await press(el, 'End');
         await press(el, 'ArrowLeft');
-        expect(shown(el)).toEqual(['2022', 'Wien3,0']);
+        expect(shown(el)).toEqual(['2022', 'Wien3.0']);
         // without the values of 2021, the position is the one of 2022
         vm.store.setState({ visible: { c: { Tirol: false } } });
         await nextTick();
-        expect(shown(el)).toEqual(['2022', 'Wien3,0']);
+        expect(shown(el)).toEqual(['2022', 'Wien3.0']);
         vm.store.setState({ visible: { c: { Tirol: false, Wien: false } } });
         await nextTick();
         expect(el.querySelector('.vis-hover')).toBeNull();
@@ -676,7 +678,7 @@ describe('the hover of the nearest point', () => {
         await nextTick();
         // the title of a point is its category, its values are the cells, under their names
         expect(el.querySelector('.vis-hover-title').textContent).toBe('Wien');
-        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Jahry', '20234,0']);
+        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Jahry', '20234.0']);
         expect(el.querySelector('.vis-hover-marker line').hasAttribute('x1')).toBe(false);
         // too far from every point
         events.dispatchEvent(pointer('pointermove', { clientX: cx - 60, clientY: cy }));
@@ -688,7 +690,7 @@ describe('the hover of the nearest point', () => {
         expect(Math.floor(across/20)).not.toBe(Math.floor(cx/20));
         events.dispatchEvent(pointer('pointermove', { clientX: across, clientY: cy + 1 }));
         await nextTick();
-        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Jahry', '20234,0']);
+        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Jahry', '20234.0']);
 
         // the hover of polar charts, loaded with the first one
         const { loadCoord } = await import('@/coords');
@@ -781,15 +783,15 @@ describe('the total of the stacked values in the hover', () => {
         def.dims.type.hover = {};
         def.dims.type.categories = { a: {}, b: {}, n: {}, sum: {} };
         def.marks.stack = "@type != 'sum'";
-        def.dims.half = { column: 'half', type: 'categorical', fromData: true, hover: { cell: false } };
+        def.dims.half = { column: 'half', type: 'categorical', fromData: 'ascending', hover: { cell: false } };
         def.hover = { total: 'Gesamt', title: '{half}: {total}' };
         const data = 'year,value,land,type,half\n2020,5,Wien,a,H1\n2020,2,Wien,b,H1\n2020,-1,Wien,n,H1\n2020,6,Wien,sum,H1';
         const el = await mount({ def, data });
         el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }));
         await nextTick();
         const total = el.querySelector('.vis-hover tr.vis-hover-total');
-        expect([...total.querySelectorAll('td')].map(t => t.textContent).filter(Boolean)).toEqual(['Gesamt', '6,0']);
-        expect(el.querySelector('.vis-hover-title').textContent).toBe('H1: 6,0');
+        expect([...total.querySelectorAll('td')].map(t => t.textContent).filter(Boolean)).toEqual(['Gesamt', '6.0']);
+        expect(el.querySelector('.vis-hover-title').textContent).toBe('H1: 6.0');
         expect(el.querySelectorAll('.vis-hover td[data-dim="half"]')).toHaveLength(0);
         // the rows of the table are the rows before the total
         expect(total.previousElementSibling.classList.contains('vis-hover-entry')).toBe(true);
@@ -802,7 +804,7 @@ describe('the total of the stacked values in the hover', () => {
         const named = await mount({ def, data });
         named.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }));
         await nextTick();
-        expect(named.querySelectorAll('.vis-hover tr.vis-hover-total td')[1].textContent).toBe('Gesamt');
+        expect(named.querySelectorAll('.vis-hover tr.vis-hover-total td')[1].textContent).toBe('Total');
     });
 
     test('a row which is not stacked is not the nearest one in a segment of a stack', async () => {

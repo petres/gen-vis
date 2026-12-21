@@ -23,7 +23,7 @@
             "order": { "by": "x", "descending": true },
             "scale": { "padding": 0.3 },
             "axis": { "labels": { "props": { "font-weight": "@weight", "text": "@name" } } },
-            "fromData": true,
+            "fromData": "ascending",
             "common": { "color": "#4C9F70", "weight": "normal" },
             "categories": { "ÖSTERREICH": { "name": "Österreich", "color": "#1F3A33", "weight": "bold" } },
             "legend": false

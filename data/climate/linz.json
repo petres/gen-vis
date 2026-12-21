@@ -4,7 +4,6 @@
     "title": "The last ten years in Linz were 2.3 °C warmer than 1961–1990",
     "subtitle": "annual mean temperature at Linz Stadt in °C; the line breaks in the 14 years the record has no annual mean of, e.g. 1938–1942 and 1945–1948",
     "source": "GeoSphere Austria (klima-v2-1y), CC BY 4.0",
-    "locale": "en",
     "height": 300,
     "dims": {
         "x": {"column": "year", "parse": "%Y", "format": "%Y", "nice": "10 years"},

@@ -23,7 +23,6 @@
     "subtitle": "Share of renewables in the electricity generated in {year}, by region, sorted by the share",
     "source": "Source: ENTSO-E Transparency Platform",
     "height": 640,
-    "locale": "en",
     "transition": 400,
     "class": "renewables",
     "hover": {"box": false, "marker": false, "area": "facet"},

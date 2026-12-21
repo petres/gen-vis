@@ -4,7 +4,6 @@
     "title": "Young people in Sweden are now more often unemployed than in Italy",
     "subtitle": "unemployment rate by age, in % of the labour force, 2009–2025",
     "source": "Eurostat (une_rt_a)",
-    "locale": "en",
     "height": 150,
     "dims": {
         "x": {"column": "year", "format": "d", "ticks": 3},

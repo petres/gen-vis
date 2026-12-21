@@ -1,7 +1,7 @@
 // the rules of the definitions of gen-vis 5 as the ones of 6 (src/v5/rules.js),
 // one by one, of parts too, and of the corpus of 5 (tests/v5/)
 import { describe, test, expect } from 'vitest';
-import { migrate, oldNames, legendDims, withoutLegends, schemaVersion } from '@/v5/rules';
+import { migrate, oldNames, legendDims, withoutLegends, schemaVersion, chainLocale, withLocale5, chainCategories, withClosedCategories } from '@/v5/rules';
 import { formatExpression, isExpressionText, parseExpression } from '@/utils/expr-parse';
 import { evaluate, formatter } from '@/utils/expr';
 import { definitions } from '@/dev/definitions.js';
@@ -256,6 +256,31 @@ describe('the legend by default', () => {
         expect(out.dims.v).toEqual({ column: 'v', scale: { range: ['#fff', '#000'] }, legend: false });
         expect(out.dims.type).toEqual(def.dims.type);
         expect(def.dims.land).toBe('land');
+    });
+});
+
+describe('the locale by default (5: de, 6: en)', () => {
+    test('a chain without a locale and a language is de, a language is the locale in 5 and 6', () => {
+        expect(chainLocale([{ dims: { x: 'a' } }, { marks: { type: 'line' } }])).toBe(true);
+        expect(chainLocale([{ locale: 'en' }, { marks: { type: 'line' } }])).toBe(false);
+        expect(chainLocale([{ language: '@lang' }, {}])).toBe(false);
+        expect(withLocale5({ marks: [] })).toEqual({ marks: [], locale: 'de' });
+        const own = { locale: { base: 'en' } };
+        expect(withLocale5(own)).toBe(own);
+    });
+});
+
+describe('the listed categories (5: all of them, 6: the ones of the data follow)', () => {
+    test('fromData true is "ascending", also in a definition of 6', () => {
+        expect(migrate({ dims: { c: { column: 'c', fromData: true } } }).def.dims.c.fromData).toBe('ascending');
+        expect(oldNames({ dims: { c: { column: 'c', fromData: true } } }).names).toEqual([['dims.c.fromData', `'fromData': true is "ascending" in gen-vis 6, see gen-vis migrate`]]);
+    });
+    test('the dims of listed categories without fromData, the parts which list them', () => {
+        const parts = [{ dims: { c: { column: 'c', categories: { a: {} } }, d: { column: 'd', categories: { x: {} } } } }, { dims: { c: { categories: { b: {} } }, d: { fromData: 'rows' } } }];
+        expect(chainCategories(parts)).toEqual([{ dim: 'c', parts: [0, 1] }]);
+        const def = { dims: { c: { column: 'c', categories: { a: {} } }, e: 'e' } };
+        expect(withClosedCategories(def).dims).toEqual({ c: { column: 'c', categories: { a: {} }, fromData: false }, e: 'e' });
+        expect(def.dims.c.fromData).toBeUndefined();
     });
 });
 
