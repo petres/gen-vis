@@ -1,7 +1,7 @@
 export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef, requirements, raw, geoParts, loadGeo, load, fetchData };
 
 
-import { addDataValues, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, pieTypes, prepareData, sourceRows, toDate, usedColumns } from "@/utils/data";
+import { addDataValues, attributeNames, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, pieTypes, prepareData, sourceRows, toDate, usedColumns } from "@/utils/data";
 import { timeFormat } from "@/utils/formats";
 import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
 import { applyResolved, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
@@ -634,37 +634,17 @@ const missingColumns = (authored, globals, rows, columns, markTypes) => {
         + `the dims are ${Object.keys(isObject(authored.dims) ? authored.dims : {}).map(n => `'${n}'`).join(', ') || 'none'}, the columns ${names.map(n => `'${n}'`).join(', ')}`);
 };
 
-// the references of the attributes of the marks (also of their highlight
-// and others) to columns of the data which are no dim (nor a global or a
-// prop of categories): a row has the values of the dims, so they have no
-// value, a warning instead of empty texts (the check warns of every unknown
-// reference), e.g. "@note" of a column `note`, or "@Jahr" of the dim `x`
-const columnReferences = (prepared, rows, columns) => {
+// the columns of the data which the attributes of the marks reference (also
+// of their highlight and others, see attributeNames) and which name no dim,
+// global or prop of the categories: a column where a dim is expected (E4),
+// the dim of its column as one written ({ "note": "note" }), see load; also
+// a column of a dim, e.g. "@year" of the dim x of the column year
+const columnRefs = (prepared, rows, columns) => {
     const data = sourceRows(rows, columns);
-    if (!data?.length)
-        return [];
-    const dims = prepared.dims ?? {};
-    const own = new Set([...Object.keys(dims), ...Object.keys(prepared.globals ?? {}),
-        ...Object.values(dims).flatMap(m => Object.values(m?.categoryProps ?? {}).flatMap(p => Object.keys(p ?? {})))]);
-    const dimOf = new Map(Object.entries(dims).map(([n, m]) => [m?.column, n]));
-    const known = new Set([...columnNames(data), ...columns.keys()]);
-    const warnings = [];
-    [].concat(prepared.marks ?? []).forEach((p, i) => [['props', p?.props], ['highlight', p?.highlight], ['others', p?.others]]
-        .filter(([, props]) => isObject(props)).forEach(([part, props]) => Object.entries(props).forEach(([k, v]) => {
-            let names;
-            try {
-                names = refNames(v);
-            } catch {
-                return;
-            }
-            [...new Set(names.filter(n => typeof n == 'string').map(n => n.split(':')[0]))].filter(n => known.has(n) && !own.has(n)).forEach(n => {
-                // the attributes of a mark are its `props`
-                const path = part == 'props' ? `marks[${i}].${k}` : `marks[${i}].${part}.${k}`;
-                warnings.push(dimOf.has(n) ? `${path}: '@${n}' is the column of the dim '${dimOf.get(n)}', a reference names the dim: @${dimOf.get(n)}`
-                    : `${path}: '@${n}' is a column of the data without a dim, it has no value: a reference names a dim, e.g. "dims": { "${n}": "${n}" }`);
-            });
-        })));
-    return warnings;
+    const own = new Set([...Object.keys(prepared.globals ?? {}),
+        ...Object.values(prepared.dims ?? {}).flatMap(m => Object.values(m?.categoryProps ?? {}).flatMap(p => Object.keys(p ?? {})))]);
+    const known = new Set([...data?.length ? columnNames(data) : [], ...columns.keys()]);
+    return [...new Set(attributeNames(prepared))].filter(n => known.has(n) && !own.has(n));
 };
 
 // the geometries of maps of the definition and of the other values of its
@@ -725,15 +705,24 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
             authored[typedOf] = (d, names) => pieTypes(d, rows, files, names);
             defOrg = build();
         }
-        ready = prepare(defOrg, authored, rows, files, state, globals, { symbols: symbolDefaults(chartDefaults), ranks: rankDefaults(chartDefaults), markTypes });
+        const options = { symbols: symbolDefaults(chartDefaults), ranks: rankDefaults(chartDefaults), markTypes };
+        ready = prepare(defOrg, authored, rows, files, state, globals, options);
+        // a column of the data which an attribute references is a dim of it
+        // (E4, see columnRefs), of every resolution, translated and prepared again
+        const refs = columnRefs(ready.prepared, rows, ready.columns);
+        if (refs.length) {
+            const typed = authored[typedOf];
+            authored[typedOf] = (d, names) => ({ ...Object.fromEntries(refs.map(n => [n, { column: n }])), ...typed?.(d, names) });
+            defOrg = build();
+            ready = prepare(defOrg, authored, rows, files, state, globals, options);
+        }
     } catch (error) {
         throw authoredError(error);
     }
     const { prepared, defaults, columns, shown } = ready;
     // (with the check its warning of such a channel, see validateDef, not twice)
     if (!check)
-        [...missingColumns(authored, prepared.globals, rows, columns, markTypes), ...columnReferences(prepared, rows, columns)]
-            .forEach(w => console.warn(`gen-vis ${url ?? 'inline definition'}: ${w}`));
+        missingColumns(authored, prepared.globals, rows, columns, markTypes).forEach(w => console.warn(`gen-vis ${url ?? 'inline definition'}: ${w}`));
     // the values the dims cannot use, e.g. "1,234" among numbers
     const odd = new Map();
     const prepRows = raw(prepareData(rows, prepared, columns, odd));

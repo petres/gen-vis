@@ -179,3 +179,36 @@ describe('refNames of a text of the string syntax', () => {
     });
 
 });
+
+// E4 of the review of 5.4.0: a column works wherever a dim is expected, it
+// is the dim of the column (a dim with defaults), as of a channel
+describe('E4: a column where a dim is expected', () => {
+    const rows = [{ year: 2020, value: 1, land: 'a', note: 'x' }, { year: 2021, value: 2, land: 'b', note: 'y' }];
+    const def = more => ({ dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'value', type: 'numeric' } }, marks: { type: 'point' }, ...more });
+
+    test('the translation: a by, a key of a filter object and a column of the hover', () => {
+        const t = translate(def({ filter: { land: 'a' }, hover: { columns: ['note'] },
+            marks: [{ type: 'line', by: 'land' }, { type: 'point', filter: { kind: 'k' } }] }));
+        expect(t.dims.land).toMatchObject({ column: 'land' });
+        expect(t.dims.kind).toMatchObject({ column: 'kind' });
+        expect(t.dims.note).toMatchObject({ column: 'note', hover: {} });
+        // (a dim, a global or an expression is no column)
+        expect(Object.keys(translate(def({ globals: { g: 'a' }, marks: { type: 'line', by: ['=@g'] } })).dims)).toEqual(['x', 'y']);
+    });
+
+    test('the load: an attribute which references a column, the check of the rows', async () => {
+        const { createStore } = await import('@/store');
+        const { validateDef } = await import('@/utils/validate');
+        const store = createStore();
+        const ref = def({ marks: { type: 'text', text: "=cat(@note, '-', @land)" } });
+        await store.init({ def: ref, data: rows });
+        expect(store.def.dims.note).toMatchObject({ column: 'note' });
+        expect(store.data.map(r => [r.note, r.land])).toEqual([['x', 'a'], ['y', 'b']]);
+        for (const d of [ref, def({ filter: { land: 'a' } }), def({ marks: { type: 'line', by: 'land' } }), def({ hover: { columns: ['note'] } })])
+            expect(validateDef(d, rows)).toEqual([]);
+        // a global or a prop of the categories of the same name stays one
+        const own = createStore();
+        await own.init({ def: def({ globals: { note: 'g' }, marks: { type: 'text', text: '@note' } }), data: rows });
+        expect(own.def.dims.note).toBeUndefined();
+    });
+});

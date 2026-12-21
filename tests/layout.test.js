@@ -399,9 +399,18 @@ describe('facets of 5.0', () => {
 });
 
 describe('named errors of the marks', () => {
-    test('a `by` of an unknown dim is an error of the definition, not of the draw', async () => {
+    // E4: a `by` of no dim is the dim of its column, of no column a warning of the load
+    test('a `by` of a column is the dim of it, of no column a warning', async () => {
         const store = createStore();
-        await expect(store.init({ def: { dims: { x: 'year', y: 'value' }, marks: { type: 'line', by: 'land2' } }, data }))
-            .rejects.toThrow("marks[0].by: unknown dim 'land2', the dims are 'x', 'y'");
+        await store.init({ def: { dims: { x: 'year', y: 'value' }, marks: { type: 'line', by: 'land' } }, data });
+        expect(store.def.dims.land).toMatchObject({ column: 'land' });
+        expect(layout(store, 400).facets[0].marks?.length ?? 1).toBeGreaterThan(0);
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        try {
+            await createStore().init({ def: { dims: { x: 'year', y: 'value' }, marks: { type: 'line', by: 'land2' } }, data });
+            expect(warn).toHaveBeenCalledWith("gen-vis inline definition: marks[0].by: no dim and no column 'land2' in the data, the dims are 'x', 'y', the columns 'year', 'value', 'land'");
+        } finally {
+            warn.mockRestore();
+        }
     });
 });

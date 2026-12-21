@@ -1496,8 +1496,9 @@ per category of the class under the pointer (example
 
 A mark or a list of marks, the layers of the chart, drawn in order, the
 first one at the back. A mark has a type, the dims of its channels (by
-default `x` and `y`), the dims of its groups (`by`) and the attributes of
-its elements, e.g. `"stroke-width": 2`:
+default `x` and `y`), the dims of its groups (`by`; as a channel, a column
+of the data which names no dim is the dim of its column) and the attributes
+of its elements, e.g. `"stroke-width": 2`:
 
 ```json
 { "marks": { "type": "line", "by": "land", "stroke-width": 1.5, "highlight": { "stroke-width": 3 } } }
@@ -1631,8 +1632,10 @@ and the keys below) are the attributes of its elements, svg attributes (and
 `text` of texts) whose values are [expressions](#expressions): of the row,
 of the props of its categories, of the names of the facet and of the
 globals, e.g. `"stroke-width": "@stroke-width"` of a prop of the
-categories, `"text": "@x:formatted"` or `"r": "=@value / 10"`. Nested
-attributes are merged into the defaults, e.g. `d` of a path.
+categories, `"text": "@x:formatted"` or `"r": "=@value / 10"`. A
+reference to a column of the data which names no dim, e.g. `@unit`, is the
+dim of its column. Nested attributes are merged into the defaults, e.g.
+`d` of a path.
 
 - `fill` or `stroke` naming a categorical dim of `dims` is the color of its
   categories (`@color`), the dim is added to `by`; naming another dim, e.g.
@@ -2512,7 +2515,7 @@ point (`"mode": "point"`) has the names of the categories of the point as
 its title and its horizontal value as a cell, e.g. the country of a point
 of a scatter plot above its x and y.
 
-- `columns`: the dims of the hover beside the value of the position, by default the dims the marks use,
+- `columns`: the dims of the hover beside the value of the position (a column of the data which names no dim is the dim of its column), by default the dims the marks use,
   their `by` (also a categorical dim of a `fill` or a `stroke`, which is a
   `by` of the mark) and the dims of their positions `x` and `y` (not of
   the ends of ranges, `x0`, `x1`, `y1`, ..., e.g. the bounds of an error
@@ -2878,8 +2881,9 @@ text without a reference is an error, e.g. `"year == 2020"`, which means
 
 An object is the shorthand of conditions of the values of dims, every
 condition holds: a value or a list of values, e.g. of a global, `null` (the
-rows without a value), the keys are names of dims, not columns (a key of no
-dim matches no row and is named in a warning of the console), the values
+rows without a value), the keys are names of dims (a column of the data
+which names no dim is the dim of its column; a key of neither matches no
+row and is named in a warning of the console), the values
 are compared as the ones of the rows, e.g. dates, categories as strings and
 the ones which are numbers by their value. The values are expressions of
 the globals, not of the row: no dim shadows a global there, so

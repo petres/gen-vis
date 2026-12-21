@@ -1,4 +1,4 @@
-export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, updateDataValues, distinctValues, usedColumns, columnValues, pieTypes };
+export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, attributeNames, updateDataValues, distinctValues, usedColumns, columnValues, pieTypes };
 
 import * as d3 from "@/utils/d3";
 import { inLanguage, variants } from "@/utils/def";
@@ -1045,8 +1045,21 @@ const usedColumns = def => {
         return null;
     // the columns of the values of the controls, of their names and of their default
     const ofValues = elements.flatMap(e => [e.values?.column, e.values?.names, e.values?.default]).filter(c => typeof c == 'string');
-    return [...new Set([...columns.flat(), ...ofValues, ...variants(def).flatMap(expressionColumns)])];
+    // (and the names the attributes of the marks reference, a column of them is a dim, see columnRefs of utils/load.js)
+    return [...new Set([...columns.flat(), ...ofValues, ...variants(def).flatMap(expressionColumns), ...variants(def).flatMap(attributeNames)])];
 };
+
+// the plain names (no field, e.g. not "x:scaled") the attributes of the
+// marks of a definition reference, also of their highlight and others,
+// which name no dim of it, e.g. "note" of "@note"
+const attributeNames = def => [def.marks ?? []].flat().flatMap(p => [p?.props, p?.highlight, p?.others].filter(isObject))
+    .flatMap(props => Object.values(props).flatMap(v => {
+        try {
+            return refNames(v);
+        } catch {
+            return [];
+        }
+    })).filter(n => typeof n == 'string' && !n.includes(':') && !Object.hasOwn(def.dims ?? {}, n));
 
 // the names of the expressions of the rows a definition filters by, which
 // can be columns of the data, not only dims, see rowResolver: of the

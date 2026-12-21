@@ -251,9 +251,9 @@ describe('validateDef', () => {
     test('unknown mark types and categories', () => {
         const def = base();
         def.marks = [{ ...def.marks, type: 'path', by: ['land'] }];
+        // (a by of no dim is the dim of its column, E4: without rows not known)
         expect(validateDef(def)).toEqual([
             expect.stringMatching(/^marks\[0\]\.type: unknown type 'path'/),
-            "marks[0].by: unknown dim 'land', expected one of 'x', 'y', 'c'",
         ]);
     });
 
@@ -452,7 +452,6 @@ describe('validateDef', () => {
             "geo.data: a map needs its geometry, GeoJSON or TopoJSON or their url",
             "geo.join: unknown dim 'region'",
             expect.stringMatching(/^geo.projection.type: unknown projection 'flat', expected one of 'albers', .*'mercator'/),
-            "filter.year: unknown dim 'year', a column of the data, its dim is 'x', e.g. { \"x\": ... }",
             "filter.year: unknown reference 'year', expected one of 'g', 'totalWidth'",
             "controls[0].global: no global",
             "controls[0].values: no value of 'a'",
@@ -723,7 +722,6 @@ describe('validateDef and the schema', () => {
         expect(validateDef(def)).toEqual([
             "dims.y.scale.type: use 'linear'",
             "controls[0].values[1] > dims.y.scale.type: the positions of dates need a 'time' or a 'utc' scale",
-            "controls[0].values[2] > marks[0].by: unknown dim 'z', expected one of 'x', 'y', 'c'",
             "controls[0].values[2] > geo.data: a map needs its geometry, GeoJSON or TopoJSON or their url",
         ]);
         // the values of the expressions of the globals are checked by the schema
@@ -1066,9 +1064,10 @@ describe('validateDef in the words of 5.0, the keys of marks and the data', () =
         const texts = [...rows, { year: 2022, value: 'n/a', land: 'Wien' }];
         expect(validateDef(base(), texts)).toEqual([
             `dims.y.type: numeric, but 1 of the values of 'value' are texts, e.g. "n/a", they are no values (left out); "type": "categorical" keeps them`]);
-        // a by of a column of the data which is no dim
-        expect(validateDef({ ...base(), marks: { ...base().marks, by: ['kind'] } }, rows)).toEqual([
-            `marks[0].by: unknown dim 'kind', a column of the data: a dim of it is needed, e.g. "dims": { "kind": "kind" }`]);
+        // a by of a column of the data which is no dim is the dim of the column (E4), of none a warning
+        expect(validateDef({ ...base(), marks: { ...base().marks, by: ['kind'] } }, rows)).toEqual([]);
+        expect(validateDef({ ...base(), marks: { ...base().marks, by: ['knd'] } }, rows)).toEqual([
+            "marks[0].by: 'knd' is neither a dim nor a column of the data, did you mean 'kind'?"]);
     });
 });
 
@@ -1269,7 +1268,7 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         const removed = `the aggregate of transform[0] ("rows": true) removed the column 'region', its rows have the columns 'month', 'revenue'`;
         const of = parts => validateDef(def({ transform: [aggregate], dims: { x: 'month', y: 'revenue' }, marks: { type: 'line' }, ...parts }), rows);
         expect(of({ filter: "@region == 'North'" })).toEqual([`filter: expression "@region == 'North'": unknown reference 'region': ${removed}`]);
-        expect(of({ marks: { type: 'line', filter: { region: 'North' } } })).toEqual([`marks[0].filter.region: unknown dim 'region': ${removed}`]);
+        expect(of({ marks: { type: 'line', filter: { region: 'North' } } })).toEqual([`marks[0].filter.region: 'region' is neither a dim nor a column of the data: ${removed}`]);
         expect(of({ dims: { x: 'month', y: 'revenue', region: 'region' } })).toEqual([`dims.region.column: 'region' is not a column of the data: ${removed}`]);
         expect(of({ transform: [aggregate, { type: 'calc', as: 'r', expr: '@region' }] })).toEqual([
             `transform[1].expr: 'region' is neither a column of the data or of a transform before it nor a global, its values are null: ${removed}`]);
@@ -1284,9 +1283,8 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         // a fold with "replace": false: the rows of the data follow, of their columns
         expect(validateDef(def({ transform: { type: 'fold', columns: ['revenue', 'units'], replace: false }, dims: { x: 'month', y: 'value', region: 'region' },
             filter: "@units > 1 or @key == 'revenue'" }), rows)).toEqual([]);
-        // a condition of a column of no dim: its dim or an expression
-        expect(validateDef(def({ marks: { type: 'line', by: 'region', filter: { units: 3 } } }), rows)).toEqual([
-            `marks[0].filter.units: unknown dim 'units', a column of the data: a dim of it is needed, e.g. "dims": { "units": "units" }, or an expression of the column, e.g. "@units == 3"`]);
+        // a condition of a column of no dim: the dim of the column (E4)
+        expect(validateDef(def({ marks: { type: 'line', by: 'region', filter: { units: 3 } } }), rows)).toEqual([]);
     });
 });
 
@@ -1463,12 +1461,11 @@ describe('the check of labels inside the wedges of a rose (review of 5.2)', () =
     });
 });
 
-describe('hover.columns are dims (review of 5.2)', () => {
-    test('the check warns of a name which is no dim, of a column of the data with the fix', () => {
+describe('hover.columns are dims (review of 5.2), a column of no dim the dim of the column (E4)', () => {
+    test('the check warns of a name which is neither a dim nor a column', () => {
         const def = { dims: { x: 'c', y: 'v' }, hover: { columns: ['note', 'x', 'yy'] }, marks: [{ type: 'point' }] };
         expect(validateDef(def, [{ c: 1, v: 2, note: 'a' }])).toEqual([
-            `hover.columns: unknown dim 'note', a column of the data: the hover lists dims, a dim of it is needed, e.g. "dims": { "note": "note" }`,
-            expect.stringMatching(/^hover\.columns: unknown dim 'yy'/),
+            expect.stringMatching(/^hover\.columns: 'yy' is neither a dim nor a column of the data/),
         ]);
         expect(validateDef({ ...def, hover: { columns: ['x', 'y'] } })).toEqual([]);
     });

@@ -46,6 +46,15 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
 - The legend by default: a dim of `dims` whose categories or scale color a mark (the `by` of a mark
   in the colors of its categories, a dim of `fill` or `stroke`) has a legend unless
   `"legend": false` (5: only with `legend`; 2 of the failed first attempts of the review, E11).
+- E4, a column where a dim is expected: a name of `by`, a key of a filter object, a reference of
+  an attribute (`@unit`) and a name of `hover.columns` which names no dim but a column of the data
+  is the dim of its column, as a channel already was (5 needed a dim of it; 2 of the 9 failed
+  first attempts of the review). The check accepts them with rows
+  (`validateDef(def, rows)`, `gen-vis check` with the data) and names a name of neither (`'unit'
+  is neither a dim nor a column of the data, …`); the warning that a reference names a column of
+  another dim is gone. Globals, the props of categories and `ranks` keep their names; a parquet
+  file reads the columns the attributes name. The first load is 0.03 kB gzip / 0.03 kB brotli
+  larger (within the budget).
 - `gen-vis migrate <files or dirs> [--write] [--check] [--root <dir>] [--json]` (`bin/migrate.js`)
   rewrites definitions of 5 as ones of 6 in the look of their files (it edits the text at the
   changed keys, `bin/json-text.js`), writes `"legend": false` where 6 would add a legend into the
