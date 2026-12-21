@@ -3,7 +3,7 @@
 // built if it is missing or older than the sources
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { root, buildPackage } from './browser.js';
@@ -171,9 +171,41 @@ describe('gen-vis check', () => {
         }
     });
 
+    test('a directory: its definitions below it, not their parents and no other JSON (E13)', async () => {
+        const schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
+        const sub = path.join(dir, 'site');
+        mkdirSync(path.join(sub, 'charts'), { recursive: true });
+        writeFileSync(path.join(sub, 'site.csv'), 'year,value\n2020,1\n2021,2\n');
+        writeFileSync(path.join(sub, '_base.json'), JSON.stringify({ $schema: schema, data: '../site.csv', dims: { x: { column: 'year', type: 'numeric' }, y: 'value' } }));
+        writeFileSync(path.join(sub, 'charts', 'a.json'), JSON.stringify({ parent: '../_base.json', marks: { type: 'line' } }));
+        writeFileSync(path.join(sub, 'charts', 'b.json'), JSON.stringify({ parent: '../_base.json', marks: { type: 'lines' } }));
+        // no definitions: data of JSON, a package.json
+        writeFileSync(path.join(sub, 'rows.json'), '[{"a": 1}]');
+        writeFileSync(path.join(sub, 'package.json'), '{"name": "site"}');
+        const r = await run(['check', sub]);
+        expect(r.stdout).toBe(`${path.join(sub, 'charts/b.json')}: error: marks[0].type: unknown mark type 'lines', did you mean 'line'?\n`);
+        expect(r.stderr).toBe('gen-vis: 2 definitions, 1 error, 0 warnings in 1\n');
+        expect(r.code).toBe(1);
+    });
+
+    test('wrong arguments: a short message, the option it probably is, the help of the command (E13)', async () => {
+        const option = await run(['check', 'data/bev/def.json', '--stric']);
+        expect([option.code, option.stdout, option.stderr]).toEqual([2, '', 'gen-vis: unknown option --stric of check, did you mean --strict? (gen-vis check --help)\n']);
+        expect((await run(['export', 'x.json', 'x.svg', '--widht', '10'])).stderr)
+            .toBe('gen-vis: unknown option --widht of export, did you mean --width? (gen-vis export --help)\n');
+        expect((await run(['chekc'])).stderr).toBe('gen-vis: unknown command chekc, did you mean check? the commands are export, check, migrate (gen-vis --help)\n');
+        const none = await run(['check']);
+        expect([none.code, none.stderr]).toEqual([2, 'gen-vis: no definition given, e.g. gen-vis check def.json or gen-vis check data/ (gen-vis check --help)\n']);
+    });
+
     test('the usage and the version', async () => {
         expect((await run(['check'])).code).toBe(2);
-        expect((await run(['check', '--help'])).stdout).toContain('gen-vis check <def.json>...');
+        // the whole help of check, not the one of export
+        const help = await run(['check', '--help']);
+        expect(help.code).toBe(0);
+        expect(help.stdout).toMatch(/^Usage: gen-vis check <def\.json or dir>\.\.\./);
+        expect(help.stdout).toContain('--json');
+        expect(help.stdout).not.toContain('--font-size');
         const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version;
         expect((await run(['--version'])).stdout).toBe(`gen-vis ${version}\n`);
     });

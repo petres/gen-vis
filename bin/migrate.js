@@ -38,7 +38,7 @@ const majorOf = schema => {
 
 // the JSON files of the paths, of a directory all below it (not of
 // node_modules and of directories whose names start with a dot)
-const filesOf = inputs => {
+export const filesOf = inputs => {
     const files = [];
     const walk = dir => readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1).forEach(e => {
         const file = path.join(dir, e.name);

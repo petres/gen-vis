@@ -259,17 +259,29 @@ How it works and what to expect:
   stays then.
 - Wrong arguments (e.g. an output of another format than `.svg`, `.png`
   and `.pdf`, `--globals` or `--state` which are no JSON object, no
-  command) are a message to the standard error and the exit code 2.
+  command) are a message of one line to the standard error and the exit
+  code 2, of an unknown option or command with the one it probably is
+  (`unknown option --widht of export, did you mean --width? (gen-vis export
+  --help)`). `gen-vis <command> --help` prints the help of the command,
+  `gen-vis --help` all of it.
 - The PDF is a print of the SVG, so PDF and SVG are the same drawing.
 
 ## Check
 
-`gen-vis check <def.json>...` checks definition files in node, without a
+`gen-vis check <def.json or dir>...` checks definition files in node, without a
 browser, e.g. all definitions of a site before a deploy or in CI:
 
 ```sh
-npx gen-vis check data/*/def*.json --strict
+npx gen-vis check data/ --strict
 ```
+
+Of a directory it checks the definitions below it (not of `node_modules`
+and of directories whose names start with a dot): the JSON files of a
+`$schema` of gen-vis or of a `parent`, but not the ones which are a parent
+(or mixin) of another one there, e.g. a shared `_base.json`, which is
+checked as a part of the ones of it; other JSON files, e.g. data, are left
+out. A directory given is one the check reads, e.g. a parent of a
+definition below it.
 
 A definition is merged with its parents (and mixins), then checked by the
 JSON Schema of the package (with ajv where it is installed, e.g. in a

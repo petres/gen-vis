@@ -384,6 +384,14 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   dim which no row has (`marks[0].filter.country: 'Autria' is no value of the dim 'country' in the
   data, the filter keeps no row of it, did you mean 'Austria'?`). The check part is 1.2 kB gzip
   larger (49.23 kB, budget 48.1 → 49.3); the first load is unchanged.
+- E13: `gen-vis check <directory>` checks the definitions below it (the JSON files of a `$schema`
+  of gen-vis or a `parent`, without the ones which are a parent of another one there, e.g. a
+  shared `_base.json`, and without other JSON, e.g. data); it answered `invalid JSON: EISDIR`. A
+  wrong argument is one line instead of the whole help: an unknown option or command with the one it
+  probably is (`unknown option --stric of check, did you mean --strict? (gen-vis check --help)`,
+  `unknown command chek, did you mean check? ...`), no definition with an example; `gen-vis check
+  --help` (also `export --help`) prints the whole help of that command, without the ones of the
+  others, `gen-vis --help` all of it.
 
 ### Tests and tools
 
