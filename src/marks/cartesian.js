@@ -5,6 +5,7 @@ import { bandCenter, barBand, baseOf, periodExtent } from "@/utils/scales";
 import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, withGaps, propScale, bandOffset, once } from "@/marks/elements";
 import { pixelOffset } from "@/utils/axis";
 import { refOf, refNames } from "@/utils/expr";
+import { scaledDimOf } from "@/utils/channels";
 import { markPath, warnOnce } from "@/utils/warn";
 import { kindOf } from "@/marks/names";
 import { fail } from "@/utils/messages";
@@ -34,8 +35,8 @@ const barWidth = (scale, type, mark, ctx, horizontal) => {
 // (`interval` of the dim of the prop `prop` of its position, "@x:scaled",
 // the middle of the period), null of other scales and positions
 const periodOf = (mark, scale, prop) => {
-    const name = refOf(mark.props[prop])?.split(':');
-    return scale.period && name?.length == 2 && name[1] == 'scaled' ? row => periodExtent(scale, row[name[0]]) : null;
+    const name = scaledDimOf(mark.props[prop]);
+    return scale.period && name !== undefined ? row => periodExtent(scale, row[name]) : null;
 };
 
 /**

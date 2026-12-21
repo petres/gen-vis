@@ -6,7 +6,7 @@ import { drawsColors } from "@/utils/language";
 import { dataAttribute } from "@/utils/draw";
 import { create, pointer } from "@/utils/dom";
 import { placeLine, placeBand } from "@/coords/hover";
-import { filterRows } from "@/utils/data";
+import { continuous, filterRows } from "@/utils/data";
 import { unknownOf, withColor, rowValue } from "@/utils/rows";
 import { entrySymbol } from "@/comp/legend";
 import { bandCenter, barBand, centerOf } from "@/utils/scales";
@@ -333,7 +333,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the other dims with a hover: numbers and dates in their format, the
         // values of a dim of texts without categories as they are
         const others = hovered.filter(n => !store.dim(n).categoryProps);
-        const formats = Object.fromEntries(others.map(n => [n, ['numeric', 'date'].includes(store.dim(n).type)
+        const formats = Object.fromEntries(others.map(n => [n, continuous(store.dim(n))
             ? store.valueFormat(n, ctx.scales[n]) : (x => String(x))]));
         // the value of the position is a cell unless `"value": false`, e.g. a
         // hover of only the categories of a map or of other dims
@@ -410,14 +410,14 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             // the nearest key is one with rows, e.g. not one of null values, of
             // the coordinate systems with the `nearest` of the context, unless
             // the hover of keys without rows is shown (`"empty": true`)
-            // the classes of `stackBy` (the positions of the stacks are their
+            // the classes of `by` of the stacks (the positions of the stacks are their
             // starts, e.g. of the classes of a bin): the class under the pointer,
             // the last start not after it, its marker in its middle, up to the
             // next start (the last class as wide as the one before)
             // (also of bars over a range, x0 to x1, see axisNames of layout.js:
             // the end of a class is its own, `names.end`)
             const hs = ctx.scales[names.h];
-            const ranged = names.end !== undefined || (names.v && store.dim(names.v).stackBy === names.h);
+            const ranged = names.end !== undefined || (names.v && store.def.stacks?.[names.v]?.by === names.h);
             const classes = ranged && hs?.invert ? (() => {
                 const starts = [...rowsByKey.values()].map(rows => rows[0][names.h]).filter(k => k !== null && k !== undefined).sort((a, b) => a - b);
                 const ends = names.end === undefined ? null : new Map([...rowsByKey.values()].map(rows => [+rows[0][names.h], rows[0][names.end]]));

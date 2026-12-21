@@ -276,7 +276,7 @@ describe('the panels after a review', () => {
 
     test('a dim stacked in one panel is not stacked in the others', async () => {
         const engine = translate(longDef());
-        expect(engine.facets.panels.map(p => p.stacked)).toEqual([{}, { y: true }]);
+        expect(engine.facets.panels.map(p => p.stacks)).toEqual([{}, { y: { rows: true } }]);
         const { view: v } = await view(longDef(), long2);
         // the prices are the values of the rows, not their sums
         expect(v.facets[0].scales.y.domain()[0]).toBeGreaterThan(90);
@@ -288,7 +288,7 @@ describe('the panels after a review', () => {
         expect(v.facets[1].stackOf(v.facets[1].rows.find(r => r.country == 'DE' && r.y == 31))).toEqual([41, 72]);
         // a stack of the top level is in every panel
         const top = translate({ ...longDef(), marks: { type: 'area', by: 'country', stack: true } });
-        expect(top.facets.panels.map(p => p.stacked)).toEqual([{ y: true }, { y: true }]);
+        expect(top.facets.panels.map(p => p.stacks)).toEqual([{ y: { rows: true } }, { y: { rows: true } }]);
     });
 
     describe('the ruler of the hover after a draw', () => {
@@ -397,7 +397,8 @@ describe('the panels after a review', () => {
 
         test('the channels and stacks of the marks of panels', () => {
             const [a, b] = panels();
-            expect(warnings({ panels: [a, { ...b, marks: [b.marks, { type: 'rule', y: '=4' }] }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\[1\]\.y: "=4" is the number 4/)]);
+            // (a channel is a value on the scale of its dim, E3: nothing to say of "=4")
+            expect(warnings({ panels: [a, { ...b, marks: [b.marks, { type: 'rule', y: '=4' }] }] })).toEqual([]);
             expect(warnings({ panels: [a, { ...b, marks: [{ ...b.marks, filter: { country: 'AT' } }, { type: 'text', by: 'country', y: 'volume', stack: true, text: '@volume' }] }] }))
                 .toEqual([expect.stringMatching(/^panels\[1\]\.marks\[1\]\.stack: the text reads the stacks of 'volume' of the bars of panels\[1\]\.marks\[0\]/)]);
             expect(warnings({ panels: [a, { ...b, marks: [b.marks, { type: 'text', by: 'country', y: 'volume', stack: true, text: '@volume' }] }] })).toEqual([]);

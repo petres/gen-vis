@@ -9,7 +9,8 @@ import { evaluate, refNames } from "@/utils/expr";
 import { unknownOf } from "@/utils/rows";
 import { sizeOf } from "@/utils/warn";
 import { autoMargins } from "@/utils/margins";
-import { axisNames, stacksOf } from "@/layout";
+import { allStacks, axisNames } from "@/layout";
+import { channelsOf, refDim } from "@/utils/channels";
 import { placeBand, placeLine } from "@/coords/hover";
 import { height as defaultHeight } from "@/schema/defaults";
 
@@ -83,21 +84,22 @@ const headers = store => {
 // horizontal dim of the panel its positions are their starts and ends, e.g.
 // of a histogram beside a scatter plot
 const axisOf = (store, p) => {
-    const dim = v => typeof v == 'string' ? /^@([^:\s]+):scaled$/.exec(v)?.[1] : undefined;
+    const dim = c => c?.field == 'scaled' ? c.dim : undefined;
     const bar = p.h === undefined ? null : store.def.marks.find(m => m.panel !== undefined && store.def.facets.panels[m.panel] === p
-        && m.type == 'cartesian:bar' && dim(m.props?.y0) && dim(m.props?.y1) && dim(m.props?.x1) == p.h);
-    return bar ? { h: dim(bar.props.y0), v: p.h, end: dim(bar.props.y1) } : axisNames(store, p);
+        && m.type == 'cartesian:bar' && dim(channelsOf(m).y0) && dim(channelsOf(m).y1) && dim(channelsOf(m).x1) == p.h);
+    return bar ? { h: dim(channelsOf(bar).y0), v: p.h, end: dim(channelsOf(bar).y1) } : axisNames(store, p);
 };
 
 // the value dim of each panel (`axis`, see axisOf) and its stacks of the
 // rows of the panel (of its cells, `entries`), of the stacking marks of the
-// panel and of the top level (`stacked` of the panel, see translate of
+// panel and of the top level (`stacks` of the panel, see translate of
 // utils/language.js), a dim stacked in another panel only is not
 const stacks = (store, entries, scope, stackOrder) => store.def.facets.panels.map(p => {
     const axis = axisOf(store, p);
-    const stacked = axis.v ? p.stacked?.[axis.v] : undefined;
-    const s = stacked ? stacksOf(store, store.def, axis, scope, stacked, entries.filter(e => e.panel === p).flatMap(e => e.rows), stackOrder) : null;
-    return { axis, stackOf: s?.stackOf ?? null, isStacked: s?.has ?? null };
+    // (the stacks of every dim stacked in the panel, see allStacks of layout.js)
+    const all = allStacks(store, store.def, axis, scope, p.stacks, entries.filter(e => e.panel === p).flatMap(e => e.rows), stackOrder);
+    const s = axis.v !== undefined && Object.hasOwn(all, axis.v) ? all[axis.v] : null;
+    return { axis, stacks: all, stackOf: s?.stackOf ?? null, isStacked: s?.has ?? null };
 });
 
 // the panels share the horizontal scales in their column (`shared` of
@@ -136,14 +138,14 @@ const alone = (store, facets) => facets.forEach(f => f.empty || f.axes.forEach(n
 // stacking one first), never an empty cell
 const owner = (part, n, sizes, stacks) => {
     const owns = part.filter(e => !e.empty).map(e => ({ z: sizes(e.cell), own: { panel: e.panel, ...stacks[e.cell.panel] } }));
-    return owns.find(o => o.own.axis.v == n && o.own.stackOf) ?? owns.find(o => [o.own.axis.v, o.own.axis.h].includes(n)) ?? owns[0];
+    return owns.find(o => o.own.stacks?.[n]) ?? owns.find(o => [o.own.axis.v, o.own.axis.h].includes(n)) ?? owns[0];
 };
 
 // the dims not in the hover of a panel (see comp/facet-hover.js): the ones
 // only the marks of other panels use, e.g. the value dim of another panel,
 // a dim of no mark stays, e.g. of a calc of a template
 const foreign = (store, ctx) => {
-    const usesOf = ms => new Set(ms.flatMap(p => [...p.by, ...refNames(p.props ?? {}).map(r => r.split(':')[0])]));
+    const usesOf = ms => new Set(ms.flatMap(p => [...p.by, ...refNames(p.props ?? {}).map(refDim)]));
     const own = usesOf(ctx.marks);
     return new Set([...usesOf(store.def.marks.filter(p => p.panel !== undefined && p.panel !== ctx.cell.panel))].filter(n => !own.has(n)));
 };

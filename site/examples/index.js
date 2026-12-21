@@ -86,7 +86,7 @@ export default [
         look: 'Field notebook',
         theme: 'theme-field',
         description: 'The temperature of every day of a year in classes of 1 °C, computed from the days by a transform, and below it every day of every year as a dot, scattered vertically by random numbers which stay the same on every draw. The slider picks the year of the histogram and of the orange dots, the hover shows its days in the class under the pointer.',
-        features: ['transform: bin, random', 'bar: channels x0, x1 (range bars)', 'stackBy', 'band scale + jitter', 'once, @plot:right', 'controls: slider'],
+        features: ['transform: bin, random', 'bar: channels x0, x1 (range bars)', 'stack', 'band scale + jitter', 'once, @plot:right', 'controls: slider'],
         def: daysDef,
         css: daysCss,
     },

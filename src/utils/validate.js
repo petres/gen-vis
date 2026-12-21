@@ -17,19 +17,19 @@ import { regressionMethods, transformOps, windowOps } from "@/utils/transform-ty
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
-import { defaultScaleType, facetBy, hasCategories, isCategorical, scaleTypeOf } from "@/utils/normalize";
+import { categoricalScales, defaultScaleType, facetBy, hasCategories, isCategorical, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
-import { absent, attributeNames, continuous, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
+import { absent, attributeNames, continuous, continuous as continuousType, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { authoredPath, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
 import { migrate } from "@/v5/rules.js";
+import { ofScale, refDim, refParts, scaledDimOf } from "@/utils/channels";
 import { namesOf } from "@/utils/resolve";
 import { schema } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
 import { say, suggest } from "@/utils/messages";
 import { parentsOf } from "@/utils/load";
-import { drawnStack, stacks } from "@/layout";
 import { geoProjection, height as defaultHeight } from "@/schema/defaults";
 
 // the check which runs by itself on a local page after the draw (`check`
@@ -144,20 +144,28 @@ const checkProp = (value, path, warn, names = null) => {
     return each(args);
 };
 
-// the values of the rows of a dim, e.g. `x:scaled`, see rowValue of
-// layout.js
-const rowNames = (n, m) => [
-    n,
-    `${n}:formatted`,
-    // the place of the category of the row among the categories of the dim and their number, e.g. of dodged bars
-    `${n}:index`,
-    `${n}:count`,
-    ...(m.scale ? [`${n}:scaled`, `${n}:scaled:center`, `${n}:scaled:min`, `${n}:scaled:max`, `${n}:bandwidth`, `${n}:band`, `${n}:step`] : []),
-    ...(['band', 'point'].includes(m.scale?.type) ? [`${n}:group:start`, `${n}:group:end`] : []),
-    ...(m.interval !== undefined && m.scale ? [`${n}:scaled:start`, `${n}:scaled:end`] : []),
-    ...(m.stacked ? [`${n}:start`, `${n}:end`, `${n}:mid`] : []),
-    ...(m.stacked && m.scale ? [`${n}:start:scaled`, `${n}:end:scaled`, `${n}:height:scaled`, `${n}:mid:scaled`] : []),
+// the fields of a dim (see utils/channels.js) and what each needs: a scale, the groups of a band or
+// point scale, the periods of an `interval`, stacks
+const fields = [
+    ['', []], ['formatted', []], ['index', []], ['count', []],
+    ['scaled', ['scale']], ['scaled:center', ['scale']], ['scaled:min', ['scale']], ['scaled:max', ['scale']],
+    ['bandwidth', ['scale']], ['band', ['scale']], ['step', ['scale']],
+    ['group:start', ['groups']], ['group:end', ['groups']],
+    ['scaled:start', ['period']], ['scaled:end', ['period']],
+    ['start', ['stack']], ['end', ['stack']], ['mid', ['stack']],
+    ['start:scaled', ['stack', 'scale']], ['end:scaled', ['stack', 'scale']], ['height:scaled', ['stack', 'scale']], ['mid:scaled', ['stack', 'scale']],
 ];
+
+// the names of the rows of the dim `n` (e.g. "x:scaled"), of the fields
+// whose needs it has (`has(need)`)
+const fieldNames = (n, has) => fields.filter(([, needs]) => needs.every(has)).map(([f]) => f === '' ? n : `${n}:${f}`);
+
+// the values of the rows of a dim, e.g. `x:scaled`, of the fields which it has (see rowValue of utils/rows.js), `stacked`
+// if a mark stacks it (`stacks` of the engine's form)
+const rowNames = (n, m, stacked = false) => fieldNames(n, need => need == 'scale' ? Boolean(m.scale)
+    : need == 'groups' ? ['band', 'point'].includes(m.scale?.type)
+    : need == 'period' ? m.interval !== undefined && Boolean(m.scale)
+    : need == 'stack' ? stacked : false);
 
 // the props of the categories of a dim, `name` and `visible` are set by
 // default, `color` by a scheme or the default colors; the props of a list
@@ -517,10 +525,6 @@ const checkDims = ctx => {
             .filter(([, f]) => isObject(f) || (typeof f == 'string' && f.startsWith('@')))
             .forEach(([k, f]) => checkProp(f, `${path}.${k}`, warn, new Set([...names.global, n])));
     });
-    // the rows which are stacked, `true` all, the conditions of dims, e.g. { "type": "load" }, or an expression
-    Object.entries(dims).filter(([, m]) => m.stacked !== undefined && typeof m.stacked != 'boolean').forEach(([n, m]) => isObject(m.stacked) || String(m.stacked).startsWith('@')
-        ? checkFilter(ctx, m.stacked, `dims.${n}.stacked`, names.global)
-        : warn(`dims.${n}.stacked`, `expected true or the conditions of the rows which are stacked, e.g. { "type": "load" } or "=@type != 'load'"`));
     Object.entries(dims).filter(([, m]) => m.interval !== undefined).forEach(([n, m]) => {
         if (m.type !== undefined && m.type != 'date')
             warn(`dims.${n}.interval`, `the periods of the values of a date dim, not of a ${m.type} one`);
@@ -528,12 +532,6 @@ const checkDims = ctx => {
             warn(`dims.${n}.interval`, `expected minute, hour, day, week, month, quarter, half, year or a number of them, e.g. "6 months"`);
         else if (m.scale?.type !== undefined && !['time', 'utc'].includes(m.scale.type))
             warn(`dims.${n}.interval`, `the periods of a time or utc scale, not of a ${m.scale.type} one`);
-    });
-    Object.entries(dims).filter(([, m]) => m.stackBy !== undefined).forEach(([n, m]) => {
-        if (!m.stacked)
-            warn(`dims.${n}.stackBy`, `the positions of the stacks of a stacked dim, without 'stacked' none`);
-        else if (!Object.hasOwn(dims, m.stackBy))
-            warn(`dims.${n}.stackBy`, `unknown dim '${m.stackBy}'`);
     });
     if (!def.dims)
         warn('dims', 'missing');
@@ -570,7 +568,7 @@ const checkScale = (ctx, n, m, path) => {
         const s = scale();
         const continuous = ['ticks', 'invertExtent', 'interpolator'].some(f => typeof s[f] == 'function');
         // a band per date is one of the dates as categories, see the interval of docs/definition.md
-        if (typed && type != 'ordinal' && continuous != ['numeric', 'date'].includes(m.type))
+        if (typed && type != 'ordinal' && continuous != continuousType(m))
             warn(`${path}.scale.type`, `${withArticle(type)} scale does not fit ${typeName}${m.type == 'date' && !continuous ? `, ${withArticle(type)} per date is one of categories: leave out "type": "date"` : ''}`);
         if (m.scale.interpolator !== undefined && typeof s.interpolator != 'function')
             warn(`${path}.scale.interpolator`, `${withArticle(type)} scale has no interpolator, e.g. a sequential one has`);
@@ -578,7 +576,7 @@ const checkScale = (ctx, n, m, path) => {
     // a log scale has no 0: the problems of its definition the draw warns of
     // (see logProblems of utils/scales.js), not the ones of the values (the
     // rows of the check are not filtered)
-    logProblems(n, { ...m, type: m.type ?? 'numeric', scale: { ...m.scale, type } }, []).forEach(p => warn(`${path}.scale`, p));
+    logProblems(n, { ...m, type: m.type ?? 'numeric', scale: { ...m.scale, type } }, [], {}, Object.hasOwn(ctx.def.stacks ?? {}, n)).forEach(p => warn(`${path}.scale`, p));
     if (m.scale.interpolator !== undefined && !d3.named(d3.interpolatorNames, m.scale.interpolator))
         ctx.refuse(`${path}.scale.interpolator`, 'interpolator', m.scale.interpolator, d3.interpolatorNames);
     if (m.scale.scheme !== undefined && !d3.named(d3.schemeNames, m.scale.scheme))
@@ -589,7 +587,7 @@ const checkScale = (ctx, n, m, path) => {
         warn(`${path}.scale.type`, `the positions of dates need a 'time' or a 'utc' scale`);
     // the ends of the domain of categories are not rounded, the ones of dates also to an interval, see utils/scales.js
     const nice = m.scale.nice;
-    if (typed && nice !== undefined && nice !== false && !['numeric', 'date'].includes(m.type))
+    if (typed && nice !== undefined && nice !== false && !continuousType(m))
         warn(at('nice'), `only the domains of numeric and date dims are rounded, not the ones of ${typeName}`);
     else if (typeof nice == 'string' && !intervalOf(nice))
         warn(at('nice'), `expected true, a number of steps or of dates an interval, e.g. "year", "quarter" or "3 months"`);
@@ -609,7 +607,7 @@ const checkScale = (ctx, n, m, path) => {
         [m.scale.include ?? []].flat().forEach(v => checkDate(v, at('include'), warn));
     }
     checkProp(m.scale.center, `${path}.scale.center`, warn, names.facet);
-    if (typed && (m.scale.include !== undefined || m.scale.center !== undefined) && !['numeric', 'date'].includes(m.type))
+    if (typed && (m.scale.include !== undefined || m.scale.center !== undefined) && !continuousType(m))
         warn(`${path}.scale`, `'include' and 'center' are values of numeric or date dims`);
     if (m.scale.step !== undefined && (!['band', 'point'].includes(type) || m.scale.orientation != 'vertical'))
         warn(`${path}.scale.step`, `the pixels of a category of a vertical band or point scale`);
@@ -689,7 +687,7 @@ const checkIgnores = (def, ignores, path, warn) => {
         warn(path, `the definition has no 'filter', it has no effect (the 'filter' of a mark is not ignored)`);
         return;
     }
-    const names = isObject(f) && !isOperator(f) ? Object.keys(f) : [...new Set(refNames(f).map(r => r.split(':')[0]))];
+    const names = isObject(f) && !isOperator(f) ? Object.keys(f) : [...new Set(refNames(f).map(refDim))];
     const dims = isObject(def.dims) ? def.dims : {};
     (Array.isArray(ignores) ? ignores : []).filter(c => Object.hasOwn(dims, c) && !names.includes(c)).forEach(c => {
         const column = isObject(dims[c]) && names.includes(dims[c].column) ? dims[c].column : undefined;
@@ -848,7 +846,7 @@ const checkGaps = ({ dims, warn }, p, path) => {
     if (!['line', 'area', 'cartesian:line', 'cartesian:area'].includes(p.type) || !((typeof p.gaps == 'number' && p.gaps > 0) || intervalOf(p.gaps) !== null))
         return warn(`${path}.gaps`, `the step of the points of a line or an area (of cartesian charts): ${step}`);
     // the dim the points run along, x, of a categorical y and an x which is not y (see alongRows of marks/elements.js)
-    const [x, y] = ['x', 'y'].map(k => refNames(p.props?.d?.[k])[0]?.split(':')[0]).map(n => Object.hasOwn(dims, n ?? '') ? dims[n] : undefined);
+    const [x, y] = ['x', 'y'].map(k => refNames(p.props?.d?.[k]).map(refDim)[0]).map(n => Object.hasOwn(dims, n ?? '') ? dims[n] : undefined);
     const m = p.order == 'y' || (p.order != 'x' && y?.type == 'categorical' && x?.type != 'categorical') ? y : x;
     if (m?.type == 'categorical')
         warn(`${path}.gaps`, `the points run along a categorical dim, a step is one of numbers or dates, the line is not broken`);
@@ -959,18 +957,18 @@ const checkMarks = ctx => {
         const defaults = ctx.defaults?.get(i);
         if (defaults && namesOfMark)
             [...new Set(refNames(defaults).filter(r => r != 'color' && !namesOfMark.has(r)))].forEach(r => {
-                const dim = r.split(':')[0];
+                const dim = refDim(r);
                 warn(path, `a mark of the type '${ctx.written?.get(i) ?? p.type}' reads '@${r}': it needs a dim '${dim}' with a scale (the channel ${dim}), e.g. "dims": { "${dim}": "value" }, or the attributes which replace its defaults`);
             });
     });
 };
 
 // the dim of a scaled position of a prop, e.g. "x" of "@x:scaled"
-const scaledDim = v => typeof v == 'string' ? /^@([^:\s]+):scaled(?::center)?$/.exec(v)?.[1] : undefined;
+const scaledDim = v => scaledDimOf(v, true);
 // a dim of numbers or dates without the bands of an interval, by its type
 // of the definition or of the rows (see withTypes)
-const continuousDim = m => isObject(m) && (m.type == 'numeric' || m.type == 'date') && m.interval === undefined
-    && !(isObject(m.scale) && ['band', 'point', 'ordinal'].includes(m.scale.type));
+const continuousDim = m => continuousType(m) && m.interval === undefined
+    && !(isObject(m.scale) && categoricalScales.includes(m.scale.type));
 
 // bars need bands: the dim of their position (x of vertical bars, y of
 // horizontal ones) is categorical, an interval of dates or they have a
@@ -1011,10 +1009,9 @@ const checkLinePositions = ({ dims, warn, written }, i, path, props) => {
 const pathTypes = ['cartesian:line', 'cartesian:area', 'polar:line', 'polar:area'];
 const checkPathProps = ({ dims, warn, written }, i, path, props, by, known) => {
     const varies = name => {
-        const [m, ...kind] = name.split(':');
-        const k = kind.join(':');
+        const { dim: m, field: k } = refParts(name);
         return known.has(name) && (name == 'row:index' ? !Object.hasOwn(dims, 'row')
-            : Object.hasOwn(dims, m) && !(by.includes(m) && (k == '' || k == 'formatted')) && !/^(scaled:(min|max)|bandwidth|step)$/.test(k) && !scaledNumber.test(k));
+            : Object.hasOwn(dims, m) && !(by.includes(m) && (k == '' || k == 'formatted')) && !ofScale(k));
     };
     Object.entries(props).filter(([k]) => k != 'd').forEach(([k, v]) => {
         const name = refNames(v).find(n => typeof n == 'string' && varies(n));
@@ -1039,25 +1036,21 @@ const checkGeo =({ def, dims, warn, coordName }) => {
         warn('geo.projection.type', `unknown projection '${projection}'${choices(projection, projectionNames)}`);
 };
 
-// a chart draws the stacks of one dim, the one of its values (see
-// drawnStack of layout.js); the stacks of another stacked dim (a second
-// value dim, a dim on the scale of another one) are not drawn, nor the marks
-// of them
-const checkStacks = ({ dims, marks, warn }) => {
-    // the marks of the stacks of a dim, e.g. "@w:start:scaled" of an area
-    const stacksOf = n => marks.filter(([, p]) => stacks(p, n)).map(([i]) => `marks[${i}]`);
-    // (the dims of a valid `stacked`, true or a condition, see checkDims)
-    const stacked = Object.keys(dims).filter(n => dims[n].stacked === true || isObject(dims[n].stacked));
-    // (of an axis of their own)
-    const drawn = drawnStack(dims, marks.map(([, p]) => p), stacked.filter(n => dims[n].scale?.orientation !== undefined && dims[n].scale?.of === undefined));
-    stacked.filter(n => n != drawn).forEach(n => {
-        const of = stacksOf(n);
-        const why = drawn !== undefined
-            ? `a chart draws the stacks of one dim (of its values), the ones of '${drawn}'${stacksOf(drawn).length > 0 ? ` (${stacksOf(drawn).join(', ')})` : ''}; `
-                + `e.g. the values of both in one column (a "fold" transform) and a dim of their columns in "by", or a facet per value dim`
-            : `a chart draws the stacks of a dim of an axis of its own (of its values)${typeof dims[n].scale?.of == 'string' ? `, '${n}' is on the scale of '${dims[n].scale.of}'` : ''}; `
-                + `e.g. its column as the dim of the axis or an axis of its own, "axis": { "position": "right" } of the dim '${n}'`;
-        warn(of.length > 0 ? `${of[0]}.stack` : `dims.${n}.stacked`, `the stacks of '${n}' are not drawn${of.length > 1 ? ` (of ${of.join(', ')})` : ''}: ${why}`);
+// the stacks of the marks (`stacks` of the engine's form, see translate of
+// utils/language.js), by the path of `stack` of their first mark:
+// the rows which are stacked (true, "diverging", the conditions of dims,
+// e.g. { "type": "load" }, or an expression) and the dim of their positions
+// (`by`); every stacked mark draws its stacks
+const checkStacks = ctx => {
+    const { def, dims, names, warn } = ctx;
+    Object.entries(def.stacks ?? {}).forEach(([n, s]) => {
+        const path = s.path ?? `dims.${n}`;
+        if (s.rows !== undefined && typeof s.rows != 'boolean' && s.rows !== 'diverging')
+            isObject(s.rows) || String(s.rows).startsWith('@')
+                ? checkFilter(ctx, s.rows, path, names.global)
+                : warn(path, `expected true, "diverging" or the conditions of the rows which are stacked, e.g. { "type": "load" } or "=@type != 'load'"`);
+        if (s.by !== undefined && !Object.hasOwn(dims, s.by))
+            warn(`${path}.by`, say('dim', s.by, Object.keys(dims)));
     });
 };
 
@@ -1068,7 +1061,7 @@ const checkFilters = ctx => {
     (def.facets?.panels ?? []).forEach(p => checkFilter(ctx, p.filter, `${p.path}.filter`, names.global));
     ctx.marks.forEach(([i, p]) => checkFilter(ctx, p.filter, `marks[${i}].filter`, names.facet));
     checkFilter(ctx, def.hover?.filter, 'hover.filter', names.facet);
-    if (def.hover?.total && !Object.values(ctx.dims).some(m => m.stacked))
+    if (def.hover?.total && Object.keys(def.stacks ?? {}).length == 0)
         warn('hover.total', `the sum of the stacked values, there is no stacked dim`);
     // the facets of marks and annotations: keys of facets or, of a grid, an
     // object of the values of the dims of its rows and columns
@@ -1212,7 +1205,7 @@ const checkAnnotationDomains = ({ def, dims, rows, warn, coord, annotations }) =
         const m = dims[n];
         const scale = isObject(m.scale) ? m.scale : {};
         const fixed = [scale.domain, scale.include].flat().every(v => v === undefined || v === null || constant(v));
-        if (continuous(m) && scale.orientation && fixed && !m.stacked && scale.of === undefined && typeof m.column == 'string' && !isTemplate(m.column)
+        if (continuous(m) && scale.orientation && fixed && !Object.hasOwn(def.stacks ?? {}, n) && scale.of === undefined && typeof m.column == 'string' && !isTemplate(m.column)
             && !made.has(m.column) && !Object.values(dims).some(d => isObject(d.scale) && d.scale.of === n)) {
             const texts = distinctTexts(rows, m.column);
             const values = texts.map(t => convert(m, t, dims)).filter(v => v !== null && v !== undefined);
@@ -1886,12 +1879,12 @@ const context = (def, warn, rows, columns = null) => {
         mark: categories => new MarkNames([
             ...facetNames,
             'row:index',
-            ...Object.entries(dims).flatMap(([n, m]) => rowNames(n, m ?? {})),
+            ...Object.entries(dims).flatMap(([n, m]) => rowNames(n, m ?? {}, Object.hasOwn(def.stacks ?? {}, n))),
             ...categories.flatMap(c => categoryNames(dims[c])),
         ]),
         range: new Set([...facetNames, ...Object.keys(coord.dims?.(1, 1) ?? {})]),
         // the expressions of the rows, e.g. of a filter, also of the columns
-        rows: new RowNames([...facetNames, 'row:index', ...Object.entries(dims).flatMap(([n, m]) => rowNames(n, m ?? {}))], columns),
+        rows: new RowNames([...facetNames, 'row:index', ...Object.entries(dims).flatMap(([n, m]) => rowNames(n, m ?? {}, Object.hasOwn(def.stacks ?? {}, n)))], columns),
     };
     return {
         def, warn, rows, columns, dims, controls, globals, names, coord, coordName,
@@ -2061,7 +2054,7 @@ const checkResolved = (authored, names, rows) => {
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, implicit: f.implicit, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...constantChannels(resolved), ...stackFilters(resolved, readers),
+        .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...stackFilters(resolved, readers),
         ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine), ...colorWarnings(resolved, columns)];
     return { resolved, warnings };
 };
@@ -2138,42 +2131,6 @@ const wishHint = (k, value, element, paint, dims, columns) => {
     if ((k == 'radius' || k == 'angle') && element == 'circle')
         return `'${k}' is a position of polar marks, ${sizes.circle}`;
     return undefined;
-};
-
-// the channels of a mark at which a number is a value on the scale of the
-// axis of the channel (see translateMark of utils/language.js): of a rule
-// all of them, of a bar y, x0 and y0, of an area x0 and y0, of a point
-// and a text of cartesian charts x and y; other numbers are pixels
-const valueChannels = (type, raw, coord) => {
-    const kind = kindOf(type);
-    if (coordOf(type) == 'svg' && !['circle', 'text'].includes(kind))
-        return [];
-    if (kind == 'rule')
-        return ['x', 'y', 'x0', 'x1', 'y0', 'y1'];
-    return { bar: ['y', 'x0', 'y0'], area: ['x0', 'y0'] }[kind] ?? (coord == 'cartesian' && raw != 'cell' ? ['x', 'y'] : []);
-};
-
-// the channels of the marks of an expression text which is a number, e.g.
-// "y": "=-4": the number is the expression (as -4), so at a channel of a
-// value it is a value on the scale, not pixels as an expression with an
-// operator or a reference of the row (an author who writes "=" mostly
-// means pixels, a value is the number itself)
-const constantChannels = resolved => {
-    const coord = typeof resolved.coord == 'string' ? resolved.coord : 'cartesian';
-    return markList(resolved).flatMap(([m, path]) => !isObject(m) ? [] : valueChannels(typeOf(m.type, coord), m.type, coord).flatMap(k => {
-        const v = m[k];
-        let n;
-        try {
-            n = typeof v == 'string' && v.startsWith('=') ? parseExpression(v) : undefined;
-        } catch {
-            return [];
-        }
-        if (typeof n != 'number')
-            return [];
-        const axis = positionChannels[k];
-        return [[`${path}.${k}`, `${JSON.stringify(v)} is the number ${n}, here a value on the scale of ${axis}, not pixels: write ${n} for the value,`
-            + ` an expression of the plot area for pixels, e.g. "=@plot:${axis == 'x' ? 'left' : 'top'} ${n < 0 ? '-' : '+'} ${Math.abs(n)}" (or "=literal(${n})")`]];
-    }));
 };
 
 // the keys of the marks which are probably typos of a key of a mark (they
@@ -2390,8 +2347,10 @@ const optionWarnings = (m, path, kind, coord, dims) => {
     const none = (k, why) => [`${path}.${k}`, `no effect on a ${m.type} mark, ${why}`];
     const out = [];
     const off = v => v === undefined || v === null || v === false;
-    if (!off(m.stack) && (coord == 'geo' || !['bar', 'area', 'arc', 'line', 'circle', 'text'].includes(kind)))
-        out.push(none('stack', `the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked`));
+    // (an element of svg or a registered type stacks the dims of the stacks it reads, e.g. "@y:end:scaled")
+    const readsStacks = Object.entries(m).some(([k, v]) => !markKeys.includes(k) && /@[^\s:@]+:(start|end|mid|height)\b/.test(JSON.stringify(v)));
+    if (!off(m.stack) && (coord == 'geo' || !['bar', 'area', 'arc', 'line', 'circle', 'text'].includes(kind)) && !readsStacks)
+        out.push(none('stack', `the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked, of another mark the dims of the stacks it reads, e.g. "@y:end:scaled"`));
     if (!off(m.anchor) && kind != 'text')
         out.push(none('anchor', `it places texts beside their position`));
     else if (m.anchor == 'inside' && coord == 'polar' && off(m.stack) && !wedged(dims[typeof m.x == 'string' && Object.hasOwn(dims, m.x) ? m.x : 'x']))

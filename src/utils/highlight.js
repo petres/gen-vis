@@ -3,6 +3,7 @@ export { highlighter, highlightStyle, highlightVars, symbolVars };
 import { itemOf } from '@/utils/dom';
 import { groupAttribute, rowOf } from '@/utils/draw';
 import { evaluate, refNames } from '@/utils/expr';
+import { refDim } from '@/utils/channels';
 
 /**
  * The highlight of the elements of a facet by classes and a stylesheet,
@@ -78,7 +79,7 @@ const highlightVars = (mark, bound, row) => {
  */
 const symbolVars = (highlight, scope) => Object.fromEntries(Object.entries(highlight ?? {})
     .filter(([, v]) => fixed(v) === undefined)
-    .map(([n, v]) => [varName('hl', n), refNames(v).every(r => r.startsWith('globals.') || scope?.[r.split(':')[0]] !== undefined) ? cssValue(evaluate(v, scope), n) : null]));
+    .map(([n, v]) => [varName('hl', n), refNames(v).every(r => r.startsWith('globals.') || scope?.[refDim(r)] !== undefined) ? cssValue(evaluate(v, scope), n) : null]));
 
 // the props of the highlight of the symbols, see symbolHighlight of utils/def.js
 const symbolProps = new Set(['fill', 'fill-opacity', 'opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity']);

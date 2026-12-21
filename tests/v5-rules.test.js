@@ -61,7 +61,7 @@ describe('the names', () => {
             { type: 'bar', orientation: 'horizontal', fill: 'red' },
             { type: 'rule', y: 'y', x0: 0, x1: 'x', stroke: 'gray' },
             { type: 'cartesian:rule', x: 'x', y0: 'lo', y1: 'hi' },
-            { type: 'svg:line', x1: 0, x2: 10, y1: 0, y2: 10 },
+            { type: 'svg:line', x1: '=literal(0)', x2: '=literal(10)', y1: '=literal(0)', y2: '=literal(10)' },
             { type: 'tick', x: 'x', y: 'y' },
             { type: 'text', spread: 12 },
             { type: 'bar', dodge: true },
@@ -109,6 +109,44 @@ describe('the names', () => {
         });
         expect(noted({ dims: { z: { pad: 0.2, scale: { pad: 0.1 } }, w: { order: 'rows', scale: { order: { by: 'x' } } }, v: { scale: { order: 'descending' } } } }))
             .toEqual(['dims.z.scale.pad', 'dims.w.scale.order', 'dims.v.scale.order']);
+    });
+
+    // D11: a stack belongs to its mark
+    test('stacked and stackBy of a dim are the stack of the mark which stacks it', () => {
+        // a rect of the stacks of the dim (not the text, which reads them)
+        const rects = migrated({ dims: { x: 'x', y: { column: 'v', stacked: true }, t: 't' }, marks: [
+            { type: 'rect', by: 't', y: '@y:end:scaled', height: '@y:height:scaled' }, { type: 'text', by: 't', y: '@y:mid:scaled', text: '@y' }] });
+        expect(rects.dims.y).toEqual({ column: 'v' });
+        expect(rects.marks.map(m => m.stack)).toEqual([true, undefined]);
+        // the bars of the values of the dim of a panel, the positions of stackBy, a condition
+        const bins = migrated({ dims: { x: 'x', y: { column: 'n', stacked: "@g != 'x'", stackBy: 'lo' } },
+            panels: [{ marks: { type: 'bar', x0: 'lo', x1: 'hi' } }, { marks: { type: 'line', y: 'other' } }] });
+        expect(bins.panels[0].marks.stack).toEqual({ by: 'lo', rows: "@g != 'x'" });
+        expect(bins.panels[1].marks.stack).toBeUndefined();
+        expect(changed({ dims: { y: { column: 'n', stacked: true, stackBy: 'lo' } }, marks: { type: 'area' } }))
+            .toEqual(['$schema', 'dims.y.stacked', 'dims.y.stackBy', 'marks.stack']);
+        // a mark of the dim which stacks it already: nothing more
+        const own = migrated({ dims: { y: { column: 'n', stacked: true } }, marks: [{ type: 'area', by: 't', stack: true }, { type: 'bar' }] });
+        expect(own.marks.map(m => m.stack)).toEqual([true, undefined]);
+        // no mark: a note
+        expect(noted({ dims: { y: { column: 'n', stacked: true } }, marks: { type: 'line' } })).toEqual(['dims.y.stacked']);
+        // a definition of 6 is answered with the new names
+        expect(oldNames({ dims: { y: { column: 'n', stacked: true } }, marks: { type: 'area' } }).names.map(([p]) => p)).toEqual(['dims.y.stacked', 'marks.stack']);
+    });
+
+    // E3: a channel is a value on the scale of its dim
+    test('a number which 5 read as pixels is literal(n), an expression of values a note', () => {
+        const def = migrated({ dims: { x: 'c', y: 'v' }, marks: [{ type: 'line', y: 40 }, { type: 'area', x: '=12', y: 'v' },
+            { type: 'svg:line', x1: 0, x2: 5, y1: '@y:scaled', y2: '=@plot:top' }, { type: 'bar', y: 3, x0: 1 }, { type: 'rule', y: 2 }, { type: 'text', x: 4, text: 'a' }] });
+        expect(def.marks.map(m => [m.x, m.y, m.x1, m.x2, m.y1, m.y2, m.x0])).toEqual([
+            [undefined, '=literal(40)'], ['=literal(12)', 'v'], [undefined, undefined, '=literal(0)', '=literal(5)', '@y:scaled', '=@plot:top'],
+            [undefined, 3, undefined, undefined, undefined, undefined, 1], [undefined, 2], [4, undefined]].map(a => [...a, ...Array(7 - a.length).fill(undefined)]));
+        // of a polar chart the positions of points were pixels
+        expect(migrated({ coord: 'polar', marks: { type: 'point', y: 10 } }).marks.y).toBe('=literal(10)');
+        expect(noted({ globals: { offset: 4 }, dims: { y: 'v' }, marks: [{ type: 'line', y: '=@offset * 2' }, { type: 'line', y: '@offset' }, { type: 'line', y: '=@innerHeight - 4' }] }))
+            .toEqual(['marks[0].y', 'marks[1].y']);
+        // a definition of 6: a number is a value, nothing to say
+        expect(oldNames({ marks: { type: 'line', y: 40 } }).names).toEqual([]);
     });
 
     test('facets.scales: all is shared', () => {

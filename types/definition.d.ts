@@ -802,14 +802,6 @@ export interface Dim {
      * The props of the categories by their rank in the order: of the first one, the second one, ..., the last entry is the one of all others, e.g. the newest year red; or the name of such a list of the defaults (ranks), e.g. the dashes of the lines of a house style.
      */
     ranks?: CategoryProps[] | string;
-    /**
-     * Of a dim of values which no mark stacks (`stack` of a mark stacks its values): the values are stacked, true all rows or the condition of the rows which are stacked, the others have their own value as start and end.
-     */
-    stacked?: boolean | `=${string}` | `@${string}` | Conditions;
-    /**
-     * Of a stacked dim: the dim of the positions of the stacks, by default the one of the positions of the coordinate system (x of vertical bars), e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked.
-     */
-    stackBy?: string;
 }
 /**
  * The scale of a dim, by default of its type and its position (x and y, polar angle and radius, have a scale of the orientation of their name); its domain is the one of the dim (domain, zero, nice, pad, include, reverse, order).
@@ -1313,11 +1305,11 @@ export interface Mark {
      */
     by?: string | string[];
     /**
-     * The dim of the horizontal position (x by default); a number is a value on the scale of x of a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels).
+     * The dim of the horizontal position (x by default); a number or an expression which reads no pixels is a value on the scale of x, an expression of pixels (e.g. "=@x:scaled + 4", "=@plot:left") the position, "=literal(n)" n pixels.
      */
     x?: string | number;
     /**
-     * The dim of the vertical position (y by default); a number is a value on the scale of y of a bar, a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels).
+     * The dim of the vertical position (y by default); a number or an expression which reads no pixels is a value on the scale of y, an expression of pixels (e.g. "=@y:scaled - 4", "=@plot:top") the position, "=literal(n)" n pixels.
      */
     y?: string | number;
     /**
@@ -1345,9 +1337,24 @@ export interface Mark {
      */
     lat?: string | number;
     /**
-     * Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves.
+     * Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale; { "by": dim } at the positions of another dim, e.g. the classes of a bin. Every stacked mark draws its stacks, also of a second value dim. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves; another mark (an element of svg) stacks the dims of the stacks it reads, e.g. "@y:end:scaled".
      */
-    stack?: boolean | 'diverging' | `=${string}` | `@${string}` | Conditions;
+    stack?:
+        | boolean
+        | 'diverging'
+        | `=${string}`
+        | `@${string}`
+        | {
+              /**
+               * The dim of the positions of the stacks, e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked.
+               */
+              by: string;
+              /**
+               * The rows which are stacked, as `stack` itself (true by default).
+               */
+              rows?: boolean | 'diverging' | `=${string}` | `@${string}` | Conditions;
+          }
+        | Conditions;
     /**
      * Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars.
      */
@@ -1572,6 +1579,16 @@ export interface Mark {
         | boolean
         | 'diverging'
         | (`=${string}` | `@${string}`)
+        | {
+              /**
+               * The dim of the positions of the stacks, e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked.
+               */
+              by: string;
+              /**
+               * The rows which are stacked, as `stack` itself (true by default).
+               */
+              rows?: boolean | 'diverging' | `=${string}` | `@${string}` | Conditions;
+          }
         | Conditions
         | 'horizontal'
         | 'vertical'

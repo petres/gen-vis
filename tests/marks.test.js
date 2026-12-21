@@ -1117,29 +1117,61 @@ describe('"@x:band": the width of a bar across its position (review of 5.2)', ()
     });
 });
 
-describe('the stacks of a second value dim (review of 5.2)', () => {
+describe('the stacks of a second value dim (review of 5.2, D11)', () => {
     const dims = { x: 'c', y: 'v', w: 'w', t: 't' };
     const data = [{ c: 'a', v: 1, w: 2, t: 'p' }, { c: 'a', v: 2, w: 3, t: 'q' }, { c: 'b', v: 1, w: 2, t: 'p' }, { c: 'b', v: 2, w: 3, t: 'q' }];
-    const stackWarnings = def => validateDef(def).filter(w => w.includes('stacks of'));
+    const stackWarnings = def => validateDef(def).filter(w => w.includes('stack'));
+    const paths = el => [...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => p.getAttribute('d'));
 
-    test('the check warns of the stacks of a second stacked dim, which are not drawn', () => {
-        expect(stackWarnings({ dims, marks: [{ type: 'bar', by: 't', stack: true }, { type: 'area', y: 'w', by: 't', stack: true }] }))
-            .toEqual([expect.stringMatching(/^marks\[1\]\.stack: the stacks of 'w' are not drawn: a chart draws the stacks of one dim \(of its values\), the ones of 'y' \(marks\[0\]\); e\.g\. the values of both in one column/)]);
+    // a stack belongs to its mark: every stacked mark draws its stacks (5:
+    // one stacked dim per chart, the second one drew nothing)
+    test('the stacks of a second stacked dim are drawn, on the scale of the first one its domain has them', async () => {
+        const def = { dims, marks: [{ type: 'bar', by: 't', stack: true }, { type: 'area', y: 'w', by: 't', stack: true }] };
+        expect(stackWarnings(def)).toEqual([]);
+        const el = await mount({ def, data });
+        expect(paths(el)).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
+        expect(el.querySelectorAll('g.vis-mark.mark-0 rect')).toHaveLength(4);
+        // (the axis of y reaches 5, the stack of w: 2 + 3)
+        expect(Math.max(...[...el.querySelectorAll('.vis-axis text')].map(t => Number(t.textContent)).filter(Number.isFinite))).toBe(5);
     });
 
-    test('of a single stacked dim on the scale of another one: the fix is an axis of its own, which draws them', async () => {
+    test('of a single stacked dim on the scale of another one and of an axis of its own', async () => {
         const def = { dims, marks: [{ type: 'bar', by: 't', dodge: true }, { type: 'area', y: 'w', by: 't', stack: true }] };
-        expect(stackWarnings(def)).toEqual([expect.stringMatching(/^marks\[1\]\.stack: the stacks of 'w' are not drawn: .*'w' is on the scale of 'y'; .*"axis": \{ "position": "right" \} of the dim 'w'$/)]);
-        const fixed = { ...def, dims: { ...dims, w: { column: 'w', axis: { position: 'right' } } } };
-        expect(stackWarnings(fixed)).toEqual([]);
-        const el = await mount({ def: fixed, data });
-        expect([...el.querySelectorAll('g.vis-mark.mark-1 path')].map(p => p.getAttribute('d'))).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
+        expect(stackWarnings(def)).toEqual([]);
+        expect(paths(await mount({ def, data }))).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
+        const own = { ...def, dims: { ...dims, w: { column: 'w', axis: { position: 'right' } } } };
+        expect(stackWarnings(own)).toEqual([]);
+        expect(paths(await mount({ def: own, data }))).toEqual([expect.stringMatching(/^M/), expect.stringMatching(/^M/)]);
     });
 
     test('one stacked dim, also of horizontal bars and of a pie: no warning', () => {
         expect(stackWarnings({ dims, marks: [{ type: 'bar', by: 't', stack: true }, { type: 'label', by: 't', stack: true, text: '@y' }] })).toEqual([]);
         expect(stackWarnings({ dims: { y: 'c', x: 'v', t: 't' }, marks: [{ type: 'bar', by: 't', stack: true, orientation: 'horizontal' }] })).toEqual([]);
         expect(stackWarnings({ coord: 'polar', dims: { x: 'v', t: 't' }, marks: [{ type: 'arc', by: 't', stack: true }] })).toEqual([]);
+    });
+});
+
+describe('the units of a channel (E3)', () => {
+    const data = [{ c: 'a', v: 0 }, { c: 'b', v: 10 }];
+    // a channel is a value on the scale of its dim: a number of a line, an
+    // expression of a global and of the row are at their values, as a rule
+    test('numbers and expressions of values are at the positions of their values', async () => {
+        const el = await mount({ def: { dims: { x: 'c', y: { column: 'v', domain: [0, 10] } }, globals: { target: 4 }, marks: [
+            { type: 'line' },
+            { type: 'line', y: 5, id: 'five' },
+            { type: 'rule', y: 5, id: 'rule' },
+            { type: 'point', y: '=@target + 1', id: 'expr' },
+            { type: 'point', y: '=@y / 2', id: 'half' },
+        ] }, data });
+        // (the rule at the middle, on the pixel grid half a pixel off)
+        const at = 185;
+        expect(Number(el.querySelector('g.vis-mark.rule line').getAttribute('y1'))).toBe(at + 0.5);
+        expect(el.querySelector('g.vis-mark.five path').getAttribute('d')).toMatch(new RegExp(`^M[\\d.]+,${at}L[\\d.]+,${at}$`));
+        expect([...el.querySelectorAll('g.vis-mark.expr circle')].map(c => Number(c.getAttribute('cy')))).toEqual([at, at]);
+        // (of the row: 0 and 5, the bottom and the middle of the plot area)
+        const cy = [...el.querySelectorAll('g.vis-mark.half circle')].map(c => Number(c.getAttribute('cy')));
+        expect(cy[1]).toBe(at);
+        expect(cy[0]).toBeGreaterThan(at);
     });
 });
 

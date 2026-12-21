@@ -4,7 +4,7 @@
 export { tableOf, drawTable };
 
 import { extent } from "@/utils/d3";
-import { columnValues } from "@/utils/data";
+import { columnValues, continuous } from "@/utils/data";
 
 // the rows of the table drawn, the others are named by a note, so a chart
 // of many rows does not stop the page
@@ -33,7 +33,7 @@ const tableOf = (store, rows, { formatted = false } = {}) => {
     }
     const formats = dims.map(n => {
         const m = store.def.dims[n];
-        if (m.type == 'numeric' || m.type == 'date') {
+        if (continuous(m)) {
             // the thousands separators of the values of the column, as of
             // the domain of a scale, see valueFormat of utils/locale.js
             const domain = m.type == 'numeric' ? extent(rows, r => Number.isFinite(r[n]) ? r[n] : undefined) : [];

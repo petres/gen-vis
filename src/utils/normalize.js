@@ -1,6 +1,7 @@
-export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, facetBy, rowHeadersOf };
+export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, categoryKeys, hasCategories, isCategorical, dimKind, isContinuous, isLogType, categoricalScales, facetBy, rowHeadersOf };
 
 import { isObject } from '@/utils/values';
+import { numberSpecifier, timeFormat } from '@/utils/formats';
 import { isOperator, refNames } from '@/utils/expr';
 import { coordOf, kindOf, ofCoord } from '@/marks/names';
 
@@ -63,13 +64,59 @@ const categoryScaleParts = ['order', 'groups', 'padding', 'step'];
 const ofCategories = m => hasCategories(m) || (isObject(m.scale) && (categoricalScales.includes(m.scale.type)
     || (m.scale.type === undefined && categoryScaleParts.some(k => m.scale[k] !== undefined))));
 
+// the formats of a dim, of a number they tell it is one
+const formatsOf = m => [m.format, m.axis?.format, m.hover?.format, m.legend?.format].filter(f => typeof f == 'string' && f !== '');
+const types = ['categorical', 'numeric', 'date'];
+
 /**
- * Whether a dim (as written or of the engine's form) is categorical before the types of
- * the rows are known: of its type, without one of its parts (see
- * ofCategories), e.g. the center of the band of its position, the color of
- * its categories of a fill (see utils/language.js).
+ * The kind of a dim, as written, of the engine's form or prepared, one
+ * answer for the translation, the normalization, the types of the rows, the
+ * layout and the check: its type (`categorical`, `numeric`, `date`), without
+ * one (before the types of the rows are known) the one its parts tell:
+ * categories or a scale of categories (see ofCategories) are categorical, a
+ * time or utc scale a date, another type of a scale, a format of numbers or
+ * numbers of the domain or `include` numeric, an `interval` (of periods) or
+ * `nice` of a period (e.g. "month") a date, an open end of the domain,
+ * `nice`, `pad`, `center`, a non-number `include` or `"zero": true`
+ * `continuous` (numbers or dates, the rows tell), undefined if the parts
+ * tell nothing (the rows do, see inferTypes of utils/data.js);
+ * `"zero": false` tells nothing.
  */
-const isCategorical = m => isObject(m) && (m.type == 'categorical' || (m.type === undefined && ofCategories(m)));
+const dimKind = m => {
+    if (!isObject(m))
+        return undefined;
+    if (m.type !== undefined)
+        return types.includes(m.type) ? m.type : undefined;
+    if (ofCategories(m))
+        return 'categorical';
+    const scale = isObject(m.scale) ? m.scale : {};
+    if (dateScales.includes(scale.type))
+        return 'date';
+    if (typeof scale.type == 'string')
+        return 'numeric';
+    if (formatsOf(m).some(f => !timeFormat.test(f) && numberSpecifier.test(f))
+        || [m.domain, scale.domain, m.include, scale.include].some(v => [v].flat().some(e => typeof e == 'number')))
+        return 'numeric';
+    if (m.interval !== undefined || typeof m.nice == 'string' || typeof scale.nice == 'string')
+        return 'date';
+    if ([m.domain, scale.domain].some(v => Array.isArray(v) && v.includes(null))
+        || ['nice', 'pad', 'center', 'include'].some(k => m[k] !== undefined || scale[k] !== undefined)
+        || scale.zero === true || m.zero === true)
+        return 'continuous';
+    return undefined;
+};
+
+/**
+ * Whether a dim is categorical (see dimKind), e.g. the center of the band
+ * of its position, the color of its categories of a fill (see
+ * utils/language.js); continuous: numbers or dates, also before the rows
+ * tell which.
+ */
+const isCategorical = m => dimKind(m) == 'categorical';
+const isContinuous = m => ['numeric', 'date', 'continuous'].includes(dimKind(m));
+
+// a type of a scale of logarithms, which has no 0 (not a symlog one)
+const isLogType = type => typeof type == 'string' && /log$/i.test(type) && !/symlog$/i.test(type);
 
 // the mark types of bars, a categorical scale of their position is a band scale
 const barTypes = ['cartesian:bar', 'polar:arc'];
@@ -135,14 +182,13 @@ const scaleTypeOf = (m, name, marks = []) => {
 const defaultScaleType = (m, name, marks = []) => scaleTypeOf(m, name, marks) ?? 'linear';
 
 // the type of a dim of its parts, see normalize, undefined if they do not tell
+// (the kind of its parts which is a type, see dimKind)
 const typeOf = (m, name, used) => {
     if (ofCategories(m))
         return 'categorical';
     const type = isObject(m.scale) ? m.scale.type : undefined;
-    if (dateScales.includes(type))
-        return 'date';
     if (typeof type == 'string')
-        return 'numeric';
+        return dimKind({ scale: { type } });
     return used.has(name) ? 'categorical' : undefined;
 };
 

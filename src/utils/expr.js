@@ -197,6 +197,11 @@ const node = raw => {
         const op = Object.keys(raw)[0];
         return opNode(op, raw[op]);
     }
+    // (of the engine's form only: the position of a value on the scale of a
+    // dim, { "@scale": ["@y:scale", value] }, a channel of an expression of
+    // values, see channelOf of utils/language.js)
+    if (Array.isArray(raw['@scale']) && Object.keys(raw).length == 1)
+        return { kind: 'op', f: ([f, v]) => typeof f == 'function' && !missing(v) ? f(v) : undefined, items: raw['@scale'].map(compile) };
     return { kind: 'object', entries: Object.entries(raw).map(([k, v]) => [k, compile(v)]) };
 };
 

@@ -35,6 +35,21 @@ describe('the corpus of gen-vis 5', () => {
             await expect(snapshot(el)).toMatchFileSnapshot(file(path));
     }, 60000);
 
+    // D11: the stacks of the dims of 5 are the stacks of their marks in 6,
+    // drawn the same (above), checked without a warning (cli-migrate.test.js)
+    test('the stacked dims of 5 are the stacks of their marks', async () => {
+        const { migrate } = await import('@/v5/rules.js');
+        const stacked = corpus.filter(d => Object.values(d.def.dims ?? {}).some(m => m?.stacked !== undefined || m?.stackBy !== undefined));
+        expect(stacked.map(d => d.path)).toEqual(['rechtsform/def-stacked-p.json', 'stats/histogram.json']);
+        const marks = def => [...[def.marks ?? []].flat(), ...(def.panels ?? []).flatMap(p => [p.marks ?? []].flat())];
+        expect(stacked.map(d => {
+            const { def, notes } = migrate(d.def);
+            expect(notes).toEqual([]);
+            expect(Object.values(def.dims).filter(m => m?.stacked !== undefined || m?.stackBy !== undefined)).toEqual([]);
+            return marks(def).map(m => m.stack);
+        })).toEqual([[true, undefined], [{ by: 'lo' }, undefined, undefined]]);
+    });
+
     test('each file of 5 is named once by a warning', () => {
         const named = warned.flatMap(e => [...e.matchAll(/'[^']*\/tests\/v5\/data\/([^']+)'/g)].map(m => m[1]));
         expect(new Set(named).size).toBe(named.length);

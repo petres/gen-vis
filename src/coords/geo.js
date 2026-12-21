@@ -5,6 +5,7 @@
 // and loadCoord of coords/index.js.
 
 import { lazy } from '@/utils/lazy';
+import { continuous } from '@/utils/data';
 import { markTypes } from '@/marks';
 
 // the dim of the regions, its values are the keys of the features
@@ -26,7 +27,7 @@ export default {
     names(store) {
         const h = joinOf(store);
         const v = store.dimNamesWithKey('hover')
-            .find(n => n != h && ['numeric', 'date'].includes(store.dim(n).type));
+            .find(n => n != h && continuous(store.dim(n)));
         return { ...(h ? { h } : {}), ...(v ? { v } : {}) };
     },
     axes: () => {},

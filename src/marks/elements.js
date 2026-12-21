@@ -2,6 +2,7 @@ export { perRow, perGroup, linePerGroup, finite, curve, points, areaPoints, with
 
 import * as d3 from "@/utils/d3";
 import { refOf, refNames } from '@/utils/expr';
+import { channelsOf, refDim, refParts } from '@/utils/channels';
 import { curves, groupAttrs, groupKey, keyOf, rowOf } from "@/utils/draw";
 import { bandCenter, intervalOf } from "@/utils/scales";
 import { textFont, textWidth } from "@/utils/measure";
@@ -31,8 +32,8 @@ const once = f => {
 // of dodged bars
 const propDim = (mark, ctx, path) => {
     const value = path.split('.').reduce((p, k) => p?.[k], mark?.props);
-    const ref = refOf(value) ?? refNames(value).find(n => n.split(':')[1] == 'scaled');
-    const name = ref?.split(':')[0];
+    const ref = refOf(value) ?? refNames(value).find(n => refParts(n).field == 'scaled');
+    const name = ref === undefined ? undefined : refDim(ref);
     const scale = name === undefined ? undefined : ctx?.scales?.[name];
     return scale ? { name, scale } : undefined;
 };
@@ -121,8 +122,11 @@ const areaPoints = (groups, mark, ctx, keys) => {
     const lists = groups.map(g => points(g, mark, ctx, `d.${pos}`));
     const result = new Map(groups.map((g, i) => [g, lists[i]]));
     stackedPoints.set(groups, { mark, points: result });
-    const v = ctx.axis?.v;
-    const stacked = v !== undefined && refOf(mark.props.d?.[lo]) == `${v}:start:scaled` && refOf(mark.props.d?.[hi]) == `${v}:end:scaled`;
+    // (of the typed channels of the mark, see utils/channels.js, of any stacked dim)
+    const [c0, c1] = [channelsOf(mark)[lo], channelsOf(mark)[hi]];
+    const v = c0?.dim;
+    const stacked = v !== undefined && c0.field == 'start:scaled' && c1?.dim == v && c1.field == 'end:scaled'
+        && (ctx.stacks ? Object.hasOwn(ctx.stacks, v) : v == ctx.axis?.v);
     if (!stacked || mark.order == 'rows' || groups.length < 2)
         return result;
     // the groups in the order of the stack, their points by their position
@@ -204,7 +208,7 @@ const propScale = (mark, ctx, path) => propDim(mark, ctx, path)?.scale;
 // "@x:scaled:center"
 const bandOffset = (mark, ctx, path) => {
     const value = path.split('.').reduce((p, k) => p?.[k], mark.props);
-    const name = refNames(value).map(n => n.split(':')).find(n => n.length == 2 && n[1] == 'scaled')?.[0];
+    const name = refNames(value).map(refParts).find(r => r.field == 'scaled')?.dim;
     const scale = name === undefined ? undefined : ctx.scales?.[name];
     return scale ? bandCenter(scale) : 0;
 };

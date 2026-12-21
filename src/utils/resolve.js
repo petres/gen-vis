@@ -22,7 +22,25 @@ import { entriesOf, nameKeys, markKeys } from '@/utils/language';
 // one key which is an operator are expressions (of the merge of a switch,
 // see leafMerge of utils/def.js), elsewhere they are parts, e.g. { "format":
 // ".1f" }
-const resolve = (value, names, key = undefined, inside = false) => resolveIn(value, names, key, inside);
+const resolve = (value, names, key = undefined, inside = false) => resolveIn(value, key === undefined && isObject(value) ? withInner(value, names) : names, key, inside);
+
+// the names of a definition which are inner names of the attributes of its
+// marks (its dims, the props of their categories), which a global of the
+// same name does not replace there, see `channels`
+const inner = Symbol('inner names');
+const withInner = (def, names) => {
+    const dims = isObject(def.dims) ? def.dims : {};
+    const props = Object.values(dims).filter(isObject).flatMap(d => [d.common, ...Object.values(isObject(d.categories) ? d.categories : {})])
+        .filter(isObject).flatMap(Object.keys);
+    return { ...names, [formatter]: names[formatter], [inner]: new Set([...Object.keys(dims), 'color', 'name', 'visible', ...props]) };
+};
+
+// the channels of a mark which name a dim (E7): an expression of the
+// globals at them is resolved before the translation, so it can give the
+// name of a dim, e.g. "fill": "=match(@view, {winner: 'winner'}, 'lead')"
+// of a control which switches the measure; not of an inner name
+const channels = new Set(['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2', 'lon', 'lat', 'fill', 'stroke', 'r', 'opacity', 'stroke-width', 'font-size']);
+const ofGlobals = (value, names) => !names[inner] || !refNames(typeof value == 'string' ? parsedOr(value, null) : value).some(n => names[inner].has(n));
 
 // the parts whose expressions are the ones of the rows or the categories,
 // evaluated when they are drawn (the globals are in their scope): the marks,
@@ -49,9 +67,11 @@ const resolveIn = (value, names, key, inside) => {
     // a mark: the expressions of the globals of its options
     if (key == 'marks' && Array.isArray(value))
         return value.map(v => resolveIn(v, names, 'marks', true));
-    if (key == 'marks' && isObject(value) && !isOperator(value))
-        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, markOptions.has(k) ? resolveIn(v, names, k, false) : v])
-            .filter(([k, v]) => !(v === null && markOptions.has(k) && ((typeof value[k] == 'string' && isExpressionText(value[k])) || isMatch(value[k])))));
+    if (key == 'marks' && isObject(value) && !isOperator(value)) {
+        const resolving = k => markOptions.has(k) || (channels.has(k) && ofGlobals(value[k], names));
+        return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolving(k) ? resolveIn(v, names, k, false) : v])
+            .filter(([k, v]) => !(v === null && resolving(k) && ((typeof value[k] == 'string' && isExpressionText(value[k])) || isMatch(value[k])))));
+    }
     if (rows.has(key) || (drawn.has(key) && typeof value != 'string'))
         return value;
     if (typeof value == 'string') {

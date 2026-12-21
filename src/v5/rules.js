@@ -8,9 +8,11 @@
 export { migrate, oldNames, schema6, schemaVersion, legendDims, withoutLegends, chainLegends };
 
 import { isObject } from '@/utils/values';
-import { operators } from '@/utils/expr';
+import { operators, refNames } from '@/utils/expr';
 import { formatExpression, isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
-import { translated } from '@/utils/language';
+import { translated, typeOf } from '@/utils/language';
+import { coordOf, kindOf } from '@/marks/names';
+import { isPixelName } from '@/utils/channels';
 import { variants } from '@/utils/resolve';
 import { mergeAll } from '@/utils/def';
 
@@ -70,7 +72,8 @@ const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
         return { def: input, changes, notes };
     const def = structuredClone(input);
     // (a definition of 6 has only the names of 5 which 6 reads as nothing else)
-    const ctx = { change, note, unambiguous: unambiguous || schemaVersion(def.$schema) === 6 };
+    const ctx = { change, note, unambiguous: unambiguous || schemaVersion(def.$schema) === 6,
+        coord: typeof def.coord == 'string' ? def.coord : 'cartesian', dims: isObject(def.dims) ? def.dims : {} };
     if (kind == 'defaults') {
         Object.entries(def).filter(([k, v]) => (k == 'axis' || k.endsWith('Axis')) && isObject(v)).forEach(([k, v]) => axisRules(v, k, ctx));
         objectExpressions(def, '', ctx);
@@ -97,6 +100,7 @@ const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
         eachPart(p, 'marks', at(path, 'marks'), markRules, ctx);
         eachPart(p, 'annotations', at(path, 'annotations'), annotationRules, ctx);
     });
+    stackRules(def, ctx);
     objectExpressions(def, '', ctx);
     return { def, changes, notes };
 };
@@ -186,6 +190,48 @@ const markRules = (m, path, ctx) => {
     }
     filterRule(m, 'filter', at(path, 'filter'), ctx);
     filterRule(m, 'stack', at(path, 'stack'), ctx);
+    if (!ctx.unambiguous)
+        pixelChannels(m, path, ctx);
+};
+
+// the channels of a mark at which 5 read a number as a value on the scale
+// of the axis of the channel (the translation of 5): of a rule all of them,
+// of a bar y, x0 and y0, of an area and a text x0 and y0, of a point and a
+// text of cartesian charts x and y; of other marks, of the elements of svg
+// and of other coordinate systems none, numbers were pixels there
+const valueChannels5 = (raw, coord) => {
+    const type = typeOf(raw, coord), kind = kindOf(type), svg = coordOf(type) == 'svg';
+    if (svg ? !['circle', 'text'].includes(kind) && raw != 'cell' : coord != 'cartesian')
+        return [];
+    return kind == 'rule' ? ['x', 'y', 'x0', 'x1', 'y0', 'y1']
+        : [...(kind == 'bar' ? ['y'] : coord == 'cartesian' && ['text', 'circle'].includes(kind) ? ['x', 'y'] : []), ...(['bar', 'area', 'text'].includes(kind) ? ['x0', 'y0'] : [])];
+};
+
+/**
+ * The units of a channel (E3): in 6 a channel is a value on the scale of
+ * its dim, pixels only where a reference says so. A number which 5 read as
+ * pixels (e.g. "y": 40 of a line) is "=literal(40)"; an expression of 5 at
+ * such a channel which reads no pixels (e.g. "=@offset * 2") is a value in
+ * 6, a note says so.
+ */
+const pixelChannels = (m, path, { change, note, coord, dims }) => {
+    if (typeof m.type != 'string')
+        return;
+    const values = valueChannels5(m.type, coord);
+    ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'].filter(k => m[k] !== undefined && !values.includes(k)).forEach(k => {
+        const v = m[k];
+        let n = v;
+        try {
+            n = isExpressionText(v) ? parseExpression(v) : v;
+        } catch {
+            return;
+        }
+        if (typeof n == 'number') {
+            m[k] = `=literal(${n})`;
+            change(at(path, k), `a number of '${k}' of a ${m.type} is a value on the scale in gen-vis 6, pixels are "=literal(${n})"`);
+        } else if (((isObject(n) && !('literal' in n)) || (typeof n == 'string' && n.startsWith('@'))) && !refNames(n).some(r => isPixelName(r, dims)))
+            note(at(path, k), `an expression of '${k}' which reads no pixels is a value on the scale in gen-vis 6 (gen-vis 5: pixels), of pixels e.g. "=@plot:top + …"`);
+    });
 };
 
 const annotationRules = (a, path, { change, note }) => {
@@ -243,7 +289,48 @@ const dimRules = (d, path, ctx) => {
     }
     if (isObject(d.axis))
         axisRules(d.axis, at(path, 'axis'), ctx);
+    // (then `stack` of a mark, see stackRules)
     filterRule(d, 'stacked', at(path, 'stacked'), ctx);
+};
+
+/**
+ * `stacked` and `stackBy` of a dim of 5 as `stack` of the mark which
+ * stacks it in 6 (D11, a stack belongs to its mark): a mark which reads the
+ * stacks of the dim (e.g. "@y:end:scaled" of a rect) and is no line, point
+ * or text (these read the stacks of others), else the first bar, area or
+ * arc of the values of the dim (its `y` or `x`, of a dim y or x also
+ * without one), of the top level or of a panel, which has no `stack`;
+ * `"stackBy": "lo"` is `{ "by": "lo" }`, with a condition of `stacked`
+ * `{ "by": "lo", "rows": … }`.
+ */
+const stackRules = (def, { change, note }) => {
+    const marks = [...partsOf(def.marks, 'marks'), ...partsOf(def.panels, 'panels').flatMap(([p, path]) => partsOf(p.marks, at(path, 'marks')))];
+    Object.entries(isObject(def.dims) ? def.dims : {}).forEach(([n, d]) => {
+        const { stacked, stackBy: by } = isObject(d) ? d : {};
+        if (stacked === undefined && by === undefined)
+            return;
+        delete d.stacked;
+        delete d.stackBy;
+        const path = at('dims', n);
+        Object.entries({ stacked, stackBy: by }).forEach(([k, v]) => v !== undefined
+            && change(at(path, k), `'stacked' and 'stackBy' of a dim are 'stack' of the mark which stacks it in gen-vis 6, 'stackBy' as { "by": … }`));
+        if (stacked == null || stacked === false)
+            return;
+        const value = by === undefined ? stacked : stacked === true ? { by } : { by, rows: stacked };
+        const kind = m => String(m.type).replace(/.*:/, '');
+        const of = m => m.y == n || m.x == n || (m.y === undefined && n == 'y');
+        const reads = m => !/^(line|point|circle|label|text|tick)$/.test(kind(m))
+            && ['start', 'end', 'mid', 'height'].some(f => JSON.stringify({ ...m, filter: 0, by: 0 }).includes(`@${n}:${f}`));
+        // (a mark of the dim which stacks it already: its stack, of all rows)
+        if (stacked === true && by === undefined && marks.some(([m]) => m.stack != null && m.stack !== false && of(m)))
+            return;
+        const owner = marks.find(([m]) => m.stack === undefined && reads(m))
+            ?? marks.find(([m]) => m.stack === undefined && /^(bar|area|arc)$/.test(kind(m)) && of(m));
+        if (!owner)
+            return note(at(path, 'stacked'), `no mark stacks the dim '${n}': 'stack' of the mark of its stacks, e.g. "stack": ${JSON.stringify(value)}`);
+        owner[0].stack = value;
+        change(at(owner[1], 'stack'), `the stacks of the dim '${n}'`);
+    });
 };
 
 const axisRules = (axis, path, { change, note }) => {

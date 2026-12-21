@@ -490,7 +490,7 @@ describe('validateDef', () => {
         ]);
 
         // stacked values and the radius of polar charts
-        def.dims.y.stacked = true;
+        def.marks = { ...def.marks, stack: true };
         def.coord = 'polar';
         def.dims.x.axis = false;
         def.dims.y.axis = false;
@@ -926,7 +926,7 @@ describe('the names and the keys of 4.1', () => {
         const d = base();
         d.hover = { total: true, title: '{title}: {total}' };
         expect(validateDef(d)).toEqual([`hover.total: the sum of the stacked values, there is no stacked dim`]);
-        d.dims.y.stacked = true;
+        d.marks = [d.marks, { type: 'area', by: 'c', stack: true }];
         expect(validateDef(d)).toEqual([]);
         // its name in several languages
         d.hover.total = { de: 'Gesamt', en: 'Total' };
@@ -1227,20 +1227,15 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         expect(validateDef(def({ annotations: [{ type: 'line', y: 10 }] }))).toEqual([]);
     });
 
-    test('an expression text of a number at a channel of a value (a value on the scale, not pixels); not of pixels, of operators, of references, of numbers', () => {
+    test('a channel is a value on the scale of its dim (E3): an expression text of a number needs no warning', () => {
         const marks = m => validateDef(def({ marks: [{ type: 'line' }, m] }), rows);
-        expect(marks({ type: 'text', text: 'n', y: '=-4' })).toEqual([
-            `marks[1].y: "=-4" is the number -4, here a value on the scale of y, not pixels: write -4 for the value, an expression of the plot area for pixels, e.g. "=@plot:top - 4" (or "=literal(-4)")`]);
-        expect(marks({ type: 'rule', y: '= 2' })).toEqual([
-            `marks[1].y: "= 2" is the number 2, here a value on the scale of y, not pixels: write 2 for the value, an expression of the plot area for pixels, e.g. "=@plot:top + 2" (or "=literal(2)")`]);
-        expect(marks({ type: 'point', x: '=8', y: 2 })).toEqual([
-            `marks[1].x: "=8" is the number 8, here a value on the scale of x, not pixels: write 8 for the value, an expression of the plot area for pixels, e.g. "=@plot:left + 8" (or "=literal(8)")`]);
-        // pixels: of svg elements, of the ends of bars, of a polar chart; an operator, a literal, a reference of the row or of a global, a number
+        expect(marks({ type: 'text', text: 'n', y: '=-4' })).toEqual([]);
+        expect(marks({ type: 'rule', y: '= 2' })).toEqual([]);
+        expect(marks({ type: 'line', x: '=8', y: 2 })).toEqual([]);
         expect(marks({ type: 'svg:line', x1: 0, x2: '=40', y1: '=-4', y2: '=-4' })).toEqual([]);
         expect(marks({ type: 'text', text: 'n', x: '=2 * 3', y: '=literal(-4)' })).toEqual([]);
         expect(marks({ type: 'text', text: 'n', y: '=@plot:top - 4' })).toEqual([]);
-        expect(marks({ type: 'rule', y: 2 })).toEqual([]);
-        expect(validateDef(def({ globals: { target: 2 }, marks: [{ type: 'line' }, { type: 'rule', y: '@target' }] }), rows)).toEqual([]);
+        expect(validateDef(def({ globals: { target: 2 }, marks: [{ type: 'line' }, { type: 'rule', y: '@target' }, { type: 'point', y: '=@target * 1.1' }] }), rows)).toEqual([]);
     });
 
     test('a filter of a text which starts with "(" or "not" is an expression (a wish of the WIFO editor, 2026-12-06): no warning, its names checked; an empty one or one of a word is an error', () => {

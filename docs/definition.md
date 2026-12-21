@@ -1480,18 +1480,10 @@ an entry with it is bold, e.g. of a total,
 
 ### Stacked values of a dim
 
-`stack` of a [mark](#stacking-and-dodging) stacks the values of its dim;
-`stacked` of a dim does the same without a mark which stacks them, e.g. the
-values of the hover of a pie of a mark of its own: `true` stacks all rows,
-an expression of the rows (or the values of dims, as a [`filter`](#filter))
-only the rows of it, the others are not stacked, their start and end are
-their value. `stackBy` is the dim of the positions of the stacks, by default
-the one of the other axis (`x` of vertical bars), e.g. the start of the
-class of a [bin](#transform) (`"stackBy": "lo"`) of a stacked histogram
-above a strip plot whose `x` are the values; rows without a value of it are
-not stacked. The hover is at the positions of the stacks then, e.g. a row
-per category of the class under the pointer (example
-`data/stats/jitter.json`).
+The values of a dim are stacked by the marks which stack them, see `stack`
+of a [mark](#stacking-and-dodging); a dim has no key of its stacks (5:
+`stacked` and `stackBy` of the dim, `gen-vis migrate` writes them as the
+`stack` of the mark). A chart may stack several dims, each by its marks.
 
 ## `marks`
 
@@ -1594,17 +1586,16 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
   with an axis of its own (a [second axis](#dims), e.g. `"y": "temp"` of a
   dim `temp` with `"axis": {"position": "right"}`) it has a scale of its
   own.
-- A number is a value on the scale of the axis of the channel
-  (`@y:scaled:100`) of `x0` and `y0` of bars and areas, of `y` of bars and
-  of every channel of rules (`x`, `y` and the ends `x0`, `x1`, `y0`,
-  `y1`) and of `x` and `y` of points and texts of cartesian charts, e.g.
-  the base of bars, a rule at a target, `{"type": "rule", "y": 100}` (one
-  line, see [`once`](#the-other-keys-of-a-mark)), one
-  from 0, `"x1": 0`, or a label at 250 of x, `"x": 250`; other numbers are
-  pixels, an expression of pixels at these channels is e.g.
-  `"=literal(10)"` or `"=@plot:top - 4"`. An expression text of only a
-  number, e.g. `"=-4"`, is that number (`-4`), so here a value, not pixels:
-  the check warns of it.
+- A channel is a value on the scale of its dim: a number, e.g. the base
+  of bars, a rule at a target, `{"type": "rule", "y": 100}` (one line, see
+  [`once`](#the-other-keys-of-a-mark)), a line at 5 of `y`, `{"type":
+  "line", "y": 5}`, a label at 250 of x, `"x": 250`, and an expression
+  which reads no pixels, e.g. `"=@target * 1.1"` of a global or `"=@y /
+  2"` of the row (at the position of its value), `"=30 + 40"` (70), of
+  every mark and every channel (`x`, `y`, the ends `x0`, `x1`, `y0`, `y1`,
+  of svg elements `x2`, `y2`). (gen-vis 5 read numbers as pixels at some
+  channels, e.g. of lines and areas; `gen-vis migrate` writes them as
+  `"=literal(40)"`.)
 - The base of bars and areas without `y0` (`x0` of horizontal bars) is 0:
   the domain of their value dim includes it (`zero`), so they start at the
   axis, negative values below it. Of a fixed domain without 0 bars start at
@@ -1614,12 +1605,16 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
   dim whose scaled value it reads (`"=@v:scaled - 2"`), else from the
   bottom of the plot area (of a polar one from its center or the edge of
   its hole).
-- An expression is the position in pixels, e.g. `"y": "@group:scaled +
-  @jitter * @group:bandwidth"` of the points of a strip plot within the
-  band of their category, or `"x": "=@innerWidth + 10"` of texts in a
-  column right of the plot area. References to scaled values (`@x:scaled`,
-  ...) are written by hand only in such expressions, see the
-  [names](#names).
+- It is pixels only where a reference says so: an expression of a
+  position on a scale, of a band or of a stack (`@y:scaled`,
+  `@x:bandwidth`, `@y:end:scaled`, ...), of the plot area or of the size
+  of the facet (`@plot:top`, `@innerWidth`, `@radius`) is the position in
+  pixels, e.g. `"y": "@group:scaled + @jitter * @group:bandwidth"` of the
+  points of a strip plot within the band of their category, or `"x":
+  "=@innerWidth + 10"` of texts in a column right of the plot area; a
+  plain number of pixels is `"=literal(10)"`. References to scaled values
+  (`@x:scaled`, ...) are written by hand only in such expressions, see
+  the [names](#names).
 
 Of `rect` and `svg:line` (elements of svg) the channels `x`, `y`, `x1`,
 `y1`, `x2` and `y2` given are the attributes of the same names at the
@@ -1701,11 +1696,20 @@ dim of its column. Nested attributes are merged into the defaults, e.g.
   A stacked area of a group without a row at a position of the others has
   no height there (at its place in the stack), so the areas do not overlap,
   e.g. a series which starts later.
-  A chart stacks one dim, the one of its values, of an axis of its own:
-  the stacks of a second stacked dim or of a dim on the scale of another
-  one (`"y": "other"` of a mark) are not drawn, `gen-vis check` warns of
-  them (the values of both in one column, a `fold` transform, with a dim
-  of the columns in `by`; or an axis of its own of the dim).
+  Every stacked mark draws its stacks: a chart stacks as many dims as its
+  marks do, e.g. stacked bars of `y` and stacked areas of a dim `w` (`"y":
+  "w"`) on its scale, whose domain has the ends of both stacks.
+  `{ "by": dim, "rows": … }` names the dim of the positions of the stacks,
+  by default the one of the other axis (`x` of vertical bars), e.g. the
+  start of the class of a [bin](#transform) (`"stack": { "by": "lo" }`) of
+  a stacked histogram above a strip plot whose `x` are the values; rows
+  without a value of it are not stacked, `rows` are the rows which are
+  stacked (`true` by default, as `stack` itself). The hover is at the
+  positions of the stacks then, e.g. a row per category of the class under
+  the pointer (example `data/stats/histogram.json`). An element of svg or a
+  mark of a registered type ([mark types](#mark-types)) with `stack` stacks the
+  dims of the stacks it reads, e.g. a rect with `"y": "@y:end:scaled"`
+  (`data/rechtsform/def-stacked-p.json`).
   The value dim of a stacked mark has the start and the end of the stacked
   value of a row, `@y:start`, `@y:end`, `@y:start:scaled`, `@y:end:scaled`,
   `@y:height:scaled` the difference and `@y:mid`, `@y:mid:scaled` the
@@ -3065,6 +3069,16 @@ control of the kind of the chart:
   'value.share'})"` of a mixin over `"column": "value"` of a parent or a
   child is `value.share` for the share and `value` otherwise; only without
   a value anywhere the key is left out.
+- An expression of only the globals at a channel of a mark which can
+  name a dim (the positions, `fill`, `stroke`, `r`, `opacity`,
+  `stroke-width`, `font-size`) is evaluated before the mark is read, as
+  its options (`type`, `by`, `curve`, ...): it can give the name of a dim,
+  so one control switches the measure of a channel, e.g. `"fill":
+  "=match(@view, {winner: 'winner'}, 'lead')"` with a legend of only one
+  of them, `"legend": "=match(@view, {winner: literal({})}, false)"` of
+  the dim `winner`. A name of a dim or of a prop of the categories in it
+  (`@color`) is the inner one, the expression is evaluated when it is
+  drawn.
 - Expressions of the rows, the categories or the sizes (e.g. `@x`,
   `@color`, `@innerWidth`, `@totalWidth`) are evaluated when they are
   drawn, at the places which have such names, see [names](#names); a part

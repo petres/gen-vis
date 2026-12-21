@@ -1,13 +1,14 @@
-export { isContinuous, markAliases, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, annotationOf, dimScaleKeys };
+export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, annotationOf, dimScaleKeys };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
-import { isOperator, refNames } from '@/utils/expr';
-import { categoryKeys, hasCategories, isCategorical } from '@/utils/normalize';
+import { evaluate, isOperator, refNames } from '@/utils/expr';
+import { categoryKeys, hasCategories, isCategorical, isContinuous, isLogType } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
 import { coordOf, kindOf } from '@/marks/names';
 import { panelAxisTitles } from '@/schema/defaults';
+import { channelsOf, isPixelName, isStackField, refDim, refOf, refParts } from '@/utils/channels';
 import { fail } from '@/utils/messages';
 
 /**
@@ -116,28 +117,17 @@ const parsed = (text, path) => {
 const isLogDim = (dims, name) => {
     const d = dims[name];
     const of = isObject(d?.scale) && typeof d.scale.of == 'string' && Object.hasOwn(dims, d.scale.of) ? dims[d.scale.of] : d;
-    const type = isObject(of?.scale) ? of.scale.type : undefined;
-    return typeof type == 'string' && /log$/i.test(type) && !/symlog$/i.test(type);
+    return isLogType(isObject(of?.scale) ? of.scale.type : undefined);
 };
 
-// a reference to a value of a row of a dim, e.g. "@x:scaled"
-const ref = (dim, kind = 'scaled') => `@${dim}:${kind}`;
+// a reference to a value of a row of a dim, e.g. "@x:scaled", see utils/channels.js
+const ref = refOf;
 // a number in a reference without an exponent, e.g. "@y:scaled:0.0000001", not 1e-7
 const plainNumber = v => /e/i.test(String(v)) ? v.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 }) : String(v);
 
 // the parts of the categories of a dim besides `fromData`, see
 // hasCategories and isCategorical of utils/normalize.js
 const categoryParts = categoryKeys.filter(k => k != 'fromData');
-const categoricalScales = ['band', 'point', 'ordinal'];
-// a dim of numbers or dates by its parts (of the definition, the rows are
-// not known): its type, a continuous scale, a domain from the data
-// (an open end) or the parts of a continuous scale (e.g. `"zero": true`)
-// (`center` is one of the scale only, the others also of the dim)
-const continuousParts = ['nice', 'include', 'center', 'pad', 'zero'];
-const isContinuous = d => isObject(d) && (d.type == 'numeric' || d.type == 'date' || (d.type === undefined && !isCategorical(d)
-    && ((isObject(d.scale) && typeof d.scale.type == 'string' && !categoricalScales.includes(d.scale.type))
-        || [d.domain, d.scale?.domain].some(v => Array.isArray(v) && v.includes(null))
-        || d.interval !== undefined || continuousParts.some(k => (k != 'center' && d[k] !== undefined) || (isObject(d.scale) && d.scale[k] !== undefined)))));
 
 // the keys of the scale of 5 which are the ones of the dim in 6 (`domain`
 // and `nice` stay keys of the dim until the normalization, see normalizeDim
@@ -151,7 +141,10 @@ const dim = (raw, name) => {
     if (!isObject(raw))
         throw new Error(`dims.${name}: expected a dim, e.g. "value" or { "column": "value", "format": ".1f" }`);
     const m = { ...raw };
-    // (the keys of the dim of 5 of its scale are not read, see dimScaleKeys)
+    // (the keys of the dim of 5 of its scale are not read, see dimScaleKeys,
+    // nor its stacks: `stack` of a mark, see stackParts)
+    delete m.stacked;
+    delete m.stackBy;
     let scale = isObject(m.scale) ? Object.fromEntries(Object.entries(m.scale).filter(([k]) => !dimScaleKeys.includes(k))) : m.scale;
     // the order by the values of another dim (`{ "by": "x" }`) is the one of
     // the scale: it orders the positions, not the categories and their colors
@@ -204,15 +197,15 @@ const dim = (raw, name) => {
 // column (`dims` gets it, `implicit(channel, column)` is told of it),
 // of the channel of an axis without the dim of the axis the dim of the axis
 // (e.g. "x": "year" without dims is the dim x of the column year), a
-// number is a value on the scale of the axis of the channel if `valued`
-// (the base of a bar, the value of a rule), else pixels, an expression of
-// the row as it is (pixels), undefined if the mark has none and the dim of
-// the axis does not exist
+// number or an expression which reads no pixels is a value on the scale
+// of the axis of the channel (E3), an expression of pixels (e.g.
+// "@y:scaled - 4", "=literal(10)") the position, undefined if the mark has
+// none and the dim of the axis does not exist
 // the dims of the axes of the columns of channels, see channelOf
 const axisDims = new WeakSet();
 // (`vAxis` and `hAxis` are the dims of the vertical and the horizontal axis,
 // of a panel its value dims, see panelFacets)
-const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued = false, implicit = null, cartesian = true, vAxis = 'y', hAxis = 'x') => {
+const channelOf = (mark, channel, dims, axis = positionChannels[channel], implicit = null, cartesian = true, vAxis = 'y', hAxis = 'x') => {
     axis = axis == 'y' ? vAxis : axis == 'x' ? hAxis : axis;
     const v = mark[channel];
     if (v === undefined)
@@ -249,11 +242,30 @@ const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued
         }
         return { dim: v, value: ref(v) };
     }
-    if (typeof v == 'number' && valued && axis && Object.hasOwn(dims, axis))
-        return { dim: axis, value: `@${axis}:scaled:${plainNumber(v)}`, fixed: v };
     // a literal number (`"=literal(10)"`) is pixels
-    return { dim: undefined, value: isObject(v) && Object.keys(v).length == 1 && typeof v.literal == 'number' ? v.literal : v };
+    if (isObject(v) && Object.keys(v).length == 1 && typeof v.literal == 'number')
+        return { dim: undefined, value: v.literal };
+    // a number is a value on the scale of the axis of the channel, so is an
+    // expression which reads no pixels (E3, see isPixelName), e.g. "=@target
+    // * 1.1" or "=30 + 40" (a number of its own); an expression of pixels,
+    // e.g. "=@plot:top - 4", is the position
+    const names = isOperator(v) || (typeof v == 'string' && v.startsWith('@')) ? refNames(v) : undefined;
+    if (axis && Object.hasOwn(dims, axis) && (typeof v == 'number' || (names && !names.some(n => isPixelName(n, dims))))) {
+        const n = typeof v == 'number' || names.length > 0 ? v : evaluate(v);
+        return typeof n == 'number' ? { dim: axis, value: ref(axis, `scaled:${plainNumber(n)}`), fixed: n }
+            : { dim: axis, value: { '@scale': [ref(axis, 'scale'), v] }, fixed: v };
+    }
+    return { dim: undefined, value: v };
 };
+
+/**
+ * The parts of `stack` of a mark: the rows which are stacked (`rows`:
+ * true, "diverging", a condition of the rows) and the dim of the positions
+ * of the stacks (`by`, by default the one of the other axis), of an object
+ * `{ "by": dim, "rows": ... }` (5: `stacked` and `stackBy` of the dim).
+ */
+const stackParts = s => isObject(s) && typeof s.by == 'string' && Object.keys(s).every(k => k == 'by' || k == 'rows')
+    ? { by: s.by, rows: s.rows ?? true } : { rows: s };
 
 // a mark whose `by` is a list, the attributes of its elements are `props`
 const markParts = (raw, at) => {
@@ -409,22 +421,21 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
 
     const kind = kindOf(type);
     const cartesian = coord == 'cartesian';
-    const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, false, implicit, cartesian, vAxis, hAxis);
+    const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, implicit, cartesian, vAxis, hAxis);
     // the dims of the positions the mark uses, e.g. of the hover by default
     ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'].forEach(n => {
         const c = raw[n] !== undefined || n == 'x' || n == 'y' ? ch(n, n == 'x2' ? 'x' : n == 'y2' ? 'y' : undefined) : undefined;
         // the dims of the hover by default: of the positions x and y, not of
         // the ends of ranges (e.g. the classes of a bin, the bounds of an
         // error bar, which hover.columns lists where they are wanted)
-        if (c?.dim !== undefined && (n == 'x' || n == 'y'))
+        if (c?.dim !== undefined && c.fixed === undefined && (n == 'x' || n == 'y'))
             used.add(c.dim);
     });
     // a channel only if the mark has it, e.g. the start of a bar
     const given = (name, axis) => raw[name] !== undefined ? ch(name, axis) : undefined;
-    // a channel of a value: a number is one on the scale, e.g. the base of a bar
-    const valued = (name, axis = positionChannels[name]) => raw[name] !== undefined ? channelOf({ ...p, ...props }, name, dims, axis, true, implicit, cartesian, vAxis, hAxis) : undefined;
     const take = (...names) => names.forEach(n => delete props[n]);
-    const stack = p.stack;
+    // (the stack of the engine's form: the dim whose stacks the mark draws, see stacked)
+    const { rows: stack, by: stackBy } = stackParts(p.stack);
     delete p.stack;
     // `dodge` of bars are the groups beside each other, of texts, points and
     // rules with true or a dim the same (e.g. labels or error bars of dodged
@@ -479,12 +490,26 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // and texts are the ones of the bars, areas and arcs of the dim (they
     // read them, e.g. the labels of all rows of bars of a filter), of none
     // their own
+    // (`by` of `stack` is the dim of the positions of the stacks, of the
+    // ranges of bars the dim of their start; the mark keeps the dim of its
+    // stacks, `stack` of the engine's form)
     const stacked = (dim, by, condition, group) => {
         bases.add(dim);
         const diverging = condition === 'diverging';
         const own = condition === undefined || diverging ? true : condition;
         const kept = p.filter === undefined || p.filter === null || p.filter === true ? own : own === true ? p.filter : { and: [own, p.filter] };
-        stacks.push({ dim, by, condition: kept, group, diverging, reads: ['line', 'circle', 'text'].includes(kind), mark: i, filter: p.filter });
+        const reads = ['line', 'circle', 'text'].includes(kind);
+        by = stackBy ?? by;
+        stacks.push({ dim, by, condition: kept, group, diverging, reads, mark: i, filter: p.filter, path });
+        markStacks.push({ dim, ...(by !== undefined ? { by } : {}), ...(reads ? { reads } : {}) });
+    };
+    const markStacks = [];
+    // an element of svg or a registered type with `stack` stacks the dims of
+    // the stacks it reads, e.g. "@y:end:scaled" of a rect
+    const stackReads = () => {
+        if (stack)
+            [...new Set(refNames(props).map(refParts).filter(r => isStackField(r.field) && Object.hasOwn(dims, r.dim)).map(r => r.dim))]
+                .forEach(n => stacked(n, undefined, stack));
     };
     // the base of a bar or an area of the value of a dim without a start of
     // its own: 0 (the domain includes it, see translate), of an area on a
@@ -509,8 +534,8 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // the dim of an expression of a scaled value without the dim of its
     // axis, e.g. "=@v:scaled - 2" of a dim v with an axis of its own
     const scaledDim = c => {
-        const name = c?.dim === undefined ? refNames(c?.value).find(n => /:scaled(:|$)/.test(n) && Object.hasOwn(dims, n.split(':')[0])) : undefined;
-        return name === undefined ? undefined : axisDim(name.split(':')[0]);
+        const r = c?.dim === undefined ? refNames(c?.value).map(refParts).find(r => /(^|:)scaled(:|$)/.test(r.field) && Object.hasOwn(dims, r.dim)) : undefined;
+        return r === undefined ? undefined : axisDim(r.dim);
     };
     // the place of a line, a point or a text of a stack (`stack` of the
     // mark) on the stacked dim of `value`: the end of its segment, of a text
@@ -564,19 +589,11 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             if (c)
                 props[k] = c.value;
         });
+        stackReads();
     } else if (coord == 'cartesian' || prefix == 'svg') {
-        const base = kind == 'bar' || kind == 'area' || kind == 'rule';
-        // a number is a value on the scale of the axis of a rule, of y of a
-        // bar and of the positions of texts and points of cartesian charts,
-        // e.g. a label at 250 of x; pixels are an expression ("=literal(10)")
-        const placed = (kind == 'text' || kind == 'circle') && coord == 'cartesian';
-        const x = (base && kind == 'rule') || (placed && typeof raw.x == 'number') ? (raw.x !== undefined ? valued('x') : ch('x')) : ch('x');
-        const y = (base && kind == 'rule') || (placed && typeof raw.y == 'number') ? (raw.y !== undefined ? valued('y') : ch('y')) : (kind == 'bar' && raw.y !== undefined ? valued('y') : ch('y'));
-        // the ends of a rule: a number is a value on the scale of its axis, as x0 and y0 of bars
-        const end = (name, axis) => kind == 'rule' ? valued(name, axis) : given(name, axis);
-        // (the start of a bar of a label inside it, see `inside`)
-        const ranges = base || kind == 'text';
-        const x0 = ranges ? valued('x0') : given('x0'), x1 = end('x1', 'x'), y0 = ranges ? valued('y0') : given('y0'), y1 = end('y1', 'y');
+        // (a number is a value on the scale of the axis of the channel, see channelOf)
+        const x = ch('x'), y = ch('y');
+        const x0 = given('x0'), x1 = given('x1', 'x'), y0 = given('y0'), y1 = given('y1', 'y');
         take('x', 'y', 'x0', 'x1', 'y0', 'y1');
         banded(x, y);
         if (kind == 'line' || kind == 'area') {
@@ -799,6 +816,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 if (c && raw[k] !== undefined)
                     props[k] = c.value;
             });
+            stackReads();
         }
     } else if (coord == 'polar') {
         const x = ch('x'), y = ch('y');
@@ -904,6 +922,8 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             Object.entries(anchors[anchor] ?? {}).forEach(([k, v]) => props[k] ??= v);
     }
     p.props = props;
+    if (markStacks.length > 0)
+        p.stack = markStacks[0];
     return p;
 };
 
@@ -1063,7 +1083,7 @@ const panelDims = (dims, panels, marks, bases, panelBases) => {
             m.scale = { ...m.scale, orientation };
         m.axis ??= {};
     }));
-    const uses = panels.map((p, k) => new Set([p.v, ...marks.filter(q => q.panel === k).flatMap(q => refNames(q.props).map(n => n.split(':')[0]))]));
+    const uses = panels.map((p, k) => new Set([p.v, ...marks.filter(q => q.panel === k).flatMap(q => refNames(q.props).map(refDim))]));
     panelBases.forEach((own, k) => own.forEach(n => {
         if (bases.has(n) || !panels.some((p, j) => j != k && uses[j].has(n) && !panelBases[j].has(n)))
             bases.add(n);
@@ -1094,7 +1114,7 @@ const implicitDims = raw => translated(raw).implicit;
 // which the load (and the check) translate again with the type of the
 // rows, see typedDims
 const pieDims = def => [...new Set([def.marks ?? []].flat()
-    .map(p => p?.type == 'polar:arc' && typeof p.props?.startAngle == 'string' ? /^@([^:\s]+):start:scaled$/.exec(p.props.startAngle)?.[1] : undefined)
+    .map(p => p?.type == 'polar:arc' && channelsOf(p).startAngle?.field == 'start:scaled' ? channelsOf(p).startAngle.dim : undefined)
     .filter(n => n !== undefined && isObject(def.dims?.[n]) && def.dims[n].type === undefined))];
 // the definition `def` (resolved, as written) with the types `typed` of
 // dims without one, by their names, their columns and types, e.g. { "x": {
@@ -1274,26 +1294,31 @@ const translated = raw => {
     const joined = (c, condition) => c === undefined || c === true || condition === true ? (c === true || condition === true ? true : condition)
         : JSON.stringify(c) == JSON.stringify(condition) ? c : { or: [c, condition] };
     // of panels the stacks of each panel are the ones of its marks and the
-    // ones of the top level (`stacked` of the panel, by the dim, see stacks
-    // of utils/panels.js), the dims have the ones of all panels
+    // ones of the top level (`stacks` of the panel, the rows by the dim, see
+    // stacks of utils/panels.js), `stacks` has the ones of all panels
     stacks.forEach(s => s.panel = marks[s.mark]?.panel);
     panels.forEach((p, k) => {
-        p.stacked = {};
+        p.stacks = {};
         stackedOf(stacks.filter(s => s.panel === undefined || s.panel === k))
-            .forEach(({ dim: n, condition }) => p.stacked[n] = joined(p.stacked[n], condition));
+            .forEach(({ dim: n, condition }) => p.stacks[n] = { rows: joined(p.stacks[n]?.rows, condition) });
     });
-    stackedOf(stacks).forEach(({ dim: n, by, condition, group, diverging }) => {
-        const m = dims[n];
-        if (!isObject(m))
+    // the stacks of the engine's form by their dim (`stacks`): the path of
+    // `stack` of its first mark, the rows which are stacked (`rows`), `diverging`, the dim of their positions
+    // (`by`) and the dims of the slots of dodged stacked bars (`groups`, a
+    // stack per slot, see stackGroups of layout.js)
+    const stackTable = {};
+    stackedOf(stacks).forEach(({ dim: n, by, condition, group, diverging, path }) => {
+        if (!isObject(dims[n]))
             return;
+        // (`path`: the one of the first mark, of the messages of its stacks)
+        const s = stackTable[n] ??= { path: `${path}.stack` };
+        s.rows = joined(s.rows, condition);
         if (diverging)
-            m.stackDiverging = true;
-        m.stacked = joined(m.stacked, condition);
+            s.diverging = true;
         if (by !== undefined)
-            m.stackBy = by;
-        // the stacks of dodged bars are the ones of each slot, see stackGroups of layout.js
+            s.by = by;
         if (typeof group == 'string')
-            m.stackGroups = [...new Set([...(m.stackGroups ?? []), group])];
+            s.groups = [...new Set([...(s.groups ?? []), group])];
     });
     // the dims of the slots of dodged marks along a dim of the positions
     // (`dodgeGroups`, of a panel its index, of the top level none), e.g. the
@@ -1337,6 +1362,8 @@ const translated = raw => {
     });
     out.dims = dims;
     out.marks = marks;
+    if (Object.keys(stackTable).length > 0)
+        out.stacks = stackTable;
     if (facets !== undefined)
         out.facets = facets;
     return { def: out, implicit, readers: readersOf(stacks), legends };

@@ -20,7 +20,7 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   its name in 6, also in a definition of 6 (`marks[0].orient: 'orient' is 'orientation' in gen-vis
   6, see \`gen-vis migrate\``).
 - Files of 5 still draw: a file whose `$schema` is the one of 5 is read through the part `v5`
-  (`src/v5/`, 3.5 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
+  (`src/v5/`, 4.3 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
   file of a chain by its own `$schema` (a parent without one by the file which names it), with one
   warning in the console which names `gen-vis migrate`. A chart whose file is of 5 keeps the
   legends of 5. `validateDef` of a definition of 5 names its `$schema` and every change, then
@@ -36,7 +36,41 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   `include`, `reverse` and `order` (with `{ "by": dim }` for the `scale.order` of 5) are keys of the
   dim, not of `scale` (which keeps `type`, `range`, `padding`, `orientation`, `of`, …); the
   conditions `{ "not" }` and `{ "range" }` of a filter are an expression of the rows. The stack
-  keys (`stacked`, `stackBy`) move with D11.
+  keys (`stacked`, `stackBy`) moved with D11 (below).
+- D11, a stack belongs to its mark: `stacked` and `stackBy` of a dim are gone, `stack` of the mark
+  which stacks the dim says it, `{ "by": dim }` what `stackBy` said (`{ "by": "lo", "rows": … }`
+  with a condition of the rows). Every stacked mark draws: a chart stacks as many dims as its
+  marks do (5 stacked the one of the axis of the values, the bars of a second stacked dim drew
+  nothing, D1). An element of svg or a mark of a registered type with `stack` stacks the dims of
+  the fields of stacks it reads (`"y": "@y:end:scaled"` of a rect). `gen-vis migrate` writes the
+  `stack` onto the mark which reads the stacks of the dim, else its first bar, area or arc, and
+  notes a dim no mark stacks; of `data/` 2 files (`rechtsform/def-stacked-p.json`,
+  `stats/histogram.json`), the pictures the same. The part `v5` +0.47 kB gzip (3.92 kB; budget
+  3.5 → 4.0).
+- E3, the units of a channel: a channel is a value on the scale of its dim, of every mark and every
+  channel, a number (`{ "type": "line", "y": 5 }`, 5 drew it 5 pixels below the top) and an
+  expression which reads no pixels (`"=@target * 1.1"` of a global, `"=@y / 2"` of the row, at the
+  position of its value; `"=30 + 40"` is 70, 5 read it as pixels and `"=70"` as a value). It is
+  pixels only where a reference says so: a position on a scale, of a band or of a stack
+  (`@y:scaled`, `@x:bandwidth`, `@y:end:scaled`), the plot area and the size of the facet
+  (`@plot:top`, `@innerWidth`), and `"=literal(n)"`. The warning of the check of an expression
+  text of a number (`"y": "=-4"` is a value, not pixels) is gone with the trap. `gen-vis migrate`
+  writes a number which 5 read as pixels as `"=literal(n)"` and notes an expression of values
+  there. The census before (`scripts/census.js`): no such number or expression in the 109
+  definitions of `data/`, the 81 of energy-monitor (`web/`) and the 9 of the site; the corpus of
+  5 draws as before. The part `v5` +0.40 kB gzip (4.32 kB; budget 4.0 → 4.4), the check part
+  −0.21 kB (47.30 kB; budget 47.7 → 47.4).
+- E7, an expression of globals at a channel gives any value: an expression of only the globals at
+  a channel of a mark which can name a dim (the positions, `fill`, `stroke`, `r`, `opacity`,
+  `stroke-width`, `font-size`) is resolved before the translation, as the options of the mark, so
+  it can give the name of a dim, a part or `false`, e.g. a control which switches the measure,
+  `"fill": "=match(@view, {winner: 'winner'}, 'lead')"` (5 colored the regions black, the name of
+  the dim was read as a color) with `"legend": "=match(@view, {winner: literal({})}, false)"`.
+  The names of the dims and of the props of their categories stay inner names (a global `color`
+  does not replace `@color`). The first load +0.17 kB gzip / +0.10 kB brotli (111.34 / 97.88 kB;
+  budget 111.2 → 111.4, 97.8 → 97.9). D11, E3 and E7 together, merged with the messages and checks
+  of the author items: the first load +0.97 kB gzip / +0.7 kB brotli over them (112.20 / 98.78 kB;
+  budget 111.3 → 112.2, 98.1 → 98.8), the check part 49.13 kB (budget 49.5 → 49.2).
 - E6, expressions are texts: an object in a definition is always a part or a value, never an
   operator (5 read `{ "*": ["@innerWidth", 0.5] }` as an expression at some places, decided by a
   table of keys, `expressionKeys`, which is gone). The schema, the types and the docs have one
@@ -231,8 +265,8 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   rows (a stacked arc of a column of names) keeps them by the rows of its load. The first load
   +0.17 kB gzip / +0.16 kB brotli (110.75 / 97.41 kB; budget 110.6 → 110.8, 97.3 → 97.5). Bench
   (5 passes, against S6): the sum of the examples warm −3.7 %, cold +0.1 % (noise).
-  D7, S6, S9 and E4 together: the first load +0.40 kB gzip / +0.22 kB brotli over the rest of 6.0
-  (111.70 / 98.32 kB; budget 111.3 → 111.7, 98.1 → 98.4).
+  D7, S6, S9 and E4 together: the first load +0.44 kB gzip / +0.17 kB brotli over the rest of 6.0
+  (112.64 / 98.97 kB; budget 112.2 → 112.7, 98.8 → 99.0).
 - Measured and dropped: the first measure of the charts of a page in one pass (a stub without any
   measure changes nothing measurable, see review-6.0.md section 3); its item of
   `docs/todo/speed-size.md` is gone.
@@ -345,6 +379,34 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   margins and scales of the facets in the environment). The first load +0.21 kB gzip / +0.28 kB
   brotli (114.28 / 100.39 kB; budget 114.1 → 114.3, 100.2 → 100.5). Merged with the speed items
   (114.40 / 100.60 kB on their own) 114.99 / 101.08 kB: budget 115.0 / 101.1.
+- D5: one kind of a dim, `dimKind` of `utils/normalize.js` (`categorical`, `numeric`, `date`, before
+  the types of the rows `continuous` of numbers or dates, or none): of its type, else of its parts,
+  for the translation, the normalization, the types of the rows, the layout and the check, instead
+  of `isContinuous` of the translation, `typeHint` of the types, `typeOf` of the normalization,
+  `continuous` of the data, `continuousDim` of the check, the `categorical` of `axisNames`, three
+  tests of a log scale and the inline tests of `"numeric"` or `"date"`. The translation and the
+  types of the rows read a dim alike (probe P4): `"zero": false` says nothing of the kind (it was
+  continuous for the translation), a format of numbers says numeric (it did for the types only, so
+  points of a dim `"format": "c"` were at `@x:scaled:center`, now `@x:scaled`, the same place). The
+  pictures and snapshots are the same. The first load −0.03 kB gzip.
+- D11, typed channels: one parser and writer of the references of the engine's form,
+  `utils/channels.js` (`refParts`, `refDim`, `refOf`, the fields of the stacks, `ofScale`,
+  `scaledDimOf`, and `channelsOf(mark)`, the references of the props of a mark by their prop, read
+  once per object of props), instead of the `split(':')` and the patterns of the strings in the
+  layout, the panels, the rows, the marks, the highlight, the data and the check. The stacks are a
+  part of the engine's form of their own, `def.stacks` by dim (`rows`, `diverging`, `by`,
+  `groups`, the `path` of the `stack` of the mark for the messages), each mark has its `stack`
+  (`{ dim, by, reads }`), a panel its `stacks`; the layout computes the stacks of every stacked dim
+  (`allStacks`), the facets and `rowValue` read the stacks of the dim of a reference
+  (`ctx.stacks`), the domain of a scale includes the ends of the stacks of the dims on it. A switch
+  of a control prepares `stacks` again (a part of `applyResolved`). The first load +0.70 kB gzip /
+  +0.67 kB brotli (111.07 / 97.71 kB; budget 110.4 → 111.1, 97.2 → 97.8).
+- E3: the translation decides the units of a channel in one place (`channelOf` of
+  `utils/language.js`, `isPixelName` of `utils/channels.js`), instead of the kinds of marks and
+  channels at which a number was a value (`valued`). A channel of an expression of values is
+  `{ "@scale": ["@y:scale", value] }` of the engine's form (the position of the value on the scale
+  of the dim, `@y:scale` of `rowValue`; not a function of the texts). The first load +0.10 kB gzip
+  / +0.07 kB brotli (111.17 / 97.78 kB; budget 111.1 → 111.2).
 - A coordinate system of a page (`registerCoord`) is experimental (docs, types): its functions of a
   facet get the read-only context of the mark types (`marks/public.js`), no more the store of the
   package, and `prepare(ctx)` returns what it adds to the context (e.g. the projection of a map)

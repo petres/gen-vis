@@ -7,11 +7,6 @@ version, or need an alias for a while.
 
 ## Decisions
 
-- **The units of a channel.** `"y": 70` is a value of the data for a rule, a point, a text and a bar,
-  but pixels for a line and an area; the `y0` of an area is a value while its `y` is pixels; `"=70"`
-  is a value, `"=30 + 40"` pixels (`docs/definition.md`, channels). One rule: a channel is always in
-  the units of the data, pixels have a form of their own. Breaks definitions which rely on pixels.
-  (Medium; see also "channels as strings" of [architecture.md](architecture.md).)
 - **Listed `categories` are all of them** (documented): one listed category, e.g. to give it a
   color, leaves all other series out. The check warns of the values of no category now. Either
   `fromData` as the default, or keep it. (Small, changes charts which rely on the closed list.)

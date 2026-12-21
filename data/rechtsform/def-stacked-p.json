@@ -14,7 +14,6 @@
         "y": {
             "column": "share",
             "domain": [0, 1],
-            "stacked": true,
             "pad": [0, 0],
             "axis": {"values": [0, 0.25, 0.5, 0.75, 1], "format": ".0%"},
             "hover": {"format": ".1%"},
@@ -48,7 +47,8 @@
             "stroke": "white",
             "stroke-width": 0.8,
             "highlight": {"mode": "row", "opacity": 1},
-            "others": {"opacity": 0.55}
+            "others": {"opacity": 0.55},
+            "stack": true
         },
         {
             "type": "text",

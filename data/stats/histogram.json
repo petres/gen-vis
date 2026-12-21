@@ -22,7 +22,7 @@
         "hi": { "column": "hi", "hover": { "format": ",.0f", "cell": false } },
         "y": {
             "column": "perPoint", "format": ",.0f", "zero": true, "nice": true, "ticks": 5, "grid": true,
-            "stacked": true, "stackBy": "lo", "hover": { "format": ",.1f" }
+            "hover": { "format": ",.1f" }
         },
         "trend": {
             "column": "trend",
@@ -34,7 +34,7 @@
         "n": { "column": "n", "type": "numeric" }
     },
     "panels": [
-        { "height": 2, "marks": { "type": "bar", "x0": "lo", "x1": "hi", "fill": "#1E4F77" } },
+        { "height": 2, "marks": { "type": "bar", "x0": "lo", "x1": "hi", "fill": "#1E4F77", "stack": { "by": "lo" } } },
         { "marks": [
             { "type": "point", "by": "trend", "y": "trend", "cy": "@trend:scaled + @jitter * @trend:bandwidth", "r": 1.5, "opacity": 0.4 },
             { "type": "label", "by": "trend", "x": 42, "y": "trend", "anchor": "end", "dx": 6, "text": "=cat('n=', format(@n, ',.0f'))", "fill": "#333", "font-size": 11 }
