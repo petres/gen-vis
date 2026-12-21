@@ -50,6 +50,7 @@ npx gen-vis migrate data/ --check      # exit code 1 if a file would change (CI)
 | `"facets": { "scales": "all" }` (also per dim) | `"facets": { "scales": "shared" }` |
 | `"filter": { "year": { "range": [2000, 2010] }, "type": { "not": "load" } }` | `"filter": "=@year >= 2000 and @year <= 2010 and not (@type == 'load')"` |
 | `"height": { "*": ["@innerWidth", 0.5] }` (an operator as an object) | `"height": "=@innerWidth * 0.5"` |
+| `{ "type": "text", "dx": -8, "dominant-baseline": "middle", "text-anchor": "end" }`: every other key of a mark an attribute of its elements | `{ "type": "text", "dx": -8, "props": { "dominant-baseline": "middle", "text-anchor": "end" } }`: the keys of a mark are the ones of its type, any other attribute of svg is one of its `props` (below) |
 
 The rules are one table (`src/v5/rules.js`) which the CLI, the browser and
 `migrateDef` share. They work on any part, so a parent, a mixin or a part
@@ -69,6 +70,34 @@ form inside (and `spec/expressions.md` uses it), a definition does not.
 reference; `{ "not": ... }` and `{ "range": [from, to] }` are written as an
 expression of the rows (the whole filter becomes one). `migrate` notes
 that dates in it are compared as written, e.g. `'2024-01-01'`.
+
+### The keys of a mark
+
+In 5 every key of a mark which was no option was an attribute of its
+elements, a typo too (`"strok-width": 2` drew nothing and said nothing).
+In 6 the keys of a mark are the ones of its type: the keys of every mark,
+the style channels (`fill`, `stroke`, `opacity`, `stroke-width`,
+`fill-opacity`, `stroke-opacity`, `stroke-dasharray`) and the channels and
+options of its type, see the table in
+[definition.md](definition.md#attributes). Any other attribute of svg goes
+into `props`; the draw leaves other keys out and the check names each of
+them (`marks[0].strok-width: unknown key of a line mark, did you mean
+'stroke-width'?`, `marks[0].r: no key of a line mark, one of 'circle'
+marks`).
+
+- `gen-vis migrate` moves the other keys of a mark of 5 into its `props`,
+  at the place of the first one, as 5 drew them (a key in both: the one of
+  `props` wins, a note says so). A mark without a type (of a child) keeps
+  the keys of any type.
+- Of a definition of 6 (or a page's object without `$schema`) it moves the
+  attributes of svg which are keys of no mark type, e.g.
+  `"pointer-events"`; a key of another type stays, e.g. `"r"` of a line,
+  the check names it.
+- A registered mark type declares its keys: `registerMarkType(name, {
+  keys: ['width'] })`; without `keys` its marks have the keys of every
+  mark, the positions, `stack` and `curve`, see
+  [extensions.md](extensions.md#mark-types). The schema knows a
+  registered type by its full name only (`"my:spike"`).
 
 ### The legend by default
 
