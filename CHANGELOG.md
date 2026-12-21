@@ -218,14 +218,19 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   inside areas, a locale; the reader of gen-vis 5 of a file of 5) are requested as soon as its text
   is read, together with its data and its parents, no more after the chain is merged and compiled;
   the load asks again for what the merged definition needs (the same requests, a part only the
-  merge decides is loaded then). +25 bytes gzip.
+  merge decides is loaded then). +25 bytes gzip. Bench with 40 ms per round trip (5 passes, against
+  the `v6` before it): the charts with parents and parts cold −10 to −16 % (`fti/d2-ranking` 213 →
+  178 ms, `d2-series` −15.8 %, `generation-hourly-inside` −15.5 %, `d2-map` −15.3 %, `c7-bars`
+  −14.0 %), four charts of one file cold −14.9 %; the sum of the examples −1.0 % (most have no
+  parent and no part).
 - S9: a definition which is mounted again (a second chart of its file, a mount again, a page which
   applies the same definition) is not compiled again: the engine's form of the merged definition and
   of the values of its controls is kept by its text (and the mark types: all anew when one is
   registered or the ones of polar plots are loaded), the last 50 definitions (`keptOf` of
   `utils/compile.js`), each load gets its own copy; a definition whose dims take their types of the
   rows (a stacked arc of a column of names) keeps them by the rows of its load. The first load
-  +0.17 kB gzip / +0.16 kB brotli (110.75 / 97.41 kB; budget 110.6 → 110.8, 97.3 → 97.5).
+  +0.17 kB gzip / +0.16 kB brotli (110.75 / 97.41 kB; budget 110.6 → 110.8, 97.3 → 97.5). Bench
+  (5 passes, against S6): the sum of the examples warm −3.7 %, cold +0.1 % (noise).
 - Measured and dropped: the first measure of the charts of a page in one pass (a stub without any
   measure changes nothing measurable, see review-6.0.md section 3); its item of
   `docs/todo/speed-size.md` is gone.
