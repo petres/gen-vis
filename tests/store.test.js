@@ -3,8 +3,7 @@ import { describe, test, expect, vi, afterEach, onTestFinished } from 'vitest';
 import { createStore } from '@/store';
 import { resolveUrl, resolveParents, clearCache, requirements } from '@/utils/load';
 import { translate } from '@/utils/language';
-import { resolve, variants, namesOf } from '@/utils/resolve';
-import { variantsOf } from '@/utils/def';
+import { resolve, namesOf } from '@/utils/resolve';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { coords, loadCoord, registerCoord } from '@/coords';
 import { stubFetch, idle } from './dom.js';
@@ -340,15 +339,11 @@ describe('Store.init', () => {
 });
 
 describe('requirements', () => {
-    // the definition of the engine with the ones of all values of its controls, as the load keeps them
-    const engineOf = source => {
-        const engine = translate(resolve(source, namesOf(source)));
-        engine[variantsOf] = variants(source).map(translate);
-        return engine;
-    };
+    // the parts of a definition as written and of its engine's form, as the load reads them
+    const need = source => requirements(translate(resolve(source, namesOf(source))), source);
 
     test('nothing of a plain definition but the coordinate system and the locale', () => {
-        expect(requirements(engineOf(def))).toEqual({
+        expect(need(def)).toEqual({
             colors: false, more: false, coords: [undefined], geo: false, transforms: false, colorLegend: false, inside: false, panels: false, locales: [undefined],
         });
     });
@@ -371,7 +366,7 @@ describe('requirements', () => {
     });
 
     test('the parts of the other values of controls', () => {
-        const need = requirements(engineOf({ ...def,
+        const parts = need({ ...def,
             controls: [{ global: 'e', values: ['0', '1', '2', '3'] }],
             transform: "=match(@e, {1: literal([{type: 'rank', column: 'value', as: 'rank'}])})",
             transition: "=match(@e, {1: true})",
@@ -380,11 +375,11 @@ describe('requirements', () => {
                 x: def.dims.x,
                 y: "=match(@e, {3: null}, literal({column: 'value', type: 'numeric'}))",
                 c: { scale: { interpolator: "=match(@e, {0: 'Reds'})" }, legend: "=match(@e, {0: literal({})})" },
-            } }));
-        expect(need).toEqual({ colors: true, more: false, coords: [undefined], geo: false, transforms: true, colorLegend: true, inside: false, panels: false, locales: [undefined, 'en'] });
+            } });
+        expect(parts).toEqual({ colors: true, more: false, coords: [undefined], geo: false, transforms: true, colorLegend: true, inside: false, panels: false, locales: [undefined, 'en'] });
         // the placement of labels inside the bands of an area, also of the marks of another value
-        expect(requirements(engineOf({ controls: [{ global: 'e', values: ['a', 'b'] }],
-            marks: "=match(@e, {b: literal([{type: 'area', id: 'a'}, {type: 'text', id: 't', place: {in: 'a'}}])}, literal([{type: 'area', id: 'a'}]))" })).inside).toBe(true);
+        expect(need({ controls: [{ global: 'e', values: ['a', 'b'] }],
+            marks: "=match(@e, {b: literal([{type: 'area', id: 'a'}, {type: 'text', id: 't', place: {in: 'a'}}])}, literal([{type: 'area', id: 'a'}]))" }).inside).toBe(true);
     });
 
     // D7: the choices of an expression as written, also of a combination of
@@ -392,7 +387,7 @@ describe('requirements', () => {
     test('the parts of the choices of an expression as written', () => {
         const controls = [{ global: 'a', values: ['on', 'off'] }, { global: 'b', values: ['on', 'off'] }];
         const both = (yes, no) => `=if(@a == 'on' and @b == 'on', '${yes}', '${no}')`;
-        const of = more => requirements(engineOf({ ...def, globals: { a: 'off', b: 'off' }, controls, ...more }), { ...def, controls, ...more });
+        const of = more => need({ ...def, globals: { a: 'off', b: 'off' }, controls, ...more });
         expect(of({ coord: both('polar', 'cartesian') }).coords).toEqual(['cartesian', 'polar']);
         expect(of({ dims: { ...def.dims, y: { column: 'value', scale: { interpolator: both('Blues', 'Reds') } } } }).colors).toBe(true);
         expect(of({ locale: both('en', 'de') }).locales).toEqual(['de', 'en']);

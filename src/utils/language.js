@@ -1,4 +1,4 @@
-export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, annotationOf, dimScaleKeys };
+export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, byProblems, byMessage, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, annotationOf, dimScaleKeys };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
@@ -1372,17 +1372,23 @@ const readersOf = stacks => {
  * warnings, with the others.
  */
 const checkDims = def => {
-    [def.marks ?? []].flat().forEach((p, i) => {
-        const at = p?.path ?? `marks[${i}]`;
-        const other = (p?.by ?? []).find(b => typeof b != 'string');
-        if (other !== undefined)
-            throw new Error(`${at}.by: expected a dim or a list of dims, e.g. "land", not ${JSON.stringify(other)}`);
-        const unknown = (p?.by ?? []).find(b => typeof b == 'string' && !Object.hasOwn(def.dims ?? {}, b));
-        if (unknown !== undefined)
-            throw fail(`${at}.by`, 'dim', unknown, Object.keys(def.dims ?? {}));
-    });
+    [def.marks ?? []].flat().forEach((p, i) => byProblems(p, def.dims ?? {}).forEach(({ other, dim }) => {
+        const path = `${p?.path ?? `marks[${i}]`}.by`;
+        throw other !== undefined ? new Error(`${path}: ${byMessage(other)}`) : fail(path, 'dim', dim, Object.keys(def.dims ?? {}));
+    }));
     return def;
 };
+
+// the problems of the `by` of a mark of the engine's form with the dims
+// `dims`, of the load an error (see checkDims), of the check its findings
+// (see checkMarks of utils/validate.js): a value which is no name (`other`,
+// the first one) or the names of no dim (`dim`)
+const byProblems = (p, dims) => {
+    const by = [p?.by ?? []].flat();
+    const other = by.find(b => typeof b != 'string');
+    return other !== undefined ? [{ other }] : by.filter(b => !Object.hasOwn(dims, b)).map(dim => ({ dim }));
+};
+const byMessage = other => `expected a dim or a list of dims, e.g. "land", not ${JSON.stringify(other)}`;
 
 // the path of a part of the engine's form as the one of the definition,
 // where the forms differ: the attributes of a mark are its `props`, the ones

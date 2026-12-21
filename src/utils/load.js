@@ -1,24 +1,23 @@
-export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef, requirements, raw, geoParts, loadGeo, load, fetchData };
+export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef, requirements, filesOf, raw, geoParts, loadGeo, load, fetchData };
 
 
 import { addDataValues, attributeNames, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, pieTypes, prepareData, sourceRows, toDate, usedColumns } from "@/utils/data";
 import { timeFormat } from "@/utils/formats";
 import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
-import { applyResolved, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
+import { applyResolved, languageOf, mergeAll, prepareDef } from "@/utils/def";
 import { fillTemplate } from "@/utils/templates";
-import { authoredPath, entriesOf, pieDims } from "@/utils/language";
-import { compile, compileResolved, implicitOf, keptOf, typedOf } from "@/utils/compile";
-import { namesOf, variants as resolvedVariants } from "@/utils/resolve";
+import { authoredPath, pieDims } from "@/utils/language";
+import { compile, implicitOf, typedOf } from "@/utils/compile";
+import { namesOf, possible } from "@/utils/resolve";
 import { applyGlobals, applyState, shownOf, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
 import { coords, loadCoord } from "@/coords";
-import { curveNames, interpolatorNames, later, loadColors, loadMore, named, ownScheme, scaleNames, scales, schemeNames } from "@/utils/d3";
+import { curveNames, later, loadColors, loadMore, ownScheme, scaleNames, scales } from "@/utils/d3";
 import { curves } from "@/utils/draw";
 import { lazy } from "@/utils/lazy";
 import { isObject } from "@/utils/values";
 import { hasCategories } from "@/utils/normalize";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
-import { refNames } from "@/utils/expr";
 import { isExpressionText } from "@/utils/expr-parse";
 import { markTypes as builtInTypes } from "@/marks";
 import { symbolDefaults, withMarkDefaults, rankDefaults } from "@/utils/defaults";
@@ -26,7 +25,7 @@ import { say } from "@/utils/messages";
 
 // the load of a visualisation: its definition with its parents, the parts
 // of the package it needs, its data and the files and geometries of it and
-// of the values of its controls (see variants), see Store.init of store.js
+// of the values of its controls (see possible of utils/resolve.js), see Store.init of store.js
 
 // relative urls are resolved against `base`, e.g. the url of the def referencing them
 const resolveUrl = (url, base = document.baseURI) => new URL(url, base).href;
@@ -283,55 +282,62 @@ const geoOf = (module, json, def = {}) => {
     return { json, module, source: geoParts(def), features, key, byKey: new Map(features.map(f => [key(f), f])), mesh, projections: new Map() };
 };
 
-// the values of a part of a definition as written which is an expression of
-// the globals (see utils/resolve.js): the texts in it and the values of the
-// globals it names (of the definition and of their controls), so also the
-// ones of a combination of controls, which the variants (one control at a
-// time) do not have, e.g. 'polar' of "=if(@a == 'on' and @b == 'on',
-// 'polar', 'cartesian')"; none of another value, the variants have it
-const choices = (def, v) => isExpressionText(v)
-    ? [...Array.from(v.matchAll(/'([^'\\]*)'|"([^"\\]*)"/g), m => m[1] ?? m[2]), ...refNames(v).flatMap(g => valuesOf(def, g))].filter(c => typeof c == 'string') : [];
-const valuesOf = (def, g) => [def.globals?.[g], ...[def.controls ?? []].flat()
-    .filter(c => c?.global == g && Array.isArray(c.values)).flatMap(c => entriesOf(c.values).map(e => e.value))];
-
 const dimsOf = d => Object.values(isObject(d?.dims) ? d.dims : {}).filter(isObject);
-const marksOf = d => [d?.marks ?? []].flat().filter(isObject);
+
+// the dims of every branch of a definition as written (see possible of
+// utils/resolve.js), a dim of a column `{ column }`
+const writtenDims = ({ at }, written) => at(written, 'dims', '{}').map(d => typeof d == 'string' ? { column: d } : d).filter(isObject);
 
 /**
  * The parts of the package a definition needs (see utils/lazy.js and
- * loaders), loaded with its data, of the variants of the definition (the
- * values of its controls, see variants) and of the choices of its
- * expressions as written (`written`, the definition itself by default, see
- * choices): the colors of d3 (`colors`, of schemes and interpolators, not of
- * the schemes registered by the page), the scales and curves few definitions
- * name (`more`, see utils/more.js), the coordinate systems (`coords`, the
- * one of the definition first, undefined for the default), the parts of
- * maps (`geo`), the transforms, the legend of a scale of colors
- * (`colorLegend`, a dim with a legend without categories), the labels inside
- * the bands of an area (`inside`, see marks/inside.js), the layout of panels
- * (`panels`, see utils/panels.js) and the locales (`locales`, the one of the
- * definition first, also the languages of the texts which are locales).
+ * loaders), loaded with its data: of the engine's form of the load
+ * (`engine`, none of a file of a chain, see prefetch) and of every branch of
+ * the expressions of the definition as written (`written`, with the globals
+ * of the page `globals`, see possible of utils/resolve.js), so also the ones
+ * a control or a combination of controls switches to: the colors of d3
+ * (`colors`, of schemes and interpolators, not of the schemes registered by
+ * the page), the scales and curves few definitions name (`more`, see
+ * utils/more.js), the coordinate systems (`coords`, the one of the
+ * definition first, undefined for the default), the parts of maps (`geo`),
+ * the transforms, the legend of a scale of colors (`colorLegend`, a dim with
+ * a legend without categories), the labels inside the bands of an area
+ * (`inside`, see marks/inside.js), the layout of panels (`panels`, see
+ * utils/panels.js) and the locales (`locales`, the one of the definition
+ * first, also the languages of the texts which are locales).
  */
-const requirements = (defOrg, written = defOrg, all = variants(defOrg)) => {
-    // the values of a part of the dims or the marks (`of`) of the variants
-    // and the choices of the definition as written which are `known`
-    const values = (of, get, known = () => true) => [...all.flatMap(of).map(get), ...of(written).flatMap(p => choices(written, get(p)).filter(known))];
-    const scheme = s => named(schemeNames, s);
+const requirements = (engine, written = engine, globals = null) => {
+    const branches = possible(written, globals);
+    const { at } = branches;
+    const dims = writtenDims(branches, written);
+    const marks = branches.marks();
+    const of = (parts, ...keys) => parts.flatMap(p => at(p, ...keys));
+    const some = (values, test) => values.some(v => typeof v == 'string' && test(v));
     return {
-        colors: values(dimsOf, m => m.scale?.interpolator, s => named(interpolatorNames, s)).some(Boolean)
-            || [...values(dimsOf, m => m.scale?.scheme, scheme), ...values(dimsOf, m => m.scheme, scheme)].some(s => s && !ownScheme(s)),
-        more: values(dimsOf, m => m.scale?.type).some(t => later(scales, scaleNames, t)) || values(marksOf, p => p.curve).some(c => later(curves, curveNames, c)),
-        coords: [...new Set([...all.filter((d, i) => i == 0 || d.coord != null).map(d => d.coord ?? undefined),
-            ...choices(written, written?.coord).filter(c => Object.hasOwn(coords, c))])],
-        geo: all.some(d => Boolean(d.geo?.data)),
-        transforms: all.some(d => Boolean(d.transform)),
-        colorLegend: all.flatMap(dimsOf).some(m => m.legend && !hasCategories(m)),
-        inside: all.flatMap(marksOf).some(p => isObject(p.place) && p.place.in !== undefined),
-        panels: all.some(d => Boolean(d.facets?.panels)),
-        locales: [...new Set([...all.filter((d, i) => i == 0 || d.locale != null).map(d => d.locale ?? undefined),
-            ...[...choices(written, written?.locale), ...all.map(d => d.language).filter(l => !isExpressionText(l)),
-                ...[...all, written].flatMap(d => choices(written, d?.language))].filter(isLocale)])],
+        colors: some([...of(dims, 'scale', 'interpolator'), ...of(dims, 'scale', 'scheme'), ...of(dims, 'scheme')], s => !ownScheme(s)),
+        more: some(of(dims, 'scale', 'type'), t => later(scales, scaleNames, t)) || some(of(marks, 'curve'), c => later(curves, curveNames, c)),
+        coords: [...new Set([...engine ? [engine.coord ?? undefined] : [], ...at(written, 'coord').filter(c => Object.hasOwn(coords, c))])],
+        geo: at(written, 'geo', 'data').some(Boolean),
+        transforms: at(written, 'transform').some(Boolean),
+        colorLegend: Boolean(engine && dimsOf(engine).some(m => m.legend && !hasCategories(m))) || colorLegends(branches, written, marks),
+        inside: of(marks, 'place', 'in').length > 0,
+        panels: [...at(written, 'panels'), ...at(written, 'facets', 'panels')].some(p => Array.isArray(p) && p.some(isObject)),
+        locales: [...new Set([...engine ? [engine.locale ?? undefined] : [],
+            ...[...at(written, 'locale'), ...at(written, 'language')].filter(l => typeof l == 'string' && !isExpressionText(l) && isLocale(l))])],
     };
+};
+
+// a dim of any branch of the definition as written (see requirements)
+// which can have a legend of a scale of colors: a legend (written, or by
+// default of a dim a fill or a stroke of a mark names, see legendsOf of
+// utils/language.js) and a scale or a type of numbers or dates, which
+// the translation gives no categories of the data
+const colorLegends = ({ at }, written, marks) => {
+    const named = new Set(marks.flatMap(m => [...at(m, 'fill'), ...at(m, 'stroke')]).filter(n => typeof n == 'string'));
+    return at(written, 'dims').filter(isObject).some(dims => Object.keys(dims).some(n => at(dims, n).filter(isObject).some(d => {
+        const legends = Object.hasOwn(d, 'legend') ? at(d, 'legend') : [undefined];
+        return legends.some(l => l === undefined ? named.has(n) : Boolean(l)) && !hasCategories(d)
+            && (at(d, 'scale').some(s => s !== undefined && s !== false) || at(d, 'type').some(t => t == 'numeric' || t == 'date'));
+    })));
 };
 
 // a tag of a locale, built in or of Intl, see checkLocale (no question to
@@ -381,7 +387,7 @@ const loadParts = need => {
 // of the load, e.g. of an unknown coordinate system
 const prefetch = def => {
     try {
-        const need = requirements(def, def, [def]);
+        const need = requirements(null, def);
         loadParts({ ...need, colorLegend: false, coords: need.coords.filter(c => !isExpressionText(c)), locales: need.locales.filter(isLocale) });
         if (schemaMajor(def.$schema) === 5)
             lazy.v5().catch(() => {});
@@ -437,8 +443,7 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
 
     // the merged definition (`authored`), resolved with its globals,
     // translated and normalized as the engine reads it, see
-    // utils/language.js and utils/normalize.js, with the definitions of all
-    // values of its controls
+    // utils/language.js and utils/normalize.js
     const authored = await resolveParents(JSON.parse(JSON.stringify(def)), url, fetchText, prefetch);
     const name = url === undefined ? 'inline definition' : url;
     const engine = make => {
@@ -449,19 +454,8 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
         }
     };
     // (an own copy, see compile, it is changed by prepare), again with the
-    // types of the rows (`typedOf` of `authored`, see pieTypes); the
-    // variants are kept with the definition as text too (see keptOf of
-    // utils/compile.js), a definition mounted again resolves none again
-    const build = () => {
-        const own = engine(() => compile(authored, namesOf(authored), markTypes));
-        const kept = keptOf(authored, markTypes);
-        if (kept.variants === undefined) {
-            own[variantsOf] = engineVariants(resolvedVariants(authored), own, v => engine(() => compileResolved(v, markTypes, authored[typedOf])));
-            kept.variants = JSON.stringify(own[variantsOf].slice(1));
-        } else
-            own[variantsOf] = [own, ...JSON.parse(kept.variants)];
-        return own;
-    };
+    // types of the rows (`typedOf` of `authored`, see pieTypes)
+    const build = () => engine(() => compile(authored, namesOf(authored), markTypes));
     // the check of the definition (as written) with the rows, e.g.
     // of years as dates, see load, it is loaded meanwhile
     const validate = async rows => (await checks)?.validateDef(authored, rows)
@@ -469,36 +463,18 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
     return { url, defOrg: build(), authored, validate, build };
 };
 
-// the parts of a resolved definition the variants are needed for (see
-// variants of utils/def.js): the columns, the types and the categories of
-// the dims, the files of marks and transforms, the requirements of the load
-// (coordinate systems, maps, transforms, locales), see requirements
-const variantParts = v => JSON.stringify([v.dims, v.marks, v.filter, v.transform, v.geo, v.coord, v.locale, v.language, v.facets,
-    v.hover, v.data, v.dataFormat]);
-
-/**
- * The variants of the definition of the values of its controls as the
- * engine reads them (`engine(v)`, translated and normalized), the first one
- * is the one of the globals (`own`); a variant whose parts of variantParts
- * are the ones of an earlier variant is left out, e.g. the years of a
- * slider which only change the title, so only the ones which differ are
- * translated and normalized.
- */
-const engineVariants = (resolved, own, engine) => {
-    const seen = new Set();
-    return resolved.flatMap((v, i) => {
-        const key = variantParts(v);
-        if (seen.has(key))
-            return [];
-        seen.add(key);
-        return [i == 0 ? own : engine(v)];
-    });
+// a definition as written which has arcs in a branch of its expressions
+// another value of the globals chooses (see possible of utils/resolve.js),
+// stacked arcs of a column of names are a rose, see pieTypes
+const mayArc = (written, globals) => {
+    const { marks, chosen, switched, at } = possible(written, globals);
+    return marks().filter(m => chosen(m) || switched(m.type)).some(m => at(m, 'type').some(t => typeof t == 'string' && /(^|:)arc$/.test(t)));
 };
 
 // the rows of the data of the attribute or of the url of the definition,
 // the format by default the one of the extension of its url, parquet is
 // read in the columns which are used
-const loadRows = async (defOrg, url, data) => {
+const loadRows = async (defOrg, authored, url, data) => {
     let format = defOrg.dataFormat;
     let rows;
     let warn;
@@ -513,11 +489,11 @@ const loadRows = async (defOrg, url, data) => {
         format = dataFormat(dataUrl, format);
         warn = dataWarning(url, `'${dataUrl}'`);
         // (the rows of a url are shared by the charts of its file, see fetchRows)
-        rows = await fetchRows(dataUrl, format, usedColumns(defOrg), warn);
+        rows = await fetchRows(dataUrl, format, usedColumns(defOrg, authored), warn);
     } else {
         const source = own ? 'of the definition' : 'of the attribute';
         warn = dataWarning(url, source);
-        rows = raw(await readData(data, format, source, usedColumns(defOrg), warn));
+        rows = raw(await readData(data, format, source, usedColumns(defOrg, authored), warn));
     }
     // a chart of no rows is blank, a text of `empty` says why; not of rows
     // of the page, e.g. none while they are loaded
@@ -527,22 +503,30 @@ const loadRows = async (defOrg, url, data) => {
     return rows;
 };
 
-// the data of marks of their own, e.g. events, and of the lookups of
-// transforms, also of the other values of the controls, by their url relative
-// to the def, the rows are not evaluated as the ones of the definition, see
-// layout.js
-const loadFiles = async (defOrg, url) => {
-    const all = variants(defOrg);
-    const withFiles = [
-        ...all.flatMap(d => [d.marks ?? []].flat()).filter(p => typeof p?.data == 'string'),
-        ...all.flatMap(d => [d.transform ?? []].flat()).filter(t => t?.type == 'lookup' && typeof t.data == 'string'),
-    ];
-    return new Map(await Promise.all([...new Set(withFiles.map(p => p.data))].map(async data => {
-        const dataUrl = resolveUrl(data, url);
-        const format = dataFormat(dataUrl, withFiles.find(p => p.data == data).dataFormat);
-        return [data, await fetchRows(dataUrl, format, null, dataWarning(url, `'${dataUrl}'`))];
-    })));
+// the files of a definition as written (`written`), of every branch of its
+// expressions (see possible of utils/resolve.js), so also of the other
+// values of its controls: the data of marks of their own, e.g. events, and
+// of the lookups of transforms, [data, its format], and the geometries of
+// maps (`geo`), [its key (see geoData), its url or itself]
+const filesOf = (written, globals = null) => {
+    const branches = possible(written, globals);
+    const { at } = branches;
+    const ofParts = parts => parts.flatMap(p => at(p, 'data').filter(d => typeof d == 'string').map(d => [d, at(p, 'dataFormat')[0]]));
+    const files = [...ofParts(branches.marks()),
+        ...ofParts(at(written, 'transform', '[]').filter(t => isObject(t) && at(t, 'type').includes('lookup')))];
+    const geometries = at(written, 'geo', 'data').filter(Boolean).map(d => [geoData({ data: d }), d]);
+    // (the format of the first part of a file)
+    const first = list => [...list.reduce((m, [k, v]) => m.has(k) ? m : m.set(k, v), new Map())];
+    return { files: first(files), geometries: first(geometries) };
 };
+
+// the data of marks of their own and of the lookups of transforms (see
+// filesOf) by their url relative to the def, the rows are not evaluated as
+// the ones of the definition, see layout.js
+const loadFiles = async (written, url, globals) => new Map(await Promise.all(filesOf(written, globals).files.map(async ([data, format]) => {
+    const dataUrl = resolveUrl(data, url);
+    return [data, await fetchRows(dataUrl, dataFormat(dataUrl, format), null, dataWarning(url, `'${dataUrl}'`))];
+})));
 
 /**
  * The prepared definition of the rows with the state and the globals of the
@@ -651,19 +635,16 @@ const columnRefs = (prepared, rows, columns) => {
     return [...new Set(attributeNames(prepared))].filter(n => known.has(n) && !own.has(n));
 };
 
-// the geometries of maps of the definition and of the other values of its
-// controls, of the url of GeoJSON or TopoJSON or itself, by their key (see
-// geoData), a control can switch to another one, e.g. of other regions
-const loadGeometries = async (defOrg, url) => {
-    const data = [...new Map(variants(defOrg).filter(d => d.geo?.data).map(d => [geoData(d.geo), d.geo.data])).entries()];
-    return new Map(await Promise.all(data.map(async ([key, json]) => {
-        if (typeof json == 'string') {
-            const geoUrl = resolveUrl(json, url);
-            json = parseDef(await fetchText(geoUrl), `'${geoUrl}'`, 'geometry');
-        }
-        return [key, json];
-    })));
-};
+// the geometries of maps of the definition (see filesOf) by their key, of
+// the url of GeoJSON or TopoJSON or itself, a control can switch to another
+// one, e.g. of other regions
+const loadGeometries = async (written, url, globals) => new Map(await Promise.all(filesOf(written, globals).geometries.map(async ([key, json]) => {
+    if (typeof json == 'string') {
+        const geoUrl = resolveUrl(json, url);
+        json = parseDef(await fetchText(geoUrl), `'${geoUrl}'`, 'geometry');
+    }
+    return [key, json];
+})));
 
 // the geometry of a map of the prepared definition, see coords/geo.js, its
 // features are the ones of its part `geo`, null without one
@@ -688,10 +669,10 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     let loaded;
     try {
         loaded = await Promise.all([
-            loadParts(requirements(defOrg, authored)),
-            loadRows(defOrg, url, data),
-            loadFiles(defOrg, url),
-            loadGeometries(defOrg, url),
+            loadParts(requirements(defOrg, authored, globals)),
+            loadRows(defOrg, authored, url, data),
+            loadFiles(authored, url, globals),
+            loadGeometries(authored, url, globals),
         ]);
     } catch (error) {
         // the warnings of the check also if a part could not be loaded,
@@ -704,8 +685,9 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     let ready;
     try {
         // a stacked arc of a column of names is a rose, of the types of the
-        // rows of every resolution (see typedOf), of the load translated again
-        if ([defOrg, ...(defOrg[variantsOf] ?? [])].some(d => pieDims(d).length > 0)) {
+        // rows of every resolution (see typedOf), of the load translated
+        // again, of a definition which has arcs in any branch (see possible)
+        if (pieDims(defOrg).length > 0 || mayArc(authored, globals)) {
             authored[typedOf] = (d, names) => pieTypes(d, rows, files, names);
             defOrg = build();
         }

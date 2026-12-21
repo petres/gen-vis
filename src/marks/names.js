@@ -22,7 +22,7 @@ const markAliases = ['point', 'label', 'cell', 'tick'];
 const typeOf = (type, coord) => {
     if (typeof type != 'string')
         return type;
-    if (type.includes(':'))
+    if (coordOf(type) !== undefined)
         return type;
     if (type == 'point')
         return coord == 'polar' ? 'polar:circle' : coord == 'geo' ? 'geo:circle' : 'svg:circle';

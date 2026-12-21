@@ -5,15 +5,10 @@ import { requirements } from '@/utils/load';
 import * as d3 from '@/utils/d3';
 import { curves } from '@/utils/draw';
 import { translate } from '@/utils/language';
-import { resolve, variants, namesOf } from '@/utils/resolve';
-import { variantsOf } from '@/utils/def';
+import { resolve, namesOf } from '@/utils/resolve';
 
-// the definition of the engine with the ones of all values of its controls, as the load keeps them
-const engineOf = source => {
-    const engine = translate(resolve(source, namesOf(source)));
-    engine[variantsOf] = variants(source).map(translate);
-    return engine;
-};
+// the parts of a definition as written and of its engine's form, as the load reads them
+const need = source => requirements(translate(resolve(source, namesOf(source))), source);
 
 // a definition of a dim of a scale and a line of a curve
 const def = (type, curve = 'linear') => ({
@@ -34,13 +29,12 @@ describe('Z7: the rare scales and curves are loaded with the definitions which n
 
     test('also through a control which switches the type', () => {
         const switched = { ...def('@t'), controls: [{ global: 't', values: ['linear', 'log'] }] };
-        expect(requirements(engineOf(switched)).more).toBe(true);
-        expect(requirements(engineOf({ ...switched, controls: [{ global: 't', values: ['linear', 'time'] }] })).more).toBe(false);
-        // (D7) of two controls together, which no variant of one control has
+        expect(need(switched).more).toBe(true);
+        expect(need({ ...switched, controls: [{ global: 't', values: ['linear', 'time'] }] }).more).toBe(false);
+        // (D7) of two controls together, of the branches of the expression
         const controls = [{ global: 'a', values: ['on', 'off'] }, { global: 'b', values: ['on', 'off'] }];
         const both = { ...def("=if(@a == 'on' and @b == 'on', 'log', 'linear')"), globals: { a: 'off', b: 'off' }, controls };
-        expect(requirements(engineOf(both), both).more).toBe(true);
-        expect(requirements(engineOf(both)).more).toBe(false);
+        expect(need(both).more).toBe(true);
     });
 
     test('the common ones need nothing', () => {

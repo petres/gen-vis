@@ -1,14 +1,15 @@
-export { mergeAll, sameValue, prepareDef, applyResolved, variants, variantsOf, selectedEntry, formatOf, symbolOf, symbolShape, inLanguage, languageOf };
+export { mergeAll, sameValue, prepareDef, applyResolved, selectedEntry, formatOf, symbolOf, symbolShape, inLanguage, languageOf };
 
 import { deepMerge, mergeAll as mergeParts } from '@/utils/merge';
 import { ownColors, schemeColors, schemeNames } from '@/utils/d3';
 import { comparison, isObject, sameValue } from '@/utils/values';
-import { defaultScaleType, hasCategories } from '@/utils/normalize';
+import { defaultScaleType, dimPartExpected, dimParts, hasCategories } from '@/utils/normalize';
 import { isMatch, operators, refNames } from '@/utils/expr';
 import { formatExpression, isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { hasLocale } from '@/utils/locale';
 import { entryOf, optionKeys } from '@/utils/language';
 import { namesOf } from '@/utils/resolve';
+import { globalParts } from '@/utils/channels';
 import { fillTemplate } from '@/utils/templates';
 import { compile } from '@/utils/compile';
 import { height as defaultHeight } from '@/schema/defaults';
@@ -104,7 +105,7 @@ const controlsMerge = (target, source, options) => {
 
 // the name of the global of a reference, e.g. `year` of "@year",
 // "@globals.year" and "@year:name" (a field of its selected entry)
-const globalOfRef = ref => ref.slice(1).replace(/^globals\./, '').split(':')[0];
+const globalOfRef = ref => globalParts(ref).dim;
 
 // a `match` of a global at a leaf: its reference, cases and default, of
 // the string syntax ("=match(@values, {share: '.1%'})") or of an operator
@@ -386,11 +387,11 @@ const namedRanks = (ranks, name, lists) => {
 const prepareDim = (m, name, dataKeys = () => [], marks = [], symbols = {}, rankLists = {}) => {
     object(m, `dims.${name}`, `a dim, e.g. { "column": "value", "type": "numeric" }`);
     // null or false removes a part, e.g. the hover of a parent
-    ['scale', 'axis', 'legend', 'hover'].forEach(k => {
+    dimParts.forEach(k => {
         if (m[k] === null || m[k] === false)
             delete m[k];
         else if (m[k] !== undefined)
-            object(m[k], `dims.${name}.${k}`, k == 'scale' ? 'an object, e.g. {}' : 'an object, e.g. {}, true (of the defaults), null or false (none)');
+            object(m[k], `dims.${name}.${k}`, dimPartExpected(k));
     });
     if (hasCategories(m)) {
         // the props of a category (`categoryProps`, by its key): the color of
@@ -563,8 +564,6 @@ const prepareMarks = (marks, annotations, files, panels) => {
  */
 const prepareDef = (def, options = {}) => {
     const org = JSON.parse(JSON.stringify(def));
-    if (def[variantsOf])
-        org[variantsOf] = def[variantsOf];
     // the values of the controls, also without globals of the definition
     def.globals ??= {};
     // a control without entries has none
@@ -653,13 +652,6 @@ const textsIn = (name, part, language) => {
 
 // the parts of a definition which the globals can change, see resolvedParts
 const patchable = [...optionKeys, 'dims', 'marks', 'stacks', 'annotations', 'filter', 'facets', 'geo', 'transform'];
-
-// the definitions of the engine of all values of the controls of a
-// definition, kept on the one of its load (see load of utils/load.js), e.g.
-// to load the parts any of them needs, see requirements of utils/load.js,
-// the definition itself without them
-const variantsOf = Symbol('variants');
-const variants = def => def[variantsOf] ?? [def];
 
 // the entry of a control of the value of its global, undefined if
 // there is none

@@ -5,7 +5,7 @@ import { resolve, namesOf } from '@/utils/resolve';
 import { translate, checkDims } from '@/utils/language';
 import { normalize } from '@/utils/normalize';
 import { evaluate } from '@/utils/expr';
-import { sameValue, applyResolved, variantsOf, formatOf, mergeAll, prepareDef, selectedEntry, variants } from '@/utils/def';
+import { sameValue, applyResolved, formatOf, mergeAll, prepareDef } from '@/utils/def';
 import { fillTemplate, templateRefs } from '@/utils/templates';
 import { parseExpression } from '@/utils/expr-parse';
 
@@ -320,16 +320,6 @@ describe('column templates', () => {
         expect(names).not.toHaveProperty('group:globals');
         expect(fillTemplate('relative to {group:name} ({group})', names)).toBe('relative to EU-27 (eu)');
         expect(templateRefs('{group:name}')).toEqual(['group']);
-    });
-});
-
-describe('variants and selectedEntry', () => {
-    test('the definitions of the engine of all values of the controls of the load, the definition itself without them', () => {
-        const def = { dims: { y: { column: 'value' } } };
-        expect(variants(def)).toEqual([def]);
-        const own = { dims: { y: { column: 'value' } } };
-        own[variantsOf] = [own, { dims: { y: { column: 'share' } } }];
-        expect(variants(own)).toEqual([own, { dims: { y: { column: 'share' } } }]);
     });
 });
 

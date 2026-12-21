@@ -5,8 +5,6 @@ in the CHANGELOG.
 
 ## Wrong results
 
-- **A part which only a combination of two controls needs is not loaded**, see "the variants of the
-  controls" of [architecture.md](architecture.md).
 - **A dim of `type: "date"` with a band scale** is an error; a band per date works only as
   categories (without the type), which the check says now. A real band scale of dates touches the
   normalization, the language, the scales, the formats and the hover. (Medium, a design question.)

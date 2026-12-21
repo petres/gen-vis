@@ -395,7 +395,8 @@ describe('validateDef', () => {
             'dims.y.hover: expected an object, e.g. {}, true (of the defaults), null or false (none)',
             `annotations[0]: expected an annotation, e.g. { "type": "line", "y": 0 }`,
             "dims.x.scale.type: unknown scale 'implicit', e.g. 'linear', 'time' or 'band'",
-            'marks[1].by: expected a dim or a list of dims, e.g. ["land"]',
+            // (an error: the draw refuses it in the same words, see byProblems of utils/language.js)
+            'marks[1].by: expected a dim or a list of dims, e.g. "land", not 1',
             "controls[0].values: no value of 'a'",
             `controls[1].values: expected a list of entries or the column of the values, e.g. { "column": "year" }`,
             "locale: expected 'de', 'en', a language of Intl, e.g. 'fr', or an object with a 'base' locale",

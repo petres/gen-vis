@@ -3,14 +3,6 @@
 From the outside review of 2026-11-12 (an architecture reviewer who had not seen the code) and the
 review of the release of 2026-11-10. Ranked by value for effort.
 
-## The variants of the controls of columns (medium)
-
-The load resolves the definition once per value of a control, one control at a time, and reads the
-choices of its expressions as written (D7 of the review of 6.0: a part which only a combination of
-two controls needs is loaded too). Controls of the values of a column have no variants at all: a part
-which only one of their values needs is not loaded (a part is loaded when a control changes to a
-value which needs it: `applyControls` becomes asynchronous).
-
 ## The components are large closures (medium)
 
 From the general review of 2026-12-13 and D12 of the review of 6.0: `createGenVis` and `createVis` are
@@ -24,11 +16,21 @@ the first hover (S1), which change the same lines.
 
 - **`validate.js` (~1,950 lines) and `data.js` (~1,330)** have clear seams: the schema walker, dims and
   scales, formats and dates, marks, transforms, the resolved context, the attribute warnings; of
-  `data.js` the parse, the dates, convert, the filters, the values, the types. A duplicate on the way:
-  two `checkDims` (`language.js` throws, `validate.js` warns). (Mechanical.)
+  `data.js` the parse, the dates, convert, the filters, the values, the types. (Mechanical.)
 
 - **About eleven caches keyed by identity** (WeakMaps) around a layout which is computed as a whole.
-- **The table of the props of a dim** is kept in three files.
+  Listed 2026-12-21: none is redundant after the two stages of the layout (D10) and the compile cache
+  (S9), which caches definitions, not draws. Work of the geometry stage of another width on the rows
+  the rows stage kept: the values of the domains (`valueCache` of `utils/scales.js`) and the rows of
+  the filter of a mark (`markRowsKept` of `utils/rows.js`); they go when the rows stage computes
+  the values of the domains and the rows of the marks itself (then the geometry reads them, no
+  cache). One computation of a draw for two readers: the points of stacked areas
+  (`stackedPoints` of `marks/elements.js`, the areas and the labels inside), the annotations of a
+  facet (`drawn` of `marks/annotations.js`, the margins and the draw), the poles of the labels of
+  a map (`poles` of `coords/geo-map.js`). The identity of the elements of a transition: `ids` of
+  `utils/draw.js`, `onceRows` and `ownRowsKept` of `utils/rows.js`. Once per object: the typed
+  channels of the props (`channelsKept` of `utils/channels.js`), the compiled expressions (`compiled`
+  of `utils/expr.js`), the integer keys of a geometry (`integerKeys` of `marks/geo.js`).
 
 ## Later
 

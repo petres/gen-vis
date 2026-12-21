@@ -19,7 +19,7 @@ import { createLazyHover } from "@/comp/lazy-hover";
 // annotation (its mark of the engine) the one of its types
 const unknownType = (path, type, coord) => coordOf(type) == 'annotation'
     ? fail(path, 'annotationType', kindOf(type), Object.keys(markTypes).filter(t => coordOf(t) == 'annotation').map(kindOf))
-    : fail(path, 'markType', type, String(type).includes(':') ? Object.keys(markTypes).filter(t => coordOf(t) != 'annotation') : shortNames(coord));
+    : fail(path, 'markType', type, coordOf(type) !== undefined ? Object.keys(markTypes).filter(t => coordOf(t) != 'annotation') : shortNames(coord));
 
 // the elements in an element are removed
 const removeElements = node => [...node.children].forEach(c => c.remove());
