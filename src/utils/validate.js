@@ -1810,6 +1810,20 @@ const checkUnseen = ctx => {
                             + (transformed.get(def)?.has(column) ? `a value for them of the transform which makes the column draws them, e.g. 'no' instead of null` : 'a value for them in the data draws them'));
                 });
     });
+    // a fixed domain of a position of numbers with values outside of it: their
+    // marks are drawn over the axes and the margins, unless they clip (E11)
+    if (known && def.filter === undefined && !ctx.marks.some(([, p]) => p.clip || p.filter !== undefined || p.stack))
+        Object.entries(dims).filter(([n, m]) => m.scale?.orientation !== undefined && m.type == 'numeric' && !m.stacked && Array.isArray(authored?.dims?.[n]?.domain)
+            && authored.dims[n].domain.length == 2).forEach(([n, m]) => {
+            const [lo, hi] = authored.dims[n].domain;
+            const column = columnOf(ctx, m);
+            if ((typeof lo != 'number' && lo !== null) || (typeof hi != 'number' && hi !== null) || column === undefined)
+                return;
+            const outside = columnValuesOf(ctx, column).map(toNumber).filter(v => Number.isFinite(v) && ((lo !== null && v < Math.min(lo, hi ?? lo)) || (hi !== null && v > Math.max(hi, lo ?? hi))));
+            if (outside.length > 0)
+                warn(`dims.${n}.domain`, `${outside.length} value${outside.length > 1 ? 's' : ''} of the column '${column}' ${outside.length > 1 ? 'are' : 'is'} outside of the domain ${JSON.stringify([lo, hi])}, e.g. ${outside[0]}: `
+                    + `their marks are drawn beyond the plot area, over the axes; "clip": true of a mark cuts them at its edge, a wider domain (or null of an end) shows them`);
+        });
     // a position of numbers with a legend: the legend makes its values categories
     Object.entries(dims).filter(([n, m]) => m.scale?.orientation !== undefined && authored?.dims?.[n]?.legend && authored.dims[n].type === undefined && known)
         .forEach(([n, m]) => {

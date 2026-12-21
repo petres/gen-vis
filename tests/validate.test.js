@@ -1525,3 +1525,15 @@ describe('the mistakes neither the check nor the draw saw (E10 of review-6.0, ea
         expect(validateDef(line({}, { filter: { country: 'Austria' } }), rows)).toEqual([]);
     });
 });
+
+describe('a fixed domain neither clips nor warned (E11 of review-6.0, ease ch05)', () => {
+    const rows = [{ year: 2020, share: 0.4 }, { year: 2021, share: 1.2 }];
+    const def = (y, mark = {}) => ({ dims: { x: { column: 'year', type: 'categorical' }, y }, marks: [{ type: 'bar', ...mark }] });
+    test('values outside of the domain of a position: a warning, not of marks which clip', () => {
+        expect(validateDef(def({ column: 'share', domain: [0, 1] }), rows)).toEqual([
+            `dims.y.domain: 1 value of the column 'share' is outside of the domain [0,1], e.g. 1.2: their marks are drawn beyond the plot area, over the axes; "clip": true of a mark cuts them at its edge, a wider domain (or null of an end) shows them`]);
+        expect(validateDef(def({ column: 'share', domain: [0, 1] }, { clip: true }), rows)).toEqual([]);
+        expect(validateDef(def({ column: 'share', domain: [0, null] }), rows)).toEqual([]);
+        expect(validateDef(def({ column: 'share', domain: [0, 2] }), rows)).toEqual([]);
+    });
+});

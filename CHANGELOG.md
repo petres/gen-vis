@@ -384,6 +384,11 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   dim which no row has (`marks[0].filter.country: 'Autria' is no value of the dim 'country' in the
   data, the filter keeps no row of it, did you mean 'Austria'?`). The check part is 1.2 kB gzip
   larger (49.23 kB, budget 48.1 → 49.3); the first load is unchanged.
+- E11: the check warns of the values of a column outside of a fixed `domain` of a position (`"domain":
+  [0, 1]` of shares above 1, ease ch05), whose marks are drawn beyond the plot area, over the axes,
+  unless a mark has `"clip": true` (the draw neither clips nor warns). The check part is 0.23 kB gzip
+  larger (budget 49.3 → 49.5); the first load is the same code, its brotli size moves with the names
+  (hashes) of the chunks it imports by about 0.15 kB (98.005 kB, budget 98.0 → 98.1).
 - E13: `gen-vis check <directory>` checks the definitions below it (the JSON files of a `$schema`
   of gen-vis or a `parent`, without the ones which are a parent of another one there, e.g. a
   shared `_base.json`, and without other JSON, e.g. data); it answered `invalid JSON: EISDIR`. A
