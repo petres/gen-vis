@@ -204,6 +204,12 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
 - Z9: the reader of parquet (a part of its own) is requested together with the data of a `.parquet`
   url or of `dataFormat: "parquet"`, not after the bytes arrived: one round trip less before a chart of
   parquet draws (a line of 50,000 dates from parquet with 40 ms per request: cold −15 %). +23 bytes.
+- S6: the parts a file of the chain of a definition needs by itself (as written, `requirements` of
+  D7: a coordinate system, the colors, the rare scales, the transforms, maps, panels, the labels
+  inside areas, a locale; the reader of gen-vis 5 of a file of 5) are requested as soon as its text
+  is read, together with its data and its parents, no more after the chain is merged and compiled;
+  the load asks again for what the merged definition needs (the same requests, a part only the
+  merge decides is loaded then). +25 bytes gzip.
 - Measured and dropped: the first measure of the charts of a page in one pass (a stub without any
   measure changes nothing measurable, see review-6.0.md section 3); its item of
   `docs/todo/speed-size.md` is gone.

@@ -168,11 +168,14 @@ const read5 = new Set();
 // the parents of a merged definition (of resolveParents), in their order,
 // e.g. so the check tells a part of a shared parent from one of its own
 const parentsOf = new WeakMap();
-const resolveParents = async (def, url, load = fetchText) => {
+// `onPart(def)` is called with every part as written as soon as it is read,
+// see prefetch
+const resolveParents = async (def, url, load = fetchText, onPart = null) => {
     const parts = [];
     const included = new Set();
     const add = async (def, url, ancestors, child) => {
         checkVersion(def, url === undefined ? 'the inline definition' : `'${url}'`);
+        onPart?.(def);
         const part = { def, url, child, major: def?.$schema === undefined ? undefined : schemaMajor(def.$schema) };
         const parents = [def.parent ?? []].flat().map(p => resolveUrl(p, url));
         const texts = new Map(parents.filter(u => !included.has(u)).map(u => [u, Promise.resolve().then(() => load(u))]));
@@ -367,6 +370,22 @@ const loadParts = need => {
     return loaded;
 };
 
+// the parts a file of the chain of a definition needs by itself (as
+// written, see requirements, and the reader of gen-vis 5 of a file of 5),
+// asked for as soon as its text is read, together with its data and its
+// parents, not after the chain is merged and compiled; the load asks for
+// what the definition needs again (the same requests), an error is the one
+// of the load, e.g. of an unknown coordinate system
+const prefetch = def => {
+    try {
+        loadParts(requirements(def));
+        if (schemaMajor(def.$schema) === 5)
+            lazy.v5().catch(() => {});
+    } catch {
+        // (a definition the load reads as an error)
+    }
+};
+
 // an error of the engine's form with the path of the definition, where
 // they differ (the attributes of a mark, see authoredPath), e.g.
 // "marks[0].fill: ..." of "marks[0].props.fill: ..."
@@ -415,7 +434,7 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
     // translated and normalized as the engine reads it, see
     // utils/language.js and utils/normalize.js, with the definitions of all
     // values of its controls
-    const authored = await resolveParents(JSON.parse(JSON.stringify(def)), url);
+    const authored = await resolveParents(JSON.parse(JSON.stringify(def)), url, fetchText, prefetch);
     const name = url === undefined ? 'inline definition' : url;
     const engine = make => {
         try {

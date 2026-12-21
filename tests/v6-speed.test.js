@@ -226,3 +226,39 @@ describe('the reader of parquet is requested with the data, not after it (Z9)', 
         }
     });
 });
+
+describe('the parts of a file are requested when its text is read, with its parents and data (S6)', () => {
+    test('before the parents arrive, the parts of each file of the chain', async () => {
+        const { createStore } = await import('@/store');
+        const inside = vi.spyOn(lazy, 'inside');
+        const panels = vi.spyOn(lazy, 'panels');
+        const answers = new Map();
+        vi.stubGlobal('fetch', vi.fn(url => new Promise(r => answers.set(url, r))));
+        const answer = async (url, text) => {
+            await vi.waitFor(() => expect(answers.has(url)).toBe(true));
+            answers.get(url)({ ok: true, text: async () => text });
+        };
+        try {
+            clearCache();
+            const child = { parent: 'base.json', data: 'data.csv', marks: [{ type: 'area', id: 'a' }, { type: 'text', text: '@k', place: { in: 'a' } }] };
+            const base = { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', dims: { x: 'x', y: 'y', k: 'k' },
+                facets: { panels: [{ dims: ['y'] }] } };
+            const store = createStore();
+            const loaded = store.init({ defUrl: 'http://localhost/c.json' });
+            await answer('http://localhost/c.json', JSON.stringify(child));
+            await vi.waitFor(() => expect(answers.has('http://localhost/base.json')).toBe(true));
+            // the parent is not there yet, the part the child names is asked for, the one of the parent not
+            expect(inside).toHaveBeenCalled();
+            expect(panels).not.toHaveBeenCalled();
+            await answer('http://localhost/base.json', JSON.stringify(base));
+            await vi.waitFor(() => expect(panels).toHaveBeenCalled());
+            await answer('http://localhost/data.csv', 'x,y,k\n1,2,a\n2,3,a');
+            await loaded.catch(() => {});
+        } finally {
+            clearCache();
+            vi.unstubAllGlobals();
+            inside.mockRestore();
+            panels.mockRestore();
+        }
+    });
+});
