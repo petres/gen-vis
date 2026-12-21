@@ -311,8 +311,7 @@ const marksOf = d => [d?.marks ?? []].flat().filter(isObject);
  * (`panels`, see utils/panels.js) and the locales (`locales`, the one of the
  * definition first, also the languages of the texts which are locales).
  */
-const requirements = (defOrg, written = defOrg) => {
-    const all = variants(defOrg);
+const requirements = (defOrg, written = defOrg, all = variants(defOrg)) => {
     // the values of a part of the dims or the marks (`of`) of the variants
     // and the choices of the definition as written which are `known`
     const values = (of, get, known = () => true) => [...all.flatMap(of).map(get), ...of(written).flatMap(p => choices(written, get(p)).filter(known))];
@@ -378,7 +377,8 @@ const loadParts = need => {
 // of the load, e.g. of an unknown coordinate system
 const prefetch = def => {
     try {
-        loadParts(requirements(def));
+        const need = requirements(def, def, [def]);
+        loadParts({ ...need, colorLegend: false, coords: need.coords.filter(c => !isExpressionText(c)), locales: need.locales.filter(isLocale) });
         if (schemaMajor(def.$schema) === 5)
             lazy.v5().catch(() => {});
     } catch {
