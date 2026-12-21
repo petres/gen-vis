@@ -7,8 +7,8 @@ export declare function resolveParents(def: Definition, url: string, load?: (url
 export declare function validateDef(def: Definition, rows?: Record<string, unknown>[] | null): string[] & { readonly findings: CheckFinding[] };
 /** A finding of validateDef: `path` null of a message without one. */
 export interface CheckFinding { severity: 'error' | 'warning'; id?: string; path: string | null; message: string }
-/** The definition with the expressions of its globals evaluated, `names` are the globals and the fields of the selected entries (`year:name`, `globals.year`), the other expressions stay. */
-export declare function resolve(def: Definition, names: Record<string, unknown>): Definition;
+/** The definition with the expressions of its globals evaluated, `names` are the globals and the fields of the selected entries (`year:name`, `globals.year`), by default the ones of the defaults of its globals and controls (what `variants(def)[0]` of 5 gave); the other expressions stay. */
+export declare function resolve(def: Definition, names?: Record<string, unknown>): Definition;
 export declare function registerMarkType(name: string, type: MarkType): void;
 /** A mark type by its name, also as written in a definition of the coordinate system `coord` ("cartesian" by default), e.g. "bar" or "cell": its full name, its coordinate system ("svg" of the elements of every one, "annotation"), its kind and whether its marks are areas filled with the color of their category (bars, areas, arcs, regions, rects), e.g. for the colors of a house style; undefined of an unknown type. */
 export declare function markType(name: string, coord?: string): { name: string, coord: string | undefined, kind: string, filled: boolean } | undefined;

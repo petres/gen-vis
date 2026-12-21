@@ -504,6 +504,9 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   were switched to `on`, the mark type 'polar:line' was one of polar charts; also of `scale.type`,
   curves, schemes, interpolators, `locale` and `language`). The first load +0.16 kB gzip / +0.10 kB
   brotli, the choices (110.55 / 97.27 kB; budget 110.4 → 110.6, 97.2 → 97.3).
+- `resolve` of `/check` takes the names as an option: without them, the globals have their defaults
+  (what `variants(def)[0]` gave, see `docs/migration-6.md`, "In code"); energy-monitor builds the
+  titles of its pages this way.
 - D7 finished, the variants of the controls are gone: the load no longer resolves, translates and
   normalizes the definition once per value of every control (`variants` of `utils/resolve.js`, of
   `utils/def.js` and of `/check` with its type, `variantsOf`, `engineVariants`, `compileResolved`,

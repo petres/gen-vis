@@ -405,6 +405,18 @@ describe('the entry for scripts', () => {
         const merged = await check.resolveParents({ parent: 'base.json' }, 'http://h/def.json', () => JSON.stringify(def));
         expect(check.validateDef(merged)).toEqual([]);
     });
+
+    test('resolve: the expressions of the globals of their defaults, or of the names given', async () => {
+        const { resolve } = await import('@/check');
+        const source = {
+            globals: { unit: 'kt' },
+            controls: [{ type: 'select', global: 'unit', values: ['kt', 'TJ'] }],
+            title: 'Supply in {unit}',
+            subtitle: "=if(@unit == 'kt', 'by mass', 'by energy')",
+        };
+        expect(resolve(source)).toMatchObject({ subtitle: 'by mass' });
+        expect(resolve(source, { unit: 'TJ' })).toMatchObject({ subtitle: 'by energy' });
+    });
 });
 
 describe('controls of globals, coordinate systems and maps', () => {
