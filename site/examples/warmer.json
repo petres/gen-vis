@@ -15,7 +15,6 @@
     "subtitle": "Temperature in Austria, weighted by population, 4-week rolling mean: the difference of every day to its mean of 1991–2020, in °C",
     "source": "Source: ERA5, Copernicus Climate Change Service",
     "height": 380,
-    "locale": "en",
     "globals": {"selected": "2024"},
     "controls": [
         {
@@ -60,7 +59,7 @@
             "type": "bar",
             "id": "days",
             "width": "@x:step + 0.2",
-            "shape-rendering": "crispEdges",
+            "props": {"shape-rendering": "crispEdges"},
             "fill": "@y >= 0 ? '#D6452B' : '#2F6DB5'"
         },
         {

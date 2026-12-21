@@ -87,11 +87,13 @@ the pointer; a value of the other axis).
 
 ### Left as it is, on purpose
 
-- **Listed `categories` are all of them.** The check names the fix; a closed list is how
-  energy-monitor selects its series.
-- **The locale is `de`**, annotations are below the marks, a legend lists its categories also when
-  a filter removed their rows. The first pages say it (E12). Changing them would change every chart
-  for a gain on the first day only.
+- (**Listed `categories` are all of them** was in this list: in 6 the other values of the data
+  follow them, `"fromData": false` closes the list; `migrate` writes it into the definitions of 5,
+  section 5.)
+- Annotations are below the marks, a legend lists its categories also when a filter removed their
+  rows. The first pages say it (E12). Changing them would change every chart for a gain on the
+  first day only. (**The locale** was in this list as `de`: it is `en` in 6, `migrate` writes
+  `"locale": "de"`, section 5.)
 - **A band scale of dates**, `fit`, `overlap` and `place` of maps against labels of areas: not
   looked at closely enough to decide; they stay in `todo/language.md`.
 - **Annotations stay** as the short way to write reference lines, bands and texts. They are
@@ -158,7 +160,7 @@ Released as 5.x, each with its chain as today. A user of 5 gets all of it.
 |---|---|---|
 | 1 | **The package**: Z1 (one build), Z3 (the entry is the base), Z6 (the Vue adapter as an entry), Z10 (parquet codecs opt-in). **The language, the mechanical half**: the names and "expressions are strings" (E5, E6), errors of the check (E2), `$schema` of 6, `gen-vis migrate`, the lazy part which reads definitions of 5. *The language half is done (E5 but the stack keys, E6, `$schema` of 6, `gen-vis migrate`, the part `v5`), with the default of the legend (decision 2).* | everything downstream can be tried from here on |
 | 2 | **D10**: the prepared definition is not changed after `prepare`; the state of the user and the environment (width, font, inset, margins) are values of their own; the layout in two pure stages. The interface of `registerCoord`. | the stacks of alpha 3 are computed in the rows stage; the caches of the speed items sit on these two stages |
-| 3 | **D11**: typed channels, a stack per mark, the units of a channel (E3), E7 in full, D16 as far as it falls out. E8: the schema and the types per mark type, from descriptors. *Done: D11 (typed channels, a stack per mark), E3 (the units of a channel), E7.* | the rules of the language which need the new model |
+| 3 | **D11**: typed channels, a stack per mark, the units of a channel (E3), E7 in full, D16 as far as it falls out. E8: the schema and the types per mark type, from descriptors. *Done: D11 (typed channels, a stack per mark), E3 (the units of a channel), E7, E8 (the keys of each mark type, closed, the other attributes in `props`).* | the rules of the language which need the new model |
 | beta | the chain on branches of the downstream repos (section 6), the test with a fresh reader of the docs, benchmark and sizes against 5.4.0 in the CHANGELOG | |
 
 What 6.0 does not wait for: S5 (data in columns), S10 (a canvas for many marks), Z13 (annotations as
@@ -201,7 +203,10 @@ gen-vis migrate <files or directories> [--write] [--check] [--root <dir>] [--jso
 - **A file is migrated by itself**: the renames need no parents. A changed default (the legend)
   needs the resolved chain: `migrate` resolves each chart and writes the old default
   (`"legend": false`) into the root-most file of its chain which declares the dim and is migrated
-  in the same run, so a shared parent gets it once (the lead's decision of 2026-12-20).
+  in the same run, so a shared parent gets it once (the lead's decision of 2026-12-20). So does the
+  locale, `en` in 6: `"locale": "de"` into the root-most file of a chain without `locale` and
+  `language`; and the listed categories, open in 6: `"fromData": false` into the root-most file
+  which lists categories of a dim of a chain without `fromData`.
 - **Notes** for what it will not decide, with the path: a `scale.order` on a dim of colors, a
   number on a line it wrote as `literal(n)`.
 

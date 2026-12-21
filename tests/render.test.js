@@ -177,7 +177,7 @@ describe('rendering', () => {
         // the global `x` is also a dim, in the marks `@x` is the one of the row
         def.globals = { accent: 'green', x: 'global' };
         def.controls = [{ type: 'radio', global: 'accent', name: 'Farbe', values: [{ value: 'green', name: 'Grün' }, { value: 'black', name: 'Schwarz' }] }];
-        def.marks[1] = { ...def.marks[1], stroke: '@accent', 'data-x': '@x', 'data-width': '@totalWidth' };
+        def.marks[1] = { ...def.marks[1], stroke: '@accent', props: { 'data-x': '@x', 'data-width': '@totalWidth' } };
         def.dims.c.legend = { props: { 'data-accent': '@accent' } };
         def.annotations = [{ type: 'line', y: 2, props: { stroke: '@accent', 'stroke-width': '=@totalWidth * 0.005' } }];
         const el = await mount({ def, data: lineData });
@@ -238,7 +238,7 @@ describe('rendering', () => {
 
     test('categories of the data, colored by a scheme', async () => {
         const def = lineDef();
-        def.dims.c = { ...def.dims.c, fromData: true, scheme: 'Tableau10', categories: { Tirol: {} } };
+        def.dims.c = { ...def.dims.c, fromData: 'ascending', scheme: 'Tableau10', categories: { Tirol: {} } };
         const data = lineData + '\n2020,3,30,Salzburg\n2021,3,30,Salzburg';
         const el = await mount({ def, data });
         // the listed one first, the others of the data in ascending order
@@ -251,7 +251,7 @@ describe('rendering', () => {
     test('categories colored by a registered scheme, without the colors of d3', async () => {
         registerScheme('test-house', ['#111111', '#222222']);
         const def = lineDef();
-        def.dims.c = { ...def.dims.c, fromData: true, scheme: 'test-house', categories: { Tirol: {} } };
+        def.dims.c = { ...def.dims.c, fromData: 'ascending', scheme: 'test-house', categories: { Tirol: {} } };
         const data = lineData + '\n2020,3,30,Salzburg\n2021,3,30,Salzburg';
         const el = await mount({ def, data });
         // the colors in the order of the categories, again from the first one
@@ -283,7 +283,7 @@ describe('rendering', () => {
     test('registered schemes of several sizes, entry n the n colors, holes allowed', async () => {
         registerScheme('test-sizes', [null, null, ['#000002', '#000003'], undefined, ['#000004', '#000005', '#000006', '#000007']]);
         const def = lineDef();
-        def.dims.c = { ...def.dims.c, fromData: true, scheme: 'test-sizes', categories: {} };
+        def.dims.c = { ...def.dims.c, fromData: 'ascending', scheme: 'test-sizes', categories: {} };
         // the colors of the entries of the legend, in the order of the categories
         const colors = async data => Object.values((await mountVis({ def, data })).vis.store.def.dims.c.categoryProps).map(p => p.color);
         // 2 categories of the entry of 2 colors
@@ -536,7 +536,7 @@ describe('events and slots', () => {
         expect(el.querySelector('.vis-hover-title').innerHTML).toBe('<b>2020</b> (Mio.)');
         expect(el.querySelector('.vis-hover table')).toBeNull();
         const rows = [...el.querySelectorAll('.vis-hover-row')];
-        expect(rows.map(r => r.innerHTML)).toEqual(['Tirol: <i>2,0</i> Mio. (2)', 'Wien: <i>1,0</i> &lt;u&gt; (1)']);
+        expect(rows.map(r => r.innerHTML)).toEqual(['Tirol: <i>2.0</i> Mio. (2)', 'Wien: <i>1.0</i> &lt;u&gt; (1)']);
         expect(rows.map(r => r.classList.contains('vis-nearest'))).toEqual([true, false]);
 
         const { validateDef } = await import('@/utils/validate');
@@ -565,8 +565,8 @@ describe('events and slots', () => {
         await nextTick();
         const cells = [...el.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(tr => [...tr.cells].filter(td => !td.classList.contains('vis-swatch')).map(td => [td.dataset.dim, td.dataset.prop ?? null, td.textContent]));
         expect(cells).toEqual([
-            [['c', null, 'Tirol'], ['c', 'unit', 'Tsd.'], ['y', null, '2,0']],
-            [['c', null, 'Wien'], ['c', 'unit', 'Mio.'], ['y', null, '1,0']],
+            [['c', null, 'Tirol'], ['c', 'unit', 'Tsd.'], ['y', null, '2.0']],
+            [['c', null, 'Wien'], ['c', 'unit', 'Mio.'], ['y', null, '1.0']],
         ]);
 
         // without the name
@@ -574,7 +574,7 @@ describe('events and slots', () => {
         const other = await mount({ def, data: lineData });
         other.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 40, clientY: 150 }));
         await nextTick();
-        expect([...other.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(tr => tr.textContent)).toEqual(['Tsd.2,0', 'Mio.1,0']);
+        expect([...other.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(tr => tr.textContent)).toEqual(['Tsd.2.0', 'Mio.1.0']);
     });
 
     // the styles of the rows of the props of their categories, e.g. the lines
@@ -645,7 +645,7 @@ describe('events and slots', () => {
         expect(el.querySelector('.vis-footer small').textContent).toBe('Quelle!');
         el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 549, clientY: 0 }));
         await nextTick();
-        expect(el.querySelector('.vis-hover .own').textContent).toBe('2023: Wien, Tirol 4,0 2,0');
+        expect(el.querySelector('.vis-hover .own').textContent).toBe('2023: Wien, Tirol 4.0 2.0');
         expect(el.querySelector('.vis-hover table')).toBeNull();
         expect(errors).toEqual([]);
     });
@@ -899,7 +899,7 @@ describe('the data of a mark', () => {
         const def = lineDef();
         def.dims.y.domain = [0, 4];
         def.globals = { target: 3 };
-        def.marks = [def.marks[0], { type: 'text', data: [{ y: '@target', label: 'Ziel' }], x: '@x:scaled:max', text: '@label', 'text-anchor': 'end' }];
+        def.marks = [def.marks[0], { type: 'text', data: [{ y: '@target', label: 'Ziel' }], x: '@x:scaled:max', text: '@label', props: { 'text-anchor': 'end' } }];
         const el = await mount({ def, data: lineData });
         const text = el.querySelector('g.vis-mark.mark-1 text');
         expect([num(text, 'x'), num(text, 'y'), text.textContent]).toEqual([550, 62.5, 'Ziel']);
@@ -1103,22 +1103,22 @@ describe('formatted values', () => {
     test('labels of the format of the hover or of a format prop, dates of a format of times', async () => {
         const def = lineDef();
         def.dims.y.hover.format = ',.2f';
-        def.marks = [{ type: 'text', by: 'c', select: 'last', text: '@y:formatted', 'data-x': "=format(@x, '.1f')", 'data-g': "=format(@g, '.0%')" }];
+        def.marks = [{ type: 'text', by: 'c', select: 'last', text: '@y:formatted', props: { 'data-x': "=format(@x, '.1f')", 'data-g': "=format(@g, '.0%')" } }];
         def.globals = { g: 0.25 };
         const el = await mount({ def, data: lineData.replace('2023,4,40,Wien', '2023,1234.5,40,Wien') });
         const texts = [...el.querySelectorAll('g.vis-mark text')];
-        expect(texts.map(t => t.textContent)).toEqual(['1.234,50', '2,00']);
-        expect(texts.map(t => t.getAttribute('data-x'))).toEqual(['2023,0', '2023,0']);
+        expect(texts.map(t => t.textContent)).toEqual(['1,234.50', '2.00']);
+        expect(texts.map(t => t.getAttribute('data-x'))).toEqual(['2023.0', '2023.0']);
         expect(texts[0].getAttribute('data-g')).toBe('25%');
 
         // the default of the locale, dates
         const dates = lineDef();
         dates.dims.x = { column: 'date', type: 'date', scale: { type: 'time' } };
         delete dates.dims.y.hover.format;
-        dates.marks = { type: 'text', by: 'c', text: '@y:formatted', 'data-d': '@x:formatted', 'data-m': "=format(@x, '%b %Y')" };
+        dates.marks = { type: 'text', by: 'c', text: '@y:formatted', props: { 'data-d': '@x:formatted', 'data-m': "=format(@x, '%b %Y')" } };
         const other = await mount({ def: dates, data: 'date,value,land\n2020-03-15,1234.5,Wien' });
         const text = other.querySelector('g.vis-mark text');
-        expect([text.textContent, text.getAttribute('data-d'), text.getAttribute('data-m')]).toEqual(['1234,5', '15.03.2020', 'Mrz 2020']);
+        expect([text.textContent, text.getAttribute('data-d'), text.getAttribute('data-m')]).toEqual(['1234.5', '3/15/2020', 'Mar 2020']);
         expect(errors).toEqual([]);
     });
 });
@@ -1149,9 +1149,9 @@ describe('horizontal bars and several value axes', () => {
         el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 500, clientY: 10 + y }));
         await nextTick();
         expect(el.querySelector('.vis-hover-title').textContent).toBe('2023');
-        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Tirol2,0', 'Wien4,0']);
+        expect([...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Tirol2.0', 'Wien4.0']);
         // the segment under the pointer, Tirol from 4 to 6
-        expect(el.querySelector('.vis-hover tr.vis-nearest').textContent).toBe('Tirol2,0');
+        expect(el.querySelector('.vis-hover tr.vis-nearest').textContent).toBe('Tirol2.0');
         expect(highlighted(el, 'rect')).toHaveLength(1);
         const line = el.querySelector('.vis-hover-marker line');
         expect(line.getAttribute('y1')).toBe(line.getAttribute('y2'));
@@ -1171,10 +1171,10 @@ describe('horizontal bars and several value axes', () => {
             await nextTick();
             return [...el.querySelectorAll('.vis-hover tr')].map(tr => [...tr.cells].filter(td => !td.classList.contains('vis-swatch')).map(td => td.textContent));
         };
-        expect(await values(def)).toEqual([['Tirol', '2,0'], ['Wien', '1,0']]);
+        expect(await values(def)).toEqual([['Tirol', '2.0'], ['Wien', '1.0']]);
         def.dims.y2.hover = { format: '.0f' };
         // two values: a row of their names above
-        expect(await values(def)).toEqual([['', 'y', 'y2'], ['Tirol', '2,0', '20'], ['Wien', '1,0', '10']]);
+        expect(await values(def)).toEqual([['', 'y', 'y2'], ['Tirol', '2.0', '20'], ['Wien', '1.0', '10']]);
     });
 
     test('a dim of a channel with an axis of its own is a second axis of its own scale, not the one of the axis of the channel', async () => {
@@ -1227,13 +1227,13 @@ describe('transforms', () => {
             return [...el.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(tr => tr.textContent);
         };
         // 2023 of 2020 = 100: Wien 4 of 1, Tirol 2 of 2
-        expect(await values()).toEqual(['Wien400,0', 'Tirol100,0']);
+        expect(await values()).toEqual(['Wien400.0', 'Tirol100.0']);
         const slider = el.querySelector('.vis-slider input');
         slider.value = 2;
         slider.dispatchEvent(new Event('change'));
         await nextTick();
         // of 2022: Wien 4 of 3
-        expect(await values()).toEqual(['Wien133,3', 'Tirol100,0']);
+        expect(await values()).toEqual(['Wien133.3', 'Tirol100.0']);
 
         const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
         const blobs = [];
@@ -1255,7 +1255,7 @@ describe('transforms', () => {
             transform: [{ type: 'calc', as: 'w', expr: '@v * @f' }, { type: 'filter', expr: '@v > @min' }],
             controls: [values('min', ['0', '2']), values('f', ['1', '100'])],
             dims: { x: 'x', y: 'w' },
-            marks: { type: 'point', 'data-w': '@y' },
+            marks: { type: 'point', props: { 'data-w': '@y' } },
         };
         const data = [{ x: '1', v: '1' }, { x: '2', v: '2' }, { x: '3', v: '3' }];
         const { el, vis } = await mountVis({ def, data });
@@ -1341,9 +1341,9 @@ describe('the order and the ranks of categories', () => {
 
     test('the newest year first and red, in the legend, the stacks and the facets', async () => {
         const def = lineDef();
-        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, fromData: true, order: 'descending', ranks: [{ color: 'red' }, { color: 'orange' }, { color: 'grey' }] };
+        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, fromData: 'ascending', order: 'descending', ranks: [{ color: 'red' }, { color: 'orange' }, { color: 'grey' }] };
         def.dims.x = { column: 'land', type: 'categorical', scale: { type: 'band' } };
-        def.dims.f = { column: 'year', type: 'categorical', fromData: true, order: 'descending' };
+        def.dims.f = { column: 'year', type: 'categorical', fromData: 'ascending', order: 'descending' };
         def.facets = { by: 'f', cols: 4 };
         def.marks = { type: 'bar', by: 'c', stack: true };
         const el = await mount({ def, data: lineData });
@@ -1413,7 +1413,7 @@ describe('extensions', () => {
         expect(Object.keys(store.dim('c').categories)).toEqual(['Wien', 'Tirol']);
         expect(store.def.marks[0].type).toBe('test:store');
         expect(store.prop('c', 'Wien').color).toBe('red');
-        expect(store.format(',.1f', 'y')(1234.5)).toBe('1.234,5');
+        expect(store.format(',.1f', 'y')(1234.5)).toBe('1,234.5');
         expect(store.text('Title of {t}')).toBe('Title of now');
         expect(store.rows).toHaveLength(8);
         expect(store.scope.t).toBe('now');
@@ -1510,20 +1510,20 @@ describe('locale and font', () => {
     // thousands separators of a domain reaching 10 000
     const bigData = 'year,value,land\n2020,10000,Wien\n2021,25000,Wien';
 
-    test('german by default, also the ticks of axes without format', async () => {
+    test('english by default, also the ticks of axes without format', async () => {
         const def = lineDef();
-        def.dims.x.axis.format = ',.1f';
-        const el = await mount({ def, data: bigData });
-        expect(labels(el, 'bottom')).toContain('2.020,0');
-        expect(labels(el, 'left')).toContain('20.000');
-    });
-
-    test('a built-in locale', async () => {
-        const def = lineDef({ locale: 'en' });
         def.dims.x.axis.format = ',.1f';
         const el = await mount({ def, data: bigData });
         expect(labels(el, 'bottom')).toContain('2,020.0');
         expect(labels(el, 'left')).toContain('20,000');
+    });
+
+    test('a built-in locale', async () => {
+        const def = lineDef({ locale: 'de' });
+        def.dims.x.axis.format = ',.1f';
+        const el = await mount({ def, data: bigData });
+        expect(labels(el, 'bottom')).toContain('2.020,0');
+        expect(labels(el, 'left')).toContain('20.000');
     });
 
     test('a locale merged into a built-in one', async () => {
@@ -1536,7 +1536,9 @@ describe('locale and font', () => {
         const def = lineDef();
         def.dims.x = { column: 'date', type: 'date', scale: { type: 'time' } };
         const el = await mount({ def, data: 'date,value,land\n2020-01-15,1,Wien\n2020-05-15,2,Wien' });
-        expect(labels(el, 'bottom')).toContain('März');
+        expect(labels(el, 'bottom')).toContain('March');
+        const de = await mount({ def: { ...def, locale: 'de' }, data: 'date,value,land\n2020-01-15,1,Wien\n2020-05-15,2,Wien' });
+        expect(labels(de, 'bottom')).toContain('März');
     });
 
     test('an unknown locale is an error', async () => {
@@ -1565,8 +1567,8 @@ describe('locale and font', () => {
 
     test('the currency of the german locale', async () => {
         const { getLocale } = await import('@/utils/locale');
-        expect(getLocale().number.format('$,.2f')(1234.5)).toBe('1.234,50 €');
-        expect(getLocale('en').number.format('$,.2f')(1234.5)).toBe('$1,234.50');
+        expect(getLocale('de').number.format('$,.2f')(1234.5)).toBe('1.234,50 €');
+        expect(getLocale().number.format('$,.2f')(1234.5)).toBe('$1,234.50');
     });
 
     test('the values of the hover without format in the locale, years without separators', async () => {
@@ -1578,25 +1580,26 @@ describe('locale and font', () => {
             await nextTick();
             return [el.querySelector('.vis-hover-title').textContent, ...[...el.querySelectorAll('.vis-hover td.vis-value')].map(td => td.textContent)];
         };
-        expect(await values('year,value,land\n2020,1234.5,Wien\n2021,0.25,Wien')).toEqual(['2020', '1234,5']);
-        expect(await values('year,value,land\n2020,12345.678,Wien\n2021,0.25,Wien')).toEqual(['2020', '12.345,678']);
-        expect(await values('year,value,land\n2020,12345.678,Wien\n2021,0.25,Wien', 'en')).toEqual(['2020', '12,345.678']);
-        expect(await values('year,value,land\n2020,0.1234567891,Wien\n2021,0.25,Wien')).toEqual(['2020', '0,123457']);
+        expect(await values('year,value,land\n2020,1234.5,Wien\n2021,0.25,Wien')).toEqual(['2020', '1234.5']);
+        expect(await values('year,value,land\n2020,12345.678,Wien\n2021,0.25,Wien')).toEqual(['2020', '12,345.678']);
+        expect(await values('year,value,land\n2020,12345.678,Wien\n2021,0.25,Wien', 'de')).toEqual(['2020', '12.345,678']);
+        expect(await values('year,value,land\n2020,0.1234567891,Wien\n2021,0.25,Wien')).toEqual(['2020', '0.123457']);
 
         const { getLocale } = await import('@/utils/locale');
         const date = getLocale().valueFormat({ type: 'date', scale: { type: 'time' } });
-        expect(date(new Date(2024, 2, 5))).toBe('05.03.2024');
+        expect(date(new Date(2024, 2, 5))).toBe('3/5/2024');
+        expect(getLocale('de').valueFormat({ type: 'date', scale: { type: 'time' } })(new Date(2024, 2, 5))).toBe('05.03.2024');
         expect(getLocale().valueFormat({ type: 'categorical' })('Wien')).toBe('Wien');
     });
 
     test('dates of times of the day have the time by default (they were all the date of their day)', async () => {
         const labels = async data => [...(await mount({ def: { dims: { x: 'd', y: 'v' }, marks: [{ type: 'line' }, { type: 'label', text: '@x:formatted', anchor: 'top' }] }, data }))
             .querySelectorAll('g.vis-mark text')].map(t => t.textContent);
-        expect(await labels('d,v\n2024-01-01 06:00,1\n2024-01-01 18:00,2')).toEqual(['01.01.2024 06:00', '01.01.2024 18:00']);
+        expect(await labels('d,v\n2024-01-01 06:00,1\n2024-01-01 18:00,2')).toEqual(['1/1/2024 06:00', '1/1/2024 18:00']);
         // days stay dates, also of a utc scale
-        expect(await labels('d,v\n2024-01-01,1\n2024-01-02,2')).toEqual(['01.01.2024', '02.01.2024']);
+        expect(await labels('d,v\n2024-01-01,1\n2024-01-02,2')).toEqual(['1/1/2024', '1/2/2024']);
         const utc = await mount({ def: { dims: { x: { column: 'd', scale: { type: 'utc' } }, y: 'v' }, marks: [{ type: 'label', text: '@x:formatted' }] }, data: 'd,v\n2024-01-01,1\n2024-01-02 12:30,2' });
-        expect([...utc.querySelectorAll('g.vis-mark text')].map(t => t.textContent)).toEqual(['01.01.2024 00:00', '02.01.2024 12:30']);
+        expect([...utc.querySelectorAll('g.vis-mark text')].map(t => t.textContent)).toEqual(['1/1/2024 00:00', '1/2/2024 12:30']);
     });
 
     test('the font', async () => {
@@ -1697,7 +1700,7 @@ describe('fixed bugs', () => {
     test('the categories of the data of another column of a control', async () => {
         const def = lineDef();
         def.globals = { col: 'land' };
-        def.dims.c = { column: '{col}', type: 'categorical', legend: {}, hover: {}, fromData: true, scheme: 'Tableau10' };
+        def.dims.c = { column: '{col}', type: 'categorical', legend: {}, hover: {}, fromData: 'ascending', scheme: 'Tableau10' };
         def.controls = [{ type: 'radio', global: 'col', name: 'Spalte', values: [{ value: 'land', name: 'Land' }, { value: 'other', name: 'Anderer' }] }];
         const updates = [];
         const el = await mount({ def, data: lineData, 'onUpdate:state': s => updates.push(s) });
@@ -1769,7 +1772,7 @@ describe('fixed bugs', () => {
     test('a new state resets the entries of the legends of the categories of another column', async () => {
         const def = lineDef();
         def.globals = { col: 'land' };
-        def.dims.c = { column: '{col}', type: 'categorical', legend: {}, fromData: true };
+        def.dims.c = { column: '{col}', type: 'categorical', legend: {}, fromData: 'ascending' };
         def.controls = [{ type: 'radio', global: 'col', name: 'Spalte', values: [{ value: 'land', name: 'Land' }, { value: 'other', name: 'Anderer' }] }];
         const vm = createGenVis(document.body.appendChild(document.createElement('div')), { def, data: lineData });
         await rendered(vm.el);
@@ -1786,7 +1789,7 @@ describe('fixed bugs', () => {
         const def = lineDef();
         def.globals = { date: 'd1' };
         def.transform = { type: 'year', column: '{date}', as: 'yr' };
-        def.dims.c = { column: 'yr', type: 'categorical', legend: {}, fromData: true, name: "=match(@date, {d2: 'Jahr'})" };
+        def.dims.c = { column: 'yr', type: 'categorical', legend: {}, fromData: 'ascending', name: "=match(@date, {d2: 'Jahr'})" };
         def.controls = [{ type: 'radio', global: 'date', name: 'Datum', values: [{ value: 'd1', name: 'D1' }, { value: 'd2', name: 'D2' }] }];
         const data = 'year,value,land,d1,d2\n2020,1,Wien,2020-01-01,2030-01-01\n2021,2,Wien,2021-01-01,2031-01-01';
         const el = await mount({ def, data });
@@ -2014,7 +2017,7 @@ describe('histograms: the classes of a bin', () => {
             lo: { column: 'lo', type: 'numeric' },
             hi: { column: 'hi', type: 'numeric' },
             y: { column: 'count', type: 'numeric', domain: [0, 4], pad: 0 },
-            g: { column: 'g', type: 'categorical', fromData: true },
+            g: { column: 'g', type: 'categorical', fromData: 'ascending' },
         },
         marks,
     });
@@ -2047,7 +2050,7 @@ describe('histograms: the classes of a bin', () => {
         expect(open.querySelector('g.vis-mark path').getAttribute('d')).toBe('M0,125H150V187.5H300V187.5H750');
         const { validateDef } = await import('@/utils/validate');
         expect(validateDef(def({ type: 'bar', ends: 'open' })).filter(w => w.includes('ends')))
-            .toEqual([`marks[0].ends: the ends of the stairs of a line of x0 and x1, 'base' (down to the base, the default) or 'open'`]);
+            .toEqual([`marks[0].ends: no key of a bar mark, one of 'line' marks`]);
         expect(errors).toEqual([]);
     });
 });
@@ -2344,8 +2347,8 @@ describe('small tables per facet', () => {
         def.dims.f = { column: 'land', categories: { Wien: {}, Tirol: {} } };
         def.facets = { by: 'f', cols: 2 };
         def.marks = [
-            { type: 'text', id: 'header', once: true, x: '@plot:right', y: '@plot:top', text: 'Wert', 'text-anchor': 'end' },
-            { type: 'text', id: 'rows', filter: { x: [2022, 2023] }, x: '@plot:right', y: '=@plot:top + 12 + @row:index * 11', text: '@y', 'text-anchor': 'end' },
+            { type: 'text', id: 'header', once: true, x: '@plot:right', y: '@plot:top', text: 'Wert', props: { 'text-anchor': 'end' } },
+            { type: 'text', id: 'rows', filter: { x: [2022, 2023] }, x: '@plot:right', y: '=@plot:top + 12 + @row:index * 11', text: '@y', props: { 'text-anchor': 'end' } },
         ];
         const el = await mount({ def, data: lineData });
         const facet = el.querySelector('.vis-facet');
@@ -2363,7 +2366,7 @@ describe('grids of facets', () => {
         const def = lineDef();
         def.dims.c.categories.Salzburg = 'green';
         def.dims.g = { column: 'land', categories: { Wien: { name: 'Stadt' }, Tirol: { name: 'Land' }, Salzburg: { name: 'Land' } } };
-        def.dims.r = { column: 'other', type: 'categorical', fromData: true };
+        def.dims.r = { column: 'other', type: 'categorical', fromData: 'ascending' };
         def.facets = { by: { rows: 'c', cols: 'g' }, ...extra };
         def.dims.g = { column: 'land', categories: { Wien: { name: 'Wien' }, Tirol: { name: 'Tirol' } } };
         return def;
@@ -2425,7 +2428,7 @@ describe('grids of facets', () => {
 
     test('headers of the rows left of them, horizontal; marks of a column (facet of the dim of the columns), empty cells', async () => {
         const def = lineDef();
-        def.dims.half = { column: 'year', type: 'categorical', categories: { 2020: {}, 2021: {} } };
+        def.dims.half = { column: 'year', type: 'categorical', categories: { 2020: {}, 2021: {} }, fromData: false };
         def.facets = { by: { rows: 'c', cols: 'half' }, rowHeaders: 'left' };
         def.marks = [{ type: 'point', id: 'all', r: 2 }, { type: 'point', id: 'first', facet: { half: '2020' }, r: 2 }];
         // Wien has no value in 2021
@@ -2507,7 +2510,7 @@ describe('grids of facets: edge cases', () => {
 
     test('a step of a band scale per row: the height of the categories of the row', async () => {
         const def = gridDef({ by: { rows: 'g', cols: 'half' }, scales: { y: 'row' } });
-        def.dims.g = { column: 'group', type: 'categorical', fromData: true };
+        def.dims.g = { column: 'group', type: 'categorical', fromData: 'ascending' };
         delete def.dims.c;
         def.dims.y = { column: 'land', type: 'categorical', reverse: true, scale: { type: 'band', step: 20, padding: 0 } };
         // two categories in each facet, four in the row
@@ -2614,9 +2617,9 @@ describe('the ticks of whole numbers and of periods', () => {
         expect([...el.querySelectorAll('g.vis-axis-left g.tick text')].map(t => t.textContent)).toEqual(['1', '2', '3']);
         // decimals of the data, and a domain beyond 10 000 with separators
         const el2 = await mount({ def: years, data: 'year,value,land\n0.5,1,Wien\n2,2,Wien' });
-        expect(labels(el2)).toContain('0,6');
+        expect(labels(el2)).toContain('0.6');
         const el3 = await mount({ def: years, data: 'year,value,land\n0,1,Wien\n20000,2,Wien' });
-        expect(labels(el3)).toContain('10.000');
+        expect(labels(el3)).toContain('10,000');
         expect(errors).toEqual([]);
     });
 
@@ -2832,7 +2835,7 @@ describe('legend symbols of categories (review of 4.1)', () => {
         const values = [{ year: 2020, v: 1, c: 'A' }, { year: 2021, v: 2, c: 'A' }, { year: 2020, v: 2, c: 'B' }, { year: 2021, v: 3, c: 'B' }];
         const el = await mount({ def: { width: 500, height: 300,
             dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'v', type: 'numeric' },
-                color: { column: 'c', fromData: true, legend: { position: 'top', symbol: 'rect' }, categories: { A: { symbol: null } } } },
+                color: { column: 'c', fromData: 'ascending', legend: { position: 'top', symbol: 'rect' }, categories: { A: { symbol: null } } } },
             marks: [{ type: 'line', by: 'color' }] }, data: values });
         const svg = key => !!el.querySelector(`.vis-legend-entry[data-key="${key}"] svg`);
         expect([svg('A'), svg('B')]).toEqual([false, true]);
@@ -2960,7 +2963,7 @@ describe('gaps: lines and areas break where a step is missing', () => {
         expect(gaps({ type: 'line', gaps: 1 }, { column: 'c', type: 'categorical' })).toEqual(
             [`marks[0].gaps: the points run along a categorical dim, a step is one of numbers or dates, the line is not broken`]);
         expect(gaps({ type: 'bar', gaps: 1 }, x)).toEqual([
-            `marks[0].gaps: the step of the points of a line or an area (of cartesian charts): a number of a numeric dim, e.g. 1, an interval of a date one, e.g. "month" or "3 months"`,
+            `marks[0].gaps: no key of a bar mark, one of 'line', 'area' marks`,
         ]);
     });
 });
@@ -3085,7 +3088,7 @@ describe('legends of onlyData (review of 5.2)', () => {
 
 describe('a `style` of the props of a mark is set through the CSSOM (a strict content security policy of styles) (review of 5.2)', () => {
     const def = style => ({ width: 300, height: 200, globals: { s: style ?? '' }, dims: { x: 'x', y: 'y' },
-        marks: [{ type: 'point', fill: 'var(--own-fill, red)', style: '@s' }] });
+        marks: [{ type: 'point', fill: 'var(--own-fill, red)', props: { style: '@s' } }] });
     const data = 'x,y\n1,2\n2,3';
     const circles = el => [...el.querySelectorAll('g.vis-mark circle')];
     // a draw of another style, `drawn` holds after it
@@ -3145,14 +3148,14 @@ describe('the texts of html of an expression (review of 5.2)', () => {
 
 describe('format() of an expression of only globals (review of 5.2)', () => {
     test('is in the locale of the chart (it was the plain value)', async () => {
-        const def = { title: "=format(@g, '.1f')", globals: { g: 1.25 }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
+        const def = { locale: 'de', title: "=format(@g, '.1f')", globals: { g: 1.25 }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
         const el = await mount({ def, data: [{ x: 1, y: 1 }, { x: 2, y: 2 }] });
         expect(el.querySelector('.vis-title').textContent).toBe('1,3');
     });
     test('of a locale of a global', async () => {
-        const def = { locale: '=@lang', title: "=format(@g, '.1f')", globals: { g: 1.25, lang: 'en' }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
+        const def = { locale: '=@lang', title: "=format(@g, '.1f')", globals: { g: 1.25, lang: 'de' }, dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }] };
         const el = await mount({ def, data: [{ x: 1, y: 1 }, { x: 2, y: 2 }] });
-        expect(el.querySelector('.vis-title').textContent).toBe('1.3');
+        expect(el.querySelector('.vis-title').textContent).toBe('1,3');
     });
 });
 

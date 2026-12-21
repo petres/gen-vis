@@ -108,7 +108,7 @@
         "t": {"column": "t", "hover": {"format": "$.1f"}},
         "mean": {"column": "clim", "hover": {"format": "$.1f"}},
         "diff": {"column": "diff", "hover": {"format": "+$.1f"}},
-        "year": {"column": "year", "fromData": true},
+        "year": {"column": "year", "fromData": "ascending"},
         "date": {"column": "date", "hover": {"format": "%A"}}
     },
     "marks": [

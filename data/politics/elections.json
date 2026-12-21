@@ -4,7 +4,6 @@
     "title": "In 2024 the FPÖ came first in an election of the Nationalrat for the first time",
     "subtitle": "share of the valid votes at the elections of the Nationalrat since 1945, in %",
     "source": "ParlGov (Döring, Manow), elections until 2019; Federal Ministry of the Interior, final result of 2024",
-    "locale": "en",
     "height": 380,
     "dims": {
         "x": {"column": "date", "type": "date", "format": "%Y", "nice": "10 years", "hover": {"format": "%-d %B %Y"}},
@@ -16,8 +15,8 @@
     "marks": [
         {"type": "line", "by": "party", "stroke-width": 2.5, "highlight": {"stroke-width": 4}, "others": {"opacity": 0.25}},
         {"type": "point", "by": "party", "r": 3, "stroke": "white", "stroke-width": 1, "others": {"opacity": 0.25}},
-        {"type": "text", "by": "party", "select": "last", "spread": 14, "dx": 8, "dominant-baseline": "middle",
-         "text": "=cat(@name, '  ', format(@y, '.1f'))", "font-size": 12, "font-weight": 600, "others": {"opacity": 0.25}},
+        {"type": "text", "by": "party", "select": "last", "spread": 14, "dx": 8,
+        "props": {"dominant-baseline": "middle"}, "text": "=cat(@name, '  ', format(@y, '.1f'))", "font-size": 12, "font-weight": 600, "others": {"opacity": 0.25}},
         {
             "type": "rect",
             "x0": "=literal('1947-01-01')",

@@ -6,10 +6,11 @@ import { evaluate, isOperator, refNames } from '@/utils/expr';
 import { categoryKeys, hasCategories, isCategorical, isContinuous, isLogType } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
-import { coordOf, kindOf } from '@/marks/names';
+import { coordOf, kindOf, markAliases, typeOf } from '@/marks/names';
 import { panelAxisTitles } from '@/schema/defaults';
 import { channelsOf, isPixelName, isStackField, refDim, refOf, refParts } from '@/utils/channels';
 import { fail } from '@/utils/messages';
+import { channelKeys, colorChannels, markOptions as markKeys, ownKeys, positionChannels, sizeChannels } from '@/marks/keys';
 
 /**
  * The definition language of gen-vis 6 (see docs/definition.md) translated
@@ -31,17 +32,8 @@ import { fail } from '@/utils/messages';
 const optionKeys = ['title', 'subtitle', 'source', 'height', 'width', 'margins', 'coord', 'locale', 'language', 'transition', 'class',
     'message', 'empty', 'hover', 'highlight', 'fontFamily'];
 
-// the keys of a mark which are no attributes of its elements
-// (`label`: the label of each element, e.g. of a rule or a rect, see labelOf;
-// `legend`: the name of the entry of the mark in the legend of the marks)
-const markKeys = ['type', 'id', 'by', 'filter', 'curve', 'stack', 'dodge', 'spread', 'orientation', 'select', 'layer', 'facet', 'data', 'dataFormat',
-    'once', 'place', 'halo', 'ends', 'gaps', 'fit', 'overlap', 'object', 'borders', 'highlight', 'others', 'anchor', 'before', 'order', 'clip',
-    'label', 'legend'];
-
-// the channels of the positions and the axis of each: a value of a channel
-// is a dim (the one of its axis by default, `x` or `y`), a number is a
-// value on the scale of the axis
-const positionChannels = { x: 'x', y: 'y', x0: 'x', x1: 'x', y0: 'y', y1: 'y', lon: null, lat: null };
+// (the keys of a mark which are no attributes of its elements, `markKeys`,
+// and the channels of the positions, see marks/keys.js)
 
 // the keys of the parts of a definition whose strings are names or urls,
 // not expressions, e.g. a column named "@x"
@@ -182,15 +174,15 @@ const dim = (raw, name) => {
     // a category of a text is its color
     if (isObject(m.categories))
         m.categories = Object.fromEntries(Object.entries(m.categories).map(([k, c]) => [k, typeof c == 'string' ? { color: c } : c]));
-    // the categories of a dim with a legend or the parts of categories
-    // without listed ones are the ones of the data, in the order of the
-    // rows; listed categories are all of them (`fromData` adds the others)
+    // the categories of a dim with listed ones, a legend or the parts of
+    // categories are the listed ones and then the others of the data, in the
+    // order of the rows (`"fromData": false`: the listed ones only)
     // (a legend of a dim with a scale is the legend of its colors)
     // the dates of a column written in a time format are dates (see
     // parsedDate of utils/data.js), e.g. "%Q" of milliseconds as texts
     if (typeof m.parse == 'string' && m.type === undefined)
         m.type = 'date';
-    if (m.fromData === undefined && !isObject(m.categories) && (categoryParts.some(k => m[k] !== undefined)
+    if (m.fromData === undefined && (categoryParts.some(k => m[k] !== undefined)
         || (m.legend !== undefined && m.legend !== false && !isObject(m.scale) && m.type !== 'numeric' && m.type !== 'date')))
         m.fromData = 'rows';
     return m;
@@ -270,52 +262,26 @@ const channelOf = (mark, channel, dims, axis = positionChannels[channel], implic
 const stackParts = s => isObject(s) && typeof s.by == 'string' && Object.keys(s).every(k => k == 'by' || k == 'rows')
     ? { by: s.by, rows: s.rows ?? true } : { rows: s };
 
+// the attributes of the elements of a mark as written, its keys which are
+// channels (see marks/keys.js, of a registered type also its own keys)
+// over its `props`, the other attributes of svg; the other keys of no
+// option are none (the check names them), see markParts
+const attributesOf = (raw, type) => ({
+    ...isObject(raw.props) ? raw.props : {},
+    ...Object.fromEntries(Object.entries(raw).filter(([k]) => channelKeys.has(k) || ownKeys.get(type)?.includes(k))),
+});
+
 // a mark whose `by` is a list, the attributes of its elements are `props`
-const markParts = (raw, at) => {
+const markParts = (raw, at, type) => {
     if (!isObject(raw))
         throw new Error(`${at}: expected a mark, e.g. { "type": "line", "by": "land" }`);
-    const mark = { ...raw };
-    const p = {};
-    const props = {};
-    Object.entries(mark).forEach(([k, v]) => {
-        if (markKeys.includes(k))
-            p[k] = v;
-        else
-            props[k] = v;
-    });
+    const p = Object.fromEntries(Object.entries(raw).filter(([k]) => markKeys.includes(k)));
     p.by = [p.by ?? []].flat().filter(b => b !== undefined && b !== null);
-    return { p, props };
+    return { p, props: attributesOf(raw, type) };
 };
 
-// the names of marks of 5.0 which are no kind of a mark type, see typeOf
-const markAliases = ['point', 'label', 'cell', 'tick'];
-
-// the full name of a mark type of a coordinate system, e.g. "cartesian:bar"
-// of "bar", the ones of svg elements and the aliases of 5.0
-const typeOf = (type, coord) => {
-    if (typeof type != 'string')
-        return type;
-    if (type.includes(':'))
-        return type;
-    if (type == 'point')
-        return coord == 'polar' ? 'polar:circle' : coord == 'geo' ? 'geo:circle' : 'svg:circle';
-    if (type == 'label' || type == 'text')
-        return coord == 'polar' ? 'polar:text' : coord == 'geo' ? 'geo:text' : 'svg:text';
-    if (type == 'cell')
-        return 'svg:rect';
-    // a short rule across the band of a categorical position, see tickOf
-    if (type == 'tick')
-        return 'cartesian:rule';
-    if (['line', 'area', 'bar', 'rule', 'rect'].includes(type))
-        return coord == 'polar' && type != 'bar' && type != 'rect' ? `polar:${type}` : `cartesian:${type}`;
-    if (type == 'arc')
-        return 'polar:arc';
-    if (['base', 'region', 'mesh'].includes(type))
-        return `geo:${type}`;
-    if (type == 'circle')
-        return `svg:${type}`;
-    return type;
-};
+// (the names of marks of 5.0 and the full name of a mark type of a
+// coordinate system, `markAliases` and `typeOf`, see marks/names.js)
 
 // the expressions of a dodged bar: the band of the position dim `pos` split
 // among the categories of `group`, its position (the bar mark adds half a
@@ -405,7 +371,11 @@ const templatedTexts = (value, globals) => typeof value == 'string' ? (value.sta
  * panel (`vAxis` and `hAxis`, the dims of its channels of y and x, see panelFacets).
  */
 const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y', hAxis = 'x') => {
-    const { p, props } = markParts(raw, path);
+    if (isObject(raw) && typeof raw.type != 'string')
+        throw new Error(`${path}.type: expected a mark type, e.g. "line" or "bar"${raw.type === undefined ? '' : `, not ${JSON.stringify(raw.type)}`}`
+            + (raw.type === null ? ` (null of a child removes the mark of its id of a parent, there is none)` : ''));
+    const type = typeOf(raw?.type, coord);
+    const { p, props } = markParts(raw, path, type);
     if (p.label !== undefined)
         p.label = labelOf(p.label);
     if (p.legend === null || p.legend === false)
@@ -416,10 +386,6 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         if (!implicitDims.some(d => d.path == `${path}.${channel}`))
             implicitDims.push({ path: `${path}.${channel}`, column });
     };
-    if (typeof p.type != 'string')
-        throw new Error(`${path}.type: expected a mark type, e.g. "line" or "bar"${p.type === undefined ? '' : `, not ${JSON.stringify(p.type)}`}`
-            + (p.type === null ? ` (null of a child removes the mark of its id of a parent, there is none)` : ''));
-    const type = typeOf(p.type, coord);
     // the type as written of an alias, e.g. the defaults of points of a
     // house style, see withMarkDefaults of utils/defaults.js
     if (markAliases.includes(p.type))
@@ -439,7 +405,9 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             used.add(c.dim);
     });
     // a channel only if the mark has it, e.g. the start of a bar
-    const given = (name, axis) => raw[name] !== undefined ? ch(name, axis) : undefined;
+    // (a channel given, also after its prop is taken, see take)
+    const given = (name, axis) => raw[name] === undefined ? undefined
+        : channelOf({ ...p, ...props, [name]: Object.hasOwn(props, name) ? props[name] : raw[name] }, name, dims, axis, implicit, cartesian, vAxis, hAxis);
     const take = (...names) => names.forEach(n => delete props[n]);
     // (the stack of the engine's form: the dim whose stacks the mark draws, see stacked)
     const { rows: stack, by: stackBy } = stackParts(p.stack);
@@ -583,7 +551,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // `scheme` of colors) its scaled value, of a categorical dim the color
     // of its category
     const colorScale = m => isObject(m.scale) && (m.scale.range !== undefined || m.scale.scheme !== undefined);
-    ['fill', 'stroke'].forEach(k => {
+    colorChannels.forEach(k => {
         const v = props[k];
         if (typeof v == 'string' && Object.hasOwn(dims, v) && isObject(dims[v])) {
             if (isCategorical(dims[v]) && !colorScale(dims[v])) {
@@ -596,7 +564,7 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 props[k] = ref(v);
         }
     });
-    ['r', 'opacity', 'stroke-width', 'font-size'].forEach(k => {
+    sizeChannels.forEach(k => {
         const v = props[k];
         if (typeof v == 'string' && Object.hasOwn(dims, v) && isObject(dims[v]) && !isCategorical(dims[v])) {
             props[k] = ref(v);
@@ -1013,7 +981,7 @@ const drawsColors = m => isObject(m) && refNames([m.props, m.highlight, m.others
 // the color of the text), see drawsColors
 const usesColor = (m, coord) => {
     const type = typeOf(m.type, coord);
-    const attributes = Object.fromEntries(Object.entries(m).filter(([k]) => !markKeys.includes(k)));
+    const attributes = attributesOf(m, type);
     const d = Object.hasOwn(markDefaults, type) ? markDefaults[type] : undefined;
     const props = { ...(typeof d == 'function' ? d(attributes) : d), ...(m.type == 'label' ? { fill: null } : {}), ...attributes };
     return drawsColors(compileStrings({ props, highlight: m.highlight, others: m.others }));
@@ -1427,6 +1395,7 @@ const checkDims = def => {
 };
 
 // the path of a part of the engine's form as the one of the definition,
-// where the forms differ: the attributes of a mark are its `props`,
-// "marks[0].props.fill" is "marks[0].fill"
-const authoredPath = path => String(path).replace(/^marks\[(\d+)\]\.props\./, 'marks[$1].');
+// where the forms differ: the attributes of a mark are its `props`, the ones
+// of its keys "marks[0].props.fill" is "marks[0].fill" (see attributesOf)
+const authoredPath = path => String(path).replace(/^(marks\[\d+\])\.props\.([^.[]+)/,
+    (at, mark, k) => channelKeys.has(k) || [...ownKeys.values()].some(keys => keys.includes(k)) ? `${mark}.${k}` : at);

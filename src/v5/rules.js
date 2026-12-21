@@ -10,12 +10,14 @@ export { migrate, oldNames, schema6, schemaVersion, legendDims, withoutLegends, 
 import { isObject } from '@/utils/values';
 import { operators, refNames } from '@/utils/expr';
 import { formatExpression, isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
-import { translated, typeOf, markKeys, positionChannels } from '@/utils/language';
+import { translated, typeOf, positionChannels } from '@/utils/language';
 import { say } from '@/utils/messages';
 import { coordOf, kindOf } from '@/marks/names';
 import { isPixelName } from '@/utils/channels';
 import { variants } from '@/utils/resolve';
 import { mergeAll } from '@/utils/def';
+import { anyKeys, isAttribute, keysOf } from '@/marks/descriptors';
+import { channelKeys, markOptions, ownKeys } from '@/marks/keys';
 
 // the $schema of the definitions of 6, see utils/version.js
 const schema6 = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
@@ -64,7 +66,7 @@ const renamed = (o, from, to, value = o[from]) => {
  * The input is not changed; the legend of 6 by default needs the merged
  * definition, see legendDims.
  */
-const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
+const migrate = (input, { kind = 'definition', unambiguous = false, annotations = true } = {}) => {
     const changes = [];
     const notes = [];
     const change = (path, message) => changes.push({ path, message });
@@ -95,11 +97,14 @@ const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
             change(`facets.scales.${n}`, `'all' is 'shared' in gen-vis 6`);
         });
     eachPart(def, 'marks', 'marks', markRules, ctx);
-    annotationMarks(def, '', ctx);
+    // (the part v5 writes the annotations of the merged definition as marks, see withAnnotationMarks)
+    if (annotations)
+        annotationMarks(def, '', ctx);
     partsOf(def.panels, 'panels').forEach(([p, path]) => {
         filterRule(p, 'filter', at(path, 'filter'), ctx);
         eachPart(p, 'marks', at(path, 'marks'), markRules, ctx);
-        annotationMarks(p, path, ctx);
+        if (annotations)
+            annotationMarks(p, path, ctx);
     });
     stackRules(def, ctx);
     objectExpressions(def, '', ctx);
@@ -194,6 +199,7 @@ const markRules = (m, path, ctx) => {
     if (!ctx.unambiguous)
         pixelChannels(m, path, ctx);
     rectRule(m, path, ctx);
+    attributeRule(m, path, ctx);
 };
 
 // D16: "rect" of 5 is the element of svg (its attributes x, y, width,
@@ -204,6 +210,33 @@ const rectRule = (m, path, { change, unambiguous }) => {
         return;
     m.type = 'svg:rect';
     change(at(path, 'type'), `'rect' is 'svg:rect' in gen-vis 6, 'rect' is a rect of the values of x0, x1, y0 and y1`);
+};
+
+/**
+ * The keys of a mark are a closed set in 6 (E8, see marks/descriptors.js):
+ * the attributes of svg of a mark of 5 which are no keys of its type (5 read
+ * every key which was no option as an attribute of its elements) are the
+ * ones of `props`, at the place of the first one, e.g. "dominant-baseline"
+ * of a text; of a mark without a type (of a child) the keys of no type. Of a
+ * definition of 6 (`unambiguous`) only the attributes of svg, data-* and
+ * aria-* which are keys of no mark type (6 draws no other key), the other
+ * keys stay for the check, e.g. "r" of a line, and "color", mostly the
+ * color of the marks of other languages, which the check names (see
+ * wishHint of utils/validate.js).
+ */
+const attributeRule = (m, path, { change, note, coord, unambiguous }) => {
+    const type = typeof m.type == 'string' ? typeOf(m.type, coord) : undefined;
+    const keys = type === undefined ? anyKeys : keysOf(type, m.type, ownKeys.get(type) ?? []);
+    const moved = Object.keys(m).filter(k => !keys.includes(k) && !markOptions.includes(k) && (!unambiguous || (isAttribute(k) && !channelKeys.has(k) && k != 'color')));
+    if (moved.length == 0)
+        return;
+    const own = isObject(m.props) ? m.props : {};
+    moved.filter(k => Object.hasOwn(own, k)).forEach(k => note(at(path, k), `'${k}' of the mark and of its props: the one of props is kept`));
+    const props = { ...Object.fromEntries(moved.map(k => [k, m[k]])), ...own };
+    const entries = Object.entries(m).flatMap(([k, v]) => k == moved[0] ? [['props', props]] : moved.includes(k) || k == 'props' ? [] : [[k, v]]);
+    Object.keys(m).forEach(k => delete m[k]);
+    entries.forEach(([k, v]) => m[k] = v);
+    moved.forEach(k => change(at(path, k), `'${k}' is no key of ${type === undefined ? 'a mark' : `${/^[aeiou]/.test(m.type) ? 'an' : 'a'} ${m.type} mark`} in gen-vis 6, an attribute of svg is one of 'props'`));
 };
 
 // the channels of a mark at which 5 read a number as a value on the scale
@@ -335,13 +368,20 @@ const annotationMark = (a, path, coord, globals) => {
         mark.before = a.before;
     else
         mark.layer = a.layer ?? (a.above === true ? 'above' : 'below');
+    // the channels of the type as keys of the mark, the other attributes of svg in its props (E8)
+    const keys = keysOf(typeOf(mark.type, coord), mark.type) ?? [];
     const props = isObject(a.props) ? a.props : {};
+    const own = {};
     Object.entries({ ...annotationLook[kind], ...props }).forEach(([k, v]) => {
-        if (Object.hasOwn(mark, k) || markKeys.includes(k) || Object.hasOwn(positionChannels, k))
-            note(at('props', k), `the attribute '${k}' is a key of a mark in gen-vis 6, it is left out`);
-        else
+        if (Object.hasOwn(mark, k) || markOptions.includes(k) || Object.hasOwn(positionChannels, k))
+            note(at(at(path, 'props'), k), `the attribute '${k}' is a key of a mark in gen-vis 6, it is left out`);
+        else if (keys.includes(k) && k != 'props')
             mark[k] = v;
+        else
+            own[k] = v;
     });
+    if (Object.keys(own).length)
+        mark.props = own;
     return { mark, notes };
 };
 
@@ -412,7 +452,15 @@ const annotationMarks = (owner, path, { change, note, coord, globals }) => {
     }
     const ids = new Set(list.filter(isObject).map(m => m.id).filter(v => v !== undefined));
     const named = (list.length > 0 && list.every(m => isObject(m) && m.id !== undefined)) || (list.length == 0 && (owner.parent !== undefined || owner.mixins !== undefined));
+    const inherits = owner.parent !== undefined || owner.mixins !== undefined;
+    if (inherits && list.length > 0 && !named)
+        note(at(path, 'marks'), `the annotations are marks after these: a list of marks of a child replaces the marks of a parent unless all of them have ids (an object without an id is merged into the one of the parent), give them ids, also the ones of the parent`);
     const marks = parts.map(([a, p, condition]) => {
+        // (of a child: the annotation of the id of a parent removed, as its mark)
+        if (isObject(a) && a.type === null) {
+            note(p, `the annotation of the id '${a.id}' of a parent is removed: remove its mark by the id of the mark ({ "id": …, "type": null })`);
+            return { type: null, id: a.id };
+        }
         const { mark, notes } = annotationMark(a, p, coord, globals);
         notes.forEach(n => note(n.path, n.message));
         if (condition !== null)
@@ -435,7 +483,7 @@ const annotationMarks = (owner, path, { change, note, coord, globals }) => {
         // (in the place of the annotations, see renamed)
         owner.annotations = marks;
         renamed(owner, 'annotations', 'marks');
-        if (list.length == 0 && (owner.parent !== undefined || owner.mixins !== undefined))
+        if (list.length == 0 && inherits)
             note(at(path, 'marks'), `the marks of a parent are merged with these by their ids, the ones of a parent without ids are replaced by them: write those marks here too`);
     } else
         owner.marks = [...list, ...marks];
@@ -476,6 +524,7 @@ const dimRules = (d, path, ctx) => {
         axisRules(d.axis, at(path, 'axis'), ctx);
     // (then `stack` of a mark, see stackRules)
     filterRule(d, 'stacked', at(path, 'stacked'), ctx);
+    fromDataRule(d, path, ctx);
 };
 
 /**
@@ -677,3 +726,83 @@ const withoutLegends = def => {
 const chainLegends = parts => legendDims(mergeAll(parts)).map(dim => ({
     dim, parts: parts.map((p, i) => isObject(p?.dims) && Object.hasOwn(p.dims, dim) ? i : -1).filter(i => i >= 0),
 }));
+
+// the defaults of 5 which 6 changed besides the legend: the locale (de, 6:
+// en) and the listed categories (all of them, 6: the other values of the
+// data follow them)
+export { chainLocale, withLocale5 };
+
+/**
+ * Whether the merged definition of a chart of 5 is drawn in the locale of 5
+ * by default, de: it sets no locale and no language (a language is the
+ * locale without one, in 5 as in 6); 6 draws it in en. `gen-vis migrate`
+ * writes "locale": "de" into the root-most file of its chain.
+ */
+const defaultLocale5 = def => isObject(def) && def.locale == null && def.language == null;
+
+// the merged definition of a chart of 5 with "locale": "de" if it has the
+// default one (see defaultLocale5), so it is drawn as by 5
+const withLocale5 = def => defaultLocale5(def) ? { ...def, locale: 'de' } : def;
+
+// whether the chain of a chart of 5 (its definitions as the ones of 6,
+// root-most first) has the locale of 5 by default, see defaultLocale5
+const chainLocale = parts => defaultLocale5(mergeAll(parts));
+
+// the categories of the data of a dim, `fromData`: true (ascending) is
+// "ascending" in 6, which reads true as nothing else; the closed list of 5
+// (listed categories without `fromData`) needs the chain, see chainCategories
+const fromDataRule = (d, path, { change }) => {
+    if (d.fromData !== true)
+        return;
+    d.fromData = 'ascending';
+    change(at(path, 'fromData'), `'fromData': true is "ascending" in gen-vis 6`);
+};
+
+export { chainCategories, withClosedCategories };
+
+// the dims of the merged definition of a chart of 5 whose listed categories
+// are all of them (5: without `fromData`; 6: the other values of the data
+// follow them)
+const closedDims = def => Object.entries(isObject(def?.dims) ? def.dims : {})
+    .filter(([, d]) => isObject(d) && isObject(d.categories) && d.fromData === undefined).map(([n]) => n);
+
+/**
+ * The dims of a chart of 5 whose listed categories were all of them (its
+ * definitions as the ones of 6, root-most first) and the indexes of the
+ * definitions which list categories of the dim (`{ dim, parts }`); `gen-vis
+ * migrate` writes "fromData": false into the root-most one it rewrites.
+ */
+const chainCategories = parts => closedDims(mergeAll(parts)).map(dim => ({
+    dim, parts: parts.map((p, i) => isObject(p?.dims?.[dim]) && isObject(p.dims[dim].categories) ? i : -1).filter(i => i >= 0),
+}));
+
+// the merged definition of a chart of 5 with "fromData": false of the dims
+// of listed categories, so they are all of them, as by 5
+const withClosedCategories = def => {
+    const names = closedDims(def);
+    return names.length == 0 ? def : { ...def, dims: { ...def.dims, ...Object.fromEntries(names.map(n => [n, { ...def.dims[n], fromData: false }])) } };
+};
+
+export { withAnnotationMarks };
+
+/**
+ * D16: the merged definition of a chart of 5 with its annotations as marks
+ * (see annotationMarks), after its marks: the part `v5` reads the files of
+ * a chain without them (`annotations`: false of migrate), so they are
+ * merged as in 5, the annotations of a child with the ones of its parents,
+ * not with their marks (a list of marks without ids of a child replaces
+ * the marks of a parent), e.g. a mark of a child merged into the one of
+ * its parent with annotations of its own.
+ */
+const withAnnotationMarks = def => {
+    if (!isObject(def) || (def.annotations === undefined && !(Array.isArray(def.panels) && def.panels.some(p => isObject(p) && p.annotations !== undefined))))
+        return def;
+    // (the annotations which a child removed, "type": null, are none)
+    const kept = v => Array.isArray(v) ? v.filter(a => !(isObject(a) && a.type === null)) : isObject(v) && v.type === null ? [] : v;
+    const own = o => o.annotations === undefined ? { ...o } : { ...o, annotations: kept(o.annotations) };
+    const out = { ...own(def), ...(Array.isArray(def.panels) ? { panels: def.panels.map(p => isObject(p) ? own(p) : p) } : {}) };
+    const ctx = { change: () => {}, note: () => {}, coord: typeof def.coord == 'string' ? def.coord : 'cartesian', globals: isObject(def.globals) ? def.globals : {} };
+    annotationMarks(out, '', ctx);
+    partsOf(out.panels, 'panels').forEach(([p, path]) => annotationMarks(p, path, ctx));
+    return out;
+};

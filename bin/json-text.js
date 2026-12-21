@@ -220,7 +220,8 @@ export const editsOf = (text, tree, to) => {
             groups.set(anchor, [...groups.get(anchor) ?? [], k]);
         });
         groups.forEach((group, anchor) => {
-            const member = k => `${JSON.stringify(k)}: ${formatted(v[k], multiline ? memberIndent : '', unit, inline)}`;
+            // in an object of one line the new keys are of one line too
+            const member = k => `${JSON.stringify(k)}: ${multiline ? formatted(v[k], memberIndent, unit, inline) : inline(v[k])}`;
             if (anchor)
                 edits.push({ start: anchor.end, end: anchor.end, text: group.map(k => multiline ? `,\n${memberIndent}${member(k)}` : `, ${member(k)}`).join('') });
             else {

@@ -34,16 +34,28 @@ import { registerMarkType, perRow } from '@preschen/gen-vis';
 
 registerMarkType('my:spike', {
     update: true,
-    defaults: { x: '@x:scaled', fill: { or: ['@color', 'currentColor'] } },
+    keys: ['width'],
+    defaults: { x: '@x:scaled', width: 2, fill: { or: ['@color', 'currentColor'] } },
     marks: (groups, mark, ctx) => perRow(groups, 'rect', v => ({
-        ...v, x: v.x - 1, width: 2, height: ctx.innerHeight,
+        ...v, x: v.x - v.width / 2, height: ctx.innerHeight,
     })),
 });
 ```
 
+`keys` are the keys of the marks of the type beside the ones of every mark
+(`type`, `id`, `by`, `filter`, the style channels `fill`, `stroke`,
+`opacity`, `stroke-width`, ..., `props`, see
+[attributes](definition.md#attributes)), the positions (`x`, `y`, `x0`,
+`x1`, `y0`, `y1`), `stack` and `curve`, here `"width": 3` of a mark; any
+other attribute of svg of a mark of the type is one of its `props`, the
+check names other keys (`unknown key of a my:spike mark`) and the draw
+leaves them out.
+
 `defaults` are the type's default props, an object or a function of the
 mark's props. They apply under the full name (`"type": "my:spike"` of a
-mark) and the short name (`"type": "spike"`) alike. A short name resolves to the type
+mark) and the short name (`"type": "spike"`) alike; the schema knows the
+full name only (`"spike"` is no type of the schema: a short name of no
+built-in type is usually a typo, e.g. `"lines"`). A short name resolves to the type
 with the coordinate system's prefix (e.g. `cartesian:spike`), then to
 `svg:spike`, otherwise to the only registered type of that name (here
 `my:spike`). The attributes of a mark are merged
@@ -241,13 +253,13 @@ console.log(validateDef(def));  // the warnings, e.g. unknown mark types
 the meaning, e.g. unknown dims and references, with the paths of the
 definition (`marks[0].fill: ...`), also the definition of every other
 value of the controls (`controls[0].values[1] > marks[0].type: ...`).
-It also warns of keys of a mark which are probably typos of a key of a mark
-or of an attribute of svg (`marks[0].stak: unknown key, did you mean
-'stack'?`, `marks[0].strok-width: no attribute of svg, ...`; other keys are
-attributes of the elements, of a built-in mark type a key which is no
-attribute of its element is a warning too, with a hint for the ones of
-other libraries, e.g. `size` or `shape` of a point, `color` naming a
-column), of keys of a transform its type does not read, of a fold whose
+It also warns of every key of a mark which is no key of its type, with the
+key it probably is (`marks[0].stak: unknown key of a line mark, did you
+mean 'stack'?`), the types whose key it is (`marks[0].r: no key of a line
+mark, one of 'circle' marks`), the way to `props` of an attribute of svg
+or a hint for the keys of other libraries, e.g. `size` or `shape` of a
+point, `color` naming a column; of attributes of `props` which are no
+attribute of the element of the mark), of keys of a transform its type does not read, of a fold whose
 key or value replaces a column, of a line or an area without a vertical
 position, of d3 formats which d3 reads as another one (`",.2q"`, an
 unknown directive of a time format) and of values of a date dim which are
@@ -258,9 +270,9 @@ you mean 'year'?`), a column which a transform reads (also of an
 expression of a `calc` or a `filter`) and neither the data nor a transform
 before it has, a channel naming neither a dim nor a column, a `by` of
 a column without a dim, texts in a `numeric` dim, years as numbers in a
-`date` dim and a key of the listed `categories` of a dim without
-`fromData` which is no value of its column (of all rows; not a key of a
-parent); the names of filters are the dims, the columns and the
+`date` dim, a key of the listed `categories` of a dim which is no value
+of its column (of all rows; not a key of a parent) and of a closed list
+(`"fromData": false`) the values of no category; the names of filters are the dims, the columns and the
 globals (without rows any plain name may be a column). Dims without a type
 get the type the load infers from the values (also for transform
 columns). `gen-vis check` runs it on files, see [export](export.md#check).

@@ -1,7 +1,7 @@
 // the rules of the definitions of gen-vis 5 as the ones of 6 (src/v5/rules.js),
 // one by one, of parts too, and of the corpus of 5 (tests/v5/)
 import { describe, test, expect } from 'vitest';
-import { migrate, oldNames, legendDims, withoutLegends, schemaVersion } from '@/v5/rules';
+import { migrate, oldNames, legendDims, withoutLegends, schemaVersion, chainLocale, withLocale5, chainCategories, withClosedCategories } from '@/v5/rules';
 import { formatExpression, isExpressionText, parseExpression } from '@/utils/expr-parse';
 import { evaluate, formatter } from '@/utils/expr';
 import { definitions } from '@/dev/definitions.js';
@@ -75,6 +75,29 @@ describe('the names', () => {
         expect(migrated({ panels: [{ marks: { type: 'rule', x1: 1, x2: 2 } }] }).panels[0].marks).toEqual({ type: 'rule', x0: 1, x1: 2 });
         // a mark without a type with x2 (of a rule of a parent?): a note
         expect(noted({ marks: [{ id: 'r', x2: 3 }] })).toEqual(['marks[0]']);
+    });
+
+    test('marks: the attributes of svg which are no keys of the type are its props (E8)', () => {
+        const { def, changes, notes } = migrate({ $schema: v5, marks: [
+            { type: 'text', dx: 4, 'dominant-baseline': 'middle', text: '@y', 'text-anchor': 'end', props: { 'text-anchor': 'start' } },
+            { type: 'area', by: 'c', 'pointer-events': 'none', r: 3 },
+            { id: 'a', 'data-k': 1, fill: 'red' },
+        ] });
+        // at the place of the first one, the ones of props win
+        expect(def.marks).toEqual([
+            { type: 'text', dx: 4, props: { 'dominant-baseline': 'middle', 'text-anchor': 'start' }, text: '@y' },
+            // (5 set every other key as an attribute, "r" of an area too)
+            { type: 'area', by: 'c', props: { 'pointer-events': 'none', r: 3 } },
+            // a mark without a type (of a child): the keys of no type
+            { id: 'a', props: { 'data-k': 1 }, fill: 'red' },
+        ]);
+        expect(Object.keys(def.marks[0])).toEqual(['type', 'dx', 'props', 'text']);
+        expect(changes.map(c => c.path)).toEqual(['$schema', 'marks[0].dominant-baseline', 'marks[0].text-anchor', 'marks[1].pointer-events', 'marks[1].r', 'marks[2].data-k']);
+        expect(changes[3].message).toBe("'pointer-events' is no key of an area mark in gen-vis 6, an attribute of svg is one of 'props'");
+        expect(notes.map(n => n.path)).toEqual(['marks[0].text-anchor']);
+        // of a definition of 6 only the attributes of svg which are keys of no type, the others stay for the check
+        const six = migrate({ $schema: v6, marks: { type: 'area', 'pointer-events': 'none', r: 3, color: 'c' } });
+        expect(six.def.marks).toEqual({ type: 'area', props: { 'pointer-events': 'none' }, r: 3, color: 'c' });
     });
 
     test('marks of an expression of a global', () => {
@@ -233,6 +256,31 @@ describe('the legend by default', () => {
         expect(out.dims.v).toEqual({ column: 'v', scale: { range: ['#fff', '#000'] }, legend: false });
         expect(out.dims.type).toEqual(def.dims.type);
         expect(def.dims.land).toBe('land');
+    });
+});
+
+describe('the locale by default (5: de, 6: en)', () => {
+    test('a chain without a locale and a language is de, a language is the locale in 5 and 6', () => {
+        expect(chainLocale([{ dims: { x: 'a' } }, { marks: { type: 'line' } }])).toBe(true);
+        expect(chainLocale([{ locale: 'en' }, { marks: { type: 'line' } }])).toBe(false);
+        expect(chainLocale([{ language: '@lang' }, {}])).toBe(false);
+        expect(withLocale5({ marks: [] })).toEqual({ marks: [], locale: 'de' });
+        const own = { locale: { base: 'en' } };
+        expect(withLocale5(own)).toBe(own);
+    });
+});
+
+describe('the listed categories (5: all of them, 6: the ones of the data follow)', () => {
+    test('fromData true is "ascending", also in a definition of 6', () => {
+        expect(migrate({ dims: { c: { column: 'c', fromData: true } } }).def.dims.c.fromData).toBe('ascending');
+        expect(oldNames({ dims: { c: { column: 'c', fromData: true } } }).names).toEqual([['dims.c.fromData', `'fromData': true is "ascending" in gen-vis 6, see gen-vis migrate`]]);
+    });
+    test('the dims of listed categories without fromData, the parts which list them', () => {
+        const parts = [{ dims: { c: { column: 'c', categories: { a: {} } }, d: { column: 'd', categories: { x: {} } } } }, { dims: { c: { categories: { b: {} } }, d: { fromData: 'rows' } } }];
+        expect(chainCategories(parts)).toEqual([{ dim: 'c', parts: [0, 1] }]);
+        const def = { dims: { c: { column: 'c', categories: { a: {} } }, e: 'e' } };
+        expect(withClosedCategories(def).dims).toEqual({ c: { column: 'c', categories: { a: {} }, fromData: false }, e: 'e' });
+        expect(def.dims.c.fromData).toBeUndefined();
     });
 });
 

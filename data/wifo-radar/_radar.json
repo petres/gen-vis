@@ -1,6 +1,7 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "values.csv",
+    "locale": "de",
     "transform": [
         {
             "type": "lookup",
@@ -106,7 +107,7 @@
         },
         "order": "order",
         "group": "group",
-        "definition": {"column": "definition", "fromData": true, "hover": {}},
-        "source": {"column": "source", "fromData": true, "hover": {}}
+        "definition": {"column": "definition", "fromData": "ascending", "hover": {}},
+        "source": {"column": "source", "fromData": "ascending", "hover": {}}
     }
 }

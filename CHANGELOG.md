@@ -20,7 +20,7 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   its name in 6, also in a definition of 6 (`marks[0].orient: 'orient' is 'orientation' in gen-vis
   6, see \`gen-vis migrate\``).
 - Files of 5 still draw: a file whose `$schema` is the one of 5 is read through the part `v5`
-  (`src/v5/`, 4.3 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
+  (`src/v5/`, 5.9 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
   file of a chain by its own `$schema` (a parent without one by the file which names it), with one
   warning in the console which names `gen-vis migrate`. A chart whose file is of 5 keeps the
   legends of 5. `validateDef` of a definition of 5 names its `$schema` and every change, then
@@ -80,6 +80,41 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
 - The legend by default: a dim of `dims` whose categories or scale color a mark (the `by` of a mark
   in the colors of its categories, a dim of `fill` or `stroke`) has a legend unless
   `"legend": false` (5: only with `legend`; 2 of the failed first attempts of the review, E11).
+- The locale by default is `en` (5: `de`): a chart without `locale` writes its numbers and dates
+  in English (`1,234.5`, `March`) and its buttons, its texts for screen readers and the total of
+  the hover in English (`Save as PNG`, `Total`). The rule is the one of 5 with another end:
+  without `locale` the `language` of the texts is the locale (if it is one), else `en`, so a page
+  which picks German texts gets German formats. A chart whose file is of 5 is drawn in `de`
+  (`withLocale5` of the part `v5`); `gen-vis migrate` writes `"locale": "de"` into the root-most
+  file of the chain of a chart of 5 which sets neither `locale` nor `language` (not into a parent
+  of a chart whose language is its locale, a note if that parent is drawn alone), `chainLocale(parts)`
+  of `@preschen/gen-vis/check` says it for build scripts. Of `data/` 31 files got it (the charts
+  in German), their snapshots and PNGs are the same; the corpus of 5 (29 files of `tests/v5/`)
+  draws as before and migrated passes the check of 6. Tests which are about the German formats
+  set `"locale": "de"`, the others expect the English ones. The 40 examples of `data/` (the
+  recipes among them) and `site/` which said `"locale": "en"` take the default now, the same
+  pictures.
+- Listed `categories` are no longer all of them: the other values of the data follow the listed
+  ones, in the order of the rows, in the colors which continue the scheme (`"fromData": "rows"` is
+  the default of every dim with categories; 5: only without listed ones). `"fromData": false`
+  closes the list (the rows of other values are in no category), `"fromData": "ascending"` is what
+  `true` was (`gen-vis migrate` rewrites it, also in a file of 6). One listed category to give it
+  a color no longer leaves the other series out (2 of the failed first attempts of the review).
+  A chart whose file is of 5 keeps its closed lists (`withClosedCategories` of the part `v5`);
+  `gen-vis migrate` writes `"fromData": false` for each dim of a chart of 5 with listed
+  categories and no `fromData` in its chain, into the root-most file which lists them, always
+  (whether the data has other values needs the data), `chainCategories(parts)` of
+  `@preschen/gen-vis/check`. The check warns of a listed category which is no value of its column
+  also of an open list, and of a closed list of the values of no category. Of the corpus of 5,
+  60 dims in 46 files get `"fromData": false` (it draws as before, migrated the check of 6 has no
+  warning); of energy-monitor (main, 81 definitions of 5) 36 dims in 33 files, with 13 `locale`.
+  Of `data/` and `site/`, 4 dims of 3 files have values of the data which are not listed and got
+  `"fromData": false` (`bev/def-radar.json` `x` and `year`, `energy/_europe-map.json` `country`,
+  `site/examples/days.json` `year`), the other lists are complete and stay open; 8 files of
+  `data/` and 2 of `site/` say `"ascending"`. The pictures are the same. The part `v5` is 0.20 kB
+  gzip larger than before the two defaults (4.51 kB; budget 4.4 → 4.6), the check part 0.01 kB
+  (budget 49.2 → 49.3), `check.js` 0.01 kB (budget 0.3 → 0.31); the first load is as large as
+  before (112.64 kB gzip; 99.08 kB brotli, which v6 is too here, 99.09: budget 99.0 → 99.1).
 - E4, a column where a dim is expected: a name of `by`, a key of a filter object, a reference of
   an attribute (`@unit`) and a name of `hover.columns` which names no dim but a column of the data
   is the dim of its column, as a channel already was (5 needed a dim of it; 2 of the 9 failed
@@ -106,6 +141,45 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   version which loads the part `v5` and its warning, the messages which name `gen-vis migrate`.
   The check part is 0.62 kB smaller (the rules are in the part `v5`, which it loads; budget 48.3 →
   47.7).
+- E8, D3: the keys of a mark are a closed set per mark type: the keys of every mark (`type`, `id`,
+  `by`, `filter`, `data`, `select`, `layer`, `highlight`, `others`, `props`, ...), the style
+  channels of every mark (`fill`, `stroke`, `opacity`, `stroke-width`, `fill-opacity`,
+  `stroke-opacity`, `stroke-dasharray`) and the channels and options of its type (`r` of a point,
+  `text`, `font-size`, `dx`, `halo` of a text, `curve` of a line, `width` of a bar, ...; the table
+  is in [definition.md](docs/definition.md#attributes)). Any other attribute of svg is one of
+  `props` (the word the language has for attributes, also of axes, legends and annotations; not
+  `attrs`, the attributes of a group of a mark type), e.g. `"props": { "dominant-baseline":
+  "middle", "pointer-events": "none" }`, also `data-*` and `aria-*`; the draw leaves other keys
+  out, the check names them. One descriptor per type (`src/marks/descriptors.js`, the check, the
+  migration, the schema, the types) lists its keys; the schema has a branch per group of types
+  (`propertyNames`), the types of TypeScript a `Mark` per type (`Pick<MarkKeys, ...> & { type: ...
+  }`), the names of the mark types of the schema are the ones of the descriptors. `gen-vis
+  migrate` (and the part `v5`) moves the other keys of a mark of 5 into its `props`, at the place
+  of the first one (the ones already in `props` win, a note says so); of a definition of 6 the
+  attributes of svg which are keys of no type. `data/` (22 files: 9 `dominant-baseline`, 8
+  `pointer-events`, 5 `text-anchor`, 3 `visibility`, 2 `text-overflow`, `paint-order`,
+  `marker-start`, `marker-end`), `site/` and the docs are migrated; the corpus of 5.4.0 draws as
+  before and passes the check of 6 migrated. energy-monitor: 6 files (`pointer-events`,
+  `dominant-baseline`, `text-anchor`).
+- `registerMarkType(name, { keys })`: the keys of the marks of a registered type beside the ones
+  of every mark, the positions (`x`, `y`, `x0`, `x1`, `y0`, `y1`), `stack` and `curve`; the other
+  keys of its marks are left out too (closed by default, as the built-in types). m09: the schema
+  knows a registered type by its full name only (`"my:spike"`, not `"spike"`), so `"type":
+  "lines"` is no type of the schema (its check: `unknown mark type 'lines', did you mean
+  'line'?`); the draw still finds a short name of a registered type.
+- The marks of a child which replace marks of its parents with ids: the merge is the same (a list
+  is merged by ids only if all of its marks have one, else it replaces the list of the parents),
+  the check names the ids of the parents it loses (`marks: the marks replace the ones of the parent
+  with the id 'bars': a list of marks is merged by ids only if all of its marks have one ...`);
+  ids on all marks merge them, `{ "id": "bars", "type": null }` removes one on purpose; marks of
+  parents without ids are replaced without a message. energy-monitor:
+  `economy/household-prices-at.json` gets it.
+- The size of E8: the first load is 0.21 kB gzip / 0.09 kB brotli larger (the groups of keys the
+  translation reads, `src/marks/keys.js`, and the keys of registered types; budget 112.7 → 112.9,
+  99.1 → 99.2); the check part 1.4 kB (the descriptors in the schema: a node per channel and the
+  branches per type, its check; 49.3 → 50.7), the part `v5` 1.4 kB (the descriptors and the
+  attributes of svg, which the check shares with it; 4.6 → 6.0); `schema.json` is 172 kB (was 150),
+  the tarball 6 kB packed / 40 kB unpacked larger.
 
 ### Package and loading
 
@@ -514,6 +588,18 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   defaults (also the legend of all categories, `onlyData`, and the measured margins) instead of a
   note for maintainers (it is in `scripts/card.js`); its test allows 13,300 characters (was 13,000). `definition.md` said that unknown globals of a template are
   warnings: only the check names them.
+- E8: the check names every key of a mark which is no key of its type, once (the older warnings of
+  options of other types, `curve`, `halo`, `spread`, `object`, `borders`, and of attributes which
+  are no attribute of the element are gone): the key of the type it probably is (`marks[0].stak:
+  unknown key of a line mark, did you mean 'stack'?`), the types whose key it is (`marks[0].r: no
+  key of a line mark, one of 'circle' marks`), the way to `props` of an attribute of svg
+  (`marks[0].color: no key of a line mark: an attribute of svg is one of its props, e.g. "props": {
+  "color": "red" }`; of an attribute of svg which is a key of no type `'text-anchor' is no key of
+  a text mark in gen-vis 6, an attribute of svg is one of 'props', see \`gen-vis migrate\``), the
+  hints of the keys of other libraries as before (`size`, `shape`, `color` of a column); a key of
+  the type in `props` (`'r' is a key of a point mark, beside its type, not one of its props`); of a
+  mark of an unknown type the typos of the keys of any type. The warnings of the attributes in
+  `props` keep their path (`marks[0].props.title: ...`).
 
 ### Tests and tools
 

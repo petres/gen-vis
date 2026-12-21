@@ -4,7 +4,6 @@
     "title": "EU solar power grew by 77% a year until 2011, by 14% a year since 2015",
     "subtitle": "gross electricity production of the EU-27, in TWh; on a log scale a line of the same slope is the same growth rate",
     "source": "Eurostat (nrg_bal_peh)",
-    "locale": "en",
     "height": 320,
     "globals": {"scale": "log"},
     "controls": [{"type": "radio", "global": "scale", "inImage": false, "values": [{"value": "log", "name": "Log scale"}, {"value": "linear", "name": "Linear scale"}]}],
@@ -17,6 +16,6 @@
     },
     "marks": [
         {"type": "line", "by": "source", "stroke-width": 2.5},
-        {"type": "text", "by": "source", "select": "last", "spread": 14, "dx": 6, "dominant-baseline": "middle", "text": "@source", "font-size": 12, "font-weight": "bold"}
+        {"type": "text", "by": "source", "select": "last", "spread": 14, "dx": 6, "props": {"dominant-baseline": "middle"}, "text": "@source", "font-size": 12, "font-weight": "bold"}
     ]
 }

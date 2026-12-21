@@ -4,6 +4,7 @@ import { itemOf } from '@/utils/dom';
 import { groupAttribute, rowOf } from '@/utils/draw';
 import { evaluate, refNames } from '@/utils/expr';
 import { refDim } from '@/utils/channels';
+import { styleChannels } from '@/marks/keys';
 
 /**
  * The highlight of the elements of a facet by classes and a stylesheet,
@@ -81,8 +82,9 @@ const symbolVars = (highlight, scope) => Object.fromEntries(Object.entries(highl
     .filter(([, v]) => fixed(v) === undefined)
     .map(([n, v]) => [varName('hl', n), refNames(v).every(r => r.startsWith('globals.') || scope?.[refDim(r)] !== undefined) ? cssValue(evaluate(v, scope), n) : null]));
 
-// the props of the highlight of the symbols, see symbolHighlight of utils/def.js
-const symbolProps = new Set(['fill', 'fill-opacity', 'opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity']);
+// the props of the highlight of the symbols (the style channels of the
+// marks), see symbolHighlight of utils/def.js
+const symbolProps = new Set(styleChannels);
 // an id as a string of css, quoted, e.g. in the selector of an attribute
 const quoted = id => `"${String(id).replace(/["\\]/g, '\\$&')}"`;
 // the selector of the attribute of the mark

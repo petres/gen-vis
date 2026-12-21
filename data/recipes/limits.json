@@ -4,7 +4,6 @@
     "title": "Vienna has more than twice as many hot days as it used to",
     "subtitle": "days per year by their highest temperature at Hohe Warte, in classes of 1 °C",
     "source": "GeoSphere Austria (klima-v2-1d), CC BY 4.0",
-    "locale": "en",
     "height": 300,
     "transform": [
         {"type": "bin", "column": "value", "edges": [{"from": 20, "to": 40, "step": 1}], "by": ["period"], "as": "n", "start": "lo", "end": "hi"},

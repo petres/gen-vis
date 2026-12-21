@@ -16,8 +16,9 @@ const steps = [
             scale, one row of <code>step</code> pixels each, so the chart is as high as its countries, their axes
             are left out for now (<code>false</code>). The <code>filter</code> keeps the rows of renewables of two
             years. A mark of the type <code>point</code> draws a circle per row at the positions of its
-            <code>x</code> and <code>y</code>, its other keys are the attributes which differ from the ones of
-            the type. Nothing else is drawn: no axes, no legend, no hover.`,
+            <code>x</code> and <code>y</code>, its other keys are the ones of its type which differ from its
+            defaults, e.g. <code>r</code> or <code>fill</code>, any other attribute of svg is one of its
+            <code>props</code>. Nothing else is drawn: no axes, no legend, no hover.`,
         add: {
             data: 'data/electricity.csv',
             locale: 'en',
@@ -56,7 +57,7 @@ const steps = [
             circles.`,
         add: {
             marks: [
-                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, 'stroke-linecap': 'round' },
+                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, props: { 'stroke-linecap': 'round' } },
                 { type: 'point', by: 'year', r: 4.5 },
             ],
         },
@@ -100,7 +101,7 @@ const steps = [
                 x: { name: 'Share', hover: { format: '.1%' } },
             },
             marks: [
-                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, 'stroke-linecap': 'round', highlight: { stroke: '#78716C' } },
+                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, props: { 'stroke-linecap': 'round' }, highlight: { stroke: '#78716C' } },
                 { type: 'point', by: 'year', r: 4.5, highlight: { r: 6 } },
             ],
         },
@@ -115,11 +116,11 @@ const steps = [
             years.`,
         add: {
             marks: [
-                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, 'stroke-linecap': 'round', highlight: { stroke: '#78716C' } },
+                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, props: { 'stroke-linecap': 'round' }, highlight: { stroke: '#78716C' } },
                 { type: 'point', by: 'year', r: 4.5, highlight: { r: 6 } },
                 {
                     type: 'text', filter: { year: '2025' },
-                    x: '=@innerWidth + 10', 'dominant-baseline': 'central', 'font-size': 10.5,
+                    x: '=@innerWidth + 10', 'font-size': 10.5, props: { 'dominant-baseline': 'central' },
                     fill: colors.to, text: "=format(@x, '.0%')",
                 },
             ],

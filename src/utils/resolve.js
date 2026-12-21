@@ -4,6 +4,7 @@ import { escapeHtml, isObject, sameValue } from '@/utils/values';
 import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
 import { isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { entriesOf, nameKeys, markKeys } from '@/utils/language';
+import { colorChannels, positionChannels, sizeChannels } from '@/marks/keys';
 
 /**
  * A definition with the expressions of its globals evaluated: every
@@ -39,7 +40,7 @@ const withInner = (def, names) => {
 // globals at them is resolved before the translation, so it can give the
 // name of a dim, e.g. "fill": "=match(@view, {winner: 'winner'}, 'lead')"
 // of a control which switches the measure; not of an inner name
-const channels = new Set(['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2', 'lon', 'lat', 'fill', 'stroke', 'r', 'opacity', 'stroke-width', 'font-size']);
+const channels = new Set([...Object.keys(positionChannels), 'x2', 'y2', ...colorChannels, ...sizeChannels]);
 const ofGlobals = (value, names) => !names[inner] || !refNames(typeof value == 'string' ? parsedOr(value, null) : value).some(n => names[inner].has(n));
 
 // the parts whose expressions are the ones of the rows or the categories,

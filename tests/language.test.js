@@ -28,9 +28,9 @@ describe('the language of 5.0', () => {
         expect(def.options).toBeUndefined();
         // the dims the marks use are in the hover
         expect(def.dims.y).toEqual({ column: 'Einwohner', format: ',.0f', scale: { zero: true }, axis: { grid: true }, hover: {} });
-        // listed categories are all of them, the hover has the dims of `by`, a dim of the colors of a mark has a legend (6)
+        // the other values of the data follow the listed categories, the hover has the dims of `by`, a dim of the colors of a mark has a legend (6)
         expect(def.dims.land).toEqual({ column: 'Bundesland', scheme: 'Tableau10', 'stroke-width': 2.5, hover: {}, legend: {},
-            categories: { Wien: { color: '#123' }, Tirol: { name: 'T' } } });
+            categories: { Wien: { color: '#123' }, Tirol: { name: 'T' } }, fromData: 'rows' });
         expect(def.marks).toEqual([
             { type: 'cartesian:line', by: ['land'], highlight: { opacity: 1 }, props: { opacity: 0.7, d: { x: '@x:scaled', y: '@y:scaled' } } },
             // x of a number format is continuous (as the types of the rows read it, dimKind), its points at
@@ -423,10 +423,13 @@ describe('stacks of labels, points and lines (review of 5.1)', () => {
 
     test('the check warns of options without effect', () => {
         const dims = { x: 'cat', y: 'v', c: 'c' };
-        expect(validateDef({ dims, marks: [{ type: 'bar', anchor: 'top' }, { type: 'rule', y: 0, stack: true }, { type: 'line', dodge: true, by: 'c' }] })).toEqual([
-            'marks[0].anchor: no effect on a bar mark, it places texts beside their position',
-            'marks[1].stack: no effect on a rule mark, the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked, of another mark the dims of the stacks it reads, e.g. "@y:end:scaled"',
-            'marks[2].dodge: no effect on a line mark, the bars of cartesian charts are dodged, points, texts and rules beside them of a dim or true',
+        expect(validateDef({ dims, marks: [{ type: 'bar', anchor: 'top' }, { type: 'rule', y: 0, stack: true }, { type: 'line', dodge: true, by: 'c' },
+            { type: 'rect', x: 0, y: 0, width: 4, height: 4, stack: true }] })).toEqual([
+            // (the keys of a mark are the ones of its type, E8)
+            "marks[0].anchor: no key of a bar mark, one of 'text' marks",
+            "marks[1].stack: no key of a rule mark, one of 'line', 'area', 'bar', 'arc', … marks",
+            "marks[2].dodge: no key of a line mark, one of 'rule', 'bar', 'circle', 'text' marks",
+            'marks[3].stack: no effect on a rect mark, the values of bars, areas, arcs, lines, points and texts of cartesian and polar charts are stacked, of another mark the dims of the stacks it reads, e.g. "@y:end:scaled"',
         ]);
         expect(validateDef({ coord: 'polar', dims: { ...dims, x: { column: 'cat', type: 'numeric' } }, marks: [{ type: 'arc' }, { type: 'text', anchor: 'inside', text: '@y' }] }))
             .toContain('marks[1].anchor: inside of a polar text needs "stack" (its slice of a pie) or a categorical x (its wedge of a rose), without them it is centered on its position');

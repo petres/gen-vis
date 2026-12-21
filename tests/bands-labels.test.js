@@ -158,7 +158,7 @@ describe('labels inside their bars (anchor inside)', () => {
     });
 
     test('"text-overflow": "outside": beyond the end of a bar', async () => {
-        const def = stackDef({ 'text-overflow': 'outside' });
+        const def = stackDef({ props: { 'text-overflow': 'outside' } });
         def.marks = [{ type: 'bar', filter: "@answer == 'no'" }, { ...def.marks[1], stack: undefined, filter: "@answer == 'no'" }];
         const el = await mount({ def: { ...def, width: 300 }, data: shares });
         // 250 pixels of 1: the bar of A ends at 12.5, "5%" after it, B's 30% in it
@@ -171,7 +171,7 @@ describe('labels inside their bars (anchor inside)', () => {
     test('vertical bars: the height of the bar, beyond it above the bar', async () => {
         const def = barDef();
         def.marks = [{ type: 'bar', filter: '@year == 2024' },
-            { type: 'label', filter: '@year == 2024', anchor: 'inside', text: '@y', 'font-size': 10, 'text-overflow': 'outside' }];
+            { type: 'label', filter: '@year == 2024', anchor: 'inside', text: '@y', 'font-size': 10, props: { 'text-overflow': 'outside' } }];
         def.dims.y.domain = [0, 1000];
         const el = await mount({ def, data: barData });
         const texts = [...el.querySelectorAll('g.vis-mark.mark-1 text')];
@@ -206,7 +206,7 @@ describe('labels inside the slices of a pie', () => {
     });
 
     test('"text-overflow": "outside": beyond the slice, horizontal, the ones of a side apart', async () => {
-        const el = await mount({ def: pieDef({ 'text-overflow': 'outside' }), data: pieData });
+        const el = await mount({ def: pieDef({ props: { 'text-overflow': 'outside' } }), data: pieData });
         const [, , c, d] = texts(el);
         expect([c.textContent, d.textContent]).toEqual(['c', 'd']);
         // at 1.96π and 1.98π, at the top: centered above the circle, moved

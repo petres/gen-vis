@@ -1,6 +1,7 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "data.csv",
+    "locale": "de",
     "title": "Spritpreis",
     "subtitle": "nach Typ und Bundesland",
     "source": "<strong>Quelle:</strong> Tankstellenpreise <a target='_blank' href='https://spritpreisrechner.at'>spritpreisrechner.at</a>",

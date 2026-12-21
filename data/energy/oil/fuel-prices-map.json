@@ -1,6 +1,7 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
     "data": "fuel-prices-map.csv",
+    "locale": "de",
     "title": "Spritpreise in Europa",
     "subtitle": "Länder der EU, inkl. Steuern, in €/Liter, Stand 28.09.2026",
     "source": "Source: EC Weekly Oil Bulletin; Grenzen: © EuroGeographics",

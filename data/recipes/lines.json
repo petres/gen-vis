@@ -4,7 +4,6 @@
     "title": "Poland's economy grew by 43% since 2015, Germany's by 9%",
     "subtitle": "real GDP, {values:name}",
     "source": "Eurostat (nama_10_gdp), chain-linked volumes of 2020",
-    "locale": "en",
     "height": 320,
     "globals": {"values": "index"},
     "controls": [{"type": "radio", "global": "values", "name": "Values", "inImage": false,
@@ -13,13 +12,14 @@
     "dims": {
         "x": "year",
         "y": {"column": "=match(@values, {index: 'index'}, 'gdp')", "format": ",.0f", "grid": true},
-        "country": {"column": "country", "fromData": true, "common": {"color": "#B8BDC4", "width": 1.5},
+        "country": {"column": "country", "fromData": "ascending", "common": {"color": "#B8BDC4", "width": 1.5},
             "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}},
         "legend": false}
     },
     "marks": [
         {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
-        {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6, "dominant-baseline": "middle", "text": "@name", "font-size": 12,
+        {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6,
+        "props": {"dominant-baseline": "middle"}, "text": "@name", "font-size": 12,
             "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"},
         {
             "type": "rule",

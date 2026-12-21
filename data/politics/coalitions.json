@@ -3,7 +3,6 @@
     "title": "Without the FPÖ, only ÖVP and SPÖ had a majority of two parties, by one seat",
     "subtitle": "seats of possible coalitions in the Nationalrat elected in 2024, 92 of 183 are a majority; the government of 2025 is ÖVP, SPÖ and NEOS",
     "source": "Federal Ministry of the Interior, final distribution of the seats of 24 October 2024",
-    "locale": "en",
     "height": 300,
     "data": [
         {"coalition": "FPÖ + ÖVP", "party": "FPÖ", "seats": 57}, {"coalition": "FPÖ + ÖVP", "party": "ÖVP", "seats": 51},

@@ -205,7 +205,7 @@ describe('sizes of the definition in pixels', () => {
 describe('data formats', () => {
     test('parquet as data, integers as categories', async () => {
         const def = lineDef();
-        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, categories: { 2020: 'red', 2021: 'blue' } };
+        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, categories: { 2020: 'red', 2021: 'blue' }, fromData: false };
         def.dims.x.column = 'month';
         const data = parquetWriteBuffer({ columnData: [
             { name: 'year', data: [2020n, 2020n, 2021n, 2021n, 2022n], type: 'INT64' },
@@ -213,7 +213,7 @@ describe('data formats', () => {
             { name: 'value', data: [1.5, 2.5, 3, null, 4], type: 'DOUBLE' },
         ] });
         const el = await mount({ def, data });
-        // 2022 has no props, it is not shown
+        // 2022 is not listed (a closed list), it is not shown
         expect(el.querySelectorAll('g.vis-mark.mark-0 path')).toHaveLength(2);
         expect(el.querySelectorAll('g.vis-mark.mark-1 circle')).toHaveLength(3);
         expect(await hover(el)).toBe(2);
@@ -289,7 +289,7 @@ describe('the values of a control of a column (review of 5.1)', () => {
     });
 
     test('the categories of the data of dates of the day first are in the order of the dates', async () => {
-        const el = await mount({ def: { dims: { x: 'd', y: 'v', c: { column: 'd', type: 'categorical', fromData: true, legend: {} } }, marks: [{ type: 'point' }] },
+        const el = await mount({ def: { dims: { x: 'd', y: 'v', c: { column: 'd', type: 'categorical', fromData: 'ascending', legend: {} } }, marks: [{ type: 'point' }] },
             data: 'd,v\n15.01.2024,1\n01.02.2024,2\n20.12.2023,3' });
         expect([...el.querySelectorAll('.vis-legend [data-key]')].map(e => e.getAttribute('data-key'))).toEqual(['20.12.2023', '15.01.2024', '01.02.2024']);
     });
@@ -305,7 +305,7 @@ describe('the columns of rows of JSON (review of 5.1)', () => {
     test('the keys of all rows, no warning of a key of a later row', async () => {
         await mount({ def: { dims: { x: 'a' }, marks: [{ type: 'point', y: 'b' }] }, data: [{ a: 1 }, { a: 2, b: 3 }] });
         expect(errors.filter(e => e.includes('no dim and no column'))).toEqual([]);
-        await mount({ def: { dims: { x: 'a' }, marks: [{ type: 'point', y: 'b', label: '@c' }] }, data: [{ a: 1 }, { a: 2, b: 3, c: 'x' }] });
+        await mount({ def: { dims: { x: 'a' }, marks: [{ type: 'point', y: 'b', props: { 'data-c': '@c' } }] }, data: [{ a: 1 }, { a: 2, b: 3, c: 'x' }] });
         // (a column of a later row which an attribute references is the dim of it, E4)
         expect(errors).toEqual([]);
     });
@@ -370,9 +370,9 @@ describe('the dates of a column of a transform in the time format of the dim (pa
     };
 
     test('the hover title of a date dim of a calc, as of the same column of the data', async () => {
-        expect(await title(await mount({ def: def({ column: 'd', parse: '%Y-%m' }, false), data: csv }))).toBe('Dezember 2021');
-        expect(await title(await mount({ def: def({ column: 'date', parse: '%Y-%m' }), data: csv }))).toBe('Dezember 2021');
-        expect(await title(await mount({ def: def({ column: 'date', type: 'date', parse: '%Y-%m' }), data: csv }))).toBe('Dezember 2021');
+        expect(await title(await mount({ def: def({ column: 'd', parse: '%Y-%m' }, false), data: csv }))).toBe('December 2021');
+        expect(await title(await mount({ def: def({ column: 'date', parse: '%Y-%m' }), data: csv }))).toBe('December 2021');
+        expect(await title(await mount({ def: def({ column: 'date', type: 'date', parse: '%Y-%m' }), data: csv }))).toBe('December 2021');
         expect(errors).toEqual([]);
     });
 
@@ -540,7 +540,7 @@ describe('the time format of a dim (parse) (review of 5.2)', () => {
         expect(dates('%e.%m.%Y', '1.06.2024')).toEqual([Date.UTC(2024, 5, 1)]);
         // times since 1970, of a weekday which is the one of the date (of the default locale, de)
         expect(dates('%Q', '1704067200000', '0001704067200000')).toEqual([1704067200000, 1704067200000]);
-        expect(dates('%a %d.%m.%Y', 'Sa 01.06.2024', 'Mo 01.06.2024')).toEqual([Date.UTC(2024, 5, 1), null]);
+        expect(dates('%a %d.%m.%Y', 'Sat 01.06.2024', 'Mon 01.06.2024')).toEqual([Date.UTC(2024, 5, 1), null]);
         // an offset of a time zone and microseconds are read as d3 reads them
         expect(dates('%Y-%m-%dT%H:%M%Z', '2024-06-01T13:00+0200')).toEqual([Date.UTC(2024, 5, 1, 11)]);
         expect(dates('%H:%M:%S.%f %d.%m.%Y', '13:00:01.123456 01.06.2024')).toEqual([Date.UTC(2024, 5, 1, 13, 0, 1, 123)]);

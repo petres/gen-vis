@@ -56,11 +56,9 @@
             "by": "type",
             "filter": "@y >= 0.07",
             "y": "@y:mid:scaled",
-            "text-anchor": "middle",
-            "dominant-baseline": "central",
+            "props": {"text-anchor": "middle", "dominant-baseline": "central", "pointer-events": "none"},
             "font-size": 10,
             "fill": "@text",
-            "pointer-events": "none",
             "text": "=format(@y, '.0%')"
         },
         {
@@ -73,7 +71,7 @@
             "fill": "var(--gen-vis-label-color, #444)",
             "font-size": 10,
             "dy": -7,
-            "text-anchor": "middle"
+            "props": {"text-anchor": "middle"}
         }
     ],
     "facets": {"by": "geo", "cols": "=steps(@totalWidth, {0: 1, 600: 2})"},

@@ -17,7 +17,6 @@
     "subtitle": "Temperature in Austria, weighted by population, 4-week rolling mean: the days of the selected year in classes of 1 °C, below every day of every year as a dot",
     "source": "Source: ERA5, Copernicus Climate Change Service",
     "height": 470,
-    "locale": "en",
     "hover": {"title": "{title} to {hi} °C", "filter": "@year == @globals.selected"},
     "globals": {"selected": "2025"},
     "controls": [
@@ -72,6 +71,7 @@
         },
         "year": {
             "column": "year",
+            "fromData": false,
             "categories": {
                 "2019": {},
                 "2020": {},
@@ -123,7 +123,7 @@
             "y": "@plot:bottom",
             "dy": 34,
             "text": "* 2026 until the end of September",
-            "text-anchor": "end",
+            "props": {"text-anchor": "end"},
             "font-size": 10,
             "fill": "#8C8478"
         }

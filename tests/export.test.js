@@ -35,7 +35,7 @@ const def = () => ({
     },
     marks: [
         { type: 'line', by: 'c' },
-        { type: 'text', by: 'c', text: '@c', 'dominant-baseline': 'middle', class: 'own', style: 'font-weight: bold' },
+        { type: 'text', by: 'c', text: '@c', props: { 'dominant-baseline': 'middle', class: 'own', style: 'font-weight: bold' } },
     ],
 });
 const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,2,Tirol\n2021,3,Tirol';
@@ -283,7 +283,7 @@ describe('exportSvg', () => {
         vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { saved.push(this.download); });
         const vis = await chart({ svg: true, download: true });
         expect([...vis.el.querySelectorAll('.vis-buttons button')].map(b => [b.className, b.title]))
-            .toEqual([['vis-button vis-download-svg', 'Als SVG speichern'], ['vis-button vis-download', 'Als PNG speichern']]);
+            .toEqual([['vis-button vis-download-svg', 'Save as SVG'], ['vis-button vis-download', 'Save as PNG']]);
         vis.el.querySelector('.vis-download-svg').click();
         await vi.waitFor(() => expect(saved).toEqual(['Titel.svg']));
     });
@@ -317,7 +317,7 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
     const parent = () => {
         const d = def();
         d.$schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
-        d.dims.c = { column: 'land', fromData: true, legend: { symbol: null } };
+        d.dims.c = { column: 'land', fromData: 'ascending', legend: { symbol: null } };
         return d;
     };
     const child = { parent: 'parent.json', title: 'Kind', dims: { c: { scheme: 'house' } } };
@@ -340,7 +340,7 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
         const options = d => ({ width: d.width, height: d.height, title: d.title, subtitle: d.subtitle, source: d.source });
         expect(options(merged)).toEqual({ ...options(parent()), title: 'Kind' });
         expect(merged.marks).toEqual(parent().marks);
-        expect(merged.dims.c).toEqual({ column: 'land', fromData: true, legend: { symbol: null }, scheme: 'house' });
+        expect(merged.dims.c).toEqual({ column: 'land', fromData: 'ascending', legend: { symbol: null }, scheme: 'house' });
         // the y of the definition, not the normalized one
         expect(merged.dims.y).toBe('value');
         // the base of the page is removed again, the definition object is as it was
@@ -550,7 +550,7 @@ describe('images', () => {
         expect((await mount({ def: def(), data: lineData })).querySelector('.vis-buttons')).toBeNull();
         const el = await mount({ def: def(), data: lineData, download: true, copy: true });
         expect([...el.querySelectorAll('.vis-footer .vis-buttons button')].map(b => b.className)).toEqual(['vis-button vis-copy', 'vis-button vis-download']);
-        expect(el.querySelector('.vis-download').title).toBe('Als PNG speichern');
+        expect(el.querySelector('.vis-download').title).toBe('Save as PNG');
         // a button of the page in the slot with the class vis-button has the styles of them
         const slotted = await mount({ def: def(), data: lineData, download: true, slots: {
             buttons: () => Object.assign(document.createElement('button'), { className: 'vis-button own', disabled: true }),
@@ -633,7 +633,7 @@ describe('images', () => {
         const write = clipboard();
         const el = await mount({ def: def(), data: lineData, copy: true });
         el.querySelector('.vis-copy').click();
-        await vi.waitFor(() => expect(el.querySelector('.vis-copy').title).toBe('Kopiert'));
+        await vi.waitFor(() => expect(el.querySelector('.vis-copy').title).toBe('Copied'));
         expect(write).toHaveBeenCalledTimes(1);
         expect(await write.mock.calls[0][0][0].items['image/png']).toBeInstanceOf(Blob);
         expect(errors).toEqual([]);

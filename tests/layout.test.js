@@ -94,7 +94,7 @@ describe('layout', () => {
                 filter: { month: '@globals.month', fuel: '@globals.fuel' },
                 dims: {
                     month: { column: 'month', type: 'categorical' },
-                    fuel: { column: 'fuel', type: 'categorical', fromData: true },
+                    fuel: { column: 'fuel', type: 'categorical', fromData: 'ascending' },
                     x: { column: 'zone', type: 'categorical' },
                     y: { column: 'price', pad: 0, ...own, scale },
                     color: { column: 'price', ...own, scale: { type: 'sequential', interpolator: 'Reds', ...scale } },
@@ -199,10 +199,10 @@ describe('markGroups', () => {
     test('the names of the rows, their scaled and stacked values', async () => {
         // values stacked by a mark of an element, e.g. of rects: the dims of the stacks it reads (5: `stacked` of the dim)
         const def = {};
-        const { groups: [wien, tirol], facet } = await groups({ type: 'rect', by: 'c', x: 'x', stack: true,
+        const { groups: [wien, tirol], facet } = await groups({ type: 'rect', by: 'c', x: 'x', stack: true, props: {
             v: '@y', zero: '@y:scaled:0', max: '@y:scaled:max', start: '@y:start', end: '@y:end', top: '@y:end:scaled', h: '@y:height:scaled',
             mid: '@y:mid', midY: '@y:mid:scaled',
-        }, def);
+        } }, def);
         const y = facet.scales.y;
         expect(tirol.at(tirol.rows[0])).toEqual({ v: 10, x: facet.scales.x(2020), zero: y(0), max: y(y.domain()[1]), start: 1, end: 11, top: y(11), h: y(1) - y(11), mid: 6, midY: y(6) });
         expect(wien.at(wien.rows[0])).toMatchObject({ start: 0, end: 1 });
@@ -212,7 +212,7 @@ describe('markGroups', () => {
 
     test('the props of the categories, then the rows, then the globals and the facet', async () => {
         const def = { globals: { y: 'global', g: 'global' }, margins: { top: 0, right: 0, bottom: 0, left: 0 }, dims: { ...dims(), c: { column: 'land', categories: { Wien: { x: 'category' }, Tirol: {} } } } };
-        const { groups: [wien, tirol] } = await groups({ type: 'rect', by: 'c', a: '@x', b: '@y', c: '@g', d: '@innerWidth' }, def);
+        const { groups: [wien, tirol] } = await groups({ type: 'rect', by: 'c', props: { a: '@x', b: '@y', c: '@g', d: '@innerWidth' } }, def);
         expect(wien.at(wien.rows[0])).toEqual({ a: 'category', b: 1, c: 'global', d: 400 });
         expect(tirol.at(tirol.rows[0])).toEqual({ a: 2020, b: 10, c: 'global', d: 400 });
     });
@@ -224,8 +224,8 @@ describe('rows without a value', () => {
     const dims = {
         x: { column: 'x', type: 'numeric' },
         y: { column: 'y', type: 'numeric' },
-        kind: { column: 'kind', type: 'categorical', fromData: true },
-        label: { column: 'label', type: 'categorical', fromData: true },
+        kind: { column: 'kind', type: 'categorical', fromData: 'ascending' },
+        label: { column: 'label', type: 'categorical', fromData: 'ascending' },
     };
     const marks = [
         { id: 'steps', type: 'line', filter: { kind: 'step' } },

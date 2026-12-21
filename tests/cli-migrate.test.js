@@ -18,6 +18,7 @@ const readdirAll = d => readdirSync(d, { recursive: true }).map(f => path.join(d
 
 const schema5 = 'https://unpkg.com/@preschen/gen-vis@5/schema.json';
 const schema6 = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
+const locale = 'the locale is en by default in gen-vis 6, "locale": "de" keeps the chart of 5';
 
 describe('the edits of a JSON text (bin/json-text.js)', () => {
     test('the offsets of the parts', () => {
@@ -40,6 +41,11 @@ describe('the edits of a JSON text (bin/json-text.js)', () => {
         expect(editedText('{"a": 1, "b": 2}', { b: 2, a: 1 })).toEqual({ text: '{"b": 2, "a": 1}', whole: false });
         // the same value: the same text
         expect(editedText(text, JSON.parse(text)).text).toBe(text);
+        // a new key of a long value in an object of one line: in that line
+        const line = '{\n    "x": {"column": "a", "legend": {}}\n}\n';
+        const label = { text: 'a long text '.repeat(10), position: 'top' };
+        expect(editedText(line, { x: { column: 'a', legend: {}, label } }).text)
+            .toBe(`{\n    "x": {"column": "a", "legend": {}, "label": {"text": "${label.text}", "position": "top"}}\n}\n`);
     });
 });
 
@@ -103,10 +109,11 @@ describe('gen-vis migrate', () => {
         expect(read('m/base.json')).toBe(`{
     "$schema": "${schema6}",
     "data": "data.csv",
+    "locale": "de",
     "dims": {
         "x": "year",
         "y": { "column": "value", "pad": [0, 0.1], "scale": { "type": "linear" } },
-        "land": { "column": "land", "categories": { "W": "#123" }, "legend": false }
+        "land": { "column": "land", "categories": { "W": "#123" }, "legend": false, "fromData": false }
     }
 }
 `);
@@ -143,19 +150,53 @@ describe('gen-vis migrate', () => {
         const chart = file('e/chart.json', '{ "parent": "_base.json", "marks": [{ "type": "line", "by": "land" }, { "type": "text", "dodge": 12 }] }\n');
         const e5 = await run(['migrate', path.join(dir, 'e'), '--write']);
         expect(e5.stderr).toBe('gen-vis: 2 definitions, 2 written\n');
-        expect(read('e/_base.json')).toBe(`{ "$schema": "${schema6}", "dims": { "land": { "column": "Bundesland", "legend": false } } }\n`);
+        expect(read('e/_base.json')).toBe(`{ "$schema": "${schema6}", "locale": "de", "dims": { "land": { "column": "Bundesland", "legend": false } } }\n`);
         expect(readFileSync(chart, 'utf8')).toBe('{ "parent": "_base.json", "marks": [{ "type": "line", "by": "land" }, { "type": "text", "spread": 12 }] }\n');
         // a definition of stdin, also without $schema (of 5), in its look
         const piped = await run(['migrate', '-'], { input: '{\n  "marks": {"type": "bar", "orient": "horizontal"}\n}\n' });
-        expect(piped.stdout).toBe('{\n  "marks": {"type": "bar", "orientation": "horizontal"}\n}\n');
-        expect(piped.stderr).toBe("-: marks.orient: 'orient' is 'orientation' in gen-vis 6\n");
+        expect(piped.stdout).toBe('{\n  "locale": "de",\n  "marks": {"type": "bar", "orientation": "horizontal"}\n}\n');
+        expect(piped.stderr).toBe(`-: marks.orient: 'orient' is 'orientation' in gen-vis 6\n-: locale: ${locale}\n`);
         const json = await run(['migrate', '-', '--json'], { input: JSON.stringify({ $schema: schema5, dims: { c: 'land' }, marks: { type: 'line', by: 'c' } }) });
-        expect(JSON.parse(json.stdout)).toEqual({ def: { $schema: schema6, dims: { c: { column: 'land', legend: false } }, marks: { type: 'line', by: 'c' } }, changed: true,
-            changes: [{ path: '$schema', message: 'the schema of gen-vis 6' }, { path: 'dims.c.legend', message: 'a dim of the colors of a mark has a legend by default in gen-vis 6, "legend": false keeps the chart of 5' }], notes: [] });
+        expect(JSON.parse(json.stdout)).toEqual({ def: { $schema: schema6, locale: 'de', dims: { c: { column: 'land', legend: false } }, marks: { type: 'line', by: 'c' } }, changed: true,
+            changes: [{ path: '$schema', message: 'the schema of gen-vis 6' }, { path: 'dims.c.legend', message: 'a dim of the colors of a mark has a legend by default in gen-vis 6, "legend": false keeps the chart of 5' },
+                { path: 'locale', message: locale }], notes: [] });
         expect((await run(['migrate', '-', six], { input: '{}' })).code).toBe(2);
         const usage = await run(['migrate']);
         expect(usage.code).toBe(2);
         expect(usage.stdout).toMatch(/^Usage: gen-vis migrate/);
+    });
+
+    test('the locale of 5 (de): in the root-most file of the chain, not into a parent of a chart whose language is its locale', async () => {
+        file('l/_base.json', `{ "$schema": "${schema5}", "dims": { "x": "year", "y": "value" } }\n`);
+        file('l/plain.json', '{ "parent": "_base.json", "marks": { "type": "line" } }\n');
+        file('l/english.json', '{ "parent": "_base.json", "language": "en", "title": { "de": "Bevölkerung", "en": "Population" }, "marks": { "type": "line" } }\n');
+        file('l/own.json', '{ "parent": "_base.json", "locale": "en", "marks": { "type": "line" } }\n');
+        file('l/alone.json', `{ "$schema": "${schema5}", "data": "a.csv", "marks": { "type": "line" } }\n`);
+        const r = await run(['migrate', '--write', path.join(dir, 'l')]);
+        expect(r.stdout.split('\n').filter(l => l.includes(': locale:') && !l.includes(': note:')).map(l => path.basename(l.split(':')[0])).sort()).toEqual(['alone.json', 'plain.json']);
+        // (the parent drawn alone: a note)
+        expect(r.stdout).toContain(`_base.json: note: locale: the locale is en by default in gen-vis 6, "locale": "de" keeps the chart of 5, it is not written into a parent of a chart whose language is its locale\n`);
+        expect(read('l/_base.json')).toBe(`{ "$schema": "${schema6}", "dims": { "x": "year", "y": "value" } }\n`);
+        expect(read('l/plain.json')).toBe('{ "parent": "_base.json", "locale": "de", "marks": { "type": "line" } }\n');
+        expect(read('l/alone.json')).toBe(`{ "$schema": "${schema6}", "data": "a.csv", "locale": "de", "marks": { "type": "line" } }\n`);
+        expect(JSON.parse(read('l/english.json')).locale).toBeUndefined();
+        expect(JSON.parse(read('l/own.json')).locale).toBe('en');
+    });
+
+    test('the listed categories of 5 are all of them: "fromData": false in the root-most file which lists them, true is "ascending"', async () => {
+        file('c/_base.json', `{ "$schema": "${schema5}", "dims": { "x": "year", "y": "value", "land": { "column": "land", "categories": { "W": "#123" } } } }\n`);
+        file('c/closed.json', '{ "parent": "_base.json", "locale": "de", "marks": { "type": "line", "by": "land" } }\n');
+        file('c/open.json', '{ "parent": "_base.json", "locale": "de", "dims": { "land": { "fromData": true, "legend": false } }, "marks": { "type": "line", "by": "land" } }\n');
+        file('c/own.json', `{ "$schema": "${schema5}", "locale": "de", "dims": { "x": "year", "y": "value", "kind": { "column": "kind", "categories": { "a": {} } }, "g": { "column": "g", "legend": false } }, "marks": [{ "type": "line", "by": "kind" }, { "type": "line", "by": "g" }] }\n`);
+        const r = await run(['migrate', '--write', path.join(dir, 'c')]);
+        expect(r.stdout).toContain(`_base.json: dims.land.fromData: the other values of the data follow the listed categories in gen-vis 6, "fromData": false keeps the chart of 5\n`);
+        expect(read('c/_base.json')).toBe(`{ "$schema": "${schema6}", "locale": "de", "dims": { "x": "year", "y": "value", "land": { "column": "land", "categories": { "W": "#123" }, "legend": false, "fromData": false } } }\n`);
+        // the chart of its own: ascending, as before
+        expect(read('c/open.json')).toBe('{ "parent": "_base.json", "locale": "de", "dims": { "land": { "fromData": "ascending", "legend": false } }, "marks": { "type": "line", "by": "land" } }\n');
+        expect(read('c/closed.json')).toBe('{ "parent": "_base.json", "locale": "de", "marks": { "type": "line", "by": "land" } }\n');
+        // a dim without listed categories stays
+        expect(JSON.parse(read('c/own.json')).dims).toEqual({ x: 'year', y: 'value', kind: { column: 'kind', categories: { a: {} }, legend: false, fromData: false }, g: { column: 'g', legend: false } });
+        expect((await run(['migrate', '--check', path.join(dir, 'c')])).code).toBe(0);
     });
 
     // the proof of the migration (docs/plan-6.0.md, section 5): the corpus

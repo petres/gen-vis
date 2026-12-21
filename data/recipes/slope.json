@@ -4,7 +4,6 @@
     "title": "Unemployment fell steeply in the south of the EU",
     "subtitle": "unemployment rate 2015 and 2025 in %: the five largest falls, every rise (in red) and Austria",
     "source": "Eurostat (une_rt_a)",
-    "locale": "en",
     "height": 440,
     "width": 560,
     "transform": [
@@ -22,7 +21,7 @@
     "marks": [
         {"type": "line", "by": ["country", "trend"], "stroke-width": 2, "stroke-opacity": 0.85, "highlight": {"stroke-width": 3.5}, "others": {"opacity": 0.25}},
         {"type": "point", "by": ["country", "trend"], "r": 4, "stroke": "white", "stroke-width": 1.5, "others": {"opacity": 0.25}},
-        {"type": "text", "by": ["country", "trend"], "select": "last", "spread": 13, "dx": 8, "dominant-baseline": "middle", "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
-        {"type": "text", "by": ["country", "trend"], "select": "first", "spread": 13, "dx": -8, "dominant-baseline": "middle", "text-anchor": "end", "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
+        {"type": "text", "by": ["country", "trend"], "select": "last", "spread": 13, "dx": 8, "props": {"dominant-baseline": "middle"}, "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
+        {"type": "text", "by": ["country", "trend"], "select": "first", "spread": 13, "dx": -8, "props": {"dominant-baseline": "middle", "text-anchor": "end"}, "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
     ]
 }

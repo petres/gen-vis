@@ -23,7 +23,6 @@ value: the bars the title names are dark, the others light.
     "title": "Spain and Finland have the highest unemployment in the EU",
     "subtitle": "unemployment rate 2025, in % of the labour force aged 15–74",
     "source": "Eurostat (une_rt_a)",
-    "locale": "en",
     "height": 520,
     "dims": {
         "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true, "axis": {"format": "d"}},
@@ -53,7 +52,6 @@ of the position (`"value": false`).
     "title": "Austria's largest age group is 55 to 59",
     "subtitle": "population on 1 January 2025 by age and sex, in thousands",
     "source": "Eurostat (demo_pjangroup)",
-    "locale": "en",
     "height": 420,
     "transform": {"type": "calc", "as": "signed", "expr": "@sex == 'Men' ? -@pop : @pop"},
     "dims": {
@@ -83,7 +81,6 @@ in the hover by `columns` (the ends of ranges are not by default).
     "title": "Vienna is warmer in every month than it used to be",
     "subtitle": "mean temperature at Hohe Warte in °C, the means of 30 years with their 95% confidence intervals",
     "source": "GeoSphere Austria (klima-v2-1d), CC BY 4.0",
-    "locale": "en",
     "height": 300,
     "dims": {
         "x": {"column": "month", "type": "categorical"},
@@ -120,7 +117,6 @@ two rich outliers do not squeeze the others.
     "title": "The poorer EU countries grew faster",
     "subtitle": "GDP per capita 2015 (log scale) and the average growth of real GDP per capita 2015–2025, circle area: population 2025",
     "source": "Eurostat (prc_ppp_ind, nama_10_pc, demo_pjan)",
-    "locale": "en",
     "height": 380,
     "transform": {"type": "calc", "as": "group", "expr": "=@gdp_pc < 100 ? 'below' : 'above'"},
     "dims": {
@@ -160,7 +156,6 @@ else beside it (`text-overflow: "outside"`).
     "title": "Electricity generation of {country}, 2024",
     "subtitle": "shares by source: half of Austria's from hydro, two thirds of France's from nuclear, half of Poland's from coal",
     "source": "Eurostat (nrg_bal_peh); other: bioenergy, oil, waste, pumped storage",
-    "locale": "en",
     "coord": "polar",
     "height": 320,
     "globals": {"country": "Austria"},
@@ -173,8 +168,8 @@ else beside it (`text-overflow: "outside"`).
     },
     "marks": [
         {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6"},
-        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6", "text-overflow": "outside",
-         "text": "@x:formatted", "font-size": 12, "pointer-events": "none"}
+        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6",
+        "props": {"text-overflow": "outside", "pointer-events": "none"}, "text": "@x:formatted", "font-size": 12}
     ]
 }
 ```
@@ -194,7 +189,6 @@ legend of a dim of a continuous scale of colors is its color bar.
     "title": "Unemployment in Vienna is more than twice as high as in the west",
     "subtitle": "unemployment rate by state 2025, in % of the labour force aged 15–74",
     "source": "Eurostat (lfst_r_lfu3rt); boundaries: © EuroGeographics",
-    "locale": "en",
     "coord": "geo",
     "height": 320,
     "geo": {"data": "../geo/austria.json", "join": "state", "projection": {"type": "conicConformal", "parallels": [46, 49]}},
@@ -230,7 +224,6 @@ value of the other entry leaves it out).
     "title": "Poland's economy grew by 43% since 2015, Germany's by 9%",
     "subtitle": "real GDP, {values:name}",
     "source": "Eurostat (nama_10_gdp), chain-linked volumes of 2020",
-    "locale": "en",
     "height": 320,
     "globals": {"values": "index"},
     "controls": [{"type": "radio", "global": "values", "name": "Values", "inImage": false,
@@ -239,14 +232,15 @@ value of the other entry leaves it out).
     "dims": {
         "x": "year",
         "y": {"column": "=match(@values, {index: 'index'}, 'gdp')", "format": ",.0f", "grid": true},
-        "country": {"column": "country", "fromData": true, "common": {"color": "#B8BDC4", "width": 1.5},
+        "country": {"column": "country", "fromData": "ascending", "common": {"color": "#B8BDC4", "width": 1.5},
             "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}},
         "legend": false}
     },
     "annotations": {"type": "line", "y": "=match(@values, {index: 100})"},
     "marks": [
         {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
-        {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6, "dominant-baseline": "middle", "text": "@name", "font-size": 12,
+        {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6,
+        "props": {"dominant-baseline": "middle"}, "text": "@name", "font-size": 12,
             "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"}
     ]
 }
@@ -275,7 +269,6 @@ title (a dim of a hover), its value and the quartiles of its sector.
     "title": "An hour in finance pays more than twice as much as one in hospitality",
     "subtitle": "wages and salaries per hour worked 2024 in the EU countries, in EUR; box: quartiles, whiskers: 1.5 times the interquartile range",
     "source": "Eurostat (lc_lci_lev), enterprises with 10 or more employees",
-    "locale": "en",
     "height": 340,
     "transform": [
         {"type": "aggregate", "column": "wage", "by": "sector", "op": ["q1", "median", "q3"]},
@@ -320,7 +313,6 @@ country of the point.
     "title": "Unemployment in Spain follows growth the most",
     "subtitle": "change of the unemployment rate against real GDP growth, 2010–2025, with linear trends",
     "source": "Eurostat (nama_10_gdp, une_rt_a)",
-    "locale": "en",
     "height": 380,
     "transform": {"type": "regression", "column": "unemp_change", "x": "growth", "by": "country", "as": "trend"},
     "dims": {
@@ -357,7 +349,6 @@ rows.
     "title": "How much Austria grows depends on migration",
     "subtitle": "population on 1 January in millions, the projection of 2022 with its band from lower to higher migration",
     "source": "Eurostat (demo_pjan; EUROPOP2023, proj_23np)",
-    "locale": "en",
     "height": 320,
     "dims": {
         "x": {"column": "date", "type": "date", "format": "%Y", "axis": {"format": "%Y"}},
@@ -395,7 +386,6 @@ with its sign.
     "title": "Why Austria's economy shrank in 2024",
     "subtitle": "contributions to the real GDP growth of Austria 2024, in percentage points (the total differs from their sum by rounding)",
     "source": "Eurostat (nama_10_gdp)",
-    "locale": "en",
     "height": 320,
     "transform": [
         {"type": "calc", "as": "delta", "expr": "=@total == 'yes' ? null : @value"},
@@ -439,7 +429,6 @@ countries are in the order of their values, the labels after the points
     "title": "Austria spends the second most on research in the EU",
     "subtitle": "gross domestic expenditure on research and development 2024, in % of GDP",
     "source": "Eurostat (rd_e_gerdtot)",
-    "locale": "en",
     "height": 560,
     "dims": {
         "x": {"column": "rd", "name": "R&D", "format": ".2f", "zero": true, "grid": true, "axis": {"format": ".1f"}},
@@ -470,7 +459,6 @@ of the gap (`order` by a dim of it).
     "title": "The gap between the employment of women and men is largest in Italy",
     "subtitle": "employment rate 2025, in % of the population aged 20–64, sorted by the gap",
     "source": "Eurostat (lfsi_emp_a)",
-    "locale": "en",
     "height": 600,
     "transform": [
         {"type": "aggregate", "column": "rate", "by": "country", "op": "min", "as": "lo"},
@@ -510,7 +498,6 @@ left out, the labels are the values.
     "title": "Unemployment fell steeply in the south of the EU",
     "subtitle": "unemployment rate 2015 and 2025 in %: the five largest falls, every rise (in red) and Austria",
     "source": "Eurostat (une_rt_a)",
-    "locale": "en",
     "height": 440,
     "width": 560,
     "transform": [
@@ -528,8 +515,8 @@ left out, the labels are the values.
     "marks": [
         {"type": "line", "by": ["country", "trend"], "stroke-width": 2, "stroke-opacity": 0.85, "highlight": {"stroke-width": 3.5}, "others": {"opacity": 0.25}},
         {"type": "point", "by": ["country", "trend"], "r": 4, "stroke": "white", "stroke-width": 1.5, "others": {"opacity": 0.25}},
-        {"type": "text", "by": ["country", "trend"], "select": "last", "spread": 13, "dx": 8, "dominant-baseline": "middle", "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
-        {"type": "text", "by": ["country", "trend"], "select": "first", "spread": 13, "dx": -8, "dominant-baseline": "middle", "text-anchor": "end", "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
+        {"type": "text", "by": ["country", "trend"], "select": "last", "spread": 13, "dx": 8, "props": {"dominant-baseline": "middle"}, "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
+        {"type": "text", "by": ["country", "trend"], "select": "first", "spread": 13, "dx": -8, "props": {"dominant-baseline": "middle", "text-anchor": "end"}, "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
     ]
 }
 ```
@@ -550,7 +537,6 @@ columns of a row per indicator, the dims of the bars on the scale of x.
     "title": "Austria and the EU targets for 2030",
     "subtitle": "in %, 2025 (renewables 2024); bands: the least, the average and the largest value of the EU countries, line: the EU-wide target",
     "source": "Eurostat (lfsi_emp_a, edat_lfse_03, nrg_ind_ren)",
-    "locale": "en",
     "height": 260,
     "dims": {
         "x": {"column": "value", "name": "Austria", "format": ".1f", "zero": true, "grid": true, "axis": {"format": ".0f"}},
@@ -589,7 +575,6 @@ of the nearest row, the date without a cell of its own).
     "title": "Electricity is cheapest on spring and summer weekends",
     "subtitle": "day-ahead price in Austria per day of 2025, EUR/MWh",
     "source": "Bundesnetzagentur | SMARD.de via Energy-Charts, CC BY 4.0",
-    "locale": "en",
     "height": 220,
     "transform": [
         {"type": "format", "column": "date", "format": "%W", "as": "week"},
@@ -632,7 +617,6 @@ middle (a text at `"x": 0` of the rows of the right side).
     "title": "In Austria, the poorer report worse health",
     "subtitle": "self-perceived health by household income, people aged 16 and over, 2025; the answers 'fair' split around the middle",
     "source": "Eurostat (hlth_silc_10), EU-SILC",
-    "locale": "en",
     "height": 300,
     "transform": [
         {"type": "calc", "as": "left", "expr": "=match(@answer, {'Very bad': -@share, 'Bad': -@share, 'Fair': -@share / 2})"},
@@ -653,10 +637,11 @@ middle (a text at `"x": 0` of the rows of the right side).
     "annotations": {"type": "line", "x": 0, "layer": "above", "props": {"stroke": "#5F6670"}},
     "marks": [
         {"type": "bar", "by": "answer", "stack": "diverging", "stroke": "white", "stroke-width": 0.5},
-        {"type": "text", "by": "answer", "stack": "diverging", "anchor": "inside", "font-size": 10, "fill": "@text", "pointer-events": "none",
-         "text": "=if(@answer == 'Fair', '', format(@share, '.0%'))"},
+        {"type": "text", "by": "answer", "stack": "diverging", "anchor": "inside", "font-size": 10, "fill": "@text",
+        "props": {"pointer-events": "none"}, "text": "=if(@answer == 'Fair', '', format(@share, '.0%'))"},
         {"type": "text", "filter": "@answer == 'Fair' and @side == 'right'", "x": 0, "anchor": "center", "font-size": 10, "fill": "#222",
-         "pointer-events": "none", "text": "=format(@share, '.0%')"}
+        "props": {"pointer-events": "none"},
+         "text": "=format(@share, '.0%')"}
     ]
 }
 ```
@@ -664,7 +649,7 @@ middle (a text at `"x": 0` of the rows of the right side).
 ## An annotated line chart with arrows
 
 Arrows point at what the text says: `"marker-end": "arrow"` (and
-`"marker-start"`) of a `rule`, a `line` or the `props` of an annotation
+`"marker-start"`) of the `props` of a `rule`, a `line` or an annotation
 `line` draws an arrowhead in the color of the stroke, in the page and in
 the exports. The marks of the notes have rows of their own (`data`), one
 per note: a rule from `start` to `end` at the `y` of the row (columns of
@@ -682,7 +667,6 @@ years (`"format": "%Y"`) once, at their first tick.
     "title": "Electricity prices are rising again",
     "subtitle": "Austria, monthly average of the day-ahead market until November 2026, EUR per MWh",
     "source": "Bundesnetzagentur | SMARD.de via Energy-Charts, CC BY 4.0",
-    "locale": "en",
     "height": 340,
     "dims": {
         "x": {"column": "date", "type": "date", "format": "%b %Y", "axis": {"format": "%Y"}},
@@ -692,10 +676,11 @@ years (`"format": "%Y"`) once, at their first tick.
     "marks": [
         {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
         {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x0": "start", "x1": "end",
-            "stroke": "#C3423F", "stroke-width": 1.5, "marker-start": "arrow", "marker-end": "arrow"},
+            "stroke": "#C3423F", "stroke-width": 1.5,
+        "props": {"marker-start": "arrow", "marker-end": "arrow"}},
         {"type": "text", "data": [{"x": "2022-06-01", "y": 30, "note": "Energy crisis"}], "text": "@note", "anchor": "top",
             "fill": "#C3423F", "font-size": 12, "font-weight": "bold"},
-        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "marker-end": "arrow"},
+        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "props": {"marker-end": "arrow"}},
         {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11}
     ]
 }
@@ -721,7 +706,6 @@ their steps, a `calc` divides the counts of 30 years by 30.
     "title": "Vienna has more than twice as many hot days as it used to",
     "subtitle": "days per year by their highest temperature at Hohe Warte, in classes of 1 °C",
     "source": "GeoSphere Austria (klima-v2-1d), CC BY 4.0",
-    "locale": "en",
     "height": 300,
     "transform": [
         {"type": "bin", "column": "value", "edges": [{"from": 20, "to": 40, "step": 1}], "by": ["period"], "as": "n", "start": "lo", "end": "hi"},
@@ -766,7 +750,6 @@ the histograms of x and y beside it, in
     "title": "Austria's economy has stalled since 2022, Poland's keeps growing",
     "subtitle": "bn EUR of 2020 (a scale per country) and growth in %",
     "source": "Eurostat (nama_10_gdp), chain-linked volumes of 2020",
-    "locale": "en",
     "height": 340,
     "filter": {"country": ["Austria", "Germany", "Poland"]},
     "dims": {
@@ -785,8 +768,8 @@ the histograms of x and y beside it, in
 
 ## Things to know
 
-- The default locale is `de` (decimal commas, `1.234,5`): `"locale": "en"`
-  for English numbers and dates.
+- The default locale is `en` (`1,234.5`, English months and buttons):
+  `"locale": "de"` for German ones, `language` for the ones of the texts.
 - The categories of a vertical axis run from the top down, `reverse` puts the
   first one at the bottom; a horizontal axis runs from the left.
 - The keys of an object of a `filter`, the names of `by` and of

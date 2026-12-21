@@ -129,12 +129,11 @@
             "id": "value",
             "by": "level",
             "dx": 15,
-            "dominant-baseline": "central",
+            "props": {"dominant-baseline": "central", "visibility": "hidden"},
             "font-size": 13,
             "font-weight": "bold",
             "text": "=format(@x, '$.0f')",
             "fill": null,
-            "visibility": "hidden",
             "highlight": {"mode": "row", "visibility": "visible"}
         },
         {"type": "rule", "id": "rule", "x": 100, "layer": "below", "stroke": "#BBB", "stroke-width": 1.5}

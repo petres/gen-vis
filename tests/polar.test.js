@@ -489,7 +489,7 @@ describe('labels of the slices of a pie (review of 5.1)', () => {
             dims: { x: { column: 'value', axis: false }, type: { column: 'type' } },
             marks: [
                 { type: 'arc', by: 'type', stack: true, ...arc },
-                { type: 'label', by: 'type', stack: true, anchor: 'inside', text: '@type', 'font-size': 11, 'text-overflow': 'outside', ...label },
+                { type: 'label', by: 'type', stack: true, anchor: 'inside', text: '@type', 'font-size': 11, props: { 'text-overflow': 'outside' }, ...label },
             ],
         },
         data: 'type,value\n' + values.map((v, i) => `${String.fromCharCode(97 + i)},${v}`).join('\n'),
@@ -605,7 +605,7 @@ describe('labels inside the wedges of a rose (review of 5.2)', () => {
     });
 
     test('"text-overflow": "outside": the one which does not fit beyond its outer radius', async () => {
-        const el = await mount({ def: roseDef({ 'text-overflow': 'outside' }), data: roseData });
+        const el = await mount({ def: roseDef({ props: { 'text-overflow': 'outside' } }), data: roseData });
         expect(texts(el).map(t => t.textContent)).toEqual(['80', '60', '4', '70']);
         const s = texts(el)[2];
         const [r, a] = polarOf(s);

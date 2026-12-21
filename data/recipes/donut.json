@@ -4,7 +4,6 @@
     "title": "Electricity generation of {country}, 2024",
     "subtitle": "shares by source: half of Austria's from hydro, two thirds of France's from nuclear, half of Poland's from coal",
     "source": "Eurostat (nrg_bal_peh); other: bioenergy, oil, waste, pumped storage",
-    "locale": "en",
     "coord": "polar",
     "height": 320,
     "globals": {"country": "Austria"},
@@ -17,7 +16,7 @@
     },
     "marks": [
         {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6"},
-        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6", "text-overflow": "outside",
-         "text": "@x:formatted", "font-size": 12, "pointer-events": "none"}
+        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6",
+        "props": {"text-overflow": "outside", "pointer-events": "none"}, "text": "@x:formatted", "font-size": 12}
     ]
 }

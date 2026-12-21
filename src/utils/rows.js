@@ -320,7 +320,7 @@ const absentColumn = (store, column) => {
 // has no `by` draws one element, of the rows of its filter if there are any,
 // as with `once` ("once": false keeps one per row); not of rows of its own
 // (`data`) or of texts which `spread` or `place` by their rows
-const perRowTypes = new Set(['cartesian:rule', 'cartesian:bar', 'svg:circle', 'svg:line', 'svg:rect', 'svg:text', 'polar:circle', 'polar:text', 'geo:circle', 'geo:text']);
+const perRowTypes = new Set(['cartesian:rule', 'cartesian:rect', 'cartesian:bar', 'svg:circle', 'svg:line', 'svg:rect', 'svg:text', 'polar:rule', 'polar:arc', 'polar:circle', 'polar:text', 'geo:circle', 'geo:text']);
 const sameForAll = mark => perRowTypes.has(mark.type) && mark.once === undefined && mark.by.length == 0
     && mark.data === undefined && !mark.dodge && !mark.spread && mark.place === undefined;
 

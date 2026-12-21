@@ -15,15 +15,16 @@
         "y": {"axis": {"angle": 15, "ticks": 5}, "grid": true}
     },
     "marks": [
-        {"type": "line"},
+        {"id": "lines", "type": "line"},
         {
             "type": "arc",
+            "id": "summer",
             "x0": "=literal('2020-06-01')",
             "x1": "=literal('2020-09-01')",
             "label": "Sommer",
             "layer": "below",
             "fill": "#FFF3D6"
         },
-        {"type": "rule", "y": 0, "label": "0 °C", "layer": "below", "stroke": "#4A96D4", "stroke-dasharray": "3 3"}
+        {"type": "rule", "id": "zero", "y": 0, "label": "0 °C", "layer": "below", "stroke": "#4A96D4", "stroke-dasharray": "3 3"}
     ]
 }
