@@ -167,7 +167,8 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   knows a registered type by its full name only (`"my:spike"`, not `"spike"`), so `"type":
   "lines"` is no type of the schema (its check: `unknown mark type 'lines', did you mean
   'line'?`); the draw still finds a short name of a registered type.
-- The marks of a child which replace marks of its parents with ids: the merge is the same (a list
+- The marks of a child with ids on some of its marks which replace marks of its parents with ids (a
+  list without any id replaces on purpose, energy-monitor does): the merge is the same (a list
   is merged by ids only if all of its marks have one, else it replaces the list of the parents),
   the check names the ids of the parents it loses (`marks: the marks replace the ones of the parent
   with the id 'bars': a list of marks is merged by ids only if all of its marks have one ...`);

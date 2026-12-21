@@ -2067,8 +2067,10 @@ const checkResolved = (authored, names, rows) => {
  * list of the parents. Ids of the parents are written to be merged into, so
  * the ones the definition (`authored`, merged with its parents) lost are
  * named; ids on all marks of the child merge them, { "id": …, "type": null }
- * removes one on purpose. Marks of parents without ids are replaced
- * without a message.
+ * removes one on purpose. Marks of parents without ids, and marks of a
+ * child without any id (a list written to replace the one of the parents),
+ * replace without a message: the case named is a child of ids on some of its
+ * marks, which was meant to be merged.
  */
 const replacedMarks = authored => {
     const parents = parentsOf.get(authored) ?? [];
@@ -2079,7 +2081,7 @@ const replacedMarks = authored => {
     const before = listOf(mergeAll(parents).marks), after = listOf(authored.marks);
     const kept = new Set(after.map(m => m?.id));
     const lost = before.filter(m => hasId(m) && !kept.has(m.id)).map(m => m.id);
-    return lost.length == 0 || (before.every(hasId) && after.every(hasId)) ? [] : [['marks', `the marks replace the ones of the parent${parents.length > 1 ? 's' : ''} with the id${lost.length > 1 ? 's' : ''} ${quoted(lost)}: `
+    return lost.length == 0 || !after.some(hasId) || (before.every(hasId) && after.every(hasId)) ? [] : [['marks', `the marks replace the ones of the parent${parents.length > 1 ? 's' : ''} with the id${lost.length > 1 ? 's' : ''} ${quoted(lost)}: `
         + `a list of marks is merged by ids only if all of its marks have one (a new id adds a mark, e.g. { "id": "${lost[0]}", "type": null } removes one)`]];
 };
 
