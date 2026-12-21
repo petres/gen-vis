@@ -76,7 +76,7 @@ use, D = duplicates).
 | 20 | D10 | The prepared definition is not changed; state and environment beside it; the layout in two pure stages | duplicates | large | `registerCoord` | 11 memos → 2; the layout can be tested and cached |
 | 21 | E8 | The schema and the types know the keys of each mark type | ease | medium | no | an editor catches a misspelt key of a mark |
 | 22 | D15 | Tests: one set of helpers, one sweep of the examples, CI | duplicates | medium | no | 70 s → about 40 s; the guard of items 19 and 20 |
-| 23 | E7, E10, E12, E13, S7, S8, Z10 | small ones: a control which switches a measure; six mistakes nobody reports; the first pages; `check <directory>`; the rows of the hover box updated in place; label props found when asked; parquet codecs opt-in | | small each | Z10: one line for pages with brotli parquet | |
+| 23 | E7, E10, E12, E13, S7, S8, Z10 | small ones (E10, E12, E13 **done** on `v6`): a control which switches a measure; six mistakes nobody reports; the first pages; `check <directory>`; the rows of the hover box updated in place; label props found when asked; parquet codecs opt-in | | small each | Z10: one line for pages with brotli parquet | |
 | 24 | D12, D14, D16 | The closures along their seams; defaults from one source; one engine for rules and annotation lines | duplicates | medium each | no | |
 | 25 | S5 | Data in columns | speed | large | rows become views | estimated: large files cold −15 to −20 %, warm up to −50 %, memory a third to a fifth: after 6.0 |
 | – | Z13, Z14, S10 | Annotations as a lazy part; compiled definitions; a canvas for many marks | | | | not for 6.0 |
