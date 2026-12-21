@@ -20,7 +20,7 @@
     "marks": [
         {"type": "line", "by": "party", "stroke-width": 2.5, "highlight": {"stroke-width": 4}, "others": {"opacity": 0.25}},
         {"type": "point", "by": "party", "r": 3, "stroke": "white", "stroke-width": 1, "others": {"opacity": 0.25}},
-        {"type": "text", "by": "party", "select": "last", "spread": 14, "dx": 8, "dominant-baseline": "middle",
-         "text": "=cat(@name, '  ', format(@y, '.1f'))", "font-size": 12, "font-weight": 600, "others": {"opacity": 0.25}}
+        {"type": "text", "by": "party", "select": "last", "spread": 14, "dx": 8,
+        "props": {"dominant-baseline": "middle"}, "text": "=cat(@name, '  ', format(@y, '.1f'))", "font-size": 12, "font-weight": 600, "others": {"opacity": 0.25}}
     ]
 }

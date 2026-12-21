@@ -21,7 +21,9 @@ const choice = (values, description, more) => describe({ enum: values }, descrip
 // [condition, schema], the first condition which holds is the one of the
 // value, `otherwise` is the schema of the others; the conditions are of
 // `type`, `pattern`, `maxProperties` and `propertyNames` only (validateDef
-// and the types of TypeScript read them, see scripts/types.js)
+// and the types of TypeScript read them, see scripts/types.js); the keys of
+// the marks are if/then of the enum of their `type` (see markBranches of
+// definition.js)
 const cases = (pairs, otherwise, description, more) =>
     describe(pairs.reduceRight((rest, [condition, node]) => ({ if: condition, then: node, else: rest }), otherwise), description, more);
 const isArray = { type: 'array' };

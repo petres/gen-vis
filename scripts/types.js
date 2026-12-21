@@ -57,14 +57,39 @@ export const definitionTypes = async () => {
                 branches.splice(i, 1);
         }
         t.anyOf = branches;
-        t.anyOf.filter(b => b.pattern && b.pattern != '^=').forEach(b => b.tsType = 'string & {}');
+        // (a registered mark type has a prefix, e.g. "my:spike")
+        t.anyOf.filter(b => b.pattern && b.pattern != '^=').forEach(b => b.tsType = b.pattern.endsWith(':[\\w-]+$') ? '`${string}:${string}`' : 'string & {}');
     });
+    // the mark is the union of the marks of its types (see markBranches of
+    // src/schema/definition.js): `MarkKeys` has all keys, a mark of a type
+    // its own ones (`Pick`), a mark of a registered type or of an expression
+    // of the globals all of them
+    const { allOf: _, ...mark } = schema.definitions.mark;
+    const branches = schemaSource.definitions.mark.allOf;
+    schema.definitions.mark = mark;
+    delete schema.definitions.markKeys;
     const types = await compile(schema, 'Definition', {
         bannerComment: '// the types of the definitions, generated of src/schema/definition.js by `npm run types`, see scripts/types.js',
         customName: (part, key) => names[key],
         style: { tabWidth: 4, printWidth: 120, singleQuote: true },
     });
-    return types;
+    const keys = list => list.map(k => `'${k}'`).join(' | ');
+    const general = schemaSource.definitions.markKeys.enum;
+    const own = b => b.then.propertyNames.anyOf?.[1].enum ?? [];
+    const union = [
+        '/**',
+        ' * A mark of a type: the keys of every mark (MarkGeneralKeys) and the ones of its type, see MarkKeys',
+        ' */',
+        'export type Mark =',
+        ...branches.map(b => `    | (Pick<MarkKeys, MarkGeneralKeys${own(b).length ? ` | ${keys(own(b))}` : ''}> & { type: ${keys(b.if.properties.type.enum)} })`),
+        '    | (MarkKeys & { type?: `${string}:${string}` | `=${string}` | null });',
+        '/**',
+        ` * ${schemaSource.definitions.markKeys.description}`,
+        ' */',
+        `export type MarkGeneralKeys = ${keys(general)};`,
+    ].join('\n');
+    const at = types.indexOf('export interface Mark {');
+    return `${types.slice(0, at)}${union}\n${types.slice(at).replace('export interface Mark {', 'export interface MarkKeys {')}`;
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

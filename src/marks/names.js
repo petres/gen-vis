@@ -1,4 +1,4 @@
-export { coordOf, kindOf, ofCoord };
+export { coordOf, kindOf, ofCoord, markAliases, typeOf };
 
 // the parts of the name of a mark type: its coordinate system (`svg` of the
 // elements of every one, `annotation` of the annotations) and its kind, e.g.
@@ -13,3 +13,33 @@ const kindOf = name => String(name).slice(String(name).indexOf(':') + 1);
 // the type `name` of the mark types `types` is one of the coordinate system
 // `coord` (all without `coords`, see marks/index.js)
 const ofCoord = (types, name, coord) => !types[name].coords || types[name].coords.includes(coord);
+
+// the names of marks of 5.0 which are no kind of a mark type, see typeOf
+const markAliases = ['point', 'label', 'cell', 'tick'];
+
+// the full name of a mark type of a coordinate system, e.g. "cartesian:bar"
+// of "bar", the ones of svg elements and the aliases of 5.0
+const typeOf = (type, coord) => {
+    if (typeof type != 'string')
+        return type;
+    if (coordOf(type) !== undefined)
+        return type;
+    if (type == 'point')
+        return coord == 'polar' ? 'polar:circle' : coord == 'geo' ? 'geo:circle' : 'svg:circle';
+    if (type == 'label' || type == 'text')
+        return coord == 'polar' ? 'polar:text' : coord == 'geo' ? 'geo:text' : 'svg:text';
+    if (type == 'cell')
+        return 'svg:rect';
+    // a short rule across the band of a categorical position, see tickOf
+    if (type == 'tick')
+        return 'cartesian:rule';
+    if (['line', 'area', 'bar', 'rule'].includes(type))
+        return coord == 'polar' && type != 'bar' && type != 'rule' ? `polar:${type}` : `cartesian:${type}`;
+    if (type == 'arc')
+        return 'polar:arc';
+    if (['base', 'region', 'mesh'].includes(type))
+        return `geo:${type}`;
+    if (type == 'circle' || type == 'rect')
+        return `svg:${type}`;
+    return type;
+};

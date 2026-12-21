@@ -508,8 +508,8 @@ describe('texts', () => {
     test('texts of a text mark cut or wrapped in a width', async () => {
         const def = lineDef();
         def.marks = [
-            { id: 'cut', type: 'text', select: 'first', by: 'c', x: '=literal(0)', y: '=literal(0)', text: 'a long label of a line', 'max-width': 40 },
-            { id: 'wrap', type: 'text', select: 'first', by: 'c', x: '=literal(5)', y: '=literal(0)', text: 'a long label of a line', 'max-width': 40, 'text-overflow': 'wrap', 'dominant-baseline': 'middle' },
+            { id: 'cut', type: 'text', select: 'first', by: 'c', x: '=literal(0)', y: '=literal(0)', text: 'a long label of a line', props: { 'max-width': 40 } },
+            { id: 'wrap', type: 'text', select: 'first', by: 'c', x: '=literal(5)', y: '=literal(0)', text: 'a long label of a line', props: { 'max-width': 40, 'text-overflow': 'wrap', 'dominant-baseline': 'middle' } },
         ];
         const el = await mount({ def, data: lineData });
         const cut = el.querySelector('g.vis-mark[data-mark="cut"] text');
@@ -562,7 +562,7 @@ describe('transforms', () => {
                 { type: 'rank', column: 'value', by: 'year', descending: true, as: 'rank' },
             ],
             dims: { ...lineDef().dims, label: { column: 'label', type: 'categorical' }, rank: { column: 'rank', type: 'numeric' } },
-            marks: [{ id: 'labels', type: 'text', select: 'last', by: 'c', x: '=literal(0)', y: '=literal(0)', text: '@label', 'data-rank': '@rank' }],
+            marks: [{ id: 'labels', type: 'text', select: 'last', by: 'c', x: '=literal(0)', y: '=literal(0)', text: '@label', props: { 'data-rank': '@rank' } }],
         }));
         try {
             const { el, vis } = await mountVis({ defFile: '/tests/tmp-lookup/def.json', data: lineData, globals: { lang: 'en' } });
@@ -1513,7 +1513,7 @@ describe('rows which are not stacked', () => {
         marks: [
             { id: 'areas', type: 'area', by: 'type', filter: "@type != 'load'", stack: "@type != 'load'", fill: 'gray' },
             { id: 'load', type: 'line', by: 'type', filter: { type: 'load' }, stroke: 'black' },
-            { id: 'labels', type: 'text', filter: { type: 'load' }, y: '@y:end:scaled', 'data-start': '@y:start', 'data-mid': '@y:mid:scaled', text: '@y' },
+            { id: 'labels', type: 'text', filter: { type: 'load' }, y: '@y:end:scaled', props: { 'data-start': '@y:start', 'data-mid': '@y:mid:scaled' }, text: '@y' },
         ],
     });
     const points = path => path.slice(1).split('L').map(p => p.split(',').map(Number));

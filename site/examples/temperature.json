@@ -94,7 +94,7 @@
         "stroke-width": "@width",
         "stroke-dasharray": "@dash",
         "opacity": "@opacity",
-        "stroke-linecap": "round",
+        "props": {"stroke-linecap": "round"},
         "highlight": {"opacity": 1, "stroke-width": 3.5},
         "others": {"opacity": 0.1}
     },

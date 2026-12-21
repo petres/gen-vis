@@ -77,6 +77,29 @@ describe('the names', () => {
         expect(noted({ marks: [{ id: 'r', x2: 3 }] })).toEqual(['marks[0]']);
     });
 
+    test('marks: the attributes of svg which are no keys of the type are its props (E8)', () => {
+        const { def, changes, notes } = migrate({ $schema: v5, marks: [
+            { type: 'text', dx: 4, 'dominant-baseline': 'middle', text: '@y', 'text-anchor': 'end', props: { 'text-anchor': 'start' } },
+            { type: 'area', by: 'c', 'pointer-events': 'none', r: 3 },
+            { id: 'a', 'data-k': 1, fill: 'red' },
+        ] });
+        // at the place of the first one, the ones of props win
+        expect(def.marks).toEqual([
+            { type: 'text', dx: 4, props: { 'dominant-baseline': 'middle', 'text-anchor': 'start' }, text: '@y' },
+            // (5 set every other key as an attribute, "r" of an area too)
+            { type: 'area', by: 'c', props: { 'pointer-events': 'none', r: 3 } },
+            // a mark without a type (of a child): the keys of no type
+            { id: 'a', props: { 'data-k': 1 }, fill: 'red' },
+        ]);
+        expect(Object.keys(def.marks[0])).toEqual(['type', 'dx', 'props', 'text']);
+        expect(changes.map(c => c.path)).toEqual(['$schema', 'marks[0].dominant-baseline', 'marks[0].text-anchor', 'marks[1].pointer-events', 'marks[1].r', 'marks[2].data-k']);
+        expect(changes[3].message).toBe("'pointer-events' is no key of an area mark in gen-vis 6, an attribute of svg is one of 'props'");
+        expect(notes.map(n => n.path)).toEqual(['marks[0].text-anchor']);
+        // of a definition of 6 only the attributes of svg which are keys of no type, the others stay for the check
+        const six = migrate({ $schema: v6, marks: { type: 'area', 'pointer-events': 'none', r: 3, color: 'c' } });
+        expect(six.def.marks).toEqual({ type: 'area', props: { 'pointer-events': 'none' }, r: 3, color: 'c' });
+    });
+
     test('marks of an expression of a global', () => {
         const def = migrated({ annotations: "=match(@g, {a: literal([])}, literal([{type: 'line', y: 0, above: true}]))" });
         expect(def.annotations).toBe("=match(@g, {a: literal([])}, literal([{type: 'line', y: 0, layer: 'above'}]))");

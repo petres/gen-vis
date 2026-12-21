@@ -86,7 +86,12 @@ annotation) as an object onto another one is merged key by key if their
 child over a line of its parent; two of different ids are both. A `null`
 removes a part of a parent, e.g. `"dims": {"y": null}` or `"geo": null`, and
 `"type": null` a mark or an annotation of an `id` of a parent, e.g. a child's
-`"marks": {"id": "labels", "type": null}`.
+`"marks": {"id": "labels", "type": null}`. A list of marks of which one has
+no id replaces the marks of the parents; if they have ids (written to be
+merged into), `validateDef` (and `gen-vis check`) names the ones the child
+loses, e.g. a child's `"marks": [{"type": "line"}]` over the marks `bars`
+and `labels` of its parent: ids on all marks of the child merge them (a
+new id adds a mark), `{"id": "bars", "type": null}` removes one on purpose.
 
 `parent` can also be a list of definitions (mixins), merged in their order,
 later ones override earlier ones, e.g. a chart type and a control:
@@ -1625,11 +1630,44 @@ are, e.g. `"width": "=@hi:scaled - @lo:scaled"`.
 
 ### Attributes
 
-The keys of a mark which are no options (`type`, `id`, `by`, the channels
-and the keys below) are the attributes of its elements, svg attributes (and
-`text` of texts) whose values are [expressions](#expressions): of the row,
-of the props of its categories, of the names of the facet and of the
-globals, e.g. `"stroke-width": "@stroke-width"` of a prop of the
+The keys of a mark are the ones of its type, a closed set: the keys of
+every mark (`type`, `id`, `by`, `filter`, `data`, `dataFormat`, `select`,
+`order`, `layer`, `before`, `facet`, `once`, `clip`, `highlight`, `others`,
+`props`), its style channels (`fill`, `stroke`, `opacity`, `stroke-width`,
+`fill-opacity`, `stroke-opacity`, `stroke-dasharray`) and the channels and
+options of its type:
+
+| Type | Channels | Options |
+|------|----------|---------|
+| `line` | `x`, `y`, `x0`, `x1`, `d` (of polar ones `x`, `y`, `d`) | `curve`, `stack`, `gaps`, `ends` (not of polar ones) |
+| `area` | `x`, `y`, `x0`, `x1`, `y0`, `y1`, `d` (of polar ones `x`, `y`, `d`) | `curve`, `stack`, `gaps` (not of polar ones) |
+| `bar` | `x`, `y`, `x0`, `x1`, `y0`, `y1`, `width`, `height` | `stack`, `dodge`, `orientation` |
+| `rule`, `tick` | `x`, `y`, `x0`, `x1`, `y0`, `y1`, a tick `size` | `dodge`, `orientation` |
+| `point`, `svg:circle` | `x`, `y`, `cx`, `cy`, `r` (polar: `angle`, `radius`, `r`; maps: `lon`, `lat`, `r`) | `stack`, `dodge`, `orientation` (polar: `stack`, maps: none) |
+| `text`, `label`, `svg:text` | `x`, `y`, `x0`, `x1`, `y0`, `y1` (polar: `angle`, `radius`, `innerRadius`, `outerRadius`; maps: `lon`, `lat`), `text`, `font-size`, `font-weight`, `dx`, `dy` | `anchor`, `halo`, `place`, `fit`, `overlap`, not of maps `stack`, `spread`, cartesian `dodge`, `orientation` |
+| `arc` | `x`, `y`, `angle`, `width`, `startAngle`, `endAngle`, `innerRadius`, `outerRadius`, `padAngle`, `cornerRadius` | `stack` |
+| `cell`, `svg:rect` | `x`, `y`, `width`, `height` | `stack` |
+| `svg:line` | `x1`, `y1`, `x2`, `y2` | `stack` |
+| `region`, `base` | | |
+| `mesh` | | `object`, `borders` |
+
+A mark of a registered type has the keys of every mark, the positions
+(`x`, `y`, `x0`, `x1`, `y0`, `y1`), `stack`, `curve` and the `keys` its
+type declares, see [extensions](extensions.md). Every other attribute of
+svg of its elements is one of `props`, e.g. `"props": {
+"dominant-baseline": "middle", "pointer-events": "none" }`, also `data-*`
+and `aria-*` (a key of the type in `props` is a key of the mark there too,
+its own key wins). `validateDef` (and `gen-vis check`) names every other
+key of a mark: the key of its type it probably is (`marks[0].strok-width:
+unknown key of a line mark, did you mean 'stroke-width'?`), the types it is
+a key of (`marks[0].r: no key of a line mark, one of 'circle' marks`) or
+the way to `props` of an attribute of svg; the draw leaves such a key out.
+`gen-vis migrate` moves the attributes of the marks of 5 (whose other keys
+were attributes) into `props`.
+
+The values of the channels and of `props` are [expressions](#expressions):
+of the row, of the props of its categories, of the names of the facet and
+of the globals, e.g. `"stroke-width": "@stroke-width"` of a prop of the
 categories, `"text": "@x:formatted"` or `"r": "=@value / 10"`. A
 reference to a column of the data which names no dim, e.g. `@unit`, is the
 dim of its column. Nested attributes are merged into the defaults, e.g.
@@ -1656,7 +1694,7 @@ dim of its column. Nested attributes are merged into the defaults, e.g.
   the order of the rows), `validateDef` (and `gen-vis check`) warns of it.
 - Values with `var(` are css variables, e.g. `"stroke":
   "var(--gen-vis-grid-color)"`, set as a style, see [styles](usage.md#styles).
-- `marker-end` and `marker-start` of `"arrow"` are arrowheads at the end or
+- `marker-end` and `marker-start` (of `props`) of `"arrow"` are arrowheads at the end or
   the start of a line, e.g. of a `rule`, a `line`, an `svg:line` or a `line`
   annotation (in its `props`): a `<marker>` in the color of the `stroke` of
   the element (one per color, in the `defs` of the svg of the facet, so the
@@ -1667,7 +1705,7 @@ dim of its column. Nested attributes are merged into the defaults, e.g.
   `highlight` of the stroke; the exports have the color of the marker.
   Other values are as they are, e.g. the
   url of a marker of the page: `{"type": "rule", "x": "year", "y0": "from",
-  "y1": "to", "stroke": "#C3423F", "marker-end": "arrow"}`.
+  "y1": "to", "stroke": "#C3423F", "props": {"marker-end": "arrow"}}`.
 - The texts of `text`, `label` and of the labels of axes with a `max-width`
   attribute (pixels) are cut with an ellipsis, the full text is their title
   (the tooltip of the browser, also below the area of the hover, e.g. of
@@ -2003,7 +2041,7 @@ A text at a value of the vertical axis, at the end of the horizontal one,
 of rows of the mark (`data`):
 
 ```json
-{ "marks": { "type": "text", "data": [{ "y": "@target", "label": "Ziel" }], "x": "@x:scaled:max", "dy": -4, "text-anchor": "end", "text": "@label" } }
+{ "marks": { "type": "text", "data": [{ "y": "@target", "label": "Ziel" }], "x": "@x:scaled:max", "dy": -4, "text": "@label", "props": { "text-anchor": "end" } } }
 ```
 
 A small table per facet: a header `once` and a text mark per column whose
@@ -2014,9 +2052,9 @@ them (from 0), e.g. the counts of the categories at the top right:
 {
     "marks": [
         { "type": "text", "once": true, "x": "@plot:right", "y": "@plot:top", "text": "n",
-          "text-anchor": "end", "dominant-baseline": "hanging" },
+          "props": { "text-anchor": "end", "dominant-baseline": "hanging" } },
         { "type": "text", "by": "regime", "filter": "@n != null", "x": "@plot:right", "y": "=@plot:top + 12 + @row:index * 11",
-          "text": "@n:formatted", "text-anchor": "end", "dominant-baseline": "hanging" }
+          "text": "@n:formatted", "props": { "text-anchor": "end", "dominant-baseline": "hanging" } }
     ]
 }
 ```

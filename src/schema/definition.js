@@ -11,6 +11,8 @@ export { schema, markTypes, markNames, coordNames, curveNames, localeNames, data
 import { regressionMethods, transformNames, transformOps } from '../utils/transform-details.js';
 import * as transformDefaults from '../utils/transform-details.js';
 import * as defaults from './defaults.js';
+import { descriptors, generalKeys, writtenKeys } from '../marks/descriptors.js';
+import { kindOf, markAliases, typeOf } from '../marks/names.js';
 import { describe, string, number, integer, boolean, nul, constant, choice, option, object, map, array, anyOf, oneOf, cases, ref, pattern, text, globalText, isArray, isString, isObject } from './dsl.js';
 
 const schemaUrl = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
@@ -18,13 +20,13 @@ const docs = 'https://github.com/petres/gen-vis/blob/main/docs/definition.md';
 
 // --- the names of the registries of the code ---
 
-// the full names of the mark types of the engine (`<coordinate system>:<kind>`), see marks/
-const markTypes = ['svg:circle', 'svg:line', 'svg:rect', 'svg:text', 'cartesian:line', 'cartesian:area', 'cartesian:rule', 'cartesian:bar',
-    'polar:line', 'polar:area', 'polar:arc', 'polar:circle', 'polar:text', 'geo:base', 'geo:region', 'geo:circle', 'geo:text', 'geo:mesh',
-    'annotation:band', 'annotation:line', 'annotation:text', 'annotation:circle'];
+// the full names of the mark types of the engine (`<coordinate system>:<kind>`),
+// of their descriptors (see marks/descriptors.js), and of the annotations
+const annotationTypes = ['band', 'line', 'text', 'circle'];
+const markTypes = [...Object.keys(descriptors), ...annotationTypes.map(t => `annotation:${t}`)];
 // the names of the marks of the definitions, the kinds of the coordinate
-// system of the definition and the ones of 5.0 (point, label, cell, tick), see typeOf of utils/language.js
-const markNames = ['arc', 'area', 'bar', 'base', 'cell', 'circle', 'label', 'line', 'mesh', 'point', 'rect', 'region', 'rule', 'text', 'tick'];
+// system of the definition and the ones of 5.0 (point, label, cell, tick), see typeOf of marks/names.js
+const markNames = [...new Set([...Object.keys(descriptors).map(kindOf), ...markAliases])].sort();
 const coordNames = ['cartesian', 'polar', 'geo'];
 const curveNames = ['linear', 'monotoneX', 'natural', 'catmullRom', 'basis', 'step', 'stepBefore', 'stepAfter', 'linearClosed', 'catmullRomClosed', 'basisClosed'];
 const localeNames = ['de', 'en'];
@@ -61,7 +63,6 @@ const transformDocs = {
     window: 'the value `offset` rows before or after the row (`op` lag, lead, diff, pct) or the `op` (sum, mean, min, max, median, ...) of a window of `size` rows',
     regression: 'the value of the least squares fit of `column` on `x` in the group (`method`), e.g. a trend line',
 };
-const annotationTypes = ['band', 'line', 'text', 'circle'];
 const controlTypes = ['radio', 'select', 'slider', 'hidden'];
 
 // --- the parts of the values ---
@@ -81,6 +82,9 @@ const optionOfSizes = (values, description) => cases([[{ type: 'string', pattern
 
 // the name of a registered mark type or coordinate system, e.g. "my-coord:dots"
 const registeredName = '^[a-z][\\w-]*(:[\\w-]+)?$';
+// the name of a registered mark type, with its prefix (a name without one
+// would be any typo, e.g. "lines")
+const registeredMark = '^[a-z][\\w-]*:[\\w-]+$';
 
 // a part of a definition which expressions of the globals replace, e.g. a list of a match
 const ofGlobals = (node, what) => anyOf([node, expressionText], what);
@@ -117,6 +121,117 @@ const projection = what => object({
     type: option(projectionNames, undefined, { default: defaults.geoProjection }),
 }, `A d3 projection (type, mercator by default) and its parameters, e.g. rotate, center or parallels${what}.`, { additional: true });
 const fit = what => anyOf([option(['all', 'data']), array(ref('key'))], `The features the projection is fitted to, all (default), the ones with data${what} or a list of keys.`, { default: 'all' });
+
+// the keys of a mark: its type, channels and options (the descriptors of
+// the mark types say which ones a type has, see markBranches)
+const markProperties = {
+    type: cases([[globalText, globalText], [{ type: 'null' }, nul('Of a child: removes the mark of its id of a parent, e.g. { "id": "labels", "type": null }.')], [{ type: 'string', pattern: registeredName }, anyOf([
+        choice(markNames, 'A type of the coordinate system of the definition (line is cartesian:line or polar:line), of svg elements (circle is svg:circle of cartesian charts); point is a circle per row, label a text beside its position (see anchor), cell a rect of the bands of x and y (band scales without padding), e.g. of a heatmap, tick a short rule at the value across the band of its category (`size`), e.g. the median of a box plot or a target.'),
+        choice(markTypes, 'The full name of a type of a coordinate system, as the name without the prefix. The svg types draw an svg element per row in any coordinate system, the others are the ones of their coordinate system, the lines and areas a path per group, geo:base all features, geo:mesh the borders of an object of TopoJSON as one path, the others an element per row. The annotation types draw an annotation per row, e.g. of events, see annotations.'),
+        pattern(registeredMark, 'A registered mark type by its full name, e.g. "my:spike", see registerMarkType.'),
+    ])]],
+        { enum: [...markNames, ...markTypes] }, 'The type of the mark, line, area, bar, rule, tick, point, label, text or cell of cartesian charts, arc of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ.'),
+    id: string('The class and the data-mark of the group of the mark, mark-<index> by default, the marks of a parent are merged by their ids, null as the type of a child removes the mark of its id.'),
+    by: anyOf([{ type: 'string' }, array(string())], 'The rows are grouped by this dim or these dims, e.g. a line per category, the props of their categories are known to the attributes (@color, @name, ...).'),
+    x: ref('channel', 'The dim of the horizontal position (x by default); a number or an expression which reads no pixels is a value on the scale of x, an expression of pixels (e.g. "=@x:scaled + 4", "=@plot:left") the position, "=literal(n)" n pixels.'),
+    y: ref('channel', 'The dim of the vertical position (y by default); a number or an expression which reads no pixels is a value on the scale of y, an expression of pixels (e.g. "=@y:scaled - 4", "=@plot:top") the position, "=literal(n)" n pixels.'),
+    x0: ref('channel', 'The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default.'),
+    x1: ref('channel', 'The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x); of svg:line the x of its start (pixels, e.g. "@lo:scaled").'),
+    y0: ref('channel', 'The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. "lo" of an error bar.'),
+    y1: ref('channel', 'The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar; of svg:line the y of its start.'),
+    lon: ref('channel', 'Of a map: the dim of the longitude of a point or a text, or an expression of the row.'),
+    lat: ref('channel', 'Of a map: the dim of the latitude, or an expression of the row.'),
+    x2: ref('channel', 'svg:line: the x of its end, e.g. "@hi:scaled".'),
+    y2: ref('channel', 'svg:line: the y of its end.'),
+    cx: ref('value', 'svg:circle: the x of the center in pixels, instead of the one of x, e.g. "=@x:scaled + 4".'),
+    cy: ref('value', 'svg:circle: the y of the center in pixels, instead of the one of y.'),
+    r: ref('value', 'Points: the radius in pixels, 3 by default, or a dim which is not categorical, its scaled value (a radius from 0, so the areas are the ones of the values), e.g. "r": "pop" of a sqrt scale with a range [0, 20].'),
+    width: ref('value', 'Bars: the width of vertical ones in pixels, needed on a continuous position (no band), e.g. 8; cell and rect: the width (the band of x by default); polar arcs: the width of the angle in radians (the band of the angle by default).'),
+    height: ref('value', 'Bars: the height of horizontal ones in pixels, needed on a continuous position; cell and rect: the height (the band of y by default).'),
+    d: map(ref('propEntry'), 'Lines and areas: the points of the path, a position of a row, replacing the ones of the channels, e.g. { "y0": "@lo:scaled" } of an area, of polar ones { "innerRadius": "=@radius * 0.3" }.'),
+    angle: ref('value', 'Polar marks: the angle of a point, a text or the middle of an arc in radians, instead of the one of x, e.g. "@x:scaled".'),
+    radius: ref('value', 'Polar points and texts: the radius in pixels, instead of the one of y.'),
+    startAngle: ref('value', 'Polar arcs: the start of the angle in radians, with endAngle instead of angle and width.'),
+    endAngle: ref('value', 'Polar arcs: the end of the angle in radians.'),
+    innerRadius: ref('value', 'Polar arcs: the inner radius in pixels, the one of the plot (its hole) by default; texts inside a slice of a pie: the inner edge of the slice.'),
+    outerRadius: ref('value', 'Polar arcs: the outer radius in pixels, the one of the plot by default; texts inside a slice of a pie: its outer edge.'),
+    padAngle: ref('value', 'Polar arcs: the gap between neighbouring arcs in radians, e.g. 0.01.'),
+    cornerRadius: ref('value', 'Polar arcs: the radius of their corners in pixels.'),
+    text: ref('value', 'Texts: the text of a row, an expression or a template of the row and the globals, e.g. "@y:formatted", "=format(@y, \',.0f\')" or "{name}: {y}"; a text without one is empty.'),
+    'font-size': ref('value', 'Texts: the size of the font in pixels, or a dim which is not categorical, its scaled value.'),
+    'font-weight': ref('value', 'Texts: the weight of the font, e.g. "bold" or 600.'),
+    dx: ref('value', 'Texts: a shift along x in pixels (or em), e.g. 6 of labels at the ends of lines.'),
+    dy: ref('value', 'Texts: a shift along y in pixels or em, e.g. "0.35em".'),
+    fill: ref('value', 'The color of the inside: a color of CSS, a dim (of categories their colors, the dim is a group of `by`; else its scale of colors, e.g. "fill": "value" of a heatmap or a map), "@color" (the color of the category, by default of bars, areas, arcs and points), null or "none" none.'),
+    stroke: ref('value', 'The color of the line: as fill, by default "@color" of lines and rules.'),
+    opacity: ref('value', 'The opacity of the elements from 0 to 1, or a dim which is not categorical, its scaled value.'),
+    'stroke-width': ref('value', 'The width of the line in pixels, or a dim which is not categorical, its scaled value.'),
+    'fill-opacity': ref('value', 'The opacity of the fill from 0 to 1, e.g. 0.3 of an area under a line.'),
+    'stroke-opacity': ref('value', 'The opacity of the line from 0 to 1.'),
+    'stroke-dasharray': ref('value', 'The dashes of the line, e.g. "4 2" or "@dash" of the props of the categories.'),
+    stack: anyOf([{ type: 'boolean' }, { const: 'diverging' }, expressionText,
+        object({ by: string('The dim of the positions of the stacks, e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked.'),
+            rows: anyOf([{ type: 'boolean' }, { const: 'diverging' }, expressionText, ref('conditions')], 'The rows which are stacked, as `stack` itself (true by default).') },
+            'The stacks at the positions of another dim than the one of the other axis.', { required: ['by'] }),
+        ref('conditions')], 'Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale; { "by": dim } at the positions of another dim, e.g. the classes of a bin. Every stacked mark draws its stacks, also of a second value dim. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves; another mark (an element of svg) stacks the dims of the stacks it reads, e.g. "@y:end:scaled".'),
+    dodge: anyOf([{ type: 'boolean' }, { type: 'string' }], 'Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars.'),
+    spread: number('Texts: the texts are moved apart to at least this distance in pixels (vertically, of polar charts along the radius), e.g. labels at the ends of lines.', { exclusiveMinimum: 0 }),
+    size: number('tick: its length, the share of the band of its category (or of the slot of a dodged one), 1 by default, e.g. 0.5 of a target narrower than its bar.', { exclusiveMinimum: 0, default: 1 }),
+    orientation: option(['horizontal', 'vertical'], 'Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.'),
+    anchor: option(['start', 'end', 'top', 'bottom', 'center', 'top-start', 'top-end', 'bottom-start', 'bottom-end', 'inside'], 'Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.'),
+    filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
+    curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: defaults.markCurve }),
+    data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),
+    dataFormat: formatOf('The format of the url of the data, by default the one of its extension, see dataFormat of the definition.'),
+    select: anyOf([
+        option(['first', 'last']),
+        object({ min: string(), max: string() }, undefined, { minProperties: 1, maxProperties: 1 }),
+    ], 'One row of every group: the first or the last one along the dim of x (as the points of a line, see order), or the one with the least or the most value of a dim, e.g. labels at the ends of lines.'),
+    order: option(['x', 'y', 'rows'], 'Lines and areas (and the first and the last row of select): the order of the points, along x (the angle of polar charts) by default, along y if y is categorical and x is not; along a categorical dim in the order of its categories, a continuous one ascending; rows keeps the order of the rows, e.g. of a connected scatter plot.'),
+    layer: option(['below', 'above'], 'below: below the axes and grid lines, above: above the other marks, between them by default.'),
+    facet: { description: 'The facets of the mark, a key or a list of them, all by default; of a grid also the values of the dims of its rows and columns, e.g. { "group": "Bau" } (a column, a row or a cell).' },
+    once: boolean('One element per facet, of no row: its attributes are the names of the facet, e.g. a header or a unit label at the edge of the plot area, "y": "@plot:top", "text": "@facet:name". A mark whose channels and attributes are the same for all rows (no reference to a dim or a column) and without "by" is drawn once without it, e.g. a rule at a value; false draws it once per row.'),
+    place: anyOf([
+        option(['pole', 'centroid'], 'geo:text: a label at the pole of inaccessibility of the largest polygon of its feature, the point farthest from its edges (default), or at its centroid.', { default: 'pole' }),
+        object({
+            in: string('The id of the area mark (cartesian or polar), its bands are the ones of the same categories.'),
+            near: { description: 'A value of x (of the angle of polar charts) the labels are near of the places of the same room, by default the middle of the positions of their rows.' },
+            padding: number('The pixels around a text inside its band, besides the halo.', { default: 2 }),
+        }, 'Texts: a label per group inside the band of its categories of an area mark, at the place of the most room over the width of the text, at the positions of its rows (e.g. a filter of x).', { required: ['in'] }),
+    ]),
+    fit: boolean('geo:text: only the labels which fit into the area around the pole of their feature (estimated of their characters and font size), also of place centroid; texts of place in: true (default) leaves out a label without room in its band, false places it where it violates the least.'),
+    overlap: boolean('geo:text: false leaves out the labels which overlap the one of a larger area, so a map needs no list of the labels shown; texts of place in: false (default) places the labels apart, true lets them overlap.', { default: true }),
+    gaps: anyOf([{ type: 'number', exclusiveMinimum: 0 }, { type: 'string', pattern: intervalPattern }], 'Lines and areas: the step of their points along x (of a vertical line along y), a number of a numeric dim, an interval of a date one, e.g. "month" or "3 months": the line breaks where a step is missing, where the next point is more than one and a half steps away, e.g. the months left out of an event study, without rows of missing values.'),
+    ends: option(['base', 'open'], 'Of the stairs of a line of x0 and x1: down to the base at both ends (base) or from the first step to the last one (open), e.g. of shares.', { default: 'base' }),
+    clip: boolean('Clips the elements of the mark to the plot area, e.g. the lines and bars of values outside of a fixed `domain`, which are drawn over the axes and the margins otherwise; also the half of a stroke or a point at its edge.', { default: false }),
+    halo: anyOf([{ type: 'boolean' }, { type: 'number' }], 'Texts (also of maps): a halo behind the texts in the color of --gen-vis-halo-color, true (3 pixels) or its width, the stroke attributes of the mark replace its stroke.'),
+    object: string('geo:mesh: the object of the TopoJSON of the borders, the one of the geometry by default, e.g. the states above the districts.'),
+    borders: option(['all', 'inner', 'outer'], 'geo:mesh: all borders, the ones between two features (inner) or the outline (outer).', { default: 'all' }),
+    before: string('Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them.'),
+    highlight: describe(map(ref('propEntry')), 'The attributes of the elements of the category of the hover or of the entry of the legend, e.g. { "stroke-width": 3 }, mode: the elements of the category (group, default) or only the one of its row (row), e.g. a segment of a stacked bar.', { properties: { mode: choice(['group', 'row']) } }),
+    others: map(ref('propEntry'), 'The attributes of the other elements of the mark while an element is highlighted, e.g. { "opacity": 0.3 }.'),
+    props: props('The other attributes of svg of the elements of the mark, with values as its keys (a value, an expression of the row, ...), e.g. { "dominant-baseline": "middle", "pointer-events": "none" }, also data-* and aria-*; nested ones, e.g. d of a path, are merged into the defaults.'),
+};
+
+// the keys of the marks of each type as written, an if/then of the type
+// and the names of its keys per set of keys (the full names and the short
+// ones of all coordinate systems, e.g. "line" of cartesian:line and
+// polar:line), of the descriptors of the mark types (see
+// marks/descriptors.js): the keys of every mark (markKeys) or its own ones;
+// the marks of a registered type (a name of a prefix) or of a type of an
+// expression have any keys
+const markBranches = () => {
+    const order = Object.keys(markProperties);
+    const sets = new Map();
+    [...Object.keys(descriptors), ...markNames].forEach(name => {
+        const types = [...new Set(coordNames.map(c => typeOf(name, c)))].filter(t => Object.hasOwn(descriptors, t));
+        const keys = writtenKeys(name, types).filter(k => !generalKeys.includes(k)).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+        const set = sets.get(keys.join()) ?? sets.set(keys.join(), { names: [], keys }).get(keys.join());
+        set.names.push(name);
+    });
+    return [...sets.values()].map(({ names, keys }) => ({ if: { properties: { type: { enum: names } }, required: ['type'] },
+        then: { propertyNames: keys.length ? { anyOf: [ref('markKeys'), { enum: keys }] } : ref('markKeys') } }));
+};
 
 const definitions = {
     inLanguages: describe(map(string(), 'The text in several languages by their tags, e.g. { "de": "Bevölkerung", "en": "Population" }: the one of `language`, else the one of its language without the region (de of de-AT), else the first one.', { minProperties: 1, propertyNames: { pattern: '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$' } })),
@@ -341,68 +456,11 @@ const definitions = {
         ranks: anyOf([array(ref('categoryProps')), string()], 'The props of the categories by their rank in the order: of the first one, the second one, ..., the last entry is the one of all others, e.g. the newest year red; or the name of such a list of the defaults (ranks), e.g. the dashes of the lines of a house style.'),
     }, 'A dim of a column of the data, the marks and all other parts of the definition refer to its name; x and y (polar also angle and radius) have a scale of their orientation and an axis, false removes them. A dim whose categories or scale color a mark has a legend, "legend": false none. The shorthands range, grid, ticks and tickSpacing are parts of the scale and the axis.'),
 
-    mark: describe(map(ref('propEntry'), 'A mark, a layer of the chart: its type and the dims of its channels (x, y, ...), the attributes of its elements (e.g. "stroke-width": 2, "fill": "@color" of its categories), expressions of the row, the names of the facet and the globals, nested props, e.g. d of a path.', {
-        properties: {
-            type: cases([[globalText, globalText], [{ type: 'null' }, nul('Of a child: removes the mark of its id of a parent, e.g. { "id": "labels", "type": null }.')], [{ type: 'string', pattern: registeredName }, anyOf([
-                choice(markNames, 'A type of the coordinate system of the definition (line is cartesian:line or polar:line), of svg elements (circle is svg:circle of cartesian charts); point is a circle per row, label a text beside its position (see anchor), cell a rect of the bands of x and y (band scales without padding), e.g. of a heatmap, tick a short rule at the value across the band of its category (`size`), e.g. the median of a box plot or a target.'),
-                choice(markTypes, 'The full name of a type of a coordinate system, as the name without the prefix. The svg types draw an svg element per row in any coordinate system, the others are the ones of their coordinate system, the lines and areas a path per group, geo:base all features, geo:mesh the borders of an object of TopoJSON as one path, the others an element per row. The annotation types draw an annotation per row, e.g. of events, see annotations.'),
-                pattern('^[a-z][\\w-]*:[\\w-]+$', 'A registered mark type, see registerMarkType.'),
-                pattern('^[a-z][\\w-]*$', 'A registered mark type of the coordinate system without its prefix, see registerMarkType.'),
-            ])]],
-                { enum: [...markNames, ...markTypes] }, 'The type of the mark, line, area, bar, rule, tick, point, label, text or cell of cartesian charts, arc of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ.'),
-            id: string('The class and the data-mark of the group of the mark, mark-<index> by default, the marks of a parent are merged by their ids, null as the type of a child removes the mark of its id.'),
-            by: anyOf([{ type: 'string' }, array(string())], 'The rows are grouped by this dim or these dims, e.g. a line per category, the props of their categories are known to the attributes (@color, @name, ...).'),
-            x: ref('channel', 'The dim of the horizontal position (x by default); a number or an expression which reads no pixels is a value on the scale of x, an expression of pixels (e.g. "=@x:scaled + 4", "=@plot:left") the position, "=literal(n)" n pixels.'),
-            y: ref('channel', 'The dim of the vertical position (y by default); a number or an expression which reads no pixels is a value on the scale of y, an expression of pixels (e.g. "=@y:scaled - 4", "=@plot:top") the position, "=literal(n)" n pixels.'),
-            x0: ref('channel', 'The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default.'),
-            x1: ref('channel', 'The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x).'),
-            y0: ref('channel', 'The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. "lo" of an error bar.'),
-            y1: ref('channel', 'The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar.'),
-            lon: ref('channel', 'Of a map: the dim of the longitude of a point or a text, or an expression of the row.'),
-            lat: ref('channel', 'Of a map: the dim of the latitude, or an expression of the row.'),
-            stack: anyOf([{ type: 'boolean' }, { const: 'diverging' }, expressionText,
-                object({ by: string('The dim of the positions of the stacks, e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked.'),
-                    rows: anyOf([{ type: 'boolean' }, { const: 'diverging' }, expressionText, ref('conditions')], 'The rows which are stacked, as `stack` itself (true by default).') },
-                    'The stacks at the positions of another dim than the one of the other axis.', { required: ['by'] }),
-                ref('conditions')], 'Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale; { "by": dim } at the positions of another dim, e.g. the classes of a bin. Every stacked mark draws its stacks, also of a second value dim. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves; another mark (an element of svg) stacks the dims of the stacks it reads, e.g. "@y:end:scaled".'),
-            dodge: anyOf([{ type: 'boolean' }, { type: 'string' }], 'Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars.'),
-            spread: number('Texts: the texts are moved apart to at least this distance in pixels (vertically, of polar charts along the radius), e.g. labels at the ends of lines.', { exclusiveMinimum: 0 }),
-            size: number('tick: its length, the share of the band of its category (or of the slot of a dodged one), 1 by default, e.g. 0.5 of a target narrower than its bar.', { exclusiveMinimum: 0, default: 1 }),
-            orientation: option(['horizontal', 'vertical'], 'Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.'),
-            anchor: option(['start', 'end', 'top', 'bottom', 'center', 'top-start', 'top-end', 'bottom-start', 'bottom-end', 'inside'], 'Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.'),
-            filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
-            curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: defaults.markCurve }),
-            data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),
-            dataFormat: formatOf('The format of the url of the data, by default the one of its extension, see dataFormat of the definition.'),
-            select: anyOf([
-                option(['first', 'last']),
-                object({ min: string(), max: string() }, undefined, { minProperties: 1, maxProperties: 1 }),
-            ], 'One row of every group: the first or the last one along the dim of x (as the points of a line, see order), or the one with the least or the most value of a dim, e.g. labels at the ends of lines.'),
-            order: option(['x', 'y', 'rows'], 'Lines and areas (and the first and the last row of select): the order of the points, along x (the angle of polar charts) by default, along y if y is categorical and x is not; along a categorical dim in the order of its categories, a continuous one ascending; rows keeps the order of the rows, e.g. of a connected scatter plot.'),
-            layer: option(['below', 'above'], 'below: below the axes and grid lines, above: above the other marks, between them by default.'),
-            facet: { description: 'The facets of the mark, a key or a list of them, all by default; of a grid also the values of the dims of its rows and columns, e.g. { "group": "Bau" } (a column, a row or a cell).' },
-            once: boolean('One element per facet, of no row: its attributes are the names of the facet, e.g. a header or a unit label at the edge of the plot area, "y": "@plot:top", "text": "@facet:name". A mark whose channels and attributes are the same for all rows (no reference to a dim or a column) and without "by" is drawn once without it, e.g. a rule at a value; false draws it once per row.'),
-            place: anyOf([
-                option(['pole', 'centroid'], 'geo:text: a label at the pole of inaccessibility of the largest polygon of its feature, the point farthest from its edges (default), or at its centroid.', { default: 'pole' }),
-                object({
-                    in: string('The id of the area mark (cartesian or polar), its bands are the ones of the same categories.'),
-                    near: { description: 'A value of x (of the angle of polar charts) the labels are near of the places of the same room, by default the middle of the positions of their rows.' },
-                    padding: number('The pixels around a text inside its band, besides the halo.', { default: 2 }),
-                }, 'Texts: a label per group inside the band of its categories of an area mark, at the place of the most room over the width of the text, at the positions of its rows (e.g. a filter of x).', { required: ['in'] }),
-            ]),
-            fit: boolean('geo:text: only the labels which fit into the area around the pole of their feature (estimated of their characters and font size), also of place centroid; texts of place in: true (default) leaves out a label without room in its band, false places it where it violates the least.'),
-            overlap: boolean('geo:text: false leaves out the labels which overlap the one of a larger area, so a map needs no list of the labels shown; texts of place in: false (default) places the labels apart, true lets them overlap.', { default: true }),
-            gaps: anyOf([{ type: 'number', exclusiveMinimum: 0 }, { type: 'string', pattern: intervalPattern }], 'Lines and areas: the step of their points along x (of a vertical line along y), a number of a numeric dim, an interval of a date one, e.g. "month" or "3 months": the line breaks where a step is missing, where the next point is more than one and a half steps away, e.g. the months left out of an event study, without rows of missing values.'),
-            ends: option(['base', 'open'], 'Of the stairs of a line of x0 and x1: down to the base at both ends (base) or from the first step to the last one (open), e.g. of shares.', { default: 'base' }),
-            clip: boolean('Clips the elements of the mark to the plot area, e.g. the lines and bars of values outside of a fixed `domain`, which are drawn over the axes and the margins otherwise; also the half of a stroke or a point at its edge.', { default: false }),
-            halo: anyOf([{ type: 'boolean' }, { type: 'number' }], 'Texts (also of maps): a halo behind the texts in the color of --gen-vis-halo-color, true (3 pixels) or its width, the stroke attributes of the mark replace its stroke.'),
-            object: string('geo:mesh: the object of the TopoJSON of the borders, the one of the geometry by default, e.g. the states above the districts.'),
-            borders: option(['all', 'inner', 'outer'], 'geo:mesh: all borders, the ones between two features (inner) or the outline (outer).', { default: 'all' }),
-            before: string('Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them.'),
-            highlight: describe(map(ref('propEntry')), 'The attributes of the elements of the category of the hover or of the entry of the legend, e.g. { "stroke-width": 3 }, mode: the elements of the category (group, default) or only the one of its row (row), e.g. a segment of a stacked bar.', { properties: { mode: choice(['group', 'row']) } }),
-            others: map(ref('propEntry'), 'The attributes of the other elements of the mark while an element is highlighted, e.g. { "opacity": 0.3 }.'),
-        },
-    })),
+    mark: object(markProperties, 'A mark, a layer of the chart: its type, the dims of its channels (x, y, ...) and its options; its style (fill, stroke, opacity, stroke-width, fill-opacity, stroke-opacity, stroke-dasharray) and the attributes of its type, e.g. text and font-size of texts, r of points, are its keys too, of a dim, a value or an expression of the row, the props of its categories, the names of the facet and the globals (e.g. "stroke-width": 2, "fill": "@color"); every other attribute of svg is one of `props`. The keys of a mark are the ones of its type.', {
+        additional: ref('propEntry'),
+        allOf: markBranches(),
+    }),
+    markKeys: choice(generalKeys, 'The keys of every mark: its options, its style and props.'),
     channel: anyOf([{ type: 'string' }, { type: 'number' }], 'A dim by its name (a column of the data is a dim of it, of x or y without a dim x or y the dim of the axis), a number or an expression which reads no pixels (a value on the scale of the axis of the channel) or an expression of pixels, e.g. "@y:scaled:center", "=literal(4)".'),
 
     annotation: describe(map(anyOf([ref('domainValue'), array(ref('domainValue'), undefined, { minItems: 2, maxItems: 2 })],

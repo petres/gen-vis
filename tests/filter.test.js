@@ -13,7 +13,7 @@ const def = transform => ({
     globals: { min: 0 },
     transform,
     dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'value', type: 'numeric' }, share: { column: 'share', type: 'numeric' } },
-    marks: { type: 'point', 'data-share': '@share' },
+    marks: { type: 'point', props: { 'data-share': '@share' } },
 });
 const data = 'year,value\n2020,1\n2021,-2\n2022,3\n2023,5\n';
 
@@ -53,7 +53,7 @@ describe('the names of a filter expression', () => {
             controls: [{ type: 'select', global: 'country', values: ['AT', 'DE'] }],
             filter: "@country == @globals.country and @year == 2021",
             dims: { x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
-            marks: { type: 'bar', 'data-c': '@x' },
+            marks: { type: 'bar', props: { 'data-c': '@x' } },
         }, data: 'country,year,value\nAT,2020,1\nAT,2021,2\nDE,2021,3\nDE,2020,4\n' });
         expect([...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('data-c'))).toEqual(['2']);
     });
@@ -64,7 +64,7 @@ describe('the names of a filter expression', () => {
             globals: { country: 'DE' },
             filter: { country: '@country', y: '2021' },
             dims: { country: 'country', x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
-            marks: { type: 'bar', 'data-c': '@x' },
+            marks: { type: 'bar', props: { 'data-c': '@x' } },
         }, data: 'country,year,value\nAT,2020,1\nAT,2021,2\nDE,2021,3\nDE,2020,4\n' });
         expect([...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('data-c'))).toEqual(['3']);
     });
@@ -103,7 +103,7 @@ describe('names of the prototype of objects are no columns (review of 5.0)', () 
             height: 200,
             filter,
             dims: { x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
-            marks: { type: 'bar', 'data-c': '@x' },
+            marks: { type: 'bar', props: { 'data-c': '@x' } },
         }, data: 'year,value\n2020,1\n2021,2\n' });
         // (without the hint of an empty chart)
         errors.splice(0).forEach(e => expect(e).toMatch(/the marks draw nothing|unknown reference/));
@@ -124,7 +124,7 @@ describe('names of the prototype of objects are no columns (review of 5.0)', () 
             height: 200,
             filter: "@constructor == 'a'",
             dims: { x: { column: 'value', zero: true }, y: { column: 'constructor', type: 'categorical' } },
-            marks: { type: 'bar', 'data-c': '@x' },
+            marks: { type: 'bar', props: { 'data-c': '@x' } },
         }, data: 'constructor,value\na,1\nb,2\n' });
         expect([...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('data-c'))).toEqual(['1']);
     });
@@ -137,7 +137,7 @@ describe('the flags of a column of csv (review of 5.0)', () => {
             $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json',
             height: 200,
             dims: { x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
-            marks: { type: 'bar', 'data-c': '@x' },
+            marks: { type: 'bar', props: { 'data-c': '@x' } },
             ...more,
         }, data: flags });
         return [...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('data-c'));
@@ -160,7 +160,7 @@ describe('a filter of a text which starts with "(" or "not" is an expression (a 
         const el = await mount({ def: {
             height: 200,
             dims: { x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
-            marks: { type: 'bar', 'data-c': '@x', ...mark },
+            marks: { type: 'bar', props: { 'data-c': '@x' }, ...mark },
             ...more,
         }, data });
         return [...el.querySelectorAll('g.vis-mark rect')].map(r => r.getAttribute('data-c'));

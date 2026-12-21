@@ -141,7 +141,7 @@ describe('the labels of maps', () => {
         expect(t.getAttribute('dominant-baseline')).toBe('middle');
         expect(t.getAttribute('paint-order')).toBe('stroke');
         expect(t.getAttribute('stroke-width')).toBe('3');
-        const start = labels(await mount({ def: labelDef({ 'text-anchor': 'start' }), data: 'region,value\n01,1' }))[0];
+        const start = labels(await mount({ def: labelDef({ props: { 'text-anchor': 'start' } }), data: 'region,value\n01,1' }))[0];
         expect(start.getAttribute('text-anchor')).toBe('start');
         expect(start.getAttribute('stroke')).toBeNull();
         expect(errors).toEqual([]);

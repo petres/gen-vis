@@ -67,7 +67,7 @@
             "font-weight": "bold",
             "fill": "#1F2328",
             "text": "@name",
-            "pointer-events": "none",
+            "props": {"pointer-events": "none"},
             "highlight": {"opacity": 1},
             "others": {"opacity": 0.3}
         }

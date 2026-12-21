@@ -74,7 +74,7 @@
             "by": "y",
             "orientation": "horizontal",
             "fill": "#5BAE9F",
-            "rx": 2,
+            "props": {"rx": 2},
             "highlight": {"fill": "#0F766E"},
             "others": {"opacity": 0.45}
         },
@@ -84,12 +84,11 @@
             "by": "y",
             "dx": 5,
             "y": "@y:scaled:center",
-            "dominant-baseline": "central",
+            "props": {"dominant-baseline": "central", "visibility": "hidden"},
             "font-size": 11,
             "font-weight": "bold",
             "fill": "#0F766E",
             "text": "@x:formatted",
-            "visibility": "hidden",
             "highlight": {"visibility": "visible"}
         },
         {
@@ -102,7 +101,7 @@
             "dy": -5,
             "font-size": 10,
             "font-weight": "bold",
-            "letter-spacing": "0.06em",
+            "props": {"letter-spacing": "0.06em"},
             "text": "@region",
             "fill": "#1D3557"
         }

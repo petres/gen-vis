@@ -3,8 +3,9 @@
 The main keys of a definition with the first sentence of their texts. All keys with their types and
 defaults: [reference.md](https://github.com/petres/gen-vis/blob/main/docs/reference.md); the language with examples: [definition.md](https://github.com/petres/gen-vis/blob/main/docs/definition.md).
 Values can be expressions: `"=@innerWidth * 0.5"`, `"@globals.year"`, `"=match(@kind, {...}, ...)"`.
-The other keys of a mark are the attributes of its svg elements, of the props of the row (`"stroke": "@color"`,
-`"r": 3`, `"fill-opacity": 0.5`); a dim's categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).
+The keys of a mark are the ones of its type, e.g. channels of the row (`"stroke": "@color"`, `"r": 3`, `"opacity": 0.5`),
+any other svg attribute is one of its `"props"` (`"props": { "dominant-baseline": "middle" }`);
+a dim's categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).
 Texts in several languages are objects of language tags, e.g. `"title": { "de": "Bevölkerung", "en": "Population" }`.
 Defaults: numbers, dates and buttons in English (`"locale": "en"`: `1,234.5`; `"de"`: `1.234,5`; without a locale the one of `language`); a dim which colors a mark
 has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); annotations below the

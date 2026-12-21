@@ -246,7 +246,7 @@ describe('a value of a line between missing values', () => {
         expect(p.getAttribute('d')).toMatch(/^M[\d.]+,[\d.]+h0\.01M[\d.]+,[\d.]+h0\.01M[\d.]+,[\d.]+L[\d.]+,[\d.]+$/);
         expect(p.getAttribute('stroke-linecap')).toBe('round');
         // the caps of the mark are the ones given, a line without such values has none
-        expect((await path({ 'stroke-linecap': 'square' })).getAttribute('stroke-linecap')).toBe('square');
+        expect((await path({ props: { 'stroke-linecap': 'square' } })).getAttribute('stroke-linecap')).toBe('square');
         const whole = await path({}, 'year,v\n2020,1\n2021,2');
         expect(whole.getAttribute('stroke-linecap')).toBeNull();
         expect(whole.getAttribute('d')).not.toContain('h0.01');
@@ -410,9 +410,9 @@ describe('arrows', () => {
             dims: { x: { column: 'year', type: 'categorical' }, y: { column: 'value', domain: [0, 10] }, lo: 'lo', hi: 'hi' },
             annotations: { type: 'line', y: 5, props: { 'marker-end': 'arrow' } },
             marks: [
-                { type: 'rule', y0: 'lo', y1: 'hi', stroke: '#C3423F', 'marker-end': 'arrow', 'marker-start': 'arrow' },
-                { type: 'line', stroke: '#1E4F77', 'marker-end': 'arrow' },
-                { type: 'rule', y: 9, 'marker-end': 'url(#own)' },
+                { type: 'rule', y0: 'lo', y1: 'hi', stroke: '#C3423F', props: { 'marker-end': 'arrow', 'marker-start': 'arrow' } },
+                { type: 'line', stroke: '#1E4F77', props: { 'marker-end': 'arrow' } },
+                { type: 'rule', y: 9, props: { 'marker-end': 'url(#own)' } },
             ],
         };
         const el = await mount({ def, data: rows });
@@ -694,8 +694,8 @@ describe('arrows of rows of a mark of their own (final review of 5.0)', () => {
     test('a rule of the ends of x of its rows is horizontal, the ends are dates as the ones of x, no warning of their columns', async () => {
         const def = { width: 600, height: 300, dims: { x: { column: 'date', type: 'date', axis: { format: '%Y' } }, y: { column: 'price', zero: true } },
             marks: [{ type: 'line' },
-                { type: 'rule', data: [{ y: 30, start: '2021-07-01', end: '2023-01-01' }], x0: 'start', x1: 'end', 'marker-start': 'arrow', 'marker-end': 'arrow' },
-                { type: 'rule', data: [{ x: '2022-07-01', from: 520, to: 470 }], y0: 'from', y1: 'to', 'marker-end': 'arrow' }] };
+                { type: 'rule', data: [{ y: 30, start: '2021-07-01', end: '2023-01-01' }], x0: 'start', x1: 'end', props: { 'marker-start': 'arrow', 'marker-end': 'arrow' } },
+                { type: 'rule', data: [{ x: '2022-07-01', from: 520, to: 470 }], y0: 'from', y1: 'to', props: { 'marker-end': 'arrow' } }] };
         const el = await mount({ def, data });
         const [span, down] = lines(el);
         expect(num(span, 'y1')).toBeCloseTo(num(span, 'y2'));
@@ -904,7 +904,7 @@ describe('the props of a path per group (lines and areas) of an expression of a 
     test('is the one of the group (it was left out: no stroke), also with globals, of lines, areas and polar lines', async () => {
         expect((await paths([{ type: 'line', by: 'country', stroke: color }])).map(a => a.stroke)).toEqual(['#c00', '#06c', '#999']);
         expect((await paths([{ type: 'area', by: 'country', fill: color }])).map(a => a.fill)).toEqual(['#c00', '#06c', '#999']);
-        expect((await paths([{ type: 'line', by: 'country', 'stroke-width': '=if(@country == @focus, 3, 1)', 'data-c': '@country:formatted' }], { globals: { focus: 'DE' } })))
+        expect((await paths([{ type: 'line', by: 'country', 'stroke-width': '=if(@country == @focus, 3, 1)', props: { 'data-c': '@country:formatted' } }], { globals: { focus: 'DE' } })))
             .toEqual(['AT', 'DE', 'FR'].map(c => expect.objectContaining({ 'stroke-width': c == 'DE' ? '3' : '1', 'data-c': c })));
         expect((await paths([{ type: 'line', by: 'country', stroke: color }], { coord: 'polar' })).map(a => a.stroke)).toEqual(['#c00', '#06c', '#999']);
     });
@@ -916,9 +916,9 @@ describe('the props of a path per group (lines and areas) of an expression of a 
         const def = marks => ({ dims: { x: 'year', y: 'value', country: 'country' }, marks });
         expect(validateDef(def([line]))).toEqual([`marks[0].stroke-width: a line is a path per group of its rows (of "by": 'country'), its 'stroke-width' is one per path: '@y' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`]);
         // of the dims of `by`, the props of their categories, globals and sizes none
-        expect(validateDef({ ...def([{ type: 'area', by: 'country', fill: color, opacity: '=@innerWidth > 300 ? 1 : 0.5', 'data-c': '@country:formatted', 'data-m': '@y:scaled:max' }]), globals: { focus: 'AT' } })).toEqual([]);
+        expect(validateDef({ ...def([{ type: 'area', by: 'country', fill: color, opacity: '=@innerWidth > 300 ? 1 : 0.5', props: { 'data-c': '@country:formatted', 'data-m': '@y:scaled:max' } }]), globals: { focus: 'AT' } })).toEqual([]);
         // a line without `by` is one path of all rows
-        expect(validateDef(def([{ type: 'line', title: '@x' }]))).toEqual([`marks[0].title: a line is a path per group of its rows, its 'title' is one per path: '@x' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`]);
+        expect(validateDef(def([{ type: 'line', props: { title: '@x' } }]))).toEqual([`marks[0].props.title: a line is a path per group of its rows, its 'title' is one per path: '@x' can differ between the rows of a group, the path has the value of its first row; the dims of "by" are the same for all of them`]);
         // not of points, one per row
         expect(validateDef(def([{ type: 'point', by: 'country', r: '@y' }]))).toEqual([]);
     });
@@ -963,7 +963,7 @@ describe('the markers of arrowheads (review of 5.1)', () => {
         const def = {
             width: 400, height: 200,
             dims: { x: { column: 'year', type: 'numeric' }, y: 'value', c: { column: 'land', legend: {}, categories: { Wien: '#C3423F', Tirol: '#1E4F77', Graz: '#3F766B' } } },
-            marks: [{ type: 'line', by: 'c', 'marker-end': 'arrow' }],
+            marks: [{ type: 'line', by: 'c', props: { 'marker-end': 'arrow' } }],
         };
         const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,3,Tirol\n2021,4,Tirol\n2020,5,Graz\n2021,6,Graz' });
         const markers = () => [...el.querySelectorAll('defs.vis-defs > marker.vis-arrow')];
@@ -991,7 +991,7 @@ describe('exponents in "@dim:scaled:<number>" (review of 5.2)', () => {
     const data = 'x,y\n0,0\n1,0.004';
     const def = y => ({ width: 300, height: 200, margins: { top: 10, right: 10, bottom: 10, left: 10 },
         dims: { x: { column: 'x', axis: false }, y: { column: 'y', axis: false } },
-        marks: [{ type: 'line' }, { type: 'svg:line', x1: 0, x2: 100, y1: y, y2: y, class: 'at' }] });
+        marks: [{ type: 'line' }, { type: 'svg:line', x1: 0, x2: 100, y1: y, y2: y, props: { class: 'at' } }] });
     const yOf = async y => +(await mount({ def: def(y), data })).querySelector('line.at').getAttribute('y1');
 
     test('the position of the number of an exponent, as of the number without it', async () => {
@@ -1053,7 +1053,7 @@ describe('"@x:band": the width of a bar across its position (review of 5.2)', ()
     test('of an interval: 80% of the period of the row, as the bar', async () => {
         const def = { width: 400, height: 200, margins,
             dims: { x: { column: 'd', interval: 'month' }, y: { column: 'v', zero: true } },
-            marks: [{ type: 'bar', filter: "@k == 'a'" }, { type: 'svg:rect', filter: "@k == 'a'", x: '=@x:scaled - @x:band/2', width: '@x:band', y: 0, height: 5, class: 'band' }] };
+            marks: [{ type: 'bar', filter: "@k == 'a'" }, { type: 'svg:rect', filter: "@k == 'a'", x: '=@x:scaled - @x:band/2', width: '@x:band', y: 0, height: 5, props: { class: 'band' } }] };
         const el = await mount({ def, data });
         const own = [...el.querySelectorAll('rect.band')].map(r => ({ x: +r.getAttribute('x'), width: +r.getAttribute('width') }));
         expect(own.length).toBe(3);
@@ -1069,7 +1069,7 @@ describe('"@x:band": the width of a bar across its position (review of 5.2)', ()
         for (const type of ['band', 'point']) {
             const def = { width: 400, height: 200, margins,
                 dims: { x: { column: 'k', scale: { type } }, y: { column: 'v', zero: true } },
-                marks: [{ type: 'bar' }, { type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 5, class: 'band' }] };
+                marks: [{ type: 'bar' }, { type: 'svg:rect', x: '@x:scaled', width: '@x:band', y: 0, height: 5, props: { class: 'band' } }] };
             const el = await mount({ def, data: 'k,v\na,1\nb,2' });
             const own = [...el.querySelectorAll('rect.band')].map(r => +r.getAttribute('width'));
             expect(own.length).toBe(2);

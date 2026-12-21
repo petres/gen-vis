@@ -132,7 +132,7 @@ describe('auto margins', () => {
         expect(ends.right).toBe(Math.ceil(6 + widest(['abcdefghij']) + 2));
         expect(ends.left).toBe(plain.left);
         // centered above a point at the top of the plot area: the top margin
-        const above = await margins({ dims, marks: [{ type: 'line' }, { type: 'text', select: 'last', text: 'x', dy: -20, 'text-anchor': 'middle', 'font-size': 12 }] });
+        const above = await margins({ dims, marks: [{ type: 'line' }, { type: 'text', select: 'last', text: 'x', dy: -20, props: { 'text-anchor': 'middle' }, 'font-size': 12 }] });
         // (the domain of y reaches a bit above the largest value)
         expect(above.top).toBeGreaterThan(20 + 0.8*12 + 2 - 8);
         expect(above.top).toBeLessThanOrEqual(Math.ceil(20 + 0.8*12 + 2));
@@ -470,7 +470,7 @@ describe('the texts of a pie beyond its slices count in the margins (review of 5
         dims: { x: { column: 'value', axis: false }, type: { column: 'type' } },
         marks: [
             { type: 'arc', by: 'type', stack: true },
-            { type: 'label', by: 'type', stack: true, anchor: 'inside', 'text-overflow': 'outside', text: '@type', 'font-size': 12 },
+            { type: 'label', by: 'type', stack: true, anchor: 'inside', props: { 'text-overflow': 'outside' }, text: '@type', 'font-size': 12 },
         ],
     });
     // the boxes of the texts in the coordinates of the facet: the plot
@@ -503,8 +503,8 @@ describe('the texts of a pie beyond its slices count in the margins (review of 5
 
     test('a pie of labels inside of its slices keeps its margins', async () => {
         const inside = { ...def(400, 300), data: undefined };
-        inside.marks[1] = { ...inside.marks[1], 'text-overflow': undefined, text: '@type' };
-        delete inside.marks[1]['text-overflow'];
+        inside.marks[1] = { ...inside.marks[1], text: '@type' };
+        delete inside.marks[1].props;
         const none = { ...inside, marks: [inside.marks[0]] };
         expect((await view(inside, data)).facets[0].margins).toEqual((await view(none, data)).facets[0].margins);
     });
@@ -1055,7 +1055,7 @@ describe('an axis above the marks (`raise`) stays there at the next draw (review
     };
 
     test('of a cartesian axis at a value, after the marks', async () => {
-        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar', 'data-g': '@g' }] };
+        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar', props: { 'data-g': '@g' } }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
         const axis = el.querySelector('.vis-axis-at');
         expect(axis.nextElementSibling === null || !axis.parentNode.querySelector(':scope > .vis-axis-at ~ .vis-mark')).toBe(true);
@@ -1074,7 +1074,7 @@ describe('an axis above the marks (`raise`) stays there at the next draw (review
 
     test('of a chart of labels of annotations: their group after the marks, before the axis, one per draw', async () => {
         const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } },
-            marks: [{ type: 'bar', 'data-g': '@g' }], annotations: [{ type: 'line', y: 2, label: 'Ziel' }] };
+            marks: [{ type: 'bar', props: { 'data-g': '@g' } }], annotations: [{ type: 'line', y: 2, label: 'Ziel' }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
         const axis = el.querySelector('.vis-axis-at');
         for (let i = 0; i < 3; i++)
@@ -1087,7 +1087,7 @@ describe('an axis above the marks (`raise`) stays there at the next draw (review
     });
 
     test('of a radial axis of a polar chart', async () => {
-        const def = { coord: 'polar', width: 300, height: 300, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', zero: true } }, marks: [{ type: 'arc', 'data-g': '@g' }] };
+        const def = { coord: 'polar', width: 300, height: 300, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', zero: true } }, marks: [{ type: 'arc', props: { 'data-g': '@g' } }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,2\nC,4' });
         const axis = el.querySelector('.vis-axis-radial');
         expect(axis).not.toBeNull();

@@ -1245,9 +1245,37 @@ export interface CategoryProps1 {
         | undefined;
 }
 /**
- * A mark, a layer of the chart: its type and the dims of its channels (x, y, ...), the attributes of its elements (e.g. "stroke-width": 2, "fill": "@color" of its categories), expressions of the row, the names of the facet and the globals, nested props, e.g. d of a path.
+ * A mark, a layer of the chart: its type, the dims of its channels (x, y, ...) and its options; its style (fill, stroke, opacity, stroke-width, fill-opacity, stroke-opacity, stroke-dasharray) and the attributes of its type, e.g. text and font-size of texts, r of points, are its keys too, of a dim, a value or an expression of the row, the props of its categories, the names of the facet and the globals (e.g. "stroke-width": 2, "fill": "@color"); every other attribute of svg is one of `props`. The keys of a mark are the ones of its type.
  */
-export interface Mark {
+/**
+ * A mark of a type: the keys of every mark (MarkGeneralKeys) and the ones of its type, see MarkKeys
+ */
+export type Mark =
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'cx' | 'cy' | 'r' | 'stack' | 'dodge' | 'orientation'> & { type: 'svg:circle' | 'circle' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x1' | 'y1' | 'x2' | 'y2' | 'stack'> & { type: 'svg:line' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'width' | 'height' | 'stack'> & { type: 'svg:rect' | 'cell' | 'rect' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'text' | 'font-size' | 'font-weight' | 'dx' | 'dy' | 'stack' | 'dodge' | 'spread' | 'orientation' | 'anchor' | 'place' | 'fit' | 'overlap' | 'halo'> & { type: 'svg:text' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'd' | 'stack' | 'curve' | 'gaps' | 'ends'> & { type: 'cartesian:line' | 'line' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'd' | 'stack' | 'curve' | 'gaps'> & { type: 'cartesian:area' | 'area' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'dodge' | 'orientation'> & { type: 'cartesian:rule' | 'rule' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'width' | 'height' | 'stack' | 'dodge' | 'orientation'> & { type: 'cartesian:bar' | 'bar' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'd' | 'stack' | 'curve'> & { type: 'polar:line' | 'polar:area' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'width' | 'angle' | 'startAngle' | 'endAngle' | 'innerRadius' | 'outerRadius' | 'padAngle' | 'cornerRadius' | 'stack'> & { type: 'polar:arc' | 'arc' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'r' | 'angle' | 'radius' | 'stack'> & { type: 'polar:circle' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'angle' | 'radius' | 'innerRadius' | 'outerRadius' | 'text' | 'font-size' | 'font-weight' | 'dx' | 'dy' | 'stack' | 'spread' | 'anchor' | 'place' | 'fit' | 'overlap' | 'halo'> & { type: 'polar:text' })
+    | (Pick<MarkKeys, MarkGeneralKeys> & { type: 'geo:base' | 'geo:region' | 'base' | 'region' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'lon' | 'lat' | 'r'> & { type: 'geo:circle' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'lon' | 'lat' | 'text' | 'font-size' | 'font-weight' | 'dx' | 'dy' | 'anchor' | 'place' | 'fit' | 'overlap' | 'halo'> & { type: 'geo:text' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'object' | 'borders'> & { type: 'geo:mesh' | 'mesh' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'lon' | 'lat' | 'angle' | 'radius' | 'innerRadius' | 'outerRadius' | 'text' | 'font-size' | 'font-weight' | 'dx' | 'dy' | 'stack' | 'dodge' | 'spread' | 'orientation' | 'anchor' | 'place' | 'fit' | 'overlap' | 'halo'> & { type: 'label' | 'text' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'lon' | 'lat' | 'cx' | 'cy' | 'r' | 'angle' | 'radius' | 'stack' | 'dodge' | 'orientation'> & { type: 'point' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'dodge' | 'size' | 'orientation'> & { type: 'tick' })
+    | (MarkKeys & { type?: `${string}:${string}` | `=${string}` | null });
+/**
+ * The keys of every mark: its options, its style and props.
+ */
+export type MarkGeneralKeys = 'type' | 'id' | 'by' | 'filter' | 'data' | 'dataFormat' | 'select' | 'order' | 'layer' | 'before' | 'facet' | 'once' | 'clip' | 'highlight' | 'others' | 'fill' | 'stroke' | 'opacity' | 'stroke-width' | 'fill-opacity' | 'stroke-opacity' | 'stroke-dasharray' | 'props';
+export interface MarkKeys {
     /**
      * The type of the mark, line, area, bar, rule, tick, point, label, text or cell of cartesian charts, arc of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ.
      */
@@ -1295,7 +1323,7 @@ export interface Mark {
               | 'annotation:text'
               | 'annotation:circle'
           )
-        | (string & {});
+        | `${string}:${string}`;
     /**
      * The class and the data-mark of the group of the mark, mark-<index> by default, the marks of a parent are merged by their ids, null as the type of a child removes the mark of its id.
      */
@@ -1317,7 +1345,7 @@ export interface Mark {
      */
     x0?: string | number;
     /**
-     * The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x).
+     * The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x); of svg:line the x of its start (pixels, e.g. "@lo:scaled").
      */
     x1?: string | number;
     /**
@@ -1325,7 +1353,7 @@ export interface Mark {
      */
     y0?: string | number;
     /**
-     * The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar.
+     * The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar; of svg:line the y of its start.
      */
     y1?: string | number;
     /**
@@ -1336,6 +1364,120 @@ export interface Mark {
      * Of a map: the dim of the latitude, or an expression of the row.
      */
     lat?: string | number;
+    /**
+     * svg:line: the x of its end, e.g. "@hi:scaled".
+     */
+    x2?: string | number;
+    /**
+     * svg:line: the y of its end.
+     */
+    y2?: string | number;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    cx?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    cy?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    r?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    width?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    height?: string | number | boolean | null;
+    /**
+     * Lines and areas: the points of the path, a position of a row, replacing the ones of the channels, e.g. { "y0": "@lo:scaled" } of an area, of polar ones { "innerRadius": "=@radius * 0.3" }.
+     */
+    d?: {
+        [k: string]: PropEntry;
+    };
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    angle?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    radius?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    startAngle?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    endAngle?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    innerRadius?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    outerRadius?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    padAngle?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    cornerRadius?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    text?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    'font-size'?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    'font-weight'?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    dx?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    dy?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    fill?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    stroke?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    opacity?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    'stroke-width'?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    'fill-opacity'?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    'stroke-opacity'?: string | number | boolean | null;
+    /**
+     * A value, a reference "@name" or an expression in its string syntax ("=...").
+     */
+    'stroke-dasharray'?: string | number | boolean | null;
     /**
      * Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale; { "by": dim } at the positions of another dim, e.g. the classes of a bin. Every stacked mark draws its stacks, also of a second value dim. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves; another mark (an element of svg) stacks the dims of the stacks it reads, e.g. "@y:end:scaled".
      */
@@ -1531,6 +1673,7 @@ export interface Mark {
     others?: {
         [k: string]: PropEntry;
     };
+    props?: Props1;
     [k: string]:
         | PropEntry
         | `=${string}`
@@ -1572,11 +1715,14 @@ export interface Mark {
         | 'annotation:line'
         | 'annotation:text'
         | 'annotation:circle'
-        | (string & {})
+        | `${string}:${string}`
         | string
         | string[]
         | number
         | boolean
+        | {
+              [k: string]: PropEntry;
+          }
         | 'diverging'
         | (`=${string}` | `@${string}`)
         | {
@@ -1674,10 +1820,14 @@ export interface Mark {
               mode?: 'group' | 'row';
               [k: string]: PropEntry | 'group' | 'row' | undefined;
           }
-        | {
-              [k: string]: PropEntry;
-          }
+        | Props1
         | undefined;
+}
+/**
+ * Svg attributes (and text), values, references "@name", expressions or nested props, e.g. d of a path.
+ */
+export interface Props1 {
+    [k: string]: PropEntry;
 }
 /**
  * An annotation, a band, a line, a text or a circle at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }.
@@ -1901,7 +2051,7 @@ export interface Facets {
      * The titles of the facets (.vis-facet-title).
      */
     title?: {
-        props?: Props1;
+        props?: Props2;
     };
     /**
      * The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and shared, row or col, or an expression of a global.
@@ -1918,7 +2068,7 @@ export interface Facets {
 /**
  * Svg attributes (and text), values, references "@name", expressions or nested props, e.g. d of a path.
  */
-export interface Props1 {
+export interface Props2 {
     [k: string]: PropEntry;
 }
 /**
