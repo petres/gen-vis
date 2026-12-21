@@ -87,11 +87,13 @@ child over a line of its parent; two of different ids are both. A `null`
 removes a part of a parent, e.g. `"dims": {"y": null}` or `"geo": null`, and
 `"type": null` a mark or an annotation of an `id` of a parent, e.g. a child's
 `"marks": {"id": "labels", "type": null}`. A list of marks of which one has
-no id replaces the marks of the parents; if they have ids (written to be
-merged into), `validateDef` (and `gen-vis check`) names the ones the child
-loses, e.g. a child's `"marks": [{"type": "line"}]` over the marks `bars`
-and `labels` of its parent: ids on all marks of the child merge them (a
-new id adds a mark), `{"id": "bars", "type": null}` removes one on purpose.
+no id replaces the marks of the parents. A list without any id replaces
+them on purpose; a list with ids on some marks was meant to be merged, so if
+the parents' marks have ids, `validateDef` (and `gen-vis check`) names the
+ones the child loses, e.g. a child's `"marks": [{"id": "bars", "type": "bar"},
+{"type": "line"}]` over the marks `bars` and `labels` of its parent: ids on
+all marks of the child merge them (a new id adds a mark),
+`{"id": "labels", "type": null}` removes one on purpose.
 
 `parent` can also be a list of definitions (mixins), merged in their order,
 later ones override earlier ones, e.g. a chart type and a control:

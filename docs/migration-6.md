@@ -248,6 +248,18 @@ definition of 6 the names of 5 in it. The defaults of a page
 (`registerDefaults`) are not rewritten by the browser: migrate them with
 `kind: 'defaults'`.
 
+`variants` of `/check` is gone (6 no longer resolves a definition once per
+value of a control). For the first of them, the definition of the defaults of
+its globals, e.g. the title of a page, call `resolve` without names:
+
+```js
+import { resolveParents, resolve } from '@preschen/gen-vis/check';
+
+// 5: const [{ title, globals }] = variants(await resolveParents(def, url, load));
+const { title, globals } = resolve(await resolveParents(def, url, load));
+resolve(def, { unit: 'TJ' });  // of other values
+```
+
 ## What stays
 
 7.0 removes the part which reads files of 5 in the browser; the CLI keeps

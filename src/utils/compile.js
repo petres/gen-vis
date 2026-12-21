@@ -1,8 +1,8 @@
-export { compile, compileResolved, forms, implicitOf, keptOf, typedOf };
+export { compile, forms, implicitOf, typedOf };
 
 import { translated, checkDims, typedDims } from '@/utils/language';
 import { normalize } from '@/utils/normalize';
-import { resolve, resolvedWith } from '@/utils/resolve';
+import { resolve } from '@/utils/resolve';
 
 /**
  * The one way from a definition as written (`authored`, merged with its
@@ -31,7 +31,7 @@ const typedOf = Symbol('typed');
 // the translation of a definition resolved with the names of its globals
 // `names` (see translated of utils/language.js), again with the types of
 // the rows of its dims (`typer(def, names)`, see typedOf, pieTypes of utils/data.js) if they decide one
-const typedTranslation = (resolved, typer, names = resolved?.[resolvedWith] ?? {}) => {
+const typedTranslation = (resolved, typer, names) => {
     const out = translated(resolved);
     const typed = typer ? typer(out.def, names) : null;
     return typed ? translated(typedDims(resolved, typed)) : out;
@@ -53,23 +53,17 @@ const keyOf = names => JSON.stringify(names, function (k, v) {
  * the engine's form (see utils/normalize.js; the props of a mark of `engine`
  * are the ones without the defaults of its type). The load reads the last one
  * (compile), the check all of them (see checkResolved of utils/validate.js).
- * `resolvedForms` are the forms after a resolved definition, e.g. of a variant.
+ * (Of the load `check`: the dims of `engine` checked before it is
+ * normalized, an error of a mark of an unknown dim, see checkDims of
+ * utils/language.js.)
  */
 const forms = (authored, names, markTypes, typer = authored[typedOf], check) => {
     const resolved = resolve(authored, names);
-    return { resolved, ...resolvedForms(resolved, markTypes, typer, names, check) };
-};
-// (of the load `check`: the dims of `engine` checked before it is
-// normalized, an error of a mark of an unknown dim, see checkDims of
-// utils/language.js)
-const resolvedForms = (resolved, markTypes, typer, names, check) => {
     const { def: engine, implicit, readers } = typedTranslation(resolved, typer, names);
     if (check)
         checkDims(engine);
-    return { engine, implicit, readers, def: normalize(engine, { markTypes }) };
+    return { resolved, engine, implicit, readers, def: normalize(engine, { markTypes }) };
 };
-// the engine's form of a resolved definition, e.g. of a variant (see utils/load.js)
-const compileResolved = (resolved, markTypes, typer) => resolvedForms(resolved, markTypes, typer, undefined, true).def;
 
 /**
  * What is kept of a definition as written (`authored`) with the mark types

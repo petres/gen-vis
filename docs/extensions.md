@@ -298,8 +298,7 @@ The steps of the load are exported as well, each JSON to JSON:
 
 - `resolve(def, names)`: the expressions of the globals evaluated, `names`
   are the globals (and the fields of the entries of the controls), e.g.
-  `{ "scale": "log" }`; `variants(def)` the definition resolved with its
-  globals and with every value of every control.
+  `{ "scale": "log" }`.
 
 The form the engine reads (a definition translated and normalized, see
 `spec/normalize.md`) is internal: it may change in any release, so it is

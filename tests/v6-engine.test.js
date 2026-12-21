@@ -212,3 +212,26 @@ describe('E4: a column where a dim is expected', () => {
         expect(own.def.dims.note).toBeUndefined();
     });
 });
+
+describe('D11: one parser of the references', () => {
+    // the modules which split a name at its colon: the references and the
+    // names of the globals (utils/channels.js), the names of the mark types
+    // (marks/names.js), the declarations of css (utils/draw.js) and the
+    // names of xml (utils/dom.js); no other one splits a reference itself
+    const splitters = ['utils/channels.js', 'marks/names.js', 'utils/draw.js', 'utils/dom.js'];
+    const files = import.meta.glob(['../src/**/*.js', '!../src/vendor/**'], { query: '?raw', import: 'default', eager: true });
+
+    test('only utils/channels.js splits references', () => {
+        const colon = /\.(split|indexOf|includes|lastIndexOf)\((['"`]):\2\)|\.split\(\/:\//;
+        const found = Object.entries(files).filter(([file, text]) => colon.test(text)).map(([file]) => file.replace('../src/', ''));
+        expect(Object.keys(files).length).toBeGreaterThan(50);
+        expect(found.sort()).toEqual([...splitters].sort());
+    });
+
+    test('the globals of names and templates', async () => {
+        const { globalParts } = await import('@/utils/channels');
+        expect(globalParts('@globals.year:name')).toEqual({ dim: 'year', field: 'name' });
+        expect(globalParts('year')).toEqual({ dim: 'year', field: '' });
+        expect(globalOf('globals.g:name')).toBe('g');
+    });
+});

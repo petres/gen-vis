@@ -1,6 +1,6 @@
 export { validateDef, curveNames, checkLater };
 
-import { intervalOf, logProblems, makeScale, scaledNumber } from "@/utils/scales";
+import { intervalOf, logProblems, makeScale } from "@/utils/scales";
 import * as d3 from "@/utils/d3";
 import { scales as moreScales } from "@/utils/more";
 import { checkLocale, getLocale, localeNames } from "@/utils/locale";
@@ -16,14 +16,14 @@ import { regressionMethods, transformOps, windowOps } from "@/utils/transform-ty
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
-import { categoricalScales, defaultScaleType, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
+import { categoricalScales, defaultScaleType, dimPartExpected, dimParts, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
 import { absent, attributeNames, continuous, continuous as continuousType, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
-import { authoredPath, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
+import { authoredPath, byMessage, byProblems, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
 import { migrate } from "@/v5/rules.js";
-import { ofScale, refDim, refParts, scaledDimOf } from "@/utils/channels";
+import { ofScale, refDim, refParts, scaledDimOf, scaledNumber } from "@/utils/channels";
 import { namesOf } from "@/utils/resolve";
 import { schema } from "@/schema/definition.js";
 import { anyKeys, isAttribute, keysOf, kindsOfKey, svgAttributes } from "@/marks/descriptors";
@@ -73,9 +73,6 @@ const dimChoices = (name, dims) => choices(name, Object.keys(dims), ', the defin
 
 // a word with its article, e.g. "an area", "a line"
 const withArticle = word => `${/^([aeio]|un)/i.test(word) ? 'an' : 'a'} ${word}`;
-
-// the parts of a dim which are objects, see prepareDim of utils/def.js
-const dimParts = ['scale', 'axis', 'legend', 'hover'];
 
 // a reference to a name which is not known where it is used is undefined,
 // short lists of the known names are part of the warning
@@ -196,10 +193,10 @@ class MarkNames extends Set {
         return new MarkNames([...this, ...more, ...(this.anyProp ? [anyProp] : [])]);
     }
     has(name) {
-        // the position of a value, e.g. "y:scaled:2.5e-3", see scaledNumber of utils/scales.js
-        const at = typeof name == 'string' ? name.indexOf(':scaled:') : -1;
-        return super.has(name) || (at > 0 && scaledNumber.test(name.slice(at + 1)) && super.has(`${name.slice(0, at)}:scaled`))
-            || (this.anyProp && typeof name == 'string' && !name.includes(':') && !name.startsWith('globals.'));
+        // the position of a value, e.g. "y:scaled:2.5e-3", see scaledNumber of utils/channels.js
+        const { dim, field } = refParts(name);
+        return super.has(name) || (scaledNumber.test(field) && super.has(`${dim}:scaled`))
+            || (this.anyProp && typeof name == 'string' && field === '' && !name.startsWith('globals.'));
     }
 }
 
@@ -213,7 +210,7 @@ class RowNames extends MarkNames {
         this.columns = columns;
     }
     has(name) {
-        return super.has(name) || (this.columns ? this.columns.has(name) : typeof name == 'string' && !name.includes(':') && !name.startsWith('globals.'));
+        return super.has(name) || (this.columns ? this.columns.has(name) : typeof name == 'string' && refParts(name).field === '' && !name.startsWith('globals.'));
     }
 }
 
@@ -882,17 +879,16 @@ const checkMarks = ctx => {
     ctx.marks.forEach(([i, p]) => {
         const path = `marks[${i}]`;
         // a type without the prefix of the coordinate system is one which normalize did not find
-        const short = typeof p.type == 'string' && !p.type.includes(':') ? shortNames(coordName) : null;
+        const short = typeof p.type == 'string' && coordOf(p.type) === undefined ? shortNames(coordName) : null;
         if (short || !types.includes(p.type))
             refuse(`${path}.type`, 'markType', p.type, short ?? types);
         else if (markTypes[p.type].coords && coordName in coords && !markTypes[p.type].coords.includes(coordName))
             refuse(`${path}.type`, 'markCoord', ctx.written?.get(i) ?? kindOf(p.type), coordName);
-        if (![p.by ?? []].flat().every(c => typeof c == 'string'))
-            warn(`${path}.by`, `expected a dim or a list of dims, e.g. ["land"]`);
         const categories = [p.by ?? []].flat().filter(c => typeof c == 'string');
-        categories.filter(c => !Object.hasOwn(dims, c)).forEach(c => ctx.columns?.has(c)
-            ? error(`${path}.by`, `unknown dim '${c}', a column of the data: a dim of it is needed, e.g. "dims": { "${c}": "${c}" }`, 'dim')
-            : refuse(`${path}.by`, 'dim', c, Object.keys(dims)));
+        // (the problems of the load, see checkDims of utils/language.js)
+        byProblems(p, dims).forEach(({ other, dim }) => other !== undefined ? error(`${path}.by`, byMessage(other))
+            : ctx.columns?.has(dim) ? error(`${path}.by`, `unknown dim '${dim}', a column of the data: a dim of it is needed, e.g. "dims": { "${dim}": "${dim}" }`, 'dim')
+                : refuse(`${path}.by`, 'dim', dim, Object.keys(dims)));
         // the data of the mark: rows of the definition, their names are known
         // to the props, their values are props of the facet, or a url
         const rows = Array.isArray(p.data) ? p.data : [];
@@ -1780,7 +1776,7 @@ const checkUnseen = ctx => {
         // position, e.g. of a color, some of them silently (of all of them the
         // draw warns; of numbers a missing value is a gap of the data)
         if (known && p.filter === undefined && def.filter === undefined && p.data === undefined)
-            [...new Set(refNames(p.props).filter(n => typeof n == 'string').map(n => n.split(':')[0]))]
+            [...new Set(refNames(p.props).filter(n => typeof n == 'string').map(refDim))]
                 .filter(n => Object.hasOwn(dims, n) && dims[n].type == 'categorical' && dims[n].scale?.orientation === undefined && ![p.by ?? []].flat().includes(n)).forEach(n => {
                     const column = columnOf(ctx, dims[n]);
                     const values = column === undefined ? [] : columnValuesOf(ctx, column);
@@ -1829,7 +1825,7 @@ const context = (def, warn, rows, columns = null) => {
                 return true;
             // null or false removes a part, e.g. the hover of a parent
             if (v !== null && v !== false)
-                warn(`dims.${n}.${k}`, k == 'scale' ? `expected an object, e.g. {}` : `expected an object, e.g. {}, true (of the defaults), null or false (none)`);
+                warn(`dims.${n}.${k}`, `expected ${dimPartExpected(k)}`);
             return false;
         }))]));
     // the controls with their index
@@ -2053,8 +2049,10 @@ const checkResolved = (authored, names, rows) => {
  * list of the parents. Ids of the parents are written to be merged into, so
  * the ones the definition (`authored`, merged with its parents) lost are
  * named; ids on all marks of the child merge them, { "id": …, "type": null }
- * removes one on purpose. Marks of parents without ids are replaced
- * without a message.
+ * removes one on purpose. Marks of parents without ids, and marks of a
+ * child without any id (a list written to replace the one of the parents),
+ * replace without a message: the case named is a child of ids on some of its
+ * marks, which was meant to be merged.
  */
 const replacedMarks = authored => {
     const parents = parentsOf.get(authored) ?? [];
@@ -2065,7 +2063,7 @@ const replacedMarks = authored => {
     const before = listOf(mergeAll(parents).marks), after = listOf(authored.marks);
     const kept = new Set(after.map(m => m?.id));
     const lost = before.filter(m => hasId(m) && !kept.has(m.id)).map(m => m.id);
-    return lost.length == 0 || (before.every(hasId) && after.every(hasId)) ? [] : [['marks', `the marks replace the ones of the parent${parents.length > 1 ? 's' : ''} with the id${lost.length > 1 ? 's' : ''} ${quoted(lost)}: `
+    return lost.length == 0 || !after.some(hasId) || (before.every(hasId) && after.every(hasId)) ? [] : [['marks', `the marks replace the ones of the parent${parents.length > 1 ? 's' : ''} with the id${lost.length > 1 ? 's' : ''} ${quoted(lost)}: `
         + `a list of marks is merged by ids only if all of its marks have one (a new id adds a mark, e.g. { "id": "${lost[0]}", "type": null } removes one)`]];
 };
 

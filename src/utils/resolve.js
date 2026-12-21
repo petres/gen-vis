@@ -1,9 +1,10 @@
-export { resolve, variants, namesOf, resolvedWith };
+export { resolve, possible, namesOf, dimChannels };
 
 import { escapeHtml, isObject, sameValue } from '@/utils/values';
 import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
 import { isExpressionText, parsedOr } from '@/utils/expr-parse';
 import { entriesOf, nameKeys, markKeys } from '@/utils/language';
+import { globalParts } from '@/utils/channels';
 import { colorChannels, positionChannels, sizeChannels } from '@/marks/keys';
 
 /**
@@ -27,7 +28,7 @@ const resolve = (value, names, key = undefined, inside = false) => resolveIn(val
 
 // the names of a definition which are inner names of the attributes of its
 // marks (its dims, the props of their categories), which a global of the
-// same name does not replace there, see `channels`
+// same name does not replace there, see `dimChannels`
 const inner = Symbol('inner names');
 const withInner = (def, names) => {
     const dims = isObject(def.dims) ? def.dims : {};
@@ -40,7 +41,7 @@ const withInner = (def, names) => {
 // globals at them is resolved before the translation, so it can give the
 // name of a dim, e.g. "fill": "=match(@view, {winner: 'winner'}, 'lead')"
 // of a control which switches the measure; not of an inner name
-const channels = new Set([...Object.keys(positionChannels), 'x2', 'y2', ...colorChannels, ...sizeChannels]);
+const dimChannels = new Set([...Object.keys(positionChannels), 'x2', 'y2', ...colorChannels, ...sizeChannels]);
 const ofGlobals = (value, names) => !names[inner] || !refNames(typeof value == 'string' ? parsedOr(value, null) : value).some(n => names[inner].has(n));
 
 // the parts whose expressions are the ones of the rows or the categories,
@@ -69,7 +70,7 @@ const resolveIn = (value, names, key, inside) => {
     if (key == 'marks' && Array.isArray(value))
         return value.map(v => resolveIn(v, names, 'marks', true));
     if (key == 'marks' && isObject(value) && !isOperator(value)) {
-        const resolving = k => markOptions.has(k) || (channels.has(k) && ofGlobals(value[k], names));
+        const resolving = k => markOptions.has(k) || (dimChannels.has(k) && ofGlobals(value[k], names));
         return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolving(k) ? resolveIn(v, names, k, false) : v])
             .filter(([k, v]) => !(v === null && resolving(k) && ((typeof value[k] == 'string' && isExpressionText(value[k])) || isMatch(value[k])))));
     }
@@ -173,29 +174,102 @@ const namesOf = (def, globals = def?.globals) => {
 };
 
 /**
- * The definition resolved with its globals and, one at a time, with every
- * value of every control (also of the data, unknown until the rows are
- * loaded: these have none), e.g. for the parts of the package the
- * definition can need, see requirements of utils/load.js.
+ * The values the parts of a definition as written (`def`) can have, read
+ * from its expressions as written, without resolving it (D7): an expression
+ * of its globals (all its names are names of the globals, as of resolve)
+ * has the values of all its branches, every case of a `match` and its
+ * default, the values of an `if`, of `and`, `or` and `steps`; a global the
+ * values of the definition, of the page (`page`, the globals of a load) and
+ * of the entries of its controls (a field, e.g. `@year:name`, the fields of
+ * the entries); another operator its value of every combination of the
+ * values of its arguments. So `"=if(@a == 'on' and @b == 'on', 'polar',
+ * 'cartesian')"` is both, also of a combination of two controls. Another
+ * value is itself.
+ *
+ * `of(value, key)` is the list of the values of a part (at the key `key`,
+ * a name, e.g. a column, of a reference stays one, as of resolve), null if
+ * they are not known: of a global of a control of the values of a column
+ * (only the data has them), of `format`. `at(value, ...keys)` are the known
+ * values of a path of parts, '[]' every item of a list (a part which is no
+ * list is one item), '{}' every value of an object, e.g. `at(def, 'dims',
+ * '{}', 'scale', 'type')`. `values(name)` are the values of a name of the
+ * globals, null if they are not known. `marks()` are the marks of every
+ * branch (also of the panels), `chosen(mark)` whether an expression chooses
+ * one (it is no mark as written), `switched(value, key)` whether a value is
+ * an expression of the globals (another value of them can change it).
  */
-// the names of the globals a variant is resolved with, see variants
-const resolvedWith = Symbol('names');
-const variants = def => {
-    const globals = isObject(def.globals) ? def.globals : {};
-    const controls = [def.controls ?? []].flat().filter(c => isObject(c) && Array.isArray(c.values));
-    const sets = [globals, ...controls.flatMap(c => entriesOf(c.values).map(v => ({ ...globals, [c.global]: v.value })))];
-    const seen = new Set();
-    return sets.filter(s => {
-        const key = JSON.stringify(s);
-        if (seen.has(key))
-            return false;
-        seen.add(key);
-        return true;
-    }).map(s => {
-        const names = namesOf({ controls }, s);
-        const v = resolve(def, names);
-        if (isObject(v))
-            v[resolvedWith] = names;
-        return v;
-    });
+const possible = (def, page = null) => {
+    const controls = [def?.controls ?? []].flat().filter(c => isObject(c) && typeof c.global == 'string');
+    const own = isObject(def?.globals) ? def.globals : {};
+    const given = isObject(page) ? page : {};
+    const isName = name => {
+        const { dim: g } = globalParts(name);
+        return Object.hasOwn(own, g) || Object.hasOwn(given, g) || controls.some(c => c.global == g);
+    };
+    const values = name => {
+        const { dim: g, field } = globalParts(name);
+        const of = controls.filter(c => c.global == g);
+        if (of.some(c => !Array.isArray(c.values)))
+            return null;
+        const entries = of.flatMap(c => entriesOf(c.values));
+        if (field !== '')
+            return entries.map(e => e[field]).filter(v => v === null || typeof v != 'object');
+        // (a global without a value is a name, see namesOf)
+        return [...Object.hasOwn(own, g) ? [own[g]] : [undefined], ...Object.hasOwn(given, g) ? [given[g]] : [], ...entries.map(e => e.value)];
+    };
+    const outcomes = ast => {
+        if (typeof ast == 'string' && ast.startsWith('@'))
+            return values(ast.slice(1));
+        if (Array.isArray(ast))
+            return combinations(ast.map(outcomes));
+        if (!isOperator(ast))
+            return [ast];
+        const op = Object.keys(ast)[0];
+        const args = Array.isArray(ast[op]) ? ast[op] : [ast[op]];
+        const cases = isObject(args[1]) ? Object.values(args[1]) : [];
+        switch (op) {
+            case 'literal':
+                return [ast[op]];
+            case 'var':
+                return any([values(String(args[0])), ...args.slice(1).map(outcomes)]);
+            case 'if':
+                return any([...args.filter((a, i) => i % 2 == 1 || i == args.length - 1).map(outcomes), ...args.length % 2 ? [] : [[null]]]);
+            case 'and':
+            case 'or':
+                return any(args.map(outcomes));
+            case 'match':
+                return any([...cases.map(outcomes), outcomes(args[2] ?? null)]);
+            case 'steps':
+                return any(cases.map(outcomes));
+            case 'format':
+                return null;
+        }
+        return combinations(args.map(outcomes))?.map(list => evaluate({ [op]: list.map(v => ({ literal: v })) })) ?? null;
+    };
+    const of = (value, key = undefined) => {
+        const ast = typeof value == 'string' && isExpressionText(value) && !(nameKeys.has(key) && value.startsWith('@')) ? parsedOr(value, undefined)
+            : isMatch(value) ? value : undefined;
+        const names = ast === undefined ? [] : refNames(ast);
+        return names.length == 0 || !names.every(isName) ? [value] : outcomes(ast);
+    };
+    const at = (value, ...keys) => keys.reduce((vs, k) => vs.flatMap(v => k == '[]' ? [v ?? []].flat().flatMap(i => of(i) ?? [])
+        : k == '{}' ? (isObject(v) ? Object.values(v).flatMap(i => of(i) ?? []) : [])
+            : isObject(v) && Object.hasOwn(v, k) ? of(v[k], k) ?? [] : []), of(value) ?? []);
+    // the marks of every branch, also of the panels, and the ones of them an
+    // expression chooses (not a mark as written)
+    const marks = () => [...at(def, 'marks', '[]'), ...at(def, 'panels', '[]', 'marks', '[]')].filter(isObject);
+    const written = new Set([...[def?.marks ?? []].flat(), ...[def?.panels ?? []].flat().flatMap(p => [p?.marks ?? []].flat())]);
+    const chosen = m => !written.has(m);
+    // a value another value of the globals can change, an expression of them
+    const switched = (value, key) => {
+        const vs = of(value, key);
+        return vs === null || vs.length != 1 || vs[0] !== value;
+    };
+    return { of, at, values, marks, chosen, switched };
 };
+// every combination of one value of each of `lists` (lists of values, null
+// of unknown ones) as a list, null of unknown ones or of more than a thousand
+const combinations = lists => lists.reduce((all, vs) => all === null || vs === null || all.length * vs.length > 1000 ? null
+    : all.flatMap(c => vs.map(v => [...c, v])), [[]]);
+// the values of any of the lists, null if one is not known
+const any = lists => lists.includes(null) ? null : lists.flat();

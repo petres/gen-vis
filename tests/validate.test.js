@@ -252,12 +252,14 @@ describe('validateDef', () => {
         ]);
     });
 
-    test('the marks of a child without ids replace the ones of its parent, a message names the ids of the parent it loses', async () => {
+    test('the marks of a child with ids on some of them replace the ones of its parent, a message names the ids of the parent it loses', async () => {
         const six = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
         const child = async (marks, parent = { marks: [{ id: 'points', type: 'point' }, { id: 'labels', type: 'label', text: '@y' }] }) =>
             validateDef(await resolveParents({ ...base(), $schema: six, marks, parent: 'parent.json' }, 'http://x/def.json', () => JSON.stringify(parent)));
-        expect(await child([{ type: 'line' }])).toEqual([`marks: the marks replace the ones of the parent with the ids 'points', 'labels': `
-            + `a list of marks is merged by ids only if all of its marks have one (a new id adds a mark, e.g. { "id": "points", "type": null } removes one)`]);
+        expect(await child([{ id: 'points', type: 'point', fill: 'red' }, { type: 'line' }])).toEqual([`marks: the marks replace the ones of the parent with the id 'labels': `
+            + `a list of marks is merged by ids only if all of its marks have one (a new id adds a mark, e.g. { "id": "labels", "type": null } removes one)`]);
+        // a list without any id replaces the one of the parent on purpose
+        expect(await child([{ type: 'line' }])).toEqual([]);
         // ids on all of them merge them, "type": null removes one on purpose
         expect(await child([{ id: 'points', fill: 'red' }, { id: 'line', type: 'line' }])).toEqual([]);
         expect(await child([{ id: 'points', type: null }, { id: 'labels', type: null }, { id: 'line', type: 'line' }])).toEqual([]);
@@ -393,7 +395,8 @@ describe('validateDef', () => {
         expect(validateDef(def)).toEqual([
             'dims.y.hover: expected an object, e.g. {}, true (of the defaults), null or false (none)',
             "dims.x.scale.type: unknown scale 'implicit', e.g. 'linear', 'time' or 'band'",
-            'marks[1].by: expected a dim or a list of dims, e.g. ["land"]',
+            // (an error: the draw refuses it in the same words, see byProblems of utils/language.js)
+            'marks[1].by: expected a dim or a list of dims, e.g. "land", not 1',
             "controls[0].values: no value of 'a'",
             `controls[1].values: expected a list of entries or the column of the values, e.g. { "column": "year" }`,
             "locale: expected 'de', 'en', a language of Intl, e.g. 'fr', or an object with a 'base' locale",

@@ -5,7 +5,7 @@ import { bandCenter, barBand, baseOf, periodExtent } from "@/utils/scales";
 import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, withGaps, propScale, bandOffset, once, spanOf } from "@/marks/elements";
 import { pixelOffset } from "@/utils/axis";
 import { refOf, refNames } from "@/utils/expr";
-import { refParts, scaledDimOf } from "@/utils/channels";
+import { refDim, refParts, scaledDimOf } from "@/utils/channels";
 import { markPath, warnOnce } from "@/utils/warn";
 import { kindOf } from "@/marks/names";
 import { fail } from "@/utils/messages";
@@ -24,7 +24,10 @@ const barScale = (mark, ctx, prop, type) => {
 // dim which makes them horizontal, in the words of the check
 const barWidth = (scale, type, mark, ctx, horizontal) => {
     if (!scale.step) {
-        const dim = p => mark && refOf(mark.props[p])?.split(':')[0];
+        const dim = p => {
+            const ref = mark && refOf(mark.props[p]);
+            return ref && refDim(ref);
+        };
         const other = !horizontal && dim('y1');
         throw fail(null, 'barWidth', kindOf(type), horizontal, dim(horizontal ? 'y' : 'x'), other && ctx.store.dim(other)?.categoryProps ? other : null);
     }

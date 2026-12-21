@@ -12,6 +12,7 @@
 export { descriptors, generalKeys, aliasOf, keysOf, writtenKeys, anyKeys, kindsOfKey, svgAttributes, isAttribute };
 
 import { positionChannels, styleChannels } from './keys.js';
+import { kindOf } from './names.js';
 
 // the options of every mark and its style channels (see marks/keys.js);
 // `props` are the other attributes of svg of its elements
@@ -79,7 +80,7 @@ const anyKeys = [...new Set([...generalKeys, ...Object.values(descriptors).flatM
 // the kinds of the mark types and the names of 5.0 a key is one of, e.g.
 // "circle" of "r" (the ones of the coordinate systems before the elements of svg)
 const kindsOfKey = key => [...new Set([...Object.keys(descriptors).filter(t => keysOf(t, t).includes(key)).sort((a, b) => a.startsWith('svg:') - b.startsWith('svg:'))
-    .map(t => t.slice(t.indexOf(':') + 1)),
+    .map(kindOf),
     ...Object.keys(aliasOf).filter(a => keysOf('', a, []).includes(key) && !keysOf('', '', []).includes(key))])];
 
 // the attributes of svg (and of gen-vis, e.g. text, max-width and the

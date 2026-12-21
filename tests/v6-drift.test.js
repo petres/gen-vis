@@ -4,7 +4,8 @@
 // agreed on; a probe whose finding is not fixed yet is a known failure
 import { describe, test, expect } from 'vitest';
 import { useDom, mount } from './dom.js';
-import { requirements } from '@/utils/load';
+import { requirements, filesOf } from '@/utils/load';
+import { createStore } from '@/store';
 import { validateDef } from '@/utils/validate';
 import { isContinuous } from '@/utils/language';
 import { dimKind } from '@/utils/normalize';
@@ -16,14 +17,25 @@ const lineDef = more => ({ height: 200, dims: { x: { column: 'year', type: 'nume
 const textOf = (el, part) => el.querySelector(`.vis-${part}`)?.textContent;
 
 describe('the probes of the review of 5.4.0', () => {
-    // D7: the variants of the controls are resolved one control at a time;
-    // a part which only two controls together need is one of the choices of
-    // the expression as written (requirements of utils/load.js)
-    test('P1: the parts a combination of two controls needs', () => {
-        const def = { globals: { a: 'off', b: 'off' }, coord: "=if(@a == 'on' and @b == 'on', 'polar', 'cartesian')",
+    // D7: the parts a definition needs are the ones of every branch of its
+    // expressions as written (possible of utils/resolve.js), not of the
+    // values of one control at a time, so a part which only two controls
+    // together need is loaded, also the file of a mark
+    test('P1: the parts a combination of two controls needs', async () => {
+        const both = (yes, no) => `=if(@a == 'on' and @b == 'on', ${yes}, ${no})`;
+        const def = { globals: { a: 'off', b: 'off' }, coord: both("'polar'", "'cartesian'"),
             controls: [{ global: 'a', type: 'radio', values: ['on', 'off'] }, { global: 'b', type: 'radio', values: ['on', 'off'] }],
-            dims: { x: 'x', y: 'y' }, marks: { type: 'line' } };
+            dims: { x: 'year', y: 'value' }, marks: [{ type: 'line' }, { type: 'svg:circle', data: both("'events.csv'", "'none.csv'") }] };
         expect(requirements(def).coords).toContain('polar');
+        expect(filesOf(def).files.map(([file]) => file)).toEqual(['events.csv', 'none.csv']);
+        const store = createStore();
+        await store.init({ def: { ...def, marks: { type: 'line' } }, data });
+        expect(store.coord).toBe(store.coords.get('cartesian'));
+        store.select('a', 'on');
+        expect(store.coord).toBe(store.coords.get('cartesian'));
+        store.select('b', 'on');
+        expect(store.coords.get('polar')).toBeDefined();
+        expect(store.coord).toBe(store.coords.get('polar'));
     });
 
     // D2: one grammar of templates, a title reads the names the hover reads

@@ -7,6 +7,8 @@
 // (marks/descriptors.js, of the check, the schema and the types).
 export { markOptions, positionChannels, colorChannels, sizeChannels, styleChannels, channelKeys, ownKeys, registerKeys };
 
+import { kindOf } from './names.js';
+
 // the options of a mark: no attributes of its elements (`label`: the label
 // of each element, e.g. of a rule or a rect, see labelOf of
 // utils/language.js; `legend`: the name of the entry of the mark in the
@@ -40,7 +42,7 @@ const channelKeys = new Set([...Object.keys(positionChannels), ...styleChannels,
 const ownKeys = new Map();
 const registerKeys = (name, keys = []) => {
     ownKeys.set(name, keys);
-    const kind = name.slice(name.indexOf(':') + 1);
+    const kind = kindOf(name);
     if (kind != name)
         ownKeys.set(kind, [...new Set([...ownKeys.get(kind) ?? [], ...keys])]);
 };

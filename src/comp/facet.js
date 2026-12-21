@@ -6,7 +6,7 @@ import { highlighter } from "@/utils/highlight";
 import { drawAxis } from "@/utils/axis";
 import { create, interruptAll, setAttr } from "@/utils/dom";
 import { markTypes, shortNames } from "@/marks";
-import { kindOf } from "@/marks/names";
+import { coordOf, kindOf } from "@/marks/names";
 import { labelsOf } from "@/marks/labels";
 import { markPath, warnOnce, withPath } from "@/utils/warn";
 import { fail } from "@/utils/messages";
@@ -17,7 +17,7 @@ import { createLazyHover } from "@/comp/lazy-hover";
 // the error of an unknown mark type, of a typo the name it probably is,
 // e.g. "line" of "lines": the names of 5.0 (also point, label, cell and tick) of
 // the coordinate system, a full name of the ones of the registry
-const unknownType = (path, type, coord) => fail(path, 'markType', type, String(type).includes(':') ? Object.keys(markTypes) : shortNames(coord));
+const unknownType = (path, type, coord) => fail(path, 'markType', type, coordOf(type) !== undefined ? Object.keys(markTypes) : shortNames(coord));
 
 // the elements in an element are removed
 const removeElements = node => [...node.children].forEach(c => c.remove());

@@ -1,6 +1,7 @@
 export { isExpressionText, isReference, parseExpression, parsedOr, formatExpression };
 
 import { isObject } from '@/utils/values';
+import { refParts } from '@/utils/channels';
 
 /**
  * The string syntax of the expressions of expr.js, e.g. "@a + 1" of
@@ -253,7 +254,7 @@ const parseExpression = text => {
         const a = ternary(raw);
         // (a ":" right after a name is a part of it, e.g. "@a:0")
         const before = tokens[i - 1];
-        if (!isPunct(':') && before.type == 'ref' && before.value.includes(':'))
+        if (!isPunct(':') && before.type == 'ref' && refParts(before.value).field !== '')
             fail(`expected ":", the ":" of "@${before.value}" is a part of the name, a space before it ends the name`, peek().pos);
         expect(':');
         const b = ternary(raw);

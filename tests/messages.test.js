@@ -219,6 +219,7 @@ describe('what the draw refuses is an error of the check, in the same words', ()
         'an unknown scheme': def({ dims: { ...dims(), land: { column: 'land', scheme: 'Tableau' } } }),
         'a format of numbers d3 has not': def({ dims: { ...dims(), y: { column: 'value', type: 'numeric', format: '%,.0f' } } }),
         'an unknown coordinate system': def({ coord: 'polr' }),
+        'a by which names no dim': def({ marks: { type: 'line', by: 5 } }),
         'an unknown locale': def({ locale: 'xx' }),
         'bars without a width on a continuous scale': def({ marks: { type: 'bar' } }),
         'an expression which does not parse': def({ filter: '@year >= 2020 and' }),

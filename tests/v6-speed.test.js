@@ -288,9 +288,6 @@ describe('a definition mounted again is not compiled again (S9)', () => {
             expect(again.defOrg).toEqual(first.defOrg);
             expect(again.defOrg).not.toBe(first.defOrg);
             expect(again.def).toEqual(first.def);
-            const { variantsOf } = await import('@/utils/def');
-            expect(again.defOrg[variantsOf][0]).toBe(again.defOrg);
-            expect(again.defOrg[variantsOf].slice(1)).toEqual(first.defOrg[variantsOf].slice(1));
             [first, again].forEach(s => s.select('g', 'b'));
             expect(again.def).toEqual(first.def);
             expect(again.def.globals.g).toBe('b');

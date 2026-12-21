@@ -14,7 +14,11 @@ export { parseData, dataFormat } from '@/utils/data';
 // the decompressors of parquet files other than snappy, see utils/codecs.js
 export { registerCompressors } from '@/utils/codecs';
 export { loadTransforms } from '@/utils/transform';
-export { resolve, variants } from '@/utils/resolve';
+import { resolve as resolveWith, namesOf } from '@/utils/resolve';
+// the definition with the expressions of its globals evaluated, of the
+// defaults of the globals if no names are given (what `variants(def)[0]` of 5
+// gave, e.g. the title of a page)
+export const resolve = (def, names = namesOf(def)) => resolveWith(def, names);
 // the definitions of gen-vis 5 as the ones of 6 (the rules of `gen-vis
 // migrate`, see docs/migration-6.md), of a definition and of the defaults of
 // 5 of the chain of a chart: the legends, the locale, the listed categories

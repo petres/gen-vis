@@ -1,6 +1,7 @@
 export { template, templateKeys, templateRefs, globalOf, fieldOf, fillTemplate, fillText, fillHtml };
 
 import { escapeHtml } from '@/utils/values';
+import { globalParts } from '@/utils/channels';
 
 /**
  * The templates of the texts of a definition, one grammar for all of them
@@ -24,9 +25,9 @@ const templateKeys = text => typeof text == 'string' ? [...text.matchAll(templat
 // the global a name of a template reads, e.g. `year` of `year`,
 // `year:name` and `globals.year`; of a name of a row the name itself, e.g.
 // `land.unit`, which is no global
-const globalOf = name => name.replace(/^globals\./, '').split(':')[0];
+const globalOf = name => globalParts(name).dim;
 // the field of the entry of a name, e.g. `name` of `year:name`
-const fieldOf = name => name.includes(':') ? name.slice(name.indexOf(':') + 1) : undefined;
+const fieldOf = name => globalParts(name).field || undefined;
 
 // the globals the templates of a text read, e.g. `values` and `share` of
 // "{values}{share}", `group` of "{group:name}"

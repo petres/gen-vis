@@ -1,7 +1,6 @@
 import vm from 'node:vm';
 import { translate } from '@/utils/language.js';
-import { resolve, variants } from '@/utils/resolve.js';
-import { variantsOf } from '@/utils/def.js';
+import { resolve } from '@/utils/resolve.js';
 import { describe, test, expect, onTestFinished } from 'vitest';
 import zlib from 'node:zlib';
 import { parquetWriteBuffer } from 'hyparquet-writer';
@@ -315,7 +314,7 @@ describe('parseData', () => {
 
 describe('the columns a definition uses', () => {
     test('of the dims, the columns of all values of the controls and the values of controls', () => {
-        // the definitions of all values of the controls, as the load keeps them, see utils/resolve.js
+        // of the engine's form and of every branch of the definition as written, see possible of utils/resolve.js
         const def = {
             globals: { col: 'a' },
             dims: { x: 'year', y: { column: "=match(@col, {b: 'share'}, 'value')" }, c: 'land' },
@@ -324,9 +323,7 @@ describe('the columns a definition uses', () => {
                 { global: 'year', values: { column: 'jahr' } },
             ],
         };
-        const engine = translate(resolve(def, { col: 'a' }));
-        engine[variantsOf] = variants(def).map(translate);
-        expect(usedColumns(engine)).toEqual(['year', 'value', 'land', 'share', 'jahr']);
+        expect(usedColumns(translate(resolve(def, { col: 'a' })), def)).toEqual(['year', 'value', 'land', 'share', 'jahr']);
     });
 
     test('the names of the expressions of filters, stacks and the hover filter, which can be columns', () => {
