@@ -387,6 +387,18 @@ describe('requirements', () => {
             marks: "=match(@e, {b: literal([{type: 'area', id: 'a'}, {type: 'text', id: 't', place: {in: 'a'}}])}, literal([{type: 'area', id: 'a'}]))" })).inside).toBe(true);
     });
 
+    // D7: the choices of an expression as written, also of a combination of
+    // controls; only names of the parts, not every text of the expression
+    test('the parts of the choices of an expression as written', () => {
+        const controls = [{ global: 'a', values: ['on', 'off'] }, { global: 'b', values: ['on', 'off'] }];
+        const both = (yes, no) => `=if(@a == 'on' and @b == 'on', '${yes}', '${no}')`;
+        const of = more => requirements(engineOf({ ...def, globals: { a: 'off', b: 'off' }, controls, ...more }), { ...def, controls, ...more });
+        expect(of({ coord: both('polar', 'cartesian') }).coords).toEqual(['cartesian', 'polar']);
+        expect(of({ dims: { ...def.dims, y: { column: 'value', scale: { interpolator: both('Blues', 'Reds') } } } }).colors).toBe(true);
+        expect(of({ locale: both('en', 'de') }).locales).toEqual(['de', 'en']);
+        expect(requirements({ coord: '=@c', controls: [{ global: 'c', values: ['polar', 'cartesian'] }] }).coords).toEqual(['=@c', 'polar', 'cartesian']);
+    });
+
     test('a name of a color which is no part of a scale or of props needs no colors', () => {
         expect(requirements({ title: '"scheme": "Blues"', dims: { c: { column: 'interpolator' } } }).colors).toBe(false);
     });
@@ -501,6 +513,21 @@ describe('controls of globals, coordinate systems and maps', () => {
         await polar.init({ def: { ...def, globals: { coord: 'polar' }, controls: [{ type: 'radio', global: 'coord', values: ['cartesian', 'polar'] }],
             coord: "=match(@coord, {polar: 'polar'})" }, data: csv });
         expect(polar.coord).toBe(coords.polar);
+    });
+
+    // P1 of the review of 5.4.0 (D7): the coordinate system of a
+    // combination of two controls, which no variant of one control has
+    test('the coordinate system of two controls together', async () => {
+        const store = createStore();
+        await store.init({ def: { ...def, globals: { a: 'off', b: 'off' },
+            controls: [{ type: 'radio', global: 'a', values: ['on', 'off'] }, { type: 'radio', global: 'b', values: ['on', 'off'] }],
+            coord: "=if(@a == 'on' and @b == 'on', 'polar', 'cartesian')" }, data: csv });
+        expect(store.coord).toBe(coords.cartesian);
+        store.select('a', 'on');
+        expect(store.coord).toBe(coords.cartesian);
+        store.select('b', 'on');
+        expect(store.def.coord).toBe('polar');
+        expect(store.coord).toBe(coords.polar);
     });
 
     test('a radio of the geometry of a map', async () => {

@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, copyFileSync } from 'node:fs';
+import { readFileSync, copyFileSync, writeFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import pkg from './package.json' with { type: 'json' };
 
@@ -107,6 +107,11 @@ const atOnce = entry => {
     };
 };
 
+// the parts loaded later (src/utils/lazy.js, its table): their names and the
+// files of their modules, read from its text, see inlineRuntime
+export const lazyParts = () => Object.fromEntries([...readFileSync(fileURLToPath(new URL('./src/utils/lazy.js', import.meta.url)), 'utf8')
+    .matchAll(/^\s*(\w+): \(\) => import\('@\/([^']+)'\)/gm)].map(([, name, file]) => [name, fileURLToPath(new URL(`./src/${file}`, import.meta.url))]));
+
 // the export page next to the module of the standalone script
 // (dist-lib/export.html, it loads esm/export.js), see docs/export.md
 const exportPage = () => ({
@@ -125,6 +130,7 @@ const exportPage = () => ({
 // function of their own; the build fails if the runtime shares its chunk
 // with other modules, and if a part loaded later imports a file other than
 // the base.
+let partFiles = null;
 const inlineRuntime = () => ({
     name: 'inline-runtime',
     apply: 'build',
@@ -156,12 +162,28 @@ const inlineRuntime = () => ({
             });
             delete bundle[host.fileName];
         }
-        // a part loaded later waits for no other file than the base (but the
-        // parts which are loaded for one another), see atOnce
-        const known = /^(gen-vis\.js$|chunks\/(gzip|table|more|transform-types|v5)-)/;
-        Object.values(bundle).filter(f => f.type == 'chunk' && !f.isEntry).forEach(f => f.imports.filter(i => bundle[i] && !known.test(i)).forEach(i => {
+        // every part of the table of src/utils/lazy.js is a file of its own
+        // (or of its group, see atOnce), not in the first load, e.g. of a
+        // static import of its module by the base
+        const all = Object.values(bundle).filter(f => f.type == 'chunk');
+        const files = Object.fromEntries(Object.entries(lazyParts()).map(([name, id]) => {
+            const f = all.find(c => Object.hasOwn(c.modules, id));
+            if (!f || f.isEntry)
+                throw new Error(`the part '${name}' of src/utils/lazy.js is ${f ? `in ${f.fileName}` : 'in no file'}, not a file loaded later of its own`);
+            return [name, f.fileName];
+        }));
+        // a part loaded later waits for no other file than the base and the
+        // parts which it loads with it, e.g. the check the rare scales
+        const known = new Set(['gen-vis.js', ...Object.values(files)]);
+        all.filter(f => !f.isEntry).forEach(f => f.imports.filter(i => bundle[i] && !known.has(i)).forEach(i => {
             throw new Error(`${f.fileName} imports ${i}: a file shared by parts loaded later, name its modules in atOnce`);
         }));
+        partFiles = files;
+    },
+    // which part is which file, for the size budget and the tests
+    // (dist-lib/parts.json, beside the module, not in the package)
+    writeBundle(options) {
+        writeFileSync(`${options.dir}/../parts.json`, `${JSON.stringify(partFiles, null, 4)}\n`);
     },
 });
 

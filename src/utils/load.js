@@ -6,19 +6,20 @@ import { timeFormat } from "@/utils/formats";
 import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
 import { applyResolved, languageOf, mergeAll, prepareDef, variants, variantsOf } from "@/utils/def";
 import { fillTemplate } from "@/utils/templates";
-import { authoredPath, pieDims } from "@/utils/language";
+import { authoredPath, entriesOf, pieDims } from "@/utils/language";
 import { compile, compileResolved, implicitOf, typedOf } from "@/utils/compile";
 import { namesOf, variants as resolvedVariants } from "@/utils/resolve";
 import { applyGlobals, applyState, shownOf, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
-import { loadCoord } from "@/coords";
-import { curveNames, later, loadColors, loadMore, ownScheme, scaleNames, scales } from "@/utils/d3";
+import { coords, loadCoord } from "@/coords";
+import { curveNames, interpolatorNames, later, loadColors, loadMore, named, ownScheme, scaleNames, scales, schemeNames } from "@/utils/d3";
 import { curves } from "@/utils/draw";
 import { lazy } from "@/utils/lazy";
 import { isObject } from "@/utils/values";
 import { hasCategories } from "@/utils/normalize";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { refNames } from "@/utils/expr";
+import { isExpressionText } from "@/utils/expr-parse";
 import { markTypes as builtInTypes } from "@/marks";
 import { symbolDefaults, withMarkDefaults, rankDefaults } from "@/utils/defaults";
 
@@ -278,71 +279,92 @@ const geoOf = (module, json, def = {}) => {
     return { json, module, source: geoParts(def), features, key, byKey: new Map(features.map(f => [key(f), f])), mesh, projections: new Map() };
 };
 
+// the values of a part of a definition as written which is an expression of
+// the globals (see utils/resolve.js): the texts in it and the values of the
+// globals it names (of the definition and of their controls), so also the
+// ones of a combination of controls, which the variants (one control at a
+// time) do not have, e.g. 'polar' of "=if(@a == 'on' and @b == 'on',
+// 'polar', 'cartesian')"; none of another value, the variants have it
+const choices = (def, v) => isExpressionText(v)
+    ? [...Array.from(v.matchAll(/'([^'\\]*)'|"([^"\\]*)"/g), m => m[1] ?? m[2]), ...refNames(v).flatMap(g => valuesOf(def, g))].filter(c => typeof c == 'string') : [];
+const valuesOf = (def, g) => [def.globals?.[g], ...[def.controls ?? []].flat()
+    .filter(c => c?.global == g && Array.isArray(c.values)).flatMap(c => entriesOf(c.values).map(e => e.value))];
+
+const dimsOf = d => Object.values(isObject(d?.dims) ? d.dims : {}).filter(isObject);
+const marksOf = d => [d?.marks ?? []].flat().filter(isObject);
+
 /**
- * The parts of the package a definition needs, loaded with its data, also
- * the ones of the other values of its controls (see variants): the colors of d3 (`colors`, of schemes and interpolators, not
- * of the schemes registered by the page), the
- * coordinate systems (`coords`, the one of the definition first, undefined
- * for the default), the parts of maps (`geo`), the transforms, the legend
- * of a scale of colors (`colorLegend`, a dim with a legend without
- * categories) and the locales (`locales`, the one of the definition first).
+ * The parts of the package a definition needs (see utils/lazy.js and
+ * loaders), loaded with its data, of the variants of the definition (the
+ * values of its controls, see variants) and of the choices of its
+ * expressions as written (`written`, the definition itself by default, see
+ * choices): the colors of d3 (`colors`, of schemes and interpolators, not of
+ * the schemes registered by the page), the scales and curves few definitions
+ * name (`more`, see utils/more.js), the coordinate systems (`coords`, the
+ * one of the definition first, undefined for the default), the parts of
+ * maps (`geo`), the transforms, the legend of a scale of colors
+ * (`colorLegend`, a dim with a legend without categories), the labels inside
+ * the bands of an area (`inside`, see marks/inside.js), the layout of panels
+ * (`panels`, see utils/panels.js) and the locales (`locales`, the one of the
+ * definition first, also the languages of the texts which are locales).
  */
-const requirements = defOrg => {
+const requirements = (defOrg, written = defOrg) => {
     const all = variants(defOrg);
-    const dims = all.flatMap(d => Object.values(d.dims ?? {})).filter(isObject);
+    // the values of a part of the dims or the marks (`of`) of the variants
+    // and the choices of the definition as written which are `known`
+    const values = (of, get, known = () => true) => [...all.flatMap(of).map(get), ...of(written).flatMap(p => choices(written, get(p)).filter(known))];
+    const scheme = s => named(schemeNames, s);
     return {
-        colors: dims.some(m => Boolean(m.scale?.interpolator || [m.scale?.scheme, m.scheme].some(s => s && !ownScheme(s)))),
-        // a scale or a curve which is loaded with the first definition naming one, see utils/more.js
-        more: dims.some(m => later(scales, scaleNames, m.scale?.type))
-            || all.some(d => [d.marks ?? []].flat().some(p => isObject(p) && later(curves, curveNames, p.curve))),
-        coords: [...new Set(all.filter((d, i) => i == 0 || d.coord != null).map(d => d.coord ?? undefined))],
+        colors: values(dimsOf, m => m.scale?.interpolator, s => named(interpolatorNames, s)).some(Boolean)
+            || [...values(dimsOf, m => m.scale?.scheme, scheme), ...values(dimsOf, m => m.scheme, scheme)].some(s => s && !ownScheme(s)),
+        more: values(dimsOf, m => m.scale?.type).some(t => later(scales, scaleNames, t)) || values(marksOf, p => p.curve).some(c => later(curves, curveNames, c)),
+        coords: [...new Set([...all.filter((d, i) => i == 0 || d.coord != null).map(d => d.coord ?? undefined),
+            ...choices(written, written?.coord).filter(c => Object.hasOwn(coords, c))])],
         geo: all.some(d => Boolean(d.geo?.data)),
         transforms: all.some(d => Boolean(d.transform)),
-        colorLegend: dims.some(m => m.legend && !hasCategories(m)),
-        // labels inside the bands of an area, see marks/inside.js
-        inside: all.some(d => [d.marks ?? []].flat().some(p => isObject(p) && isObject(p.place) && p.place.in !== undefined)),
-        // the layout of panels, see utils/panels.js
+        colorLegend: all.flatMap(dimsOf).some(m => m.legend && !hasCategories(m)),
+        inside: all.flatMap(marksOf).some(p => isObject(p.place) && p.place.in !== undefined),
         panels: all.some(d => Boolean(d.facets?.panels)),
-        locales: [...new Set([...all.filter((d, i) => i == 0 || d.locale != null).map(d => d.locale ?? undefined), ...languagesOf(defOrg)])],
+        locales: [...new Set([...all.filter((d, i) => i == 0 || d.locale != null).map(d => d.locale ?? undefined),
+            ...[...choices(written, written?.locale), ...all.map(d => d.language).filter(l => !isExpressionText(l)),
+                ...[...all, written].flatMap(d => choices(written, d?.language))].filter(isLocale)])],
     };
 };
 
-// the languages of the texts a definition can have (`language`, a
-// tag or a global: the values of its controls and of the definition),
-// the locales of the numbers and dates of the ones which are locales
-const languagesOf = def => {
-    const given = variants(def).map(d => d.language).filter(l => typeof l == 'string');
-    const globals = given.filter(l => l.startsWith('@')).map(l => l.slice(1));
-    const values = [...given.filter(l => !l.startsWith('@')), ...globals.map(g => def.globals?.[g]),
-        ...(def.controls ?? []).filter(e => globals.includes(e?.global) && Array.isArray(e.values)).flatMap(e => e.values.map(v => v?.value))];
-    return [...new Set(values.filter(v => typeof v == 'string'))].filter(tag => {
-        try {
-            checkLocale(tag);
-            return true;
-        } catch {
-            return false;
-        }
-    });
+// a tag of a locale, built in or of Intl, see checkLocale
+const isLocale = tag => {
+    try {
+        checkLocale(tag);
+        return true;
+    } catch {
+        return false;
+    }
 };
 
-// the parts of the requirements, loaded at once, the coordinate systems by
-// their name, the module of maps and the legend of colors are the result
+// the loads of the parts of the requirements by their names, their modules
+// are the ones of the load (and of the store) of these names, e.g. `panels`
+const loaders = {
+    colors: loadColors,
+    more: () => loadMore(curves),
+    geo: () => lazy.geo(),
+    transforms: loadTransforms,
+    colorLegend: () => lazy.colorLegend().then(m => m.default),
+    inside: () => lazy.inside(),
+    panels: () => lazy.panels(),
+};
+// the parts of the requirements, loaded at once, by their names, the
+// coordinate systems by theirs (`coords`)
 const loadParts = need => {
-    const parts = Promise.all([
-        need.colors ? loadColors() : null,
-        need.more ? loadMore(curves) : null,
-        need.geo ? lazy.geo() : null,
-        need.transforms ? loadTransforms() : null,
-        need.colorLegend ? lazy.colorLegend() : null,
-        need.inside ? lazy.inside() : null,
-        need.panels ? lazy.panels() : null,
-        Promise.all(need.coords.map(name => loadCoord(name))),
-        ...need.locales.map(locale => loadLocale(locale)),
-    ]).then(([, , geo, , colorLegend, inside, panels, coords]) =>
-        ({ coords: new Map(need.coords.map((name, i) => [name ?? 'cartesian', coords[i]])), geo, colorLegend, inside, panels }));
+    const wanted = Object.keys(loaders).filter(k => need[k]);
+    const loaded = Promise.all([
+        Promise.all(need.coords.map(loadCoord)),
+        ...wanted.map(k => loaders[k]()),
+        ...need.locales.map(loadLocale),
+    ]).then(([coords, ...modules]) => ({ ...Object.fromEntries(wanted.map((k, i) => [k, modules[i]])),
+        coords: new Map(need.coords.map((name, i) => [name ?? 'cartesian', coords[i]])) }));
     // the errors are the ones of the load, not unhandled ones
-    parts.catch(() => {});
-    return parts;
+    loaded.catch(() => {});
+    return loaded;
 };
 
 // an error of the engine's form with the path of the definition, where
@@ -656,7 +678,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     let loaded;
     try {
         loaded = await Promise.all([
-            loadParts(requirements(defOrg)),
+            loadParts(requirements(defOrg, authored)),
             loadRows(defOrg, url, data),
             loadFiles(defOrg, url),
             loadGeometries(defOrg, url),
@@ -695,7 +717,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         defUrl: url ?? null,
         defOrg,
         authored,
-        colorLegend: colorLegend ? colorLegend.default : null,
+        colorLegend: colorLegend ?? null,
         coords,
         coord: coords.get(prepared.coord ?? 'cartesian'),
         geoModule: geoModule ?? null,

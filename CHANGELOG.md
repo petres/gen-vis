@@ -323,6 +323,23 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   the styles of the page, type `Environment`) is documented for both. The first load +0.16 kB gzip
   / +0.09 kB brotli (115.15 / 101.17 kB; budget 115.0 → 115.2, 101.1 → 101.2).
 
+- D7: one table of the parts loaded later, `src/utils/lazy.js` (a name and a dynamic import per
+  part, no imports, so node reads it too): the load asks for the parts a definition needs by their
+  names (`requirements` and the `loaders` of `utils/load.js`, no more a destructuring by position),
+  the build reads the table (a part which landed in the first load or in no file of its own is an
+  error; a part may import the base and the parts of the table, instead of a list of chunk names in
+  `vite.config.js`) and writes which part is which file (`dist-lib/parts.json`, not in the package),
+  the size budget reads that (a part without a line of its own and a line of no file are errors)
+  and a test loads every part. A new part a page loads is one line of the table and its line of the
+  budget; one a definition decides also its test in `requirements` and its load in `loaders`.
+  `requirements(def, written)` also reads the choices of the expressions of the definition as
+  written: the texts in them which name a part and the values of the controls of the globals they
+  name, so a part which only a combination of two controls needs is loaded too (probe P1:
+  `"coord": "=if(@a == 'on' and @b == 'on', 'polar', 'cartesian')"` drew nothing after both controls
+  were switched to `on`, the mark type 'polar:line' was one of polar charts; also of `scale.type`,
+  curves, schemes, interpolators, `locale` and `language`). The first load +0.16 kB gzip / +0.10 kB
+  brotli, the choices (110.55 / 97.27 kB; budget 110.4 → 110.6, 97.2 → 97.3).
+
 ### Check and messages
 
 ### Tests and tools
