@@ -1,5 +1,7 @@
 export { warnOnce, markPath, withPath, similar, pixelsOf, sizeOf };
 
+import { say, similar } from "@/utils/messages";
+
 // the warnings given, by the store of a chart, a chart drawn again (e.g. by a
 // slider) does not repeat them
 const warned = new WeakMap();
@@ -39,26 +41,22 @@ const sizeOf = (store, value, name, fallback) => {
         return fallback;
     const px = pixelsOf(value);
     // (a size of 0 or less draws nothing, e.g. a negative height)
-    if (px !== undefined && px <= 0) {
-        warnOnce(store, `size:${name}:${value}`, `${name}: expected a number of pixels above 0, not ${JSON.stringify(value)}, ${fallback ? `${fallback} is used` : 'it is left out'}`);
-        return fallback;
-    }
-    if (typeof value == 'number' && px !== undefined)
+    if (typeof value == 'number' && px > 0)
         return px;
-    warnOnce(store, `size:${name}:${value}`, px !== undefined
-        ? `${name}: a number of pixels, e.g. ${px}, not ${JSON.stringify(value)} (read as ${px})`
-        : `${name}: expected a number of pixels, e.g. 300, not ${JSON.stringify(value)}, ${fallback ? `${fallback} is used` : 'it is left out'}`);
-    return px ?? fallback;
+    warnOnce(store, `size:${name}:${value}`, `${name}: ${say('pixels', value, px, fallback)}`);
+    return px > 0 ? px : fallback;
 };
 
 // the path of a mark of the engine (`def.marks`) in the definition, the one
-// of the same index, e.g. "marks[0]", `named` adds an id of its own, e.g.
-// "marks[1] ('caps')"
+// of the same index, e.g. "marks[0]", of an annotation its own, e.g.
+// "annotations[1]" (see annotationMarks of utils/def.js), `named` adds an id
+// of its own, e.g. "marks[1] ('caps')"
 const markPath = (def, mark, named = false) => {
     const i = [def?.marks ?? []].flat().indexOf(mark);
+    const a = /^annotation:/.test(mark?.type) && /^annotation-(\d+)$/.exec(mark.id);
     // (of a mark of a panel its own, see translate of utils/language.js)
-    const at = mark?.path ?? (i < 0 ? 'marks' : `marks[${i}]`);
-    return named && mark?.id !== undefined && mark.id !== `mark-${i}` ? `${at} ('${mark.id}')` : at;
+    const at = mark?.path ?? (a ? `annotations[${a[1]}]` : i < 0 ? 'marks' : `marks[${i}]`);
+    return named && !a && mark?.id !== undefined && mark.id !== `mark-${i}` ? `${at} ('${mark.id}')` : at;
 };
 
 // a message which begins with the path of a part of the definition, e.g.
@@ -69,32 +67,5 @@ const pathed = /^(\$schema|marks|panels|dims|controls|facets|transform|annotatio
 // path, e.g. "marks[0]: ...", an error which names one already as it is
 const withPath = (error, path) => {
     const message = error?.message ?? String(error);
-    return pathed.test(message) ? error : new Error(`${path}: ${message}`, { cause: error });
+    return pathed.test(message) ? error : Object.assign(new Error(`${path}${error?.at ?? ''}: ${message}`, { cause: error }), { id: error?.id });
 };
-
-// the number of the edits of one name to the other one (Levenshtein, a swap
-// of two letters is one), e.g. 1 of "positon" and "position" or of "yaer"
-// and "year"
-const distance = (a, b) => {
-    let before = null;
-    let row = [...Array(b.length + 1).keys()];
-    for (let i = 1; i <= a.length; i++) {
-        const next = [i];
-        for (let j = 1; j <= b.length; j++) {
-            next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
-            if (before && i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
-                next[j] = Math.min(next[j], before[j - 2] + 1);
-        }
-        before = row;
-        row = next;
-    }
-    return row[b.length];
-};
-
-// the known name a typo of a name probably is, at most two edits away and
-// fewer than half of its length, e.g. not "y" of "x", undefined otherwise
-const similar = (name, names) => typeof name != 'string' ? undefined : names
-    .filter(n => typeof n == 'string')
-    .map(n => [distance(name, n), n])
-    .filter(([d]) => d <= 2 && 2*d < name.length)
-    .sort(([a], [b]) => a - b)[0]?.[1];

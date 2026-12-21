@@ -21,6 +21,7 @@ import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { refNames } from "@/utils/expr";
 import { markTypes as builtInTypes } from "@/marks";
 import { symbolDefaults, withMarkDefaults, rankDefaults } from "@/utils/defaults";
+import { say } from "@/utils/messages";
 
 // the load of a visualisation: its definition with its parents, the parts
 // of the package it needs, its data and the files and geometries of it and
@@ -582,8 +583,7 @@ const missingColumns = (authored, globals, rows, columns, markTypes) => {
         return Array.isArray(data) ? data : [];
     };
     const implicit = resolved[implicitOf];
-    return implicit.filter(d => !known.has(d.column) && !ownOf(d.path).some(r => isObject(r) && Object.hasOwn(r, d.column))).map(d => `${d.path}: no dim and no column '${d.column}' in the data, `
-        + `the dims are ${Object.keys(isObject(authored.dims) ? authored.dims : {}).map(n => `'${n}'`).join(', ') || 'none'}, the columns ${names.map(n => `'${n}'`).join(', ')}`);
+    return implicit.filter(d => !known.has(d.column) && !ownOf(d.path).some(r => isObject(r) && Object.hasOwn(r, d.column))).map(d => `${d.path}: ${say('channel', d.column, Object.keys(isObject(authored.dims) ? authored.dims : {}), names)}`);
 };
 
 // the references of the attributes of the marks (also of their highlight

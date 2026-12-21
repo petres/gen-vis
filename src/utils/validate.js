@@ -1,9 +1,9 @@
 export { validateDef, curveNames };
 
-import { intervalOf, makeScale, scaledNumber } from "@/utils/scales";
+import { intervalOf, logProblems, makeScale, scaledNumber } from "@/utils/scales";
 import * as d3 from "@/utils/d3";
 import { scales as moreScales } from "@/utils/more";
-import { checkLocale, getLocale } from "@/utils/locale";
+import { checkLocale, getLocale, localeNames } from "@/utils/locale";
 import { fillTemplate, globalOf, templateKeys, templateRefs } from "@/utils/templates";
 import { markTypes, shortNames } from "@/marks";
 import { coordOf, kindOf } from "@/marks/names";
@@ -27,9 +27,10 @@ import { migrate } from "@/v5/rules.js";
 import { namesOf } from "@/utils/resolve";
 import { schema } from "@/schema/definition.js";
 import { similar, pixelsOf } from "@/utils/warn";
+import { say, suggest } from "@/utils/messages";
 import { parentsOf } from "@/utils/load";
 import { drawnStack, stacks } from "@/layout";
-import { geoProjection } from "@/schema/defaults";
+import { geoProjection, height as defaultHeight } from "@/schema/defaults";
 
 // the scales loaded later (utils/more.js, which the check has) are known to
 // it, e.g. a log scale of the domains of annotations (makeScale)
@@ -43,14 +44,7 @@ const list = a => a.map(show).join(', ');
 
 // the known names of a warning of an unknown one, the one it is probably a
 // typo of or a list of them if it is short, `none` the text of no names
-const choices = (name, names, none = '') => {
-    if (names.length == 0)
-        return none;
-    const close = similar(name, names);
-    if (close !== undefined)
-        return `, did you mean ${show(close)}?`;
-    return names.length <= 24 ? `, expected one of ${list(names)}` : '';
-};
+const choices = (name, names, none = '') => names.length == 0 ? none : suggest(name, names);
 
 // the known dims of a warning of an unknown one
 const dimChoices = (name, dims) => choices(name, Object.keys(dims), ', the definition has no dims');
@@ -194,13 +188,6 @@ class RowNames extends MarkNames {
 // e.g. "Linear", which the registry accepts, see named of utils/registry.js
 const otherCase = (name, names) => typeof name == 'string' && !names.includes(name)
     ? names.find(n => n.toLowerCase() == name.toLowerCase()) : undefined;
-// an unknown name of colors of d3 of a name in another case, e.g. "rdylgn":
-// the hint of the name as written in the docs, `use 'RdYlGn'`, else of an
-// example
-const colorHint = (name, registry, example) => {
-    const other = otherCase(name, Object.keys(registry));
-    return other ? `use '${other.charAt(0).toUpperCase()}${other.slice(1)}'` : `e.g. '${example}'`;
-};
 
 // --- the schema ---
 
@@ -422,7 +409,7 @@ const checkDims = ctx => {
         if (m.ranks !== undefined && !(Array.isArray(m.ranks) && m.ranks.every(isObject)) && !(typeof m.ranks == 'string' && m.ranks))
             warn(`${path}.ranks`, `expected a list of props, of the first category, the second one, ..., or the name of a list of the defaults (ranks)`);
         if (m.scheme !== undefined && !d3.named(d3.schemeNames, m.scheme))
-            warn(`${path}.scheme`, `unknown scheme '${m.scheme}', ${colorHint(m.scheme, d3.schemeNames, 'Tableau10')}`);
+            ctx.refuse(`${path}.scheme`, 'scheme', m.scheme, d3.schemeNames);
         if (m.scale)
             checkScale(ctx, n, m, path);
         if (m.axis) {
@@ -504,7 +491,7 @@ const checkDims = ctx => {
         }
         checkDates(ctx, n, m, path);
         checkThousands(ctx, n, m, path);
-        checkFormats(n, m, path, warn);
+        checkFormats(n, m, path, warn, ctx.error);
         // a format as an expression of the value, e.g. "=format(@y / 1000, ',.0f')": the value is the name of the dim
         [['format', m.format], ['axis.format', m.axis?.format], ['hover.format', m.hover?.format], ['legend.format', m.legend?.format]]
             .filter(([, f]) => isObject(f) || (typeof f == 'string' && f.startsWith('@')))
@@ -556,7 +543,7 @@ const checkScale = (ctx, n, m, path) => {
     if (lower)
         warn(`${path}.scale.type`, `use '${lower}'`);
     else if (!scale)
-        warn(`${path}.scale.type`, `unknown scale '${type}'${similar(type, d3.scaleNames) ? choices(type, d3.scaleNames) : `, e.g. 'linear', 'time' or 'band'`}`);
+        ctx.refuse(`${path}.scale.type`, 'scale', type, d3.scaleNames);
     if (scale) {
         // e.g. linear, time, threshold or sequentialQuantile vs. point or
         // band, ordinal scales are of any values, e.g. colors of numbers
@@ -568,17 +555,14 @@ const checkScale = (ctx, n, m, path) => {
         if (m.scale.interpolator !== undefined && typeof s.interpolator != 'function')
             warn(`${path}.scale.interpolator`, `${withArticle(type)} scale has no interpolator, e.g. a sequential one has`);
     }
-    // a log scale has no position of 0 (and of negative values with positive ones)
-    if (typeof type == 'string' && /log$/i.test(type) && !/symlog$/i.test(type)) {
-        if (m.scale.zero === true)
-            warn(`${path}.zero`, `${withArticle(type)} scale has no 0, the domain cannot include it; bars and areas start at the end of the domain nearest to 0, e.g. "type": "symlog" has a 0`);
-        if (m.stacked !== undefined && m.stacked !== false)
-            warn(`${path}.scale.type`, `stacks start at 0, which a ${type} scale has no position of, the stacked marks are not drawn, e.g. "type": "symlog" has a 0`);
-    }
+    // a log scale has no 0: the problems of its definition the draw warns of
+    // (see logProblems of utils/scales.js), not the ones of the values (the
+    // rows of the check are not filtered)
+    logProblems(n, { ...m, type: m.type ?? 'numeric', scale: { ...m.scale, type } }, []).forEach(p => warn(`${path}.scale`, p));
     if (m.scale.interpolator !== undefined && !d3.named(d3.interpolatorNames, m.scale.interpolator))
-        warn(`${path}.scale.interpolator`, `unknown interpolator '${m.scale.interpolator}', ${colorHint(m.scale.interpolator, d3.interpolatorNames, 'Blues')}`);
+        ctx.refuse(`${path}.scale.interpolator`, 'interpolator', m.scale.interpolator, d3.interpolatorNames);
     if (m.scale.scheme !== undefined && !d3.named(d3.schemeNames, m.scale.scheme))
-        warn(`${path}.scale.scheme`, `unknown scheme '${m.scale.scheme}', ${colorHint(m.scale.scheme, d3.schemeNames, 'Blues')}`);
+        ctx.refuse(`${path}.scale.scheme`, 'scheme', m.scale.scheme, d3.schemeNames);
     if (type == 'threshold' && !(Array.isArray(m.scale.domain) && m.scale.domain.every(v => v !== null)))
         warn(at('domain'), `a threshold scale needs the values between its classes`);
     if (m.type == 'date' && m.scale.orientation !== undefined && !['time', 'utc', 'band', 'point'].includes(type))
@@ -669,7 +653,7 @@ const formatMessage = (f, type) => {
         return problem && `'${f}' is no d3 time format (${problem}), e.g. "%b %Y"`;
     }
     const problem = numberProblem(f);
-    return problem && `'${f}' is no d3 format of numbers (${problem})${f.includes('%') ? ', a time format is one of a date dim, "type": "date"' : ''}, e.g. ",.0f"`;
+    return problem && say('numberFormat', f, problem);
 };
 // the formats of the values of a dim: d3 formats of numbers, e.g. not
 // "%,.0f" (see Store.format), of a date dim (of a time scale) time
@@ -695,12 +679,16 @@ const checkIgnores = (def, ignores, path, warn) => {
     });
 };
 
-const checkFormats = (n, m, path, warn) => {
+const checkFormats = (n, m, path, warn, error) => {
     const type = m.type == 'date' || ['time', 'utc'].includes(m.scale?.type) ? 'date' : m.type;
     [['format', m.format], ['axis.format', m.axis?.format], ['hover.format', m.hover?.format], ['legend.format', m.legend?.format]]
         .filter(([, f]) => typeof f == 'string' && !/[{@=]/.test(f)).forEach(([k, f]) => {
             const message = formatMessage(f, type);
-            if (message)
+            // (a format of numbers which d3 has not is an error of the draw, see Store.format, of the hover at the first hover)
+            const problem = type != 'date' && k != 'hover.format' ? numberProblem(f) : undefined;
+            if (message && error && problem && !problem.startsWith('unknown type') && message == say('numberFormat', f, problem))
+                error(`${path}.${k}`, message, 'numberFormat');
+            else if (message)
                 warn(`${path}.${k}`, message);
         });
     // the time format of the texts of the dates of the column, see parsedDate of utils/data.js
@@ -844,7 +832,7 @@ const checkGaps = ({ dims, warn }, p, path) => {
 
 // the marks: their types, categories, data and props
 const checkMarks = ctx => {
-    const { def, dims, names, warn, coord, coordName } = ctx;
+    const { def, dims, names, warn, coord, coordName, refuse, error } = ctx;
     const types = Object.keys(markTypes);
     const curveMarks = types.filter(t => markTypes[t].curve);
     const markList = [].concat(def.marks ?? []);
@@ -860,18 +848,16 @@ const checkMarks = ctx => {
         const path = `marks[${i}]`;
         // a type without the prefix of the coordinate system is one which normalize did not find
         const short = typeof p.type == 'string' && !p.type.includes(':') ? shortNames(coordName) : null;
-        if (short)
-            warn(`${path}.type`, `unknown type '${p.type}' of the coordinate system '${coordName}'${choices(p.type, short)}`);
-        else if (!types.includes(p.type))
-            warn(`${path}.type`, `unknown type '${p.type}'${choices(p.type, types)}`);
+        if (short || !types.includes(p.type))
+            refuse(`${path}.type`, 'markType', p.type, short ?? types.filter(t => coordOf(t) != 'annotation'));
         else if (markTypes[p.type].coords && coordName in coords && !markTypes[p.type].coords.includes(coordName))
-            warn(`${path}.type`, `not available in the coordinate system '${coordName}'`);
+            refuse(`${path}.type`, 'markCoord', ctx.written?.get(i) ?? kindOf(p.type), coordName);
         if (![p.by ?? []].flat().every(c => typeof c == 'string'))
             warn(`${path}.by`, `expected a dim or a list of dims, e.g. ["land"]`);
         const categories = [p.by ?? []].flat().filter(c => typeof c == 'string');
-        categories.filter(c => !Object.hasOwn(dims, c)).forEach(c =>
-            warn(`${path}.by`, ctx.columns?.has(c) ? `unknown dim '${c}', a column of the data: a dim of it is needed, e.g. "dims": { "${c}": "${c}" }`
-                : `unknown dim '${c}'${dimChoices(c, dims)}`));
+        categories.filter(c => !Object.hasOwn(dims, c)).forEach(c => ctx.columns?.has(c)
+            ? error(`${path}.by`, `unknown dim '${c}', a column of the data: a dim of it is needed, e.g. "dims": { "${c}": "${c}" }`, 'dim')
+            : refuse(`${path}.by`, 'dim', c, Object.keys(dims)));
         if (p.curve !== undefined && curveNames.includes(p.curve) && types.includes(p.type) && !curveMarks.includes(p.type))
             warn(`${path}.curve`, `only used by ${list(curveMarks)}`);
         // the data of the mark: rows of the definition, their names are known
@@ -919,7 +905,7 @@ const checkMarks = ctx => {
         // the annotations of the coordinate system, e.g. no bands of maps
         const annotation = typeof p.type == 'string' && coordOf(p.type) == 'annotation' && kindOf(p.type);
         if (annotation && types.includes(p.type) && !(coord.annotations ?? []).includes(annotation))
-            warn(`${path}.type`, `not available in the coordinate system '${coordName}'`);
+            ctx.tell(`${path}.type`, 'annotationCoord', annotation, coordName, coord.annotations ?? []);
         // the names of the rows of a url are not known
         const namesOfMark = typeof p.data == 'string' ? null
             : names.mark(categories.filter(c => Object.hasOwn(dims, c))).with(rows.flatMap(r => Object.keys(r ?? {})));
@@ -966,7 +952,7 @@ const continuousDim = m => isObject(m) && (m.type == 'numeric' || m.type == 'dat
 // dims, not from the rows (see horizontalOf of utils/language.js), so a
 // column of names as y beside numbers as x gives vertical bars on a
 // continuous x, which the draw refuses
-const checkBarBands = ({ dims, warn }, path, props) => {
+const checkBarBands = ({ dims, refuse }, path, props) => {
     if (('x0' in props && 'x1' in props) || ('y0' in props && 'y1' in props && !('x' in props)))
         return;
     const horizontal = 'x1' in props && !('x' in props);
@@ -976,9 +962,7 @@ const checkBarBands = ({ dims, warn }, path, props) => {
         return;
     const other = scaledDim(value);
     const flip = !horizontal && other && Object.hasOwn(dims, other) && !continuousDim(dims[other]);
-    warn(path, `the bars are ${horizontal ? 'horizontal' : 'vertical'} on the continuous scale of the dim '${name}', they need a '${size}' in pixels`
-        + (flip ? `; horizontal bars along '${name}' need "orientation": "horizontal" or "type": "categorical" of the dim '${other}' (the orientation follows from the dims as the definition declares them, not from the types of the data)`
-            : `, a categorical dim of their position or an "interval" of dates`));
+    refuse(path, 'barWidth', 'bar', horizontal, name, flip ? other : null);
 };
 
 
@@ -1138,19 +1122,27 @@ const valuesOf = new WeakMap();
 
 // the values of an annotation are of dims with a scale, of maps `lon` and `lat`
 const checkAnnotations = ctx => {
-    const { dims, names, warn, coord, coordName } = ctx;
+    const { dims, names, warn, coord, coordName, tell, refuse, error } = ctx;
     const annotationTypes = coord.annotations ?? [];
+    // (the types of all coordinate systems, the draw knows them all)
+    const allTypes = [...new Set(Object.values(coords).flatMap(c => c.annotations ?? []))];
     ctx.annotations.forEach(([i, a]) => {
         const path = `annotations[${i}]`;
         // e.g. a band of a map, it is one of the cartesian coordinate system
         const elsewhere = Object.values(coords).some(c => (c.annotations ?? []).includes(a.type));
-        if (!annotationTypes.includes(a.type))
-            warn(`${path}.type`, elsewhere
-                ? `${withArticle(a.type)} is not available in the coordinate system '${coordName}', expected one of ${list(annotationTypes)}`
-                : a.type === undefined ? `no type, expected one of ${list(annotationTypes)}` : `unknown type '${a.type}'${choices(a.type, annotationTypes)}`);
+        if (elsewhere && !annotationTypes.includes(a.type))
+            tell(`${path}.type`, 'annotationCoord', a.type, coordName, annotationTypes);
+        else if (a.type === undefined)
+            error(`${path}.type`, `no type, expected one of ${list(annotationTypes)}`, 'annotationType');
+        else if (!elsewhere)
+            refuse(`${path}.type`, 'annotationType', a.type, allTypes);
+        // the other keys are dims, a typo of a key of an annotation is one, e.g. "lable"
         Object.keys(a).filter(k => !annotationKeys.includes(k)).forEach(k => {
-            if (!Object.hasOwn(dims, k))
-                warn(`${path}.${k}`, `unknown dim '${k}'`);
+            const key = Object.hasOwn(dims, k) ? undefined : similar(k, annotationKeys);
+            if (key !== undefined)
+                warn(`${path}.${k}`, `unknown key, did you mean '${key}'?`);
+            else if (!Object.hasOwn(dims, k))
+                tell(`${path}.${k}`, 'dim', k, Object.keys(dims));
             else if (!dims[k].scale)
                 warn(`${path}.${k}`, `the dim has no scale`);
             // the values can be references, e.g. to a global
@@ -1253,19 +1245,21 @@ const checkControls = ({ controls, warn }) => {
 };
 
 // the facets, a plot per category of a dim
-const checkFacets = ({ def, dims, names, warn }) => {
+const checkFacets = ({ def, dims, names, warn, refuse }) => {
     if (!def.facets)
         return;
     // a grid of the categories of the dims `by.rows` and `by.cols`, or the
     // facets of the dim `by` in `cols` columns (a number)
     const by = def.facets.by;
     const { grid, rows, cols } = facetBy(def.facets);
-    if (!grid && typeof by != 'string' && !(isObject(by) && by.rows !== undefined))
+    if (!grid && (by === undefined || by === null))
+        refuse('facets.by', 'facetsDim');
+    else if (!grid && typeof by != 'string' && !(isObject(by) && by.rows !== undefined))
         warn('facets.by', `expected the name of a dim`);
     const named = grid ? [['facets.by.rows', rows], ['facets.by.cols', cols]].filter(([, d]) => d !== null) : typeof by == 'string' ? [['facets.by', by]] : [];
     named.forEach(([path, d]) => {
         if (!Object.hasOwn(dims, d))
-            warn(path, `unknown dim '${d}'${dimChoices(d, dims)}`);
+            refuse(path, 'dim', d, Object.keys(dims));
         else if (!hasCategories(dims[d]))
             warn(path, `the dim '${d}' needs categories, e.g. "type": "categorical"`);
     });
@@ -1363,7 +1357,7 @@ const checkTexts = ({ def, dims, globals, warn, annotations, authored }) => {
 };
 
 // the options: the locale and the sizes
-const checkOptions = ({ def, names, warn }) => {
+const checkOptions = ({ def, names, warn, tell, refuse }) => {
     checkProp(def.message, 'message', warn, names.global);
     // a built-in locale or a language of Intl, e.g. "fr", null is the default
     const locale = isObject(def.locale) ? def.locale.base : (def.locale ?? undefined);
@@ -1372,18 +1366,15 @@ const checkOptions = ({ def, names, warn }) => {
     else if (locale !== undefined) {
         try {
             checkLocale(locale);
-        } catch (error) {
-            warn('locale', error.message.replace(/^Unknown/, 'unknown'));
+        } catch {
+            refuse('locale', 'locale', locale, localeNames);
         }
     }
     checkProp(def.height, 'height', warn, names.global);
     checkProp(def.width, 'width', warn, names.global);
     // a size is a number of pixels, a text of one is read as it (see sizeOf of utils/warn.js)
-    [['height', 300], ['width', 800]].filter(([k]) => typeof def[k] == 'string' && !/^[=@]/.test(def[k])).forEach(([k, e]) => {
-        const px = pixelsOf(def[k]);
-        warn(k, px !== undefined ? `a number of pixels, e.g. ${px}, not ${JSON.stringify(def[k])} (read as ${px})`
-            : `expected a number of pixels, e.g. ${e}, not ${JSON.stringify(def[k])}${k == 'width' ? ', the width of a page is the one of its element (CSS)' : ''}`);
-    });
+    [['height', defaultHeight], ['width', null]].filter(([k]) => (typeof def[k] == 'string' && !/^[=@]/.test(def[k])) || (typeof def[k] == 'number' && !(def[k] > 0)))
+        .forEach(([k, fallback]) => tell(k, 'pixels', def[k], pixelsOf(def[k]), fallback));
     Object.entries(isObject(def.margins) ? def.margins : {}).forEach(([k, v]) => checkProp(v, `margins.${k}`, warn, names.global));
 };
 
@@ -1584,7 +1575,7 @@ const transformChecks = {
 };
 
 // the transforms, a column of the values, the globals of their templates
-const checkTransforms = ({ def, globals, warn, rows }) => {
+const checkTransforms = ({ def, globals, warn, rows, refuse }) => {
     // the columns of the rows given
     const present = Array.isArray(rows) && rows.length ? new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])) : null;
     [def.transform ?? []].flat().forEach((t, i) => {
@@ -1597,7 +1588,7 @@ const checkTransforms = ({ def, globals, warn, rows }) => {
         if (t.type === undefined)
             warn(`${path}.type`, `no type, expected one of ${list(transformNames)}`);
         else if (!type)
-            warn(`${path}.type`, `unknown transform '${t.type}'${choices(t.type, transformNames)}`);
+            refuse(`${path}.type`, 'transform', t.type, transformNames);
         // the column of the values (a count without one counts the rows)
         const count = t.type == 'aggregate' && t.column === undefined && [t.op].flat().every(op => op == 'count' || isTemplate(op));
         if ((keys?.includes('column') ?? true) && !count && typeof t.column != 'string')
@@ -1644,7 +1635,7 @@ const checkTransformColumns = (def, t, i, path, present, globals, warn) => {
 // the data, of the rows given: the columns of the dims (of a channel naming
 // no dim, an implicit dim of its column) and the texts of numeric dims
 const checkData = ctx => {
-    const { raw, dims, rows, columns, warn, authored } = ctx;
+    const { raw, dims, rows, columns, warn, tell, authored } = ctx;
     if (!columns)
         return;
     const named = isObject(authored?.dims) ? authored.dims : {};
@@ -1668,10 +1659,10 @@ const checkData = ctx => {
             return;
         if (!columns.has(column)) {
             if (implicit.has(n))
-                warn(implicit.get(n), `'${n}' is neither a dim nor a column of the data${choices(n, [...Object.keys(named), ...names])}`);
+                tell(implicit.get(n), 'channel', n, Object.keys(named), names);
             // the dim of an axis of a channel of a column, e.g. "x": "yaer" without dims
             else if (!Object.hasOwn(named, n) && implicit.has(column))
-                warn(implicit.get(column), `'${column}' is neither a dim nor a column of the data${choices(column, [...Object.keys(named), ...names])}`);
+                tell(implicit.get(column), 'channel', column, Object.keys(named), names);
             else
                 warn(`dims.${n}.column`, unknownColumn(column));
             return;
@@ -1767,7 +1758,7 @@ const context = (def, warn, rows, columns = null) => {
     // the coordinate systems known at the time of the check, also registered ones
     const coordName = def.coord ?? 'cartesian';
     if (!Object.hasOwn(coords, coordName))
-        warn('coord', `unknown coordinate system '${coordName}'${choices(coordName, Object.keys(coords))}`);
+        warn('coord', say('coord', coordName, Object.keys(coords)), 'coord', 'error');
     const coord = coords[coordName] ?? coords.cartesian;
 
     // the names of the references, see docs/definition.md "Expressions" > "Names": everywhere the globals
@@ -1844,8 +1835,13 @@ const withTypes = (def, rows) => {
 // definition (`normalized`), `def` is the engine's form as translated
 const checkDef = (def, normalized, rows, extra = {}) => {
     const warnings = [];
-    const warn = (path, message) => warnings.push([path, message]);
-    const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, ...extra };
+    const warn = (path, message, ...rest) => warnings.push([path, message, ...rest]);
+    // a message of the catalogue (utils/messages.js) with its id, what the
+    // draw refuses (`refuse`, of another text `error`) an error
+    const error = (path, message, id) => warn(path, message, id, 'error');
+    const tell = (path, id, ...args) => warnings.push([path, say(id, ...args), id]);
+    const refuse = (path, id, ...args) => error(path, say(id, ...args), id);
+    const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, tell, refuse, error, ...extra };
     [checkDims, checkMarks, checkStacks, checkGeo, checkFilters, checkAnnotations, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData]
         .forEach(check => check(ctx));
     return warnings;
@@ -1908,15 +1904,18 @@ const defaultProps = ({ engine, def }, normalized, marks = []) => {
 
 // a warning of the engine's form with the path of the definition, see authoredPath
 // (the path of a mark or an annotation of a panel its own, e.g. "panels[1].marks[0].fill")
-const pathed = (engine, [p, m]) => [authoredPath(p).replace(/^(marks|annotations)\[(\d+)\]/, (at, k, i) => (k == 'marks' ? [engine.marks ?? []].flat()[i]?.path
-    : (engine.facets?.panels ?? []).map(q => q.annotations?.[i]).find(Boolean)) ?? at), m];
+const pathed = (engine, [p, m, ...rest]) => [authoredPath(p).replace(/^(marks|annotations)\[(\d+)\]/, (at, k, i) => (k == 'marks' ? [engine.marks ?? []].flat()[i]?.path
+    : (engine.facets?.panels ?? []).map(q => q.annotations?.[i]).find(Boolean)) ?? at), m, ...rest];
+
+// the channels of the props of the engine, see inExpression
+const channelKeys = { cx: 'x', cy: 'y', angle: 'x', radius: 'y', x1: 'x', y1: 'y', outerRadius: 'y', innerRadius: 'y0', y0: 'y0', x0: 'x0' };
 
 // a warning of a part of an expression of the string syntax (`resolved` is
 // the definition as written), e.g. "filter.==[1]" of "@a == @p", at the
 // key of the text, with the text, as the errors of its syntax, e.g.
 // `filter: expression "@a == @p": unknown reference 'p'`; a list of one
 // entry may be the entry, e.g. "marks[0]" of a mark
-const inExpression = (resolved, [path, message]) => {
+const inExpression = (resolved, [path, message, ...rest]) => {
     const keys = String(path).match(/[^.[\]]+|\[\d+\]/g) ?? [];
     let value = resolved;
     let parent;
@@ -1924,18 +1923,24 @@ const inExpression = (resolved, [path, message]) => {
     for (const [i, k] of keys.entries()) {
         // (a text of a filter is an expression, see isFilterText)
         if (typeof value == 'string')
-            return isExpressionText(value) || isFilterText(at, parent) ? [at, `expression ${JSON.stringify(value)}: ${message}`] : [path, message];
+            return isExpressionText(value) || isFilterText(at, parent) ? [at, `expression ${JSON.stringify(value)}: ${message}`, ...rest] : [path, message, ...rest];
         const index = /^\[(\d+)\]$/.exec(k)?.[1];
+        // a prop of the engine of a mark is the channel as written, e.g. "cy"
+        // of a point or "d.y" of a line is its "y" (see mark of utils/language.js)
+        const mark = /(^|\.)marks(\[\d+\])?$/.test(at) && isObject(value) && !Object.hasOwn(value, k);
+        if (mark && k == 'd')
+            continue;
+        const key = mark && Object.hasOwn(value, channelKeys[k]) ? channelKeys[k] : k;
         parent = value;
         if (index !== undefined)
             value = Array.isArray(value) ? value[+index] : (index == '0' && i == 1 && isObject(value) ? value : undefined);
         else
-            value = isObject(value) ? value[k] : undefined;
+            value = isObject(value) ? value[key] : undefined;
         if (value === undefined)
-            return [path, message];
-        at += index !== undefined ? k : at ? `.${k}` : k;
+            return [path, message, ...rest];
+        at += index !== undefined ? k : at ? `.${key}` : key;
     }
-    return [path, message];
+    return [path, message, ...rest];
 };
 
 // the warnings of the engine's form of a definition of 5.0 resolved with
@@ -2316,11 +2321,11 @@ const optionWarnings = (m, path, kind, coord, dims) => {
 const validateDef = (raw, rows = null) => {
     const old = languageError(raw);
     if (old)
-        return [`the definition is ${old}`];
+        return withFindings([[`the definition is ${old}`, 'error']]);
     const of5 = isObject(raw) && schemaMajor(raw.$schema) === 5;
     const version = of5 ? null : versionError(raw?.$schema);
     if (version)
-        return [`$schema: no definition of gen-vis 6, ${version}`];
+        return withFindings([[`$schema: no definition of gen-vis 6, ${version}`, 'error']]);
     // the names and forms of 5, see src/v5/rules.js: of a definition of 5
     // all of its rules (the $schema names `gen-vis migrate`), of others the
     // ones 6 reads as nothing else, e.g. "orient"; the rest is checked with
@@ -2334,20 +2339,35 @@ const validateDef = (raw, rows = null) => {
         // (a mark, an annotation or a transform of no list is the one of a list, e.g. marks[0], as in the other warnings)
         ...changes.filter(c => c.path != '$schema').map(c => `${c.path.replace(/^(marks|annotations|transform)(?=\.|$| )/, k => isObject(raw[k]) && !isOperator(raw[k]) ? `${k}[0]` : k)}: ${c.message}, see \`gen-vis migrate\``),
     ];
-    return [...named, ...checkAs6(migrated, rows).filter(w => !named.includes(w))];
+    return withFindings([...named.map(w => [w, 'warning']), ...checkAs6(migrated, rows).filter(([w]) => !named.includes(w))]);
 };
+
+// the texts of the findings [text, severity, id] and the findings as
+// objects (`findings`, see validateDef): the path of a text and its
+// message, e.g. "marks[0].type" and "unknown mark type ...", or of the
+// definition of another value of a control, e.g. "controls[0].values[1] >
+// marks[0].type"; a text without a path has none
+// (not enumerable: the texts are a list of texts as before)
+const withFindings = list => Object.defineProperty(list.map(([text]) => text), 'findings', {
+    value: list.map(([text, severity, id]) => {
+        const m = /^((?:[^\s:]+(?: \('[^']*'\))? > )*[^\s:]+(?: \('[^']*'\))?): (.*)$/s.exec(text);
+        return { severity, ...(id ? { id } : {}), path: m ? m[1] : null, message: m ? m[2] : text };
+    }),
+});
 
 const checkAs6 = (raw, rows) => {
     const authored = isObject(raw) ? raw : {};
     const controls = Array.isArray(authored.controls) ? authored.controls : [];
     const globals = isObject(authored.globals) ? authored.globals : {};
     let own, resolved;
+    // the definition is none the engine reads, e.g. a dim of a number or an
+    // expression which does not parse: the error of the draw (a mark of no
+    // list is the first one, as in the other warnings)
+    const refused = error => [error.message.replace(/^(marks|annotations|transform)\./, (m, k) => isObject(authored[k]) ? `${k}[0].` : m), 'error', error.id];
     try {
         ({ warnings: own, resolved } = checkResolved(authored, namesOf(authored, globals), rows));
     } catch (error) {
-        // the shape of a part is none the engine reads, e.g. a dim of a number
-        // (a mark of no list is the first one, as in the other warnings)
-        return [error.message.replace(/^(marks|annotations|transform)\./, (m, k) => isObject(authored[k]) ? `${k}[0].` : m)];
+        return [refused(error)];
     }
     // the schema of the definition as written, with the expressions of the
     // globals resolved (their values are checked), a warning of the schema
@@ -2361,8 +2381,10 @@ const checkAs6 = (raw, rows) => {
     const below = (p, m) => under(p, values) || (m == missingKey && under(p, [...paths]));
     const listed = { ...resolved, ...Object.fromEntries(['marks', 'annotations', 'transform'].filter(k => isObject(resolved[k])).map(k => [k, [resolved[k]]])) };
     const fromSchema = schemaWarnings(listed, schema).filter(([p, m]) => !paths.has(p) && !below(p, m));
-    const warnings = [...new Set([...own, ...fromSchema].map(([p, m]) => `${p}: ${m}`))];
-    const known = new Set(warnings);
+    // [text, severity, id] of each text once
+    const findings = new Map();
+    const add = (text, severity, id) => findings.has(text) || findings.set(text, [text, severity ?? 'warning', id]);
+    [...own, ...fromSchema].forEach(([p, m, id, severity]) => add(`${p}: ${m}`, severity, id));
     // the definitions of the other values of the controls
     controls.forEach((c, i) => {
         const g = isObject(c) ? c.global : undefined;
@@ -2374,15 +2396,16 @@ const checkAs6 = (raw, rows) => {
                 return;
             let variant;
             try {
-                variant = checkResolved(authored, namesOf(authored, { ...globals, [g]: value }), rows).warnings.map(([p, m]) => `${p}: ${m}`);
+                variant = checkResolved(authored, namesOf(authored, { ...globals, [g]: value }), rows).warnings.map(([p, m, id, severity]) => [`${p}: ${m}`, severity, id]);
             } catch (error) {
-                variant = [error.message];
+                variant = [refused(error)];
             }
-            variant.filter(w => !known.has(w)).forEach(w => {
-                known.add(w);
-                warnings.push(`controls[${i}].values[${j}] > ${w}`);
+            variant.filter(([w]) => !findings.has(w)).forEach(([w, severity, id]) => {
+                // (the text of the value of the definition is the one of this value too)
+                findings.set(w, null);
+                add(`controls[${i}].values[${j}] > ${w}`, severity, id);
             });
         });
     });
-    return warnings;
+    return [...findings.values()].filter(Boolean);
 };

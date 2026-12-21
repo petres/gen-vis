@@ -3,6 +3,7 @@ export { createStore };
 import { distinctValues, prepareData, sourceRows, updateData, updateDataValues } from "@/utils/data";
 import { scaleDef } from "@/utils/normalize";
 import { warnOnce } from "@/utils/warn";
+import { fail, say } from "@/utils/messages";
 import { applyTransforms, dateColumns } from "@/utils/transform";
 import { applyResolved, formatOf, languageOf } from "@/utils/def";
 import { fillHtml, fillText } from "@/utils/templates";
@@ -155,7 +156,7 @@ class Store {
         try {
             return this.locale.number.format(format);
         } catch (error) {
-            throw new Error(`${m ? `dims.${name}.format` : 'format'}: '${format}' is no d3 format of numbers (${error.message}), e.g. ",.0f"`, { cause: error });
+            throw fail(m ? `dims.${name}.format` : 'format', 'numberFormat', format, error.message);
         }
     }
 
@@ -198,7 +199,7 @@ class Store {
         const scope = html ? { ...this.scope, ...Object.fromEntries(Object.entries(this.scope).filter(([, v]) => typeof v == 'string').map(([k, v]) => [k, escapeHtml(v)])) } : this.scope;
         const unknown = refNames(t).filter(n => typeof n == 'string' && !Object.hasOwn(scope, n));
         if (unknown.length > 0)
-            warnOnce(this, `text:${JSON.stringify(t)}`, `the text "=${formatExpression(t)}" names ${unknown.map(n => `'${n}'`).join(', ')}, `
+            warnOnce(this, `text:${JSON.stringify(t)}`, `expression "=${formatExpression(t)}": ${unknown.map(n => say('reference', n, '')).join(', ')}, `
                 + `no global (of "globals" or a control) and no size (totalWidth): no value`);
         const v = evaluate(t, scope);
         return v === null || v === undefined ? '' : String(v);

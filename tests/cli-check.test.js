@@ -63,7 +63,7 @@ describe('gen-vis check', () => {
         expect(lines.map(l => l.slice(typos.length + 2))).toEqual(expect.arrayContaining([
             "titel: unknown key, did you mean 'title'?",
             expect.stringMatching(/^dims\.\w+\.column: 'Jahrr' is not a column of the data, did you mean 'Jahr'\?$/),
-            "marks[0].type: unknown type 'lines' of the coordinate system 'cartesian', did you mean 'line'?",
+            "marks[0].type: unknown mark type 'lines', did you mean 'line'?",
             "marks[0].stak: unknown key, did you mean 'stack'? (other keys are attributes of the elements)",
             "marks[0].strok-width: no attribute of svg, did you mean 'stroke-width'?",
         ]));

@@ -21,13 +21,13 @@ describe('the messages of the draw', () => {
     test('an unknown mark type, of a typo the name it probably is', async () => {
         expect(await errorOf(def({ marks: { type: 'lines', by: 'land' } }))).toBe("marks[0].type: unknown mark type 'lines', did you mean 'line'?");
         expect(await errorOf(def({ marks: [{ type: 'line' }, { type: 'pont' }] }))).toBe("marks[1].type: unknown mark type 'pont', did you mean 'point'?");
-        expect(await errorOf(def({ marks: { type: 'wiggle' } }))).toBe("marks[0].type: unknown mark type 'wiggle', e.g. 'line', 'bar' or 'point'");
+        expect(await errorOf(def({ marks: { type: 'wiggle' } }))).toBe("marks[0].type: unknown mark type 'wiggle', expected one of 'circle', 'line', 'rect', 'text', 'area', 'rule', 'bar', 'point', 'label', 'cell', 'tick'");
     });
 
     test('an error of a mark type names the mark, also by its id', async () => {
         const bars = { type: 'bar', id: 'bars', by: 'land' };
         expect(await errorOf(def({ marks: [{ type: 'line' }, bars] })))
-            .toBe(`marks[1] ('bars'): the bars of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orientation": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
+            .toBe(`marks[1] ('bars'): the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`);
     });
 
     test('the errors of the load and of the scales name the parts of the definition, not the engine', async () => {
@@ -43,7 +43,7 @@ describe('the messages of the draw', () => {
     test('a format of numbers which d3 has not names its dim', async () => {
         const d = def();
         d.dims.y.format = '%,.0f';
-        expect(await errorOf(d)).toMatch(/^dims\.y\.format: '%,\.0f' is no d3 format of numbers \(invalid format: %,\.0f\), e\.g\. ",\.0f"$/);
+        expect(await errorOf(d)).toMatch(/^dims\.y\.format: '%,\.0f' is no d3 format of numbers \(invalid format: %,\.0f\), a time format is one of a date dim, "type": "date", e\.g\. ",\.0f"$/);
     });
 
     test('the facets of an unknown dim and of one without categories', async () => {

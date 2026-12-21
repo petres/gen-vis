@@ -325,6 +325,30 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
 
 ### Check and messages
 
+- D9, E9: one catalogue of the messages the draw and the check share (`src/utils/messages.js`, by an
+  id): the draw throws or warns them, the check reports them in the same words, so a mistake reads
+  the same in the chart, the console and `gen-vis check`. An unknown mark type, annotation type,
+  dim (of `by`, of facets), transform, scale, scheme, interpolator, interval, coordinate system or
+  locale, a format of numbers d3 has not, a size which is no number of pixels, bars without a width
+  on a continuous scale, the facets without a dim, a channel of no dim and no column, an annotation
+  type a coordinate system has not, an unknown reference of a text: e.g.
+  `transform[0].type: unknown transform 'rollin', did you mean 'rolling'?` in both (the draw said
+  `Unknown transform 'rollin', expected one of` 18 names, without a path), `dims.y.scale.type:
+  unknown scale ...` (the draw said `dims.y.scale: Unknown scale`), `dims.country.scheme: unknown
+  scheme 'Tableau', did you mean 'Tableau10'?`, `marks[0].type: unknown mark type 'lines', did you
+  mean 'line'?` (the check said `unknown type 'lines' of the coordinate system 'cartesian'`); a name
+  in another case is a "did you mean" (the check said `use 'RdYlGn'`). The check of a log scale is
+  `logProblems` of the draw. No internal names in messages: an unknown annotation type is
+  `annotations[0].type: unknown annotation type 'lien', did you mean 'line'?` (the draw said
+  `marks[1].type: unknown mark type 'annotation:lien'`), the warnings of annotations name their
+  path, a misspelt key of an annotation is `annotations[0].lable: unknown key, did you mean
+  'label'?` (was `unknown dim 'lable'`), a part of an expression of a channel is the channel as
+  written (`marks[0].y: expression "=@y:scaled:start + ...": unknown reference ...`, was
+  `marks[0].cy.+[0]`). Messages start in lower case. The first load is 0.54 kB gzip / 0.51 kB brotli
+  larger (110.93 / 97.69 kB; budget 110.4 → 111.0, 97.2 → 97.7): the texts which the draw has now
+  in the words of the check (a "did you mean" of every unknown name, the dims of bars without a
+  width); the check part 0.14 kB (budget 47.7 → 47.9).
+
 ### Tests and tools
 
 - The probes of the review (P1–P5 of D1, D2, D5, D7) are tests (`tests/v6-drift.test.js`), each

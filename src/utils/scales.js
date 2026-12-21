@@ -4,6 +4,7 @@ import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
 import { continuous, convert } from "@/utils/data";
 import { comparison } from "@/utils/values";
+import { fail } from "@/utils/messages";
 
 // the position of a value of the name of a reference, the part after the
 // dim, e.g. "scaled:-5" or "scaled:2.5e-3" of "@y:scaled:2.5e-3": a number
@@ -91,7 +92,7 @@ const schemeRange = scaleDef => {
     const n = scaleDef.classes ?? (scaleDef.type == 'threshold' ? scaleDef.domain.length + 1 : 5);
     const colors = d3.schemeColors(scaleDef.scheme, n);
     if (!colors)
-        throw new Error(`Unknown scheme '${scaleDef.scheme}', e.g. 'Blues' or 'Tableau10'`);
+        throw fail('.scheme', 'scheme', scaleDef.scheme, d3.schemeNames);
     return colors;
 };
 
@@ -362,7 +363,7 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
     if (period && extent)
         extent = [extent[0], +period.offset(extent[1])];
     else if (!period && dim.interval !== undefined && dim.type == 'date' && ['time', 'utc'].includes(scaleDef.type))
-        throw new Error(`Unknown interval '${dim.interval}' of '${name}', expected minute, hour, day, week, month, quarter, half, year or a number of them, e.g. "6 months"`);
+        throw fail(`dims.${name}.interval`, 'interval', dim.interval);
     // the extent of the data includes the values of `include`, e.g. 0 or
     // 100, around `center` it is symmetric, e.g. of 0 of changes
     // a value of the definition as the ones of the data, e.g. a date or a category as a string
@@ -397,14 +398,14 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
 
     const scale = d3.named(d3.scales, scaleDef.type);
     if (!scale)
-        throw new Error(`Unknown scale '${scaleDef.type}', e.g. 'linear', 'time' or 'band'`);
+        throw fail('.type', 'scale', scaleDef.type, d3.scaleNames);
     const s = scale();
 
     // the colors of sequential and diverging scales, e.g. "Blues"
     if (scaleDef.interpolator) {
         const interpolator = d3.interpolator(scaleDef.interpolator);
         if (!interpolator)
-            throw new Error(`Unknown interpolator '${scaleDef.interpolator}', e.g. 'Blues' or 'RdYlGn'`);
+            throw fail('.interpolator', 'interpolator', scaleDef.interpolator, d3.interpolatorNames);
         s.interpolator(interpolator);
     }
 

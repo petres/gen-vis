@@ -3,6 +3,7 @@ export { getLocale, loadLocale, checkLocale, localeNames, hasLocale };
 import * as d3 from "@/utils/d3";
 import { lazy } from "@/utils/lazy";
 import { localeBase } from "@/schema/defaults";
+import { fail } from "@/utils/messages";
 
 // d3 locale definitions, see d3.formatLocale and d3.timeFormatLocale
 const locales = {
@@ -119,7 +120,7 @@ const checkLocale = tag => {
         // an invalid tag
     }
     if (supported.length == 0)
-        throw new Error(`Unknown locale '${tag}', expected one of ${localeNames.map(n => `'${n}'`).join(', ')} or a language of Intl, e.g. 'fr'`);
+        throw fail('locale', 'locale', tag, localeNames);
 };
 
 // a locale which can be used: a built-in one or a loaded one of Intl, e.g.

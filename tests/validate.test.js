@@ -26,7 +26,7 @@ const base = () => ({
 
 test('the facets need a known dim', () => {
     expect(validateDef({ ...base(), facets: { by: 'c' } })).toEqual([]);
-    expect(validateDef({ ...base(), facets: { by: 'z' } })).toEqual([`facets.by: unknown dim 'z', expected one of 'x', 'y', 'c'`]);
+    expect(validateDef({ ...base(), facets: { by: 'z' } })).toEqual([`facets.by: unknown dim 'z', the dims are 'x', 'y', 'c'`]);
     expect(validateDef({ ...base(), facets: { by: ['c'] } })).toEqual([`facets.by: expected the name of a dim`]);
 });
 
@@ -214,7 +214,7 @@ describe('validateDef', () => {
         expect(validateDef(def)).toEqual([]);
 
         def.marks = { type: 'cartesian:bar' };
-        expect(validateDef(def)).toEqual([`marks[0].type: not available in the coordinate system 'test:coord'`]);
+        expect(validateDef(def)).toEqual([`marks[0].type: the mark type 'cartesian:bar' is not available in the coordinate system 'test:coord'`]);
         delete coords['test:coord'];
     });
 
@@ -223,7 +223,7 @@ describe('validateDef', () => {
         def.dims.c.scheme = 'testHouse';
         def.dims.y.scale = { type: 'quantize', scheme: 'TestHouse' };
         expect(validateDef(def)).toEqual([
-            "dims.y.scale.scheme: unknown scheme 'TestHouse', e.g. 'Blues'",
+            "dims.y.scale.scheme: unknown scheme 'TestHouse', e.g. 'Tableau10'",
             "dims.c.scheme: unknown scheme 'testHouse', e.g. 'Tableau10'",
         ]);
         registerScheme('testHouse', ['#000', '#FFF']);
@@ -233,7 +233,7 @@ describe('validateDef', () => {
     test('registered mark types', () => {
         const def = base();
         def.marks.type = 'test:type';
-        expect(validateDef(def)).toEqual([expect.stringMatching(/^marks\[0\]\.type: unknown type 'test:type'/)]);
+        expect(validateDef(def)).toEqual([expect.stringMatching(/^marks\[0\]\.type: unknown mark type 'test:type'/)]);
         registerMarkType('test:type', { marks() {} });
         expect(validateDef(def)).toEqual([]);
         delete markTypes['test:type'];
@@ -252,8 +252,8 @@ describe('validateDef', () => {
         const def = base();
         def.marks = [{ ...def.marks, type: 'path', by: ['land'] }];
         expect(validateDef(def)).toEqual([
-            expect.stringMatching(/^marks\[0\]\.type: unknown type 'path'/),
-            "marks[0].by: unknown dim 'land', expected one of 'x', 'y', 'c'",
+            expect.stringMatching(/^marks\[0\]\.type: unknown mark type 'path'/),
+            "marks[0].by: unknown dim 'land', the dims are 'x', 'y', 'c'",
         ]);
     });
 
@@ -313,9 +313,9 @@ describe('validateDef', () => {
         def.dims.x.domain = [1];
         def.dims.x.scale = { type: 'threshold', scheme: 'rdylgn' };
         expect(validateDef(def)).toEqual([
-            "dims.x.scale.scheme: unknown scheme 'rdylgn', use 'RdYlGn'",
-            "dims.y.scale.interpolator: unknown interpolator 'VIRIDIS', use 'Viridis'",
-            "dims.c.scheme: unknown scheme 'TABLEAU10', use 'Tableau10'",
+            "dims.x.scale.scheme: unknown scheme 'rdylgn', did you mean 'RdYlGn'?",
+            "dims.y.scale.interpolator: unknown interpolator 'VIRIDIS', did you mean 'Viridis'?",
+            "dims.c.scheme: unknown scheme 'TABLEAU10', did you mean 'Tableau10'?",
             "legend: unknown key, a part of a dim: dims.<name>.legend",
         ]);
         // the first letter in any case is the name, e.g. tableau10
@@ -447,7 +447,7 @@ describe('validateDef', () => {
         def.dims.x.scale = { type: 'linear', interpolator: 'Blues' };
         expect(validateDef(def)).toEqual([
             "dims.x.scale.interpolator: a linear scale has no interpolator, e.g. a sequential one has",
-            "dims.y.scale.scheme: unknown scheme 'Unknown', e.g. 'Blues'",
+            "dims.y.scale.scheme: unknown scheme 'Unknown', e.g. 'Tableau10'",
             "dims.y.domain: a threshold scale needs the values between its classes",
             "geo.data: a map needs its geometry, GeoJSON or TopoJSON or their url",
             "geo.join: unknown dim 'region'",
@@ -571,8 +571,8 @@ describe('validateDef', () => {
         def.marks.highlight = { mode: 'element' };
         def.annotations = [{ type: 'band', x: [0, 1], z: 2 }, { type: 'arrow' }, { type: 'text', c: 'Wien' }];
         expect(validateDef(def)).toEqual([
-            "annotations[0].z: unknown dim 'z'",
-            "annotations[1].type: unknown type 'arrow', expected one of 'band', 'line', 'text', 'circle'",
+            "annotations[0].z: unknown dim 'z', the dims are 'x', 'y', 'c'",
+            "annotations[1].type: unknown annotation type 'arrow', expected one of 'band', 'line', 'text', 'circle'",
             "annotations[2].c: the dim has no scale",
             "marks[0].highlight.mode: unknown mode 'element', expected one of 'group', 'row'",
         ]);
@@ -583,7 +583,7 @@ describe('validateDef', () => {
         def.dims.x.scale = { orientation: 'horizontal' };
         def.annotations = [{ type: 'band' }, { type: 'text', lon: 16.4, lat: 48.2 }];
         expect(validateDef(def).sort()).toEqual([
-            "annotations[0].type: a band is not available in the coordinate system 'geo', expected one of 'text', 'circle'",
+            "annotations[0].type: the coordinate system 'geo' has no annotations of the type 'band', expected one of 'text', 'circle', it is not drawn",
             "annotations[0]: an annotation of a map needs 'lon' and 'lat'",
             "dims.x.scale.orientation: the coordinate system 'geo' has no orientations, e.g. a scale of colors has none",
         ].sort());
@@ -723,7 +723,7 @@ describe('validateDef and the schema', () => {
         expect(validateDef(def)).toEqual([
             "dims.y.scale.type: use 'linear'",
             "controls[0].values[1] > dims.y.scale.type: the positions of dates need a 'time' or a 'utc' scale",
-            "controls[0].values[2] > marks[0].by: unknown dim 'z', expected one of 'x', 'y', 'c'",
+            "controls[0].values[2] > marks[0].by: unknown dim 'z', the dims are 'x', 'y', 'c'",
             "controls[0].values[2] > geo.data: a map needs its geometry, GeoJSON or TopoJSON or their url",
         ]);
         // the values of the expressions of the globals are checked by the schema
@@ -738,21 +738,21 @@ describe('validateDef and the schema', () => {
         // an unknown coordinate system has no positions, so x and y have no scales
         const unscaled = ["marks[0].d.x: unknown reference 'x:scaled'", "marks[0].d.y: unknown reference 'y:scaled'"];
         expect(validateDef(def)).toEqual([
-            "coord: unknown coordinate system 'mine', expected one of 'cartesian', 'polar', 'geo'",
-            expect.stringMatching(/^marks\[0\]\.type: unknown type 'my:mark', expected one of 'svg:circle', /),
+            expect.stringMatching(/^coord: unknown coordinate system 'mine', expected one of 'cartesian', 'polar', 'geo'/),
+            expect.stringMatching(/^marks\[0\]\.type: unknown mark type 'my:mark', expected one of 'svg:circle', /),
             ...unscaled,
         ]);
         def.marks.type = 'cartesian:lin';
         def.coord = 'polr';
         expect(validateDef(def)).toEqual([
             "coord: unknown coordinate system 'polr', did you mean 'polar'?",
-            "marks[0].type: unknown type 'cartesian:lin', did you mean 'cartesian:line'?",
+            "marks[0].type: unknown mark type 'cartesian:lin', did you mean 'cartesian:line'?",
             ...unscaled,
         ]);
         // a type without the prefix of the coordinate system
         def.coord = 'polar';
         def.marks = { type: 'lin', by: 'c' };
-        expect(validateDef(def)).toEqual(["marks[0].type: unknown type 'lin' of the coordinate system 'polar', did you mean 'line'?"]);
+        expect(validateDef(def)).toEqual(["marks[0].type: unknown mark type 'lin', did you mean 'line'?"]);
     });
 
     test('the names of d3 in the case of the schema', () => {
@@ -860,7 +860,7 @@ describe('validateDef of the types of the rows', () => {
         // y a column of names, x of numbers: vertical bars (nothing declares y categorical) on the continuous x
         const def = { dims: { x: 'wert', y: 'land' }, marks: { type: 'bar' } };
         expect(validateDef(def, rows)).toEqual([
-            `marks[0]: the bars are vertical on the continuous scale of the dim 'x', they need a 'width' in pixels; horizontal bars along 'x' need "orientation": "horizontal" or "type": "categorical" of the dim 'y' (the orientation follows from the dims as the definition declares them, not from the types of the data)`,
+            `marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels; horizontal bars along 'x' need "orientation": "horizontal" or "type": "categorical" of the dim 'y' (the orientation follows from the dims as the definition declares them, not from the types of the data)`,
         ]);
         // declared: horizontal bars, no warning
         expect(validateDef({ ...def, dims: { x: 'wert', y: { column: 'land', type: 'categorical' } } }, rows)).toEqual([]);
@@ -871,7 +871,7 @@ describe('validateDef of the types of the rows', () => {
         expect(validateDef({ dims: { x: 'land', y: 'wert' }, marks: { type: 'bar' } }, rows)).toEqual([]);
         // two numeric dims: vertical bars on x, the general hint
         expect(validateDef({ dims: { x: 'a', y: 'b' }, marks: { type: 'bar' } }, [{ a: 1, b: 2 }])).toEqual([
-            `marks[0]: the bars are vertical on the continuous scale of the dim 'x', they need a 'width' in pixels, a categorical dim of their position or an "interval" of dates`,
+            `marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`,
         ]);
     });
 
@@ -994,9 +994,9 @@ describe('validateDef in the words of 5.0, the keys of marks and the data', () =
 
     test('the names of 5.0 of the mark types, the default attributes of a type', () => {
         expect(validateDef({ ...base(), marks: { type: 'piont' } })).toEqual([
-            "marks[0].type: unknown type 'piont' of the coordinate system 'cartesian', did you mean 'point'?"]);
+            "marks[0].type: unknown mark type 'piont', did you mean 'point'?"]);
         expect(validateDef({ ...base(), marks: { type: 'lable' } })).toEqual([
-            "marks[0].type: unknown type 'lable' of the coordinate system 'cartesian', did you mean 'label'?"]);
+            "marks[0].type: unknown mark type 'lable', did you mean 'label'?"]);
         expect(validateDef({ dims: { x: 'year' }, marks: { type: 'point' } })).toEqual([
             `marks[0]: a mark of the type 'point' reads '@y:scaled': it needs a dim 'y' with a scale (the channel y), e.g. "dims": { "y": "value" }, or the attributes which replace its defaults`]);
     });
@@ -1027,8 +1027,8 @@ describe('validateDef in the words of 5.0, the keys of marks and the data', () =
 
     test('the dims of a grid of facets are facets.by.rows and facets.by.cols, the dims of shared scales', () => {
         expect(validateDef({ ...base(), facets: { by: { rows: 'z', cols: 'q' } } })).toEqual([
-            "facets.by.rows: unknown dim 'z', expected one of 'x', 'y', 'c'",
-            "facets.by.cols: unknown dim 'q', expected one of 'x', 'y', 'c'",
+            "facets.by.rows: unknown dim 'z', the dims are 'x', 'y', 'c'",
+            "facets.by.cols: unknown dim 'q', the dims are 'x', 'y', 'c'",
         ]);
         expect(validateDef({ ...base(), facets: { by: { rows: 3 } } })).toEqual(['facets.by.rows: expected the dim of the rows of a grid']);
         expect(validateDef({ ...base(), facets: { by: 'c', scales: ['y', 'yy'] } })).toEqual(["facets.scales: unknown dim 'yy', expected one of 'x', 'y', 'c'"]);
@@ -1060,7 +1060,7 @@ describe('validateDef in the words of 5.0, the keys of marks and the data', () =
         expect(validateDef(def, rows)).toEqual(["dims.x.column: 'yaer' is not a column of the data, did you mean 'year'?"]);
         // a channel of a column which is no dim is an implicit dim of it
         expect(validateDef({ ...base(), marks: { type: 'point', x: 'year', y: 'vlaue' } }, rows))
-            .toEqual(["marks[0].y: 'vlaue' is neither a dim nor a column of the data, did you mean 'value'?"]);
+            .toEqual(["marks[0].y: no dim and no column 'vlaue' in the data, did you mean 'value'?"]);
         expect(validateDef({ ...base(), marks: { type: 'point', x: 'year', y: 'kind' } }, rows)).toEqual([]);
         // the texts of a numeric dim are no values
         const texts = [...rows, { year: 2022, value: 'n/a', land: 'Wien' }];
@@ -1093,9 +1093,9 @@ test('validateDef: zero and stacks of a log scale, which has no 0; bars on it ar
     const def = y => ({ dims: { x: { column: 'a', type: 'categorical' }, y: { column: 'v', type: 'numeric', ...y } }, marks: { type: 'bar' } });
     expect(validateDef(def({ scale: { type: 'log' } }))).toEqual([]);
     expect(validateDef(def({ zero: true, scale: { type: 'log' } }))).toEqual([
-        `dims.y.zero: a log scale has no 0, the domain cannot include it; bars and areas start at the end of the domain nearest to 0, e.g. "type": "symlog" has a 0`]);
+        'dims.y.scale: a log scale has no 0, `zero` is ignored']);
     expect(validateDef({ ...def({ scale: { type: 'log' } }), marks: { type: 'bar', by: 'c', stack: true } }).filter(w => w.startsWith('dims.y'))).toEqual([
-        `dims.y.scale.type: stacks start at 0, which a log scale has no position of, the stacked marks are not drawn, e.g. "type": "symlog" has a 0`]);
+        `dims.y.scale: stacks start at 0, which a log scale has no position of, the stacked marks are not drawn`]);
     expect(validateDef(def({ zero: true }))).toEqual([]);
 });
 
@@ -1201,7 +1201,7 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         const stacked = def({ transform: [{ type: 'year', column: 'month', as: 'year' }, { type: 'aggregate', column: 'revenue', by: ['region', 'year'], op: 'sum', rows: true }],
             dims: { x: 'year', y: 'revenue', region: 'region' }, marks: { type: 'bar', by: 'region', stack: true } });
         expect(validateDef(stacked, rows)).toEqual([
-            `marks[0]: the bars are vertical on the continuous scale of the dim 'x', they need a 'width' in pixels, a categorical dim of their position or an "interval" of dates`]);
+            `marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`]);
     });
 
     test('an annotation at a constant value outside of the values of its dim (of all rows), which is not drawn; not within the domain of the scale, of references or of other values on the scale', () => {
@@ -1294,7 +1294,7 @@ describe('the messages of the check in the words of the definition', () => {
     test('a text of a size, a title of an axis, true of a legend or a hover, no hover', () => {
         expect(validateDef({ ...base(), height: '220px', width: '50%' })).toEqual([
             'height: a number of pixels, e.g. 220, not "220px" (read as 220)',
-            'width: expected a number of pixels, e.g. 800, not "50%", the width of a page is the one of its element (CSS)',
+            'width: expected a number of pixels above 0, e.g. 300, not "50%", the width of its element is used (CSS)',
         ]);
         expect(validateDef({ ...base(), height: '=@totalWidth * 0.5' })).toEqual([]);
         const def = base();
@@ -1312,7 +1312,7 @@ describe('the messages of the check in the words of the definition', () => {
             `filter: expression "@yaer > 2000": unknown reference 'yaer', did you mean 'year'?`]);
         expect(validateDef({ ...base(), filter: '=@x:nope > 1' })).toEqual([expect.stringMatching(/^filter: expression "=@x:nope > 1": unknown reference 'x:nope'/)]);
         expect(validateDef({ marks: { type: 'point', x: 'yaer', y: 'value' } }, [{ year: 2020, value: 1 }])).toEqual([
-            "marks[0].x: 'yaer' is neither a dim nor a column of the data, did you mean 'year'?"]);
+            "marks[0].x: no dim and no column 'yaer' in the data, did you mean 'year'?"]);
     });
 });
 

@@ -127,7 +127,7 @@ describe('transforms', () => {
     });
 
     test('an unknown transform is an error', () => {
-        expect(() => applyTransforms(rows, [{ type: 'nope', column: 'value' }])).toThrow("Unknown transform 'nope'");
+        expect(() => applyTransforms(rows, [{ type: 'nope', column: 'value' }])).toThrow("transform[0].type: unknown transform 'nope'");
     });
 
     test('the columns of the data of the transforms', () => {

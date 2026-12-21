@@ -273,7 +273,7 @@ describe('Store.init', () => {
         const store = createStore();
         await store.init({ def: wrong, data: csv, check: true });
         // the places of the warnings are the ones of the definition
-        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^gen-vis inline definition: marks\[0\]\.type: unknown type 'path'/));
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^gen-vis inline definition: marks\[0\]\.type: unknown mark type 'path'/));
     });
 
     // the check reads the definition, not the normalized one, e.g. of the
@@ -296,7 +296,7 @@ describe('Store.init', () => {
         warn.mockClear();
         const wrong = { ...def, data: 'http://h/missing.csv', marks: [{ type: 'path' }] };
         await expect(createStore().init({ def: wrong, check: true })).rejects.toThrow(/Could not load/);
-        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/marks\[0\]\.type: unknown type 'path'/));
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/marks\[0\]\.type: unknown mark type 'path'/));
     });
 
     test('errors name the url', async () => {

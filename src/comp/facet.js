@@ -7,19 +7,19 @@ import { drawAxis } from "@/utils/axis";
 import { create, interruptAll, setAttr } from "@/utils/dom";
 import { markTypes, shortNames } from "@/marks";
 import { coordOf, kindOf } from "@/marks/names";
-import { markPath, similar, warnOnce, withPath } from "@/utils/warn";
+import { markPath, warnOnce, withPath } from "@/utils/warn";
+import { fail } from "@/utils/messages";
 import { inFacet, markGroups, markRows } from "@/utils/rows";
 import { el, patch, place, setText } from "@/comp/html";
 import { createLazyHover } from "@/comp/lazy-hover";
 
-// the message of an unknown mark type, of a typo the name it probably is,
+// the error of an unknown mark type, of a typo the name it probably is,
 // e.g. "line" of "lines": the names of 5.0 (also point, label, cell and tick) of
-// the coordinate system, a full name of the ones of the registry
-const unknownType = (type, coord) => {
-    const names = String(type).includes(':') ? Object.keys(markTypes).filter(t => coordOf(t) != 'annotation') : shortNames(coord);
-    const close = similar(type, names);
-    return `unknown mark type '${type}'${close !== undefined ? `, did you mean '${close}'?` : `, e.g. 'line', 'bar' or 'point'`}`;
-};
+// the coordinate system, a full name of the ones of the registry; of an
+// annotation (its mark of the engine) the one of its types
+const unknownType = (path, type, coord) => coordOf(type) == 'annotation'
+    ? fail(path, 'annotationType', kindOf(type), Object.keys(markTypes).filter(t => coordOf(t) == 'annotation').map(kindOf))
+    : fail(path, 'markType', type, String(type).includes(':') ? Object.keys(markTypes).filter(t => coordOf(t) != 'annotation') : shortNames(coord));
 
 // the elements in an element are removed
 const removeElements = node => [...node.children].forEach(c => c.remove());
@@ -208,11 +208,11 @@ const createFacet = (vis, initial, ruler = null) => {
             const path = markPath(store.def, mark);
             const coord = store.def.coord ?? 'cartesian';
             if (!Object.hasOwn(markTypes, mark.type))
-                throw new Error(`${path}.type: ${unknownType(mark.type, coord)}`);
+                throw unknownType(`${path}.type`, mark.type, coord);
             const type = markTypes[mark.type];
             // the types of a coordinate system, e.g. no bars in a map
             if (type.coords && !type.coords.includes(coord))
-                throw new Error(`${path}.type: the mark type '${mark.type}' is not available in the coordinate system '${coord}'`);
+                throw fail(`${path}.type`, 'markCoord', kindOf(mark.type), coord);
             const parent = keep(markKey(mark), () => {
                 const g = create("g");
                 // an id with spaces is several classes, e.g. "1st line"; the
