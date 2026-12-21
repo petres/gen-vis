@@ -359,6 +359,15 @@ const annotationMark = (a, path, coord, globals) => {
             mark[k] = channelValue(v, k, globals, note);
     });
     ['lon', 'lat', 'text'].filter(k => a[k] !== undefined).forEach(k => mark[k] = a[k]);
+    // a text or a circle without a value of an axis was at the start of the
+    // other one (the top, the left; of polar charts the angle 0 and the
+    // outer radius), a mark of 6 at the values of its row: the pixels of it
+    if (type !== undefined && (kind == 'text' || kind == 'circle') && a.lon === undefined && a.lat === undefined && coord != 'geo') {
+        if (mark.x === undefined)
+            mark[coord == 'polar' ? 'angle' : 'x'] = coord == 'polar' ? 0 : '=literal(0)';
+        if (mark.y === undefined)
+            mark[coord == 'polar' ? 'radius' : 'y'] = coord == 'polar' ? '@radius' : '=literal(0)';
+    }
     const label = a.labelPosition === undefined ? a.label
         : isObject(a.label) && (a.label.text !== undefined || a.label.position !== undefined) ? { ...a.label, position: a.labelPosition } : { text: a.label, position: a.labelPosition };
     if (label !== undefined)

@@ -50,6 +50,12 @@ describe('the names', () => {
             { type: 'text', x: "=literal('2024-01-01')", y: 3, text: 'T', layer: 'below', fill: 'var(--gen-vis-label-color, #444)', 'font-size': 11 },
             { type: 'point', x: 1, y: 2, layer: 'below', r: 4, fill: 'var(--gen-vis-label-color, #666)', 'stroke-dasharray': '2 2', props: { 'data-note': 'n' } }]);
         expect(migrated({ coord: 'polar', annotations: { type: 'band', x: [1, 2] } }).marks).toEqual([{ type: 'arc', x0: 1, x1: 2, layer: 'below', fill: band }]);
+        // a text or a circle without a value of an axis at the start of the other one (pixels), of polar charts the angle 0 and the outer radius
+        expect(migrated({ annotations: [{ type: 'text', x: 12, text: 'Mittag' }, { type: 'circle', y: 3 }] }).marks.map(({ type, x, y }) => ({ type, x, y })))
+            .toEqual([{ type: 'text', x: 12, y: '=literal(0)' }, { type: 'point', x: '=literal(0)', y: 3 }]);
+        expect(migrated({ coord: 'polar', annotations: { type: 'text', x: 12, text: 'Mittag' } }).marks[0]).toMatchObject({ x: 12, radius: '@radius' });
+        // (not of a part of a child, which the one of its parent completes)
+        expect(migrated({ parent: 'p.json', annotations: { id: 'a', text: 'B' } }).marks[0]).not.toHaveProperty('y');
         // a labelPosition without a label, e.g. of a label of a parent: a note
         expect(noted({ annotations: [{ type: 'line', y: 0, labelPosition: 'outside' }] })).toEqual(['annotations[0].labelPosition']);
     });
