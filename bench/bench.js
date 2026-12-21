@@ -12,8 +12,8 @@
 // `label=build@dir` takes the examples of that build from `dir` instead of
 // data/, e.g. the published 5.4.0 with the definitions of 5 against the
 // working tree with the same definitions migrated:
-//   npm run bench -- 5.4.0=<5.4.0's dist-lib/esm>@tests/v5/data 6.0=work@<migrated copy> Without builds:
-// `HEAD work`, the change of the working tree against the last commit
+//   npm run bench -- 5.4.0=<5.4.0's dist-lib/esm>@tests/v5/data 6.0=work@<migrated copy>
+// Without builds: `HEAD work`, the change of the working tree against the last commit
 // (the same build twice, if there is none: the noise). The builds run
 // interleaved per case (A B, then B A), each case on a fresh page, in one
 // browser, so the load of the machine hits them alike; the change of a
