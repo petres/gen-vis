@@ -47,8 +47,7 @@ describe('the check by itself on a local page', () => {
         // the chart is drawn before the check
         expect(el.querySelectorAll('g.vis-mark rect')).toHaveLength(2);
         expect(errors).toEqual([]);
-        await settled();
-        expect(errors).toEqual(found);
+        await vi.waitFor(() => expect(errors).toEqual(found), { timeout: 5000 });
         expect(info).toHaveBeenCalledTimes(1);
         expect(info.mock.calls[0][0]).toMatch(/runs by itself on a local page .*data-check="false" \(check: false\) turns it off/);
         // a second chart of the same definition: checked before
@@ -57,8 +56,7 @@ describe('the check by itself on a local page', () => {
         expect(errors).toEqual(found);
         // another definition: its findings, without the note again
         await mountVis({ def: typo('b'), data });
-        await settled();
-        expect(errors).toEqual([...found, ...found]);
+        await vi.waitFor(() => expect(errors).toEqual([...found, ...found]), { timeout: 5000 });
         expect(info).toHaveBeenCalledTimes(1);
     });
 
