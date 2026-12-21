@@ -132,7 +132,7 @@ describe('auto margins', () => {
         expect(ends.right).toBe(Math.ceil(6 + widest(['abcdefghij']) + 2));
         expect(ends.left).toBe(plain.left);
         // centered above a point at the top of the plot area: the top margin
-        const above = await margins({ dims, marks: [{ type: 'line' }, { type: 'text', select: 'last', text: 'x', dy: -20, 'text-anchor': 'middle', 'font-size': 12 }] });
+        const above = await margins({ dims, marks: [{ type: 'line' }, { type: 'text', select: 'last', text: 'x', dy: -20, props: { 'text-anchor': 'middle' }, 'font-size': 12 }] });
         // (the domain of y reaches a bit above the largest value)
         expect(above.top).toBeGreaterThan(20 + 0.8*12 + 2 - 8);
         expect(above.top).toBeLessThanOrEqual(Math.ceil(20 + 0.8*12 + 2));
@@ -470,7 +470,7 @@ describe('the texts of a pie beyond its slices count in the margins (review of 5
         dims: { x: { column: 'value', axis: false }, type: { column: 'type' } },
         marks: [
             { type: 'arc', by: 'type', stack: true },
-            { type: 'label', by: 'type', stack: true, anchor: 'inside', 'text-overflow': 'outside', text: '@type', 'font-size': 12 },
+            { type: 'label', by: 'type', stack: true, anchor: 'inside', props: { 'text-overflow': 'outside' }, text: '@type', 'font-size': 12 },
         ],
     });
     // the boxes of the texts in the coordinates of the facet: the plot
@@ -503,8 +503,8 @@ describe('the texts of a pie beyond its slices count in the margins (review of 5
 
     test('a pie of labels inside of its slices keeps its margins', async () => {
         const inside = { ...def(400, 300), data: undefined };
-        inside.marks[1] = { ...inside.marks[1], 'text-overflow': undefined, text: '@type' };
-        delete inside.marks[1]['text-overflow'];
+        inside.marks[1] = { ...inside.marks[1], text: '@type' };
+        delete inside.marks[1].props;
         const none = { ...inside, marks: [inside.marks[0]] };
         expect((await view(inside, data)).facets[0].margins).toEqual((await view(none, data)).facets[0].margins);
     });

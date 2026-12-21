@@ -138,7 +138,7 @@ const markProperties = {
     x0: ref('channel', 'The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default.'),
     x1: ref('channel', 'The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x); of svg:line the x of its start (pixels, e.g. "@lo:scaled").'),
     y0: ref('channel', 'The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. "lo" of an error bar.'),
-    y1: ref('channel', 'The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar.; of svg:line the y of its start.'),
+    y1: ref('channel', 'The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar; of svg:line the y of its start.'),
     lon: ref('channel', 'Of a map: the dim of the longitude of a point or a text, or an expression of the row.'),
     lat: ref('channel', 'Of a map: the dim of the latitude, or an expression of the row.'),
     x2: ref('channel', 'svg:line: the x of its end, e.g. "@hi:scaled".'),

@@ -508,8 +508,8 @@ describe('texts', () => {
     test('texts of a text mark cut or wrapped in a width', async () => {
         const def = lineDef();
         def.marks = [
-            { id: 'cut', type: 'text', select: 'first', by: 'c', x: '=literal(0)', y: '=literal(0)', text: 'a long label of a line', 'max-width': 40 },
-            { id: 'wrap', type: 'text', select: 'first', by: 'c', x: '=literal(5)', y: '=literal(0)', text: 'a long label of a line', 'max-width': 40, 'text-overflow': 'wrap', 'dominant-baseline': 'middle' },
+            { id: 'cut', type: 'text', select: 'first', by: 'c', x: '=literal(0)', y: '=literal(0)', text: 'a long label of a line', props: { 'max-width': 40 } },
+            { id: 'wrap', type: 'text', select: 'first', by: 'c', x: '=literal(5)', y: '=literal(0)', text: 'a long label of a line', props: { 'max-width': 40, 'text-overflow': 'wrap', 'dominant-baseline': 'middle' } },
         ];
         const el = await mount({ def, data: lineData });
         const cut = el.querySelector('g.vis-mark[data-mark="cut"] text');

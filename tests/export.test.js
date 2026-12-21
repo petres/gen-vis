@@ -35,7 +35,7 @@ const def = () => ({
     },
     marks: [
         { type: 'line', by: 'c' },
-        { type: 'text', by: 'c', text: '@c', 'dominant-baseline': 'middle', class: 'own', style: 'font-weight: bold' },
+        { type: 'text', by: 'c', text: '@c', props: { 'dominant-baseline': 'middle', class: 'own', style: 'font-weight: bold' } },
     ],
 });
 const data = 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,2,Tirol\n2021,3,Tirol';

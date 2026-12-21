@@ -849,7 +849,10 @@ const checkFilter = (ctx, conditions, path, known) => {
 // numeric dim along x (of a vertical line y), an interval of a date one
 const checkGaps = ({ dims, warn }, p, path) => {
     const step = `a number of a numeric dim, e.g. 1, an interval of a date one, e.g. "month" or "3 months"`;
-    if (!['line', 'area', 'cartesian:line', 'cartesian:area'].includes(p.type) || !((typeof p.gaps == 'number' && p.gaps > 0) || intervalOf(p.gaps) !== null))
+    // (of lines and areas of cartesian charts, the keys of the other types are the check of the keys, see markKeyWarnings)
+    if (!['cartesian:line', 'cartesian:area'].includes(p.type))
+        return;
+    if (!((typeof p.gaps == 'number' && p.gaps > 0) || intervalOf(p.gaps) !== null))
         return warn(`${path}.gaps`, `the step of the points of a line or an area (of cartesian charts): ${step}`);
     // the dim the points run along, x, of a categorical y and an x which is not y (see alongRows of marks/elements.js)
     const [x, y] = ['x', 'y'].map(k => refNames(p.props?.d?.[k]).map(refDim)[0]).map(n => Object.hasOwn(dims, n ?? '') ? dims[n] : undefined);
@@ -905,7 +908,7 @@ const checkMarks = ctx => {
         }
         if (p.order !== undefined && !['x', 'y', 'rows'].includes(p.order))
             warn(`${path}.order`, `the order of the points of a line or an area, 'x' or 'y' (along the dim, the default is x) or 'rows' (the order of the rows)`);
-        if (p.ends !== undefined && (!['base', 'open'].includes(p.ends) || !['line', 'cartesian:line'].includes(p.type)))
+        if (p.ends !== undefined && p.type == 'cartesian:line' && !['base', 'open'].includes(p.ends))
             warn(`${path}.ends`, `the ends of the stairs of a line of x0 and x1, 'base' (down to the base, the default) or 'open'`);
         if (p.gaps !== undefined)
             checkGaps(ctx, p, path);
@@ -2171,7 +2174,7 @@ const markKeyWarnings = (resolved, columns = null) => {
                 return `no key of a ${m.type} mark: an attribute of svg is one of its props, e.g. "props": { "${k}": ${JSON.stringify(m[k])} }`;
             const of = kindsOfKey(k);
             if (of.length)
-                return `no key of a ${m.type} mark, it is one of ${quoted(of.slice(0, 4))} marks`;
+                return `no key of a ${m.type} mark, one of ${quoted(of.slice(0, 4))}${of.length > 4 ? ', …' : ''} marks`;
             const attribute = similar(k, svgAttributes);
             return attribute !== undefined ? `unknown key, did you mean the attribute of svg '${attribute}'? (one of "props")` : `unknown key of a ${m.type} mark`;
         };
@@ -2382,9 +2385,6 @@ const optionWarnings = (m, path, type, coord, dims) => {
         out.push([`${path}.anchor`, `inside of a polar text needs "stack" (its slice of a pie) or a categorical x (its wedge of a rose), without them it is centered on its position`]);
     else if (m.anchor == 'inside' && coord == 'geo')
         out.push([`${path}.anchor`, `inside is the place in a bar or a slice of a pie, a map has none, e.g. "center"`]);
-    const dodged = kind == 'bar' || (['circle', 'text', 'rule'].includes(kind) && (m.dodge === true || typeof m.dodge == 'string'));
-    if (!off(m.dodge) && (coord != 'cartesian' || !dodged))
-        out.push(none('dodge', `the bars of cartesian charts are dodged, points, texts and rules beside them of a dim or true`));
     return out;
 };
 

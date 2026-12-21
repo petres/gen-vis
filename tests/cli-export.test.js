@@ -200,7 +200,7 @@ describe.skipIf(!browser)('gen-vis export', () => {
         // the arrowheads in the color of their marker, not context-stroke
         writeFileSync(path.join(dir, 'arrow.csv'), 'x,y\n1,1\n2,3\n3,2\n');
         writeFileSync(path.join(dir, 'arrow.json'), JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: 'arrow.csv',
-            width: 300, height: 200, dims: { x: 'x', y: 'y' }, marks: { type: 'line', stroke: '#C3423F', 'marker-end': 'arrow', highlight: { stroke: '#000000' } } }));
+            width: 300, height: 200, dims: { x: 'x', y: 'y' }, marks: { type: 'line', stroke: '#C3423F', props: { 'marker-end': 'arrow' }, highlight: { stroke: '#000000' } } }));
         const arrow = await svgOf(path.join(dir, 'arrow.json'));
         expect(arrow).toMatch(/<marker [^>]*>\s*<path [^>]*fill="#C3423F"/);
         expect(arrow).not.toMatch(/context-stroke/);

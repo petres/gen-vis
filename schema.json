@@ -1277,7 +1277,7 @@
                 },
                 "y1": {
                     "$ref": "#/definitions/channel",
-                    "description": "The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. \"hi\" of an error bar.; of svg:line the y of its start."
+                    "description": "The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. \"hi\" of an error bar; of svg:line the y of its start."
                 },
                 "lon": {
                     "$ref": "#/definitions/channel",
@@ -1780,10 +1780,7 @@
                     "if": { "properties": { "type": { "enum": ["polar:line", "polar:area"] } }, "required": ["type"] },
                     "then": {
                         "propertyNames": {
-                            "anyOf": [
-                                { "$ref": "#/definitions/markKeys" },
-                                { "enum": ["x", "y", "d", "stack", "curve", "gaps"] }
-                            ]
+                            "anyOf": [{ "$ref": "#/definitions/markKeys" }, { "enum": ["x", "y", "d", "stack", "curve"] }]
                         }
                     }
                 },

@@ -33,8 +33,8 @@ const descriptors = {
     'cartesian:area': { channels: [...xy, ...ends, 'd'], options: ['curve', 'gaps', 'stack'] },
     'cartesian:rule': { channels: [...xy, ...ends], options: ['dodge', 'orientation'] },
     'cartesian:bar': { channels: [...xy, ...ends, 'width', 'height'], options: ['stack', 'dodge', 'orientation'] },
-    'polar:line': { channels: [...xy, 'd'], options: ['curve', 'gaps', 'stack'] },
-    'polar:area': { channels: [...xy, 'd'], options: ['curve', 'gaps', 'stack'] },
+    'polar:line': { channels: [...xy, 'd'], options: ['curve', 'stack'] },
+    'polar:area': { channels: [...xy, 'd'], options: ['curve', 'stack'] },
     'polar:arc': { channels: [...xy, 'angle', 'width', 'startAngle', 'endAngle', 'innerRadius', 'outerRadius', 'padAngle', 'cornerRadius'], options: ['stack'] },
     'polar:circle': { channels: [...xy, 'angle', 'radius', 'r'], options: ['stack'] },
     'polar:text': { channels: [...xy, 'angle', 'radius', 'innerRadius', 'outerRadius', ...texts], options: ['stack', 'spread', ...labels] },
@@ -68,8 +68,9 @@ const keysOf = (type, written, own = undefined) => {
 const writtenKeys = (written, types) => [...new Set(types.flatMap(t => keysOf(t, written) ?? []))];
 
 // the kinds of the mark types and the names of 5.0 a key is one of, e.g.
-// "point" and "circle" of "r"
-const kindsOfKey = key => [...new Set([...Object.keys(descriptors).filter(t => keysOf(t, t).includes(key)).map(t => t.slice(t.indexOf(':') + 1)),
+// "circle" of "r" (the ones of the coordinate systems before the elements of svg)
+const kindsOfKey = key => [...new Set([...Object.keys(descriptors).filter(t => keysOf(t, t).includes(key)).sort((a, b) => a.startsWith('svg:') - b.startsWith('svg:'))
+    .map(t => t.slice(t.indexOf(':') + 1)),
     ...Object.keys(aliasOf).filter(a => keysOf('', a, []).includes(key) && !keysOf('', '', []).includes(key))])];
 
 // the attributes of svg (and of gen-vis, e.g. text, max-width and the

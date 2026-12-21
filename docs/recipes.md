@@ -173,8 +173,8 @@ else beside it (`text-overflow: "outside"`).
     },
     "marks": [
         {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6"},
-        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6", "text-overflow": "outside",
-         "text": "@x:formatted", "font-size": 12, "pointer-events": "none"}
+        {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6",
+        "props": {"text-overflow": "outside", "pointer-events": "none"}, "text": "@x:formatted", "font-size": 12}
     ]
 }
 ```
@@ -246,7 +246,8 @@ value of the other entry leaves it out).
     "annotations": {"type": "line", "y": "=match(@values, {index: 100})"},
     "marks": [
         {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
-        {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6, "dominant-baseline": "middle", "text": "@name", "font-size": 12,
+        {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6,
+        "props": {"dominant-baseline": "middle"}, "text": "@name", "font-size": 12,
             "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"}
     ]
 }
@@ -528,8 +529,8 @@ left out, the labels are the values.
     "marks": [
         {"type": "line", "by": ["country", "trend"], "stroke-width": 2, "stroke-opacity": 0.85, "highlight": {"stroke-width": 3.5}, "others": {"opacity": 0.25}},
         {"type": "point", "by": ["country", "trend"], "r": 4, "stroke": "white", "stroke-width": 1.5, "others": {"opacity": 0.25}},
-        {"type": "text", "by": ["country", "trend"], "select": "last", "spread": 13, "dx": 8, "dominant-baseline": "middle", "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
-        {"type": "text", "by": ["country", "trend"], "select": "first", "spread": 13, "dx": -8, "dominant-baseline": "middle", "text-anchor": "end", "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
+        {"type": "text", "by": ["country", "trend"], "select": "last", "spread": 13, "dx": 8, "props": {"dominant-baseline": "middle"}, "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
+        {"type": "text", "by": ["country", "trend"], "select": "first", "spread": 13, "dx": -8, "props": {"dominant-baseline": "middle", "text-anchor": "end"}, "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
     ]
 }
 ```
@@ -653,10 +654,11 @@ middle (a text at `"x": 0` of the rows of the right side).
     "annotations": {"type": "line", "x": 0, "layer": "above", "props": {"stroke": "#5F6670"}},
     "marks": [
         {"type": "bar", "by": "answer", "stack": "diverging", "stroke": "white", "stroke-width": 0.5},
-        {"type": "text", "by": "answer", "stack": "diverging", "anchor": "inside", "font-size": 10, "fill": "@text", "pointer-events": "none",
-         "text": "=if(@answer == 'Fair', '', format(@share, '.0%'))"},
+        {"type": "text", "by": "answer", "stack": "diverging", "anchor": "inside", "font-size": 10, "fill": "@text",
+        "props": {"pointer-events": "none"}, "text": "=if(@answer == 'Fair', '', format(@share, '.0%'))"},
         {"type": "text", "filter": "@answer == 'Fair' and @side == 'right'", "x": 0, "anchor": "center", "font-size": 10, "fill": "#222",
-         "pointer-events": "none", "text": "=format(@share, '.0%')"}
+        "props": {"pointer-events": "none"},
+         "text": "=format(@share, '.0%')"}
     ]
 }
 ```
@@ -692,10 +694,11 @@ years (`"format": "%Y"`) once, at their first tick.
     "marks": [
         {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
         {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x0": "start", "x1": "end",
-            "stroke": "#C3423F", "stroke-width": 1.5, "marker-start": "arrow", "marker-end": "arrow"},
+            "stroke": "#C3423F", "stroke-width": 1.5,
+        "props": {"marker-start": "arrow", "marker-end": "arrow"}},
         {"type": "text", "data": [{"x": "2022-06-01", "y": 30, "note": "Energy crisis"}], "text": "@note", "anchor": "top",
             "fill": "#C3423F", "font-size": 12, "font-weight": "bold"},
-        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "marker-end": "arrow"},
+        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "props": {"marker-end": "arrow"}},
         {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11}
     ]
 }

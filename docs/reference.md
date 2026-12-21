@@ -162,11 +162,39 @@ See [definition.md](definition.md#marks).
 | `x` | dim, number or expression | the dim x | The dim of the horizontal position (x by default); a number or an expression which reads no pixels is a value on the scale of x, an expression of pixels (e.g. "=@x:scaled + 4", "=@plot:left") the position, "=literal(n)" n pixels. |
 | `y` | dim, number or expression | the dim y | The dim of the vertical position (y by default); a number or an expression which reads no pixels is a value on the scale of y, an expression of pixels (e.g. "=@y:scaled - 4", "=@plot:top") the position, "=literal(n)" n pixels. |
 | `x0` | dim, number or expression | 0 (bars, areas) | The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default. |
-| `x1` | dim, number or expression |  | The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x). |
+| `x1` | dim, number or expression |  | The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x); of svg:line the x of its start (pixels, e.g. "@lo:scaled"). |
 | `y0` | dim, number or expression | 0 (bars, areas) | The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. "lo" of an error bar. |
-| `y1` | dim, number or expression | the value of y | The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar. |
+| `y1` | dim, number or expression | the value of y | The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar; of svg:line the y of its start. |
 | `lon` | dim, number or expression |  | Of a map: the dim of the longitude of a point or a text, or an expression of the row. |
 | `lat` | dim, number or expression |  | Of a map: the dim of the latitude, or an expression of the row. |
+| `x2` | dim, number or expression |  | svg:line: the x of its end, e.g. "@hi:scaled". |
+| `y2` | dim, number or expression |  | svg:line: the y of its end. |
+| `cx` | value |  | svg:circle: the x of the center in pixels, instead of the one of x, e.g. "=@x:scaled + 4". |
+| `cy` | value |  | svg:circle: the y of the center in pixels, instead of the one of y. |
+| `r` | value |  | Points: the radius in pixels, 3 by default, or a dim which is not categorical, its scaled value (a radius from 0, so the areas are the ones of the values), e.g. "r": "pop" of a sqrt scale with a range [0, 20]. |
+| `width` | value |  | Bars: the width of vertical ones in pixels, needed on a continuous position (no band), e.g. 8; cell and rect: the width (the band of x by default); polar arcs: the width of the angle in radians (the band of the angle by default). |
+| `height` | value |  | Bars: the height of horizontal ones in pixels, needed on a continuous position; cell and rect: the height (the band of y by default). |
+| `d` | map |  | Lines and areas: the points of the path, a position of a row, replacing the ones of the channels, e.g. { "y0": "@lo:scaled" } of an area, of polar ones { "innerRadius": "=@radius * 0.3" }. |
+| `angle` | value |  | Polar marks: the angle of a point, a text or the middle of an arc in radians, instead of the one of x, e.g. "@x:scaled". |
+| `radius` | value |  | Polar points and texts: the radius in pixels, instead of the one of y. |
+| `startAngle` | value |  | Polar arcs: the start of the angle in radians, with endAngle instead of angle and width. |
+| `endAngle` | value |  | Polar arcs: the end of the angle in radians. |
+| `innerRadius` | value |  | Polar arcs: the inner radius in pixels, the one of the plot (its hole) by default; texts inside a slice of a pie: the inner edge of the slice. |
+| `outerRadius` | value |  | Polar arcs: the outer radius in pixels, the one of the plot by default; texts inside a slice of a pie: its outer edge. |
+| `padAngle` | value |  | Polar arcs: the gap between neighbouring arcs in radians, e.g. 0.01. |
+| `cornerRadius` | value |  | Polar arcs: the radius of their corners in pixels. |
+| `text` | value |  | Texts: the text of a row, an expression or a template of the row and the globals, e.g. "@y:formatted", "=format(@y, ',.0f')" or "{name}: {y}"; a text without one is empty. |
+| `font-size` | value |  | Texts: the size of the font in pixels, or a dim which is not categorical, its scaled value. |
+| `font-weight` | value |  | Texts: the weight of the font, e.g. "bold" or 600. |
+| `dx` | value |  | Texts: a shift along x in pixels (or em), e.g. 6 of labels at the ends of lines. |
+| `dy` | value |  | Texts: a shift along y in pixels or em, e.g. "0.35em". |
+| `fill` | value |  | The color of the inside: a color of CSS, a dim (of categories their colors, the dim is a group of `by`; else its scale of colors, e.g. "fill": "value" of a heatmap or a map), "@color" (the color of the category, by default of bars, areas, arcs and points), null or "none" none. |
+| `stroke` | value |  | The color of the line: as fill, by default "@color" of lines and rules. |
+| `opacity` | value |  | The opacity of the elements from 0 to 1, or a dim which is not categorical, its scaled value. |
+| `stroke-width` | value |  | The width of the line in pixels, or a dim which is not categorical, its scaled value. |
+| `fill-opacity` | value |  | The opacity of the fill from 0 to 1, e.g. 0.3 of an area under a line. |
+| `stroke-opacity` | value |  | The opacity of the line from 0 to 1. |
+| `stroke-dasharray` | value |  | The dashes of the line, e.g. "4 2" or "@dash" of the props of the categories. |
 | `stack` | boolean \| `"diverging"` \| expression \| object \| condition |  | Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end; "diverging" stacks all rows, the negative values in the reverse order: the categories run in their order from the negative end to the positive one, e.g. the answers of a Likert scale; { "by": dim } at the positions of another dim, e.g. the classes of a bin. Every stacked mark draws its stacks, also of a second value dim. Lines, points and texts are placed on the stack of the bars, areas and arcs of their dim (a text at the end of its segment, centered in its middle), without one they stack the dim themselves; another mark (an element of svg) stacks the dims of the stacks it reads, e.g. "@y:end:scaled". |
 | `dodge` | boolean \| string |  | Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot; texts, points and rules (true or a dim): at the middle of the slot of their category, e.g. labels or error bars of dodged bars. |
 | `spread` | number |  | Texts: the texts are moved apart to at least this distance in pixels (vertically, of polar charts along the radius), e.g. labels at the ends of lines. |
@@ -194,6 +222,7 @@ See [definition.md](definition.md#marks).
 | `before` | string |  | Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them. |
 | `highlight` | object |  | The attributes of the elements of the category of the hover or of the entry of the legend, e.g. { "stroke-width": 3 }, mode: the elements of the category (group, default) or only the one of its row (row), e.g. a segment of a stacked bar. |
 | `others` | map |  | The attributes of the other elements of the mark while an element is highlighted, e.g. { "opacity": 0.3 }. |
+| `props` | attributes |  | The other attributes of svg of the elements of the mark, with values as its keys (a value, an expression of the row, ...), e.g. { "dominant-baseline": "middle", "pointer-events": "none" }, also data-* and aria-*; nested ones, e.g. d of a path, are merged into the defaults. |
 
 ## An annotation (`annotations[]`)<a id="annotation"></a>
 

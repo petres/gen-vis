@@ -1259,7 +1259,7 @@ export type Mark =
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'd' | 'stack' | 'curve' | 'gaps'> & { type: 'cartesian:area' | 'area' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'dodge' | 'orientation'> & { type: 'cartesian:rule' | 'rule' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'width' | 'height' | 'stack' | 'dodge' | 'orientation'> & { type: 'cartesian:bar' | 'bar' })
-    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'd' | 'stack' | 'curve' | 'gaps'> & { type: 'polar:line' | 'polar:area' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'd' | 'stack' | 'curve'> & { type: 'polar:line' | 'polar:area' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'width' | 'angle' | 'startAngle' | 'endAngle' | 'innerRadius' | 'outerRadius' | 'padAngle' | 'cornerRadius' | 'stack'> & { type: 'polar:arc' | 'arc' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'r' | 'angle' | 'radius' | 'stack'> & { type: 'polar:circle' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'angle' | 'radius' | 'innerRadius' | 'outerRadius' | 'text' | 'font-size' | 'font-weight' | 'dx' | 'dy' | 'stack' | 'spread' | 'anchor' | 'place' | 'fit' | 'overlap' | 'halo'> & { type: 'polar:text' })
@@ -1353,7 +1353,7 @@ export interface MarkKeys {
      */
     y0?: string | number;
     /**
-     * The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar.; of svg:line the y of its start.
+     * The end of a bar, an area or a rule, e.g. the upper edge of a band; of bars and areas by default the value of y (a number on the scale of y), e.g. "hi" of an error bar; of svg:line the y of its start.
      */
     y1?: string | number;
     /**
