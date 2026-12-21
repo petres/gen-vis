@@ -1557,6 +1557,6 @@ describe('rows which are not stacked', () => {
             `marks[0].stack: expected true, "diverging" or the conditions of the rows which are stacked, e.g. { "type": "load" } or "=@type != 'load'"`,
         ]);
         wrong.marks[0].stack = { by: 'hours' };
-        expect(validateDef(wrong)).toEqual([`marks[0].stack.by: unknown dim 'hours'`]);
+        expect(validateDef(wrong)).toEqual([`marks[0].stack.by: unknown dim 'hours', the dims are 'x', 'y', 'type'`]);
     });
 });

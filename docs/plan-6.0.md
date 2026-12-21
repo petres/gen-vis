@@ -275,7 +275,8 @@ it should be on 5.4 or later before 6.0, so that it takes the same step as the o
    (−144 kB of tarball). Recommended: keep Inter (rule 1: no picture changes); the wrappers stop
    copying `fonts/`, which gets them the same saving without a change here.
 6. **The check runs by itself on `localhost` and `file:` pages** (E1). Recommended: yes. It is the
-   largest gain for an author and costs a visitor nothing.
+   largest gain for an author and costs a visitor nothing. (**done** on `v6`, also of hosts of a
+   private network; 0.33 kB gzip of the first load, see the CHANGELOG)
 7. **What 6.0 promises to extensions.** `registerMarkType` and `registerCoord` have no known user.
    D10 and D11 change what a coordinate system gets and what `mark.props` holds. Recommended: keep
    `registerMarkType` with a helper for the references of 5 for one major, and say in

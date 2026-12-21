@@ -189,14 +189,14 @@ describe('sizes of the definition in pixels', () => {
         const el = await mount({ def: def({ height: '50%' }), data });
         expect(finite(el)).toBe(true);
         expect(svgSize(el)[1]).toBe('400');
-        expect(errors).toEqual(['gen-vis inline definition: height: expected a number of pixels, e.g. 300, not "50%", 400 is used']);
+        expect(errors).toEqual(['gen-vis inline definition: height: expected a number of pixels above 0, e.g. 300, not "50%", 400 is used']);
     });
 
     test('a size of 0 or less is the default with a warning (final review of 5.0)', async () => {
         for (const height of [-100, 0]) {
             const el = await mount({ def: def({ height }), data });
             expect(svgSize(el)[1]).toBe('400');
-            expect(errors).toEqual([`gen-vis inline definition: height: expected a number of pixels above 0, not ${height}, 400 is used`]);
+            expect(errors).toEqual([`gen-vis inline definition: height: expected a number of pixels above 0, e.g. 300, not ${height}, 400 is used`]);
             errors.length = 0;
         }
     });

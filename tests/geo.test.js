@@ -103,14 +103,15 @@ describe('the errors of the geometry and the projection', () => {
     });
 });
 
-test('an annotation a map has not warns once', async () => {
+test('an annotation a map has not warns once, at its path', async () => {
     const def = mapDef();
     def.annotations = [{ type: 'band', x: [0, 1] }, { type: 'band', x: [1, 2] }, { type: 'circle', lon: 0.5, lat: 0.5 }];
     const el = await mount({ def, data: 'region,value\n01,1' });
     expect(el.querySelectorAll('.vis-annotation.vis-circle')).toHaveLength(1);
     const w = warnings().filter(e => e.includes("'band'"));
-    expect(w).toHaveLength(1);
-    expect(w[0]).toMatch(/coordinate system 'geo' has no annotations of the type 'band', only 'text', 'circle'/);
+    expect(w).toHaveLength(2);
+    expect(w[0]).toMatch(/annotations\[0\]\.type: the coordinate system 'geo' has no annotations of the type 'band', expected one of 'text', 'circle', it is not drawn$/);
+    expect(w[1]).toMatch(/^gen-vis inline definition: annotations\[1\]\.type: /);
 });
 
 describe('the place of the labels of a map', () => {

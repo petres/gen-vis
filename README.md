@@ -36,17 +36,19 @@ longer version is `data/bev/def.json`):
 
 The dims name the columns: `x` and `y` are the positions, with an axis
 each, `land` has a category per state, with a color of the scheme and a
-legend. The mark draws a line per state (`by`). The years are numbers,
+legend (a dim which colors a mark has one by default). The mark draws a line per state (`by`). The years are numbers,
 written as years (2002, no thousands separator) without a format; `zero`
 starts the axis at 0.
 The filter drops the Austria total (`ÖSTERREICH`), and `onlyData` keeps it
 out of the legend. The margins are measured of the axes, the hover lists
-the states of the year under the pointer.
+the states of the year under the pointer. Numbers and dates are written in
+German by default (`1.234.567`, `"locale": "en"` for English), annotations
+are drawn below the marks.
 
 A page which draws it:
 
 ```html
-<div class="genVis" data-def-file="def.json" data-check data-download></div>
+<div class="genVis" data-def-file="def.json" data-download></div>
 
 <script type="module">
 import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
@@ -54,15 +56,20 @@ mountGenVisByClass('genVis');
 </script>
 ```
 
-`data-check` logs the warnings of the check of the definition in the
-console, e.g. a typo of a key or a column which is not in the data, which
-otherwise often draw a wrong or an empty chart without a message; it is
-for development (the check is loaded only with it), leave it out on the
-published page.
+On a page of your own computer (`localhost`, `127.0.0.1`, a host of a
+private network or a file) the check of the definition runs by itself
+after the chart is drawn and writes what it finds to the console, e.g. a
+typo of a key or a column which is not in the data, which otherwise often
+draw a wrong or an empty chart without a message. On the published page
+it is not loaded; `data-check` runs it there too, `data-check="false"`
+nowhere. A chart whose marks draw nothing says so in the console.
 
-The `$schema` declares the definition language version (gen-vis 5).
-Editors like VS Code use it to complete and check the definition. The
-definition language is described in [docs/definition.md](docs/definition.md).
+The `$schema` declares the definition language version (gen-vis 6).
+Editors like VS Code use it to complete and check the definition. Next:
+the [card](docs/card.md) (the main keys on one page), then the
+[recipes](docs/recipes.md) (common charts); the definition language is
+described in full in [docs/definition.md](docs/definition.md), to look
+things up.
 
 ## Usage
 
@@ -102,7 +109,7 @@ dependency). All three take the same props, events and methods (see
   ```
 
 - **Browser module** for a page without a bundler, e.g. from a CDN:
-  `dist-lib/esm/gen-vis.js` (above; 113 kB gzipped at first, optional parts
+  `dist-lib/esm/gen-vis.js` (above; 111 kB gzipped at first, optional parts
   load when a chart needs them). `mountGenVisByClass(className)` mounts the
   elements with that class, the `data-` attributes are their props:
 
@@ -151,7 +158,8 @@ dependency). All three take the same props, events and methods (see
   16cm --font-size 8pt --dpi 300`) with the system's Chromium, Chrome or
   Edge. Other programs, e.g. Python or R wrappers, drive the same export
   page.
-- **Checks**: `check` warns about mistakes while you write a definition,
+- **Checks**: the check warns about mistakes while you write a definition
+  (by itself on a local page, `check` elsewhere),
   `@preschen/gen-vis/check` checks definitions in scripts, and
   the JSON Schema and TypeScript types describe the definitions.
 - **Extensions**: register your own mark types, coordinate systems
@@ -159,7 +167,7 @@ dependency). All three take the same props, events and methods (see
 
 ```sh
 npx gen-vis export data/bev/def.json bev.svg bev.png bev.pdf --width 16cm --font-size 8pt --dpi 300
-npx gen-vis check data/*/def*.json --strict   # the schema, the checks and the data, without a browser
+npx gen-vis check data/ --strict   # the definitions below data/: the schema, the checks and the data, without a browser
 ```
 
 ## Documentation

@@ -317,7 +317,7 @@ window.bench = {
             const t0 = performance.now();
             let done = false;
             const finish = error => { if (done) return; done = true; layout(); resolve({ ms: performance.now() - t0, error, index: charts.length - 1 }); };
-            const vis = gv.mountGenVisElement(el, { onRendered: () => finish(null), onError: e => finish(String(e)) });
+            const vis = gv.mountGenVisElement(el, { check: false, onRendered: () => finish(null), onError: e => finish(String(e)) });
             charts.push({ el, vis });
         });
     },

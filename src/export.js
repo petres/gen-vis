@@ -210,6 +210,8 @@ const genVisExport = async (options = {}) => {
         const shown = createGenVis(holder, {
             def: options.def ?? null, defFile: options.defUrl ?? null, data,
             globals: options.globals ?? null, state: options.state ?? null, defaults, nonce: options.nonce ?? null,
+            // (gen-vis export checks the files itself, a page of a server is local)
+            check: false,
             onRendered: done.resolve, onError: done.reject,
         }, { fixedWidth });
         shown.el.classList.add(...classes);

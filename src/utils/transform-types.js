@@ -10,6 +10,7 @@ import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
 import { madeBy, rowColumns } from "@/utils/transform-descriptors";
 import { regressionMethods, replacesRows, transformOps, windowOps, transformMin, transformSeed, transformScale, transformOffset, transformYear, transformMethod, transformDegree } from "@/utils/transform-details";
 import { getLocale } from "@/utils/locale";
+import { fail } from "@/utils/messages";
 
 /**
  * The transforms of a definition compute columns of the data in the browser,
@@ -884,7 +885,7 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
         if (t.type == 'aggregate' && producesRows(t))
             compute = aggregateRows;
         if (!compute)
-            throw new Error(`Unknown transform '${t.type}', expected one of ${Object.keys(transformTypes).map(n => `'${n}'`).join(', ')}`);
+            throw fail(`transform[${k}].type`, 'transform', t.type, Object.keys(transformTypes));
         // the rows of the filters before, by their index among them
         const index = columns.kept;
         const n = index ? index.length : base.length;

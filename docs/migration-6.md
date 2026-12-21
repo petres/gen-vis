@@ -25,6 +25,11 @@ npx gen-vis migrate data/ --check      # exit code 1 if a file would change (CI)
   reads as nothing else) and in a definition object of a page (no
   `$schema`), which 6 reads as one of 6.
 - The `$schema` of 6 is `https://unpkg.com/@preschen/gen-vis@6/schema.json`.
+- `gen-vis check` exits with 1 of an error, i.e. of what the browser does
+  not draw (an unknown mark type, dim or scale type, a scheme which is not
+  registered, ...), without `--strict`; 5 printed it as a warning and
+  exited with 0. A script (CI) which reads its exit code fails of such a
+  definition now; `--strict` still fails of a warning too.
 
 ## What changes
 

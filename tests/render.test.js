@@ -1405,7 +1405,8 @@ describe('extensions', () => {
         registerMarkType('test:store', type);
         const def = lineDef({ title: 'Title of {t}', globals: { t: 'now' } });
         def.marks = { type: 'test:store', by: 'c' };
-        const el = await mount({ def, data: lineData });
+        // (a type which draws nothing, without the hint of an empty chart)
+        const el = await mount({ def, data: lineData, check: false });
         const { store } = seen;
         expect(Object.keys(store).sort()).toEqual(['def', 'dim', 'format', 'locale', 'prop', 'rows', 'scope', 'text']);
         // the parts read as the ones of the store
@@ -1540,7 +1541,7 @@ describe('locale and font', () => {
 
     test('an unknown locale is an error', async () => {
         const el = await mount({ def: lineDef({ locale: 'xx' }), data: lineData });
-        expect(el.querySelector('.vis-error').textContent).toBe(`Unknown locale 'xx', expected one of 'de', 'en' or a language of Intl, e.g. 'fr'`);
+        expect(el.querySelector('.vis-error').textContent).toBe(`locale: unknown locale 'xx', expected one of 'de', 'en' or a language of Intl, e.g. 'fr'`);
     });
 
     test('a language of Intl, e.g. french', async () => {
@@ -1893,7 +1894,7 @@ describe('fixed bugs', () => {
         const def = stackDef();
         delete def.marks.width;
         const el = await mount({ def, data: stackData });
-        expect(el.querySelector('.vis-error').textContent).toBe(`marks[0]: the bars of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orientation": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
+        expect(el.querySelector('.vis-error').textContent).toBe(`marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`);
     });
 
     test('the hover of a band scale shows the band under the mouse', async () => {
@@ -2436,7 +2437,7 @@ describe('grids of facets', () => {
         expect(validateDef(def)).toEqual([]);
         expect(validateDef({ ...def, facets: { by: { rows: 'c', cols: 'nope' }, scales: { y: 'rows' } } })).toEqual([
             `marks[1].facet.half: expected the dim of the rows or the columns of the grid, 'c', 'nope'`,
-            `facets.by.cols: unknown dim 'nope', expected one of 'x', 'y', 'c', 'half'`, `facets.scales.y: expected 'shared', 'row' or 'col'`]);
+            `facets.by.cols: unknown dim 'nope', the dims are 'x', 'y', 'c', 'half'`, `facets.scales.y: expected 'shared', 'row' or 'col'`]);
         expect(errors).toEqual([]);
     });
 });
@@ -2674,7 +2675,7 @@ describe('the ticks of whole numbers and of periods', () => {
 
     test('an unknown interval is an error naming it, not one of the width of bars', async () => {
         const el = await mount({ def: dated('fortnight'), data: 'date,value\n2024-03-01,1\n2024-03-15,2' });
-        expect(el.querySelector('.vis-error')?.textContent ?? errors.join(' ')).toMatch(/Unknown interval 'fortnight' of 'x', expected minute, hour, day/);
+        expect(el.querySelector('.vis-error')?.textContent ?? errors.join(' ')).toMatch(/dims\.x\.interval: unknown interval 'fortnight', expected minute, hour, day/);
         errors.length = 0;
     });
 });
@@ -2841,7 +2842,7 @@ describe('legend symbols of categories (review of 4.1)', () => {
 describe('a channel of no dim and no column (review of 5.0)', () => {
     test('a named warning with the dims and the columns', async () => {
         await mount({ def: { dims: { x: 'year', y: 'value' }, marks: { type: 'point', x: 'yaer' } }, data: 'year,value\n2020,1\n2021,2' });
-        expect(errors).toContain("gen-vis inline definition: marks[0].x: no dim and no column 'yaer' in the data, the dims are 'x', 'y', the columns 'year', 'value'");
+        expect(errors).toContain("gen-vis inline definition: marks[0].x: no dim and no column 'yaer' in the data, did you mean 'year'?");
     });
     test('a reference of an attribute to a column without a dim, or to the column of a dim: a warning of the load', async () => {
         const def = { dims: { x: { column: 'a', type: 'categorical' }, y: 'b' },
@@ -2895,8 +2896,8 @@ describe('texts of expressions of other names than globals (review of 5.0)', () 
         expect(el.querySelector('.vis-title').textContent).toBe('Bevölkerung');
         expect(el.querySelector('.vis-subtitle').textContent).toBe('');
         expect(errors).toEqual([
-            `gen-vis inline definition: the text "=match(@lang, {en: 'Population'}, 'Bevölkerung')" names 'lang', no global (of "globals" or a control) and no size (totalWidth): no value`,
-            `gen-vis inline definition: the text "=match(@lang, {en: 'by state'})" names 'lang', no global (of "globals" or a control) and no size (totalWidth): no value`,
+            `gen-vis inline definition: expression "=match(@lang, {en: 'Population'}, 'Bevölkerung')": unknown reference 'lang', no global (of "globals" or a control) and no size (totalWidth): no value`,
+            `gen-vis inline definition: expression "=match(@lang, {en: 'by state'})": unknown reference 'lang', no global (of "globals" or a control) and no size (totalWidth): no value`,
         ]);
     });
 });

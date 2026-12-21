@@ -1,4 +1,4 @@
-export { createGenVis, propNames };
+export { createGenVis, propNames, localPage };
 
 import { createStore } from '@/store.js';
 import { copyOf } from '@/utils/state';
@@ -7,7 +7,8 @@ import { hashOf } from "@/utils/values";
 import { el, emitter, setText } from '@/comp/html';
 import { createVis } from '@/comp/vis';
 import { createFiles, nameOf } from '@/comp/files';
-import { watchNear } from '@/comp/near';
+import { watchNear, whenIdle } from '@/comp/near';
+import { warnOnce, warned } from '@/utils/warn';
 import '@/styles.css';
 
 // the heights of the visualisations drawn on the page by their definition,
@@ -23,8 +24,10 @@ const defaults = {
     // shows the prepared definition, its warnings are logged, see check
     debug: false,
     // the warnings of the check of the definition in the console, e.g.
-    // unknown mark types, while it is written, the check is only loaded then
-    check: false,
+    // unknown mark types, while it is written, the check is only loaded
+    // then; true before the draw, false never, null (not given) after the
+    // first draw on a local page (see localPage), else never
+    check: null,
     defFile: null,
     // an object or a JSON string
     def: null,
@@ -83,6 +86,11 @@ const styleNonce = nonce => {
 };
 
 // the events, see docs/usage.md "Events and slots"
+// a page of an author, the check runs there by itself (see the prop
+// check): a file, localhost or a host of a private network
+const localPage = () => globalThis.location?.protocol == 'file:'
+    || /^(localhost|\[::1\])$|^(127|10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d+)+$|\.localhost$/.test(globalThis.location?.hostname);
+
 const events = { onRendered: 'rendered', onError: 'error', onHover: 'hover', onSelect: 'select', 'onUpdate:state': 'update:state' };
 
 /**
@@ -316,7 +324,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
 
     // the sources of the load of the store, the ones of the props
     const sources = () => ({ def: props.def, defUrl: props.defFile, data: props.data, state: wantedState(), globals: props.globals,
-        defaults: props.defaults, check: props.check || props.debug });
+        defaults: props.defaults, check: props.check || props.debug || (props.check == null && localPage() && 'auto') });
     // the load of a visualisation still waiting (see observe) with its
     // sources, null if the props changed since, the draw loads it anew
     const prefetch = () => {
@@ -364,6 +372,10 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
             const given = sources();
             if (!await (prefetchedFor(given) ?? store.init(given)))
                 return;
+            // the check of a local page, after the draw (see the prop check)
+            const later = store.checkLater;
+            if (later)
+                whenIdle(() => removed || later());
             store.highlighted = copyOf(props.highlight);
             // the error is kept while the new definition is loaded, a
             // definition which could not be drawn is not drawn again meanwhile
@@ -390,7 +402,19 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
 
     const rendered = () => {
         measureLater();
+        hintEmpty();
         emit('rendered');
+    };
+
+    // a chart whose marks draw no element (the annotations aside) says so
+    // once, e.g. of a misspelt category or a filter which keeps no row; not
+    // of data without rows and not of rows without a position (the draw
+    // says so), nor with `check: false`
+    const hintEmpty = () => {
+        const marks = [...outer.querySelectorAll('g.vis-mark')].filter(g => !g.dataset.mark?.startsWith('annotation-'));
+        if (props.check !== false && store.rows?.length && marks.length && !marks.some(g => g.querySelector(':not(g)'))
+            && ![...warned.get(store) ?? []].some(id => id.endsWith(':missing')))
+            warnOnce(store, 'empty', 'the marks draw nothing, e.g. of a filter which keeps no row; the check names the reason (data-check)');
     };
 
     // the height of a draw is measured at the next frame, when the browser

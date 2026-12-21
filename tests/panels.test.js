@@ -230,7 +230,7 @@ describe('the check of panels', () => {
         const [a, b] = panels();
         expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, 'strok-width': 2 } }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\.strok-width: /)]);
         expect(warnings({ panels: [a, { ...b, marks: { ...b.marks, by: 'land' } }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\.by: unknown dim 'land'/)]);
-        expect(warnings({ panels: [a, { ...b, annotations: { type: 'line', z: 1 } }] })).toEqual(["panels[1].annotations.z: unknown dim 'z'"]);
+        expect(warnings({ panels: [a, { ...b, annotations: { type: 'line', z: 1 } }] })).toEqual(["panels[1].annotations.z: unknown dim 'z', the dims are 'x', 'price', 'volume', 'country'"]);
     });
 });
 

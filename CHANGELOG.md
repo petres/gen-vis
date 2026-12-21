@@ -68,7 +68,9 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   the dim was read as a color) with `"legend": "=match(@view, {winner: literal({})}, false)"`.
   The names of the dims and of the props of their categories stay inner names (a global `color`
   does not replace `@color`). The first load +0.17 kB gzip / +0.10 kB brotli (111.34 / 97.88 kB;
-  budget 111.2 → 111.4, 97.8 → 97.9).
+  budget 111.2 → 111.4, 97.8 → 97.9). D11, E3 and E7 together, merged with the messages and checks
+  of the author items: the first load +0.97 kB gzip / +0.7 kB brotli over them (112.20 / 98.78 kB;
+  budget 111.3 → 112.2, 98.1 → 98.8), the check part 49.13 kB (budget 49.5 → 49.2).
 - E6, expressions are texts: an object in a definition is always a part or a value, never an
   operator (5 read `{ "*": ["@innerWidth", 0.5] }` as an expression at some places, decided by a
   table of keys, `expressionKeys`, which is gone). The schema, the types and the docs have one
@@ -384,6 +386,88 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   / +0.09 kB brotli (115.15 / 101.17 kB; budget 115.0 → 115.2, 101.1 → 101.2).
 
 ### Check and messages
+
+- `gen-vis check` has no note of the margins of a map set by hand: a map has no axes whose texts
+  they could cut (energy-monitor had 36 such notes on 9 maps).
+- D9, E9: one catalogue of the messages the draw and the check share (`src/utils/messages.js`, by an
+  id): the draw throws or warns them, the check reports them in the same words, so a mistake reads
+  the same in the chart, the console and `gen-vis check`. An unknown mark type, annotation type,
+  dim (of `by`, of facets), transform, scale, scheme, interpolator, interval, coordinate system or
+  locale, a format of numbers d3 has not, a size which is no number of pixels, bars without a width
+  on a continuous scale, the facets without a dim, a channel of no dim and no column, an annotation
+  type a coordinate system has not, an unknown reference of a text: e.g.
+  `transform[0].type: unknown transform 'rollin', did you mean 'rolling'?` in both (the draw said
+  `Unknown transform 'rollin', expected one of` 18 names, without a path), `dims.y.scale.type:
+  unknown scale ...` (the draw said `dims.y.scale: Unknown scale`), `dims.country.scheme: unknown
+  scheme 'Tableau', did you mean 'Tableau10'?`, `marks[0].type: unknown mark type 'lines', did you
+  mean 'line'?` (the check said `unknown type 'lines' of the coordinate system 'cartesian'`); a name
+  in another case is a "did you mean" (the check said `use 'RdYlGn'`). The check of a log scale is
+  `logProblems` of the draw. No internal names in messages: an unknown annotation type is
+  `annotations[0].type: unknown annotation type 'lien', did you mean 'line'?` (the draw said
+  `marks[1].type: unknown mark type 'annotation:lien'`), the warnings of annotations name their
+  path, a misspelt key of an annotation is `annotations[0].lable: unknown key, did you mean
+  'label'?` (was `unknown dim 'lable'`), a part of an expression of a channel is the channel as
+  written (`marks[0].y: expression "=@y:scaled:start + ...": unknown reference ...`, was
+  `marks[0].cy.+[0]`). Messages start in lower case. The first load is 0.54 kB gzip / 0.51 kB brotli
+  larger (110.93 / 97.69 kB; budget 110.4 → 111.0, 97.2 → 97.7): the texts which the draw has now
+  in the words of the check (a "did you mean" of every unknown name, the dims of bars without a
+  width); the check part 0.14 kB (budget 47.7 → 47.9).
+- E2: what the draw refuses is an error of the check, not a warning: `gen-vis check` prints it as
+  `<def.json>: error: <path>: <message>`, counts it apart (`gen-vis: 11 definitions, 1 error, 5
+  warnings in 6`) and **exits with 1 of an error without `--strict`** (5 exited with 0 of every
+  finding): a script or CI step which reads its exit code fails of a definition the browser does
+  not draw. `--strict` still fails of a warning too. `--json` has `"errors"` and per finding
+  `"severity": "error"` and the `"id"` of the message of the draw; `validateDef` returns the same
+  texts with a property `findings` (severity, id, path, message); `export` prints the check's errors
+  as `check: error: ...`. See [migration-6.md](docs/migration-6.md).
+- E1: the check runs by itself on a local page: without the prop `check` (`data-check`) a chart
+  of a page of `file:`, `localhost` (also `*.localhost`), `127.0.0.1`, `[::1]` or a host of a
+  private network (`10.*`, `172.16.*`–`172.31.*`, `192.168.*`) loads the check after its first
+  draw, when the browser is idle, and writes its findings to the console, of each definition once
+  (several charts of one file are checked once), the first ones after a note which says how to
+  turn it off. Elsewhere nothing changes: a published page loads no byte of it. `check: true` checks
+  on every page before the draw (as before), `check: false` (`data-check="false"`) never; the Vue
+  component's `check` is not given by default (was `false`), the copies of the images and
+  `genVisExport` do not check. A chart whose marks draw no element of its rows (the annotations
+  aside) says so once and names the check (`the marks draw nothing, e.g. of a filter which keeps
+  no row; the check names the reason (data-check)`), not of data without rows nor after a warning
+  of rows without a position, which say more. The tests of jsdom run on `http://example.test:3000/`
+  (not a local page), the benchmark sets `check: false`. The first load is 0.33 kB gzip / 0.27 kB
+  brotli larger (111.26 / 97.96 kB; budget 111.0 → 111.3, 97.7 → 98.0): the test of the page and the
+  hint; the check part 0.21 kB (budget 47.9 → 48.1).
+- E10: the check sees six mistakes which neither it nor the draw saw (ease m22, m37, m40, m53, m61,
+  m65): lines whose points run along the categories of the dim of their groups (`"y": "country"`
+  with `"by": "country"`: each line is at one category, `dims.y: the lines run along the categories
+  of 'y' ..., e.g. "y": "gdp"`); a legend of a position of numbers (it makes the dim one of
+  categories, an axis of points); `x0` (or `x1`) of a line or an area without the other (the stairs
+  need both, it draws nothing); a color of `fill`, `stroke` or of a category which is none of CSS,
+  no dim and no column (`marks[0].stroke: 'blu' is no color of CSS (and no dim or column), the
+  element has none, did you mean 'blue'?`); the rows without a value of a categorical dim a mark
+  reads (e.g. in its `fill`), which it does not draw, some of them silently (the draw warns only of
+  all of them); a value of a `filter` (of the chart, a mark, a panel or the hover) of a categorical
+  dim which no row has (`marks[0].filter.country: 'Autria' is no value of the dim 'country' in the
+  data, the filter keeps no row of it, did you mean 'Austria'?`). The check part is 1.2 kB gzip
+  larger (49.23 kB, budget 48.1 → 49.3); the first load is unchanged.
+- E11: the check warns of the values of a column outside of a fixed `domain` of a position (`"domain":
+  [0, 1]` of shares above 1, ease ch05), whose marks are drawn beyond the plot area, over the axes,
+  unless a mark has `"clip": true` (the draw neither clips nor warns). The check part is 0.23 kB gzip
+  larger (budget 49.3 → 49.5); the first load is the same code, its brotli size moves with the names
+  (hashes) of the chunks it imports by about 0.15 kB (98.005 kB, budget 98.0 → 98.1).
+- E13: `gen-vis check <directory>` checks the definitions below it (the JSON files of a `$schema`
+  of gen-vis or a `parent`, without the ones which are a parent of another one there, e.g. a
+  shared `_base.json`, and without other JSON, e.g. data); it answered `invalid JSON: EISDIR`. A
+  wrong argument is one line instead of the whole help: an unknown option or command with the one it
+  probably is (`unknown option --stric of check, did you mean --strict? (gen-vis check --help)`,
+  `unknown command chek, did you mean check? ...`), no definition with an example; `gen-vis check
+  --help` (also `export --help`) prints the whole help of that command, without the ones of the
+  others, `gen-vis --help` all of it.
+- E12, E11: the first pages say what surprised the readers of the review: the README names the
+  version 6 of its `$schema`, the default legend, the German formats of numbers and dates
+  (`"locale": "en"` for English), annotations below the marks and the path after its example (the
+  card, the recipes, then `definition.md` to look things up); `docs/card.md` starts with these
+  defaults (also the legend of all categories, `onlyData`, and the measured margins) instead of a
+  note for maintainers (it is in `scripts/card.js`); its test allows 13,300 characters (was 13,000). `definition.md` said that unknown globals of a template are
+  warnings: only the check names them.
 
 ### Tests and tools
 

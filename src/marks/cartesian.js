@@ -8,6 +8,7 @@ import { refOf, refNames } from "@/utils/expr";
 import { scaledDimOf } from "@/utils/channels";
 import { markPath, warnOnce } from "@/utils/warn";
 import { kindOf } from "@/marks/names";
+import { fail } from "@/utils/messages";
 
 // the scale of a prop of a bar, e.g. of "@x:scaled"
 const barScale = (mark, ctx, prop, type) => {
@@ -17,10 +18,16 @@ const barScale = (mark, ctx, prop, type) => {
     return scale;
 };
 
-// the default width of the bars of a categorical scale
-const barWidth = (scale, type) => {
-    if (!scale.step)
-        throw new Error(`the ${kindOf(type)}s of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orientation": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
+// the default width of the bars of a categorical scale, of horizontal bars
+// (`horizontal`) their height, an error of a continuous one names the dim of
+// their position and of a vertical one of a categorical dim of their value the
+// dim which makes them horizontal, in the words of the check
+const barWidth = (scale, type, mark, ctx, horizontal) => {
+    if (!scale.step) {
+        const dim = p => mark && refOf(mark.props[p])?.split(':')[0];
+        const other = !horizontal && dim('y1');
+        throw fail(null, 'barWidth', kindOf(type), horizontal, dim(horizontal ? 'y' : 'x'), other && ctx.store.dim(other)?.categoryProps ? other : null);
+    }
     return barBand(scale);
 };
 
@@ -176,7 +183,7 @@ export default {
             if ('x1' in mark.props) {
                 const yScale = once(() => barScale(mark, ctx, 'y', type));
                 const periods = once(() => periodOf(mark, yScale(), 'y'));
-                const thickness = once(() => barWidth(yScale(), type));
+                const thickness = once(() => barWidth(yScale(), type, mark, ctx, true));
                 const base = once(() => baseOf(barScale(mark, ctx, 'x1', type)));
                 return perRow(groups, "rect", (v, row) => {
                     const period = periods()?.(row);
@@ -195,7 +202,7 @@ export default {
             // a vertical bar at `x`, of periods as the horizontal ones
             const xScale = once(() => barScale(mark, ctx, 'x', type));
             const periods = once(() => periodOf(mark, xScale(), 'x'));
-            const thickness = once(() => barWidth(xScale(), type));
+            const thickness = once(() => barWidth(xScale(), type, mark, ctx));
             const base = once(() => baseOf(barScale(mark, ctx, 'y1', type)));
             return perRow(groups, "rect", (v, row) => {
                 const period = periods()?.(row);

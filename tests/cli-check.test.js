@@ -3,7 +3,7 @@
 // built if it is missing or older than the sources
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { root, buildPackage } from './browser.js';
@@ -63,14 +63,20 @@ describe('gen-vis check', () => {
         expect(lines.map(l => l.slice(typos.length + 2))).toEqual(expect.arrayContaining([
             "titel: unknown key, did you mean 'title'?",
             expect.stringMatching(/^dims\.\w+\.column: 'Jahrr' is not a column of the data, did you mean 'Jahr'\?$/),
-            "marks[0].type: unknown type 'lines' of the coordinate system 'cartesian', did you mean 'line'?",
+            "error: marks[0].type: unknown mark type 'lines', did you mean 'line'?",
             "marks[0].stak: unknown key, did you mean 'stack'? (other keys are attributes of the elements)",
             "marks[0].strok-width: no attribute of svg, did you mean 'stroke-width'?",
         ]));
-        expect(r.stderr).toBe(`gen-vis: 2 definitions, ${lines.length} warnings in 1\n`);
-        expect(r.code).toBe(0);
+        // the unknown mark type is an error (the draw refuses it, E2), exit code 1 without --strict
+        expect(r.stderr).toBe(`gen-vis: 2 definitions, 1 error, ${lines.length - 1} warnings in 1\n`);
+        expect(r.code).toBe(1);
         expect((await run(['check', '--strict', typos])).code).toBe(1);
         expect((await run(['check', '--strict', 'data/bev/def.json'])).code).toBe(0);
+        // warnings alone: exit code 0, with --strict 1
+        const warned = file('warned.json', bevDef(dir, d => ({ ...d, titel: 'x' })));
+        const w = await run(['check', warned]);
+        expect([w.stdout, w.stderr, w.code]).toEqual([`${warned}: titel: unknown key, did you mean 'title'?\n`, 'gen-vis: 1 definition, 1 warning in 1\n', 0]);
+        expect((await run(['check', '--strict', warned])).code).toBe(1);
         // the data of --data instead of the one of the definition
         writeFileSync(path.join(dir, 'other.csv'), 'year,value\n2020,1\n');
         const other = await run(['check', 'data/bev/def.json', '--data', path.join(dir, 'other.csv')]);
@@ -90,7 +96,7 @@ describe('gen-vis check', () => {
         }));
         const r = await run(['check', '--json', typos, path.join(dir, 'missing.json')]);
         const out = JSON.parse(r.stdout);
-        expect(out).toMatchObject({ warnings: 2, notRead: 1 });
+        expect(out).toMatchObject({ errors: 1, warnings: 1, notRead: 1 });
         expect(out.definitions[1]).toEqual({ file: path.join(dir, 'missing.json'), error: expect.stringMatching(/does not exist/) });
         const findings = out.definitions[0].findings;
         expect(findings).toContainEqual({ severity: 'note', path: 'margins.bottom', pointer: '/margins/bottom', message: expect.stringMatching(/^34 is set by hand, not measured/) });
@@ -99,14 +105,17 @@ describe('gen-vis check', () => {
         expect(key).toMatchObject({ severity: 'warning', pointer: '/titel', message: "unknown key, did you mean 'title'?" });
         expect(key.allowed).toEqual(expect.arrayContaining(['title', 'dims', 'marks', 'facets']));
         const type = findings.find(f => f.path == 'marks[0].type');
-        expect(type.pointer).toBe('/marks/0/type');
+        expect(type).toMatchObject({ severity: 'error', id: 'markType', pointer: '/marks/0/type' });
         expect(type.allowed).toEqual(expect.arrayContaining(['line', 'bar', 'area']));
-        expect(r.stderr).toBe('gen-vis: 2 definitions, 2 warnings in 1, 1 not read\n');
+        expect(r.stderr).toBe('gen-vis: 2 definitions, 1 error, 1 warning in 1, 1 not read\n');
         expect(r.code).toBe(1);
         // the lines: the margin is a note, --strict does not fail of it
         const lines = await run(['check', '--strict', file('margins.json', bevDef(dir, d => ({ ...d, margins: { bottom: 34 } })))]);
         expect(lines.stdout).toMatch(/: note: margins\.bottom: 34 is set by hand/);
         expect(lines.code).toBe(0);
+        // a map has no axes: its margins are no note
+        const map = await run(['check', path.join(root, 'data/fti/d2-map.json')]);
+        expect(map.stdout).not.toMatch(/set by hand/);
     }, 60000);
 
     test('errors: a missing file or parent, invalid JSON, no $schema, a definition of gen-vis 4 by its keys or its $schema, also a parent', async () => {
@@ -165,9 +174,41 @@ describe('gen-vis check', () => {
         }
     });
 
+    test('a directory: its definitions below it, not their parents and no other JSON (E13)', async () => {
+        const schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
+        const sub = path.join(dir, 'site');
+        mkdirSync(path.join(sub, 'charts'), { recursive: true });
+        writeFileSync(path.join(sub, 'site.csv'), 'year,value\n2020,1\n2021,2\n');
+        writeFileSync(path.join(sub, '_base.json'), JSON.stringify({ $schema: schema, data: '../site.csv', dims: { x: { column: 'year', type: 'numeric' }, y: 'value' } }));
+        writeFileSync(path.join(sub, 'charts', 'a.json'), JSON.stringify({ parent: '../_base.json', marks: { type: 'line' } }));
+        writeFileSync(path.join(sub, 'charts', 'b.json'), JSON.stringify({ parent: '../_base.json', marks: { type: 'lines' } }));
+        // no definitions: data of JSON, a package.json
+        writeFileSync(path.join(sub, 'rows.json'), '[{"a": 1}]');
+        writeFileSync(path.join(sub, 'package.json'), '{"name": "site"}');
+        const r = await run(['check', sub]);
+        expect(r.stdout).toBe(`${path.join(sub, 'charts/b.json')}: error: marks[0].type: unknown mark type 'lines', did you mean 'line'?\n`);
+        expect(r.stderr).toBe('gen-vis: 2 definitions, 1 error, 0 warnings in 1\n');
+        expect(r.code).toBe(1);
+    });
+
+    test('wrong arguments: a short message, the option it probably is, the help of the command (E13)', async () => {
+        const option = await run(['check', 'data/bev/def.json', '--stric']);
+        expect([option.code, option.stdout, option.stderr]).toEqual([2, '', 'gen-vis: unknown option --stric of check, did you mean --strict? (gen-vis check --help)\n']);
+        expect((await run(['export', 'x.json', 'x.svg', '--widht', '10'])).stderr)
+            .toBe('gen-vis: unknown option --widht of export, did you mean --width? (gen-vis export --help)\n');
+        expect((await run(['chekc'])).stderr).toBe('gen-vis: unknown command chekc, did you mean check? the commands are export, check, migrate (gen-vis --help)\n');
+        const none = await run(['check']);
+        expect([none.code, none.stderr]).toEqual([2, 'gen-vis: no definition given, e.g. gen-vis check def.json or gen-vis check data/ (gen-vis check --help)\n']);
+    });
+
     test('the usage and the version', async () => {
         expect((await run(['check'])).code).toBe(2);
-        expect((await run(['check', '--help'])).stdout).toContain('gen-vis check <def.json>...');
+        // the whole help of check, not the one of export
+        const help = await run(['check', '--help']);
+        expect(help.code).toBe(0);
+        expect(help.stdout).toMatch(/^Usage: gen-vis check <def\.json or dir>\.\.\./);
+        expect(help.stdout).toContain('--json');
+        expect(help.stdout).not.toContain('--font-size');
         const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version;
         expect((await run(['--version'])).stdout).toBe(`gen-vis ${version}\n`);
     });

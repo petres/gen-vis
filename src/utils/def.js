@@ -1,7 +1,7 @@
 export { mergeAll, sameValue, prepareDef, applyResolved, variants, variantsOf, selectedEntry, formatOf, symbolOf, symbolShape, inLanguage, languageOf };
 
 import { deepMerge, mergeAll as mergeParts } from '@/utils/merge';
-import { ownColors, schemeColors } from '@/utils/d3';
+import { ownColors, schemeColors, schemeNames } from '@/utils/d3';
 import { comparison, isObject, sameValue } from '@/utils/values';
 import { defaultScaleType, hasCategories } from '@/utils/normalize';
 import { isMatch, operators, refNames } from '@/utils/expr';
@@ -12,6 +12,7 @@ import { namesOf } from '@/utils/resolve';
 import { fillTemplate } from '@/utils/templates';
 import { compile } from '@/utils/compile';
 import { height as defaultHeight } from '@/schema/defaults';
+import { fail } from '@/utils/messages';
 
 // arrays whose entries all have a key, an `id`, the `global` of controls or
 // the `value` of their entries, are merged by it, the first of these which
@@ -421,7 +422,7 @@ const prepareDim = (m, name, dataKeys = () => [], marks = [], symbols = {}, rank
         const given = [m.common, ...ranks, ...categories.values()].some(c => c?.color !== undefined);
         const colors = m.scheme ? schemeColors(m.scheme, keys.length) : undefined;
         if (m.scheme && !colors)
-            throw new Error(`Unknown scheme '${m.scheme}', e.g. 'Tableau10' or 'Blues'`);
+            throw fail(`dims.${name}.scheme`, 'scheme', m.scheme, schemeNames);
         const palette = colors || given ? null : ownColors('observable10', keys.length) ?? defaultColors;
         m.keys = keys;
         m.categoryProps = Object.fromEntries(keys.map((k, i) => {
