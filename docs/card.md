@@ -8,8 +8,8 @@ any other svg attribute is one of its `"props"` (`"props": { "dominant-baseline"
 a dim's categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).
 Texts in several languages are objects of language tags, e.g. `"title": { "de": "Bevölkerung", "en": "Population" }`.
 Defaults: numbers, dates and buttons in English (`"locale": "en"`: `1,234.5`; `"de"`: `1.234,5`; without a locale the one of `language`); a dim which colors a mark
-has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); annotations below the
-marks (`"layer": "above"` over them); listed `categories` first, then the other values of the data (`"fromData": false`
+has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); the marks in their
+order (`"layer": "below"` below the axes, `"above"` over the others); listed `categories` first, then the other values of the data (`"fromData": false`
 only the listed ones); the margins measured (leave them out).
 
 ## Example
@@ -48,7 +48,6 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `hover`: see `hover`
 - `dims`: see `dims.<name>`
 - `marks`: see `marks[]`
-- `annotations`: see `annotations[]`
 - `panels`: see `panels[]`
 - `facets`: see `facets`
 - `coord`: The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map)
@@ -95,11 +94,11 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 
 ## `marks[]`
 
-- `type`: The type of the mark, line, area, bar, rule, tick, point, label, text or cell of cartesian charts, arc of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ; also `circle`, `rect` (svg elements) or a full name, e.g. `polar:line`, `svg:circle`, `annotation:band`
+- `type`: The type of the mark, line, area, bar, rule, rect, tick, point, label, text or cell of cartesian charts, arc and rule of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ; also `circle` (svg elements) or a full name, e.g. `polar:line`, `svg:circle`
 - `by`: The rows are grouped by this dim or these dims, e.g. a line per category, the props of their categories are known to the attributes (@color, @name, ...)
 - `x`: The dim of the horizontal position (x by default)
 - `y`: The dim of the vertical position (y by default)
-- `y0`: The start of a bar, an area or a rule (a dim, a number on the scale of y)
+- `y0`: The start of a bar, an area, a rule or a rect (a dim, a number on the scale of y)
 - `y1`: The end of a bar, an area or a rule, e.g. the upper edge of a band
 - `stack`: Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end
 - `dodge`: Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot
@@ -109,14 +108,8 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `filter`: The rows of the mark, an expression of the row or the values of dims, see filter of the definition
 - `curve`: `linear` (default), `monotoneX`, `natural`, `catmullRom`, `basis`, `step`, `stepBefore`, `stepAfter`, `linearClosed`, `catmullRomClosed`, `basisClosed`
 - `layer`: below: below the axes and grid lines, above: above the other marks, between them by default
-
-## `annotations[]`
-
-- `type`: `band`, `line`, `text`, `circle`
-- `label`: A label of a band or a line, a text (a template of the globals) or its text and its position ({ "text", "position" })
-- `text`: The text of a text, a template of the globals
-- `layer`: Below the marks and the axes (default) or above all marks: `below` (default), `above`
-- `<dim>`, e.g. `x` or `y`: A value or a range [from, to] of the dim, a reference to a global, e.g. "@target", or an expression, null is no value, of a range the edge of the domain
+- `label`: Rules, rects and arcs: a label of each element, a text (a template of the globals) or its text and its position ({ "text", "position" }), e.g. "Projection" of a rect from a date on
+- `legend`: The name of the mark in the legend (a template of the globals), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point
 
 ## `hover`
 
@@ -159,7 +152,6 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `height`: The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1
 - `width`: The share of the column of the panel of the width of the plots, a weight
 - `marks`: see `marks[]`
-- `annotations`: see `annotations[]`
 
 ## `facets`
 

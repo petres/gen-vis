@@ -300,11 +300,7 @@ export interface GenVisDefinition {
      */
     marks?: Mark[] | `=${string}` | `@${string}` | Mark;
     /**
-     * An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }; also an expression of a global.
-     */
-    annotations?: Annotation[] | `=${string}` | `@${string}` | Annotation;
-    /**
-     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).
+     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).
      */
     panels?: Panel[];
     facets?: Facets;
@@ -716,11 +712,11 @@ export interface Dim {
      */
     format?: string | InLanguages;
     /**
-     * The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or an annotation, are read as usual (2024-06-01).
+     * The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or of a rule at a date, are read as usual (2024-06-01).
      */
     parse?: string;
     /**
-     * Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and annotations stay at their dates (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).
+     * Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and the values of the definition stay at their dates, e.g. a rule at a date (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).
      */
     interval?: string;
     scale?: Scale | Removed;
@@ -1253,14 +1249,16 @@ export interface CategoryProps1 {
 export type Mark =
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'cx' | 'cy' | 'r' | 'stack' | 'dodge' | 'orientation'> & { type: 'svg:circle' | 'circle' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x1' | 'y1' | 'x2' | 'y2' | 'stack'> & { type: 'svg:line' })
-    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'width' | 'height' | 'stack'> & { type: 'svg:rect' | 'cell' | 'rect' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'width' | 'height' | 'stack'> & { type: 'svg:rect' | 'cell' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'text' | 'font-size' | 'font-weight' | 'dx' | 'dy' | 'stack' | 'dodge' | 'spread' | 'orientation' | 'anchor' | 'place' | 'fit' | 'overlap' | 'halo'> & { type: 'svg:text' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'd' | 'stack' | 'curve' | 'gaps' | 'ends'> & { type: 'cartesian:line' | 'line' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'd' | 'stack' | 'curve' | 'gaps'> & { type: 'cartesian:area' | 'area' })
-    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'dodge' | 'orientation'> & { type: 'cartesian:rule' | 'rule' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'dodge' | 'orientation' | 'label'> & { type: 'cartesian:rule' | 'rule' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'label'> & { type: 'cartesian:rect' | 'rect' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'width' | 'height' | 'stack' | 'dodge' | 'orientation'> & { type: 'cartesian:bar' | 'bar' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'd' | 'stack' | 'curve'> & { type: 'polar:line' | 'polar:area' })
-    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'width' | 'angle' | 'startAngle' | 'endAngle' | 'innerRadius' | 'outerRadius' | 'padAngle' | 'cornerRadius' | 'stack'> & { type: 'polar:arc' | 'arc' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'width' | 'angle' | 'startAngle' | 'endAngle' | 'innerRadius' | 'outerRadius' | 'padAngle' | 'cornerRadius' | 'stack' | 'label'> & { type: 'polar:arc' | 'arc' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'label'> & { type: 'polar:rule' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'r' | 'angle' | 'radius' | 'stack'> & { type: 'polar:circle' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'angle' | 'radius' | 'innerRadius' | 'outerRadius' | 'text' | 'font-size' | 'font-weight' | 'dx' | 'dy' | 'stack' | 'spread' | 'anchor' | 'place' | 'fit' | 'overlap' | 'halo'> & { type: 'polar:text' })
     | (Pick<MarkKeys, MarkGeneralKeys> & { type: 'geo:base' | 'geo:region' | 'base' | 'region' })
@@ -1269,15 +1267,15 @@ export type Mark =
     | (Pick<MarkKeys, MarkGeneralKeys | 'object' | 'borders'> & { type: 'geo:mesh' | 'mesh' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'lon' | 'lat' | 'angle' | 'radius' | 'innerRadius' | 'outerRadius' | 'text' | 'font-size' | 'font-weight' | 'dx' | 'dy' | 'stack' | 'dodge' | 'spread' | 'orientation' | 'anchor' | 'place' | 'fit' | 'overlap' | 'halo'> & { type: 'label' | 'text' })
     | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'lon' | 'lat' | 'cx' | 'cy' | 'r' | 'angle' | 'radius' | 'stack' | 'dodge' | 'orientation'> & { type: 'point' })
-    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'dodge' | 'size' | 'orientation'> & { type: 'tick' })
+    | (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'x0' | 'x1' | 'y0' | 'y1' | 'dodge' | 'size' | 'orientation' | 'label'> & { type: 'tick' })
     | (MarkKeys & { type?: `${string}:${string}` | `=${string}` | null });
 /**
  * The keys of every mark: its options, its style and props.
  */
-export type MarkGeneralKeys = 'type' | 'id' | 'by' | 'filter' | 'data' | 'dataFormat' | 'select' | 'order' | 'layer' | 'before' | 'facet' | 'once' | 'clip' | 'highlight' | 'others' | 'fill' | 'stroke' | 'opacity' | 'stroke-width' | 'fill-opacity' | 'stroke-opacity' | 'stroke-dasharray' | 'props';
+export type MarkGeneralKeys = 'type' | 'id' | 'by' | 'filter' | 'data' | 'dataFormat' | 'select' | 'order' | 'layer' | 'before' | 'facet' | 'once' | 'clip' | 'highlight' | 'others' | 'legend' | 'fill' | 'stroke' | 'opacity' | 'stroke-width' | 'fill-opacity' | 'stroke-opacity' | 'stroke-dasharray' | 'props';
 export interface MarkKeys {
     /**
-     * The type of the mark, line, area, bar, rule, tick, point, label, text or cell of cartesian charts, arc of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ.
+     * The type of the mark, line, area, bar, rule, rect, tick, point, label, text or cell of cartesian charts, arc and rule of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ.
      */
     type?:
         | `=${string}`
@@ -1307,10 +1305,12 @@ export interface MarkKeys {
               | 'cartesian:line'
               | 'cartesian:area'
               | 'cartesian:rule'
+              | 'cartesian:rect'
               | 'cartesian:bar'
               | 'polar:line'
               | 'polar:area'
               | 'polar:arc'
+              | 'polar:rule'
               | 'polar:circle'
               | 'polar:text'
               | 'geo:base'
@@ -1318,10 +1318,6 @@ export interface MarkKeys {
               | 'geo:circle'
               | 'geo:text'
               | 'geo:mesh'
-              | 'annotation:band'
-              | 'annotation:line'
-              | 'annotation:text'
-              | 'annotation:circle'
           )
         | `${string}:${string}`;
     /**
@@ -1341,15 +1337,15 @@ export interface MarkKeys {
      */
     y?: string | number;
     /**
-     * The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default.
+     * The start of a bar, an area, a rule or a rect (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default; of a rect (of an arc of a polar chart: its angle) from the start of the band or the period of its value, the edge of the plot area without it, e.g. "=literal('2022-02-24')" of a band from a date to the end.
      */
     x0?: string | number;
     /**
-     * The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x); of svg:line the x of its start (pixels, e.g. "@lo:scaled").
+     * The end of a bar of a class of a bin, of an area, of a rule or of a rect (a number on the scale of x, of a rect to the end of the band or the period of its value); of svg:line the x of its start (pixels, e.g. "@lo:scaled").
      */
     x1?: string | number;
     /**
-     * The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. "lo" of an error bar.
+     * The start of a bar, an area, a rule or a rect (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. "lo" of an error bar; of an arc of a polar chart its inner radius, a ring.
      */
     y0?: string | number;
     /**
@@ -1593,7 +1589,7 @@ export interface MarkKeys {
      */
     order?: `=${string}` | ('x' | 'y' | 'rows');
     /**
-     * below: below the axes and grid lines, above: above the other marks, between them by default.
+     * below: below the axes and grid lines, above: above the other marks, between them by default; in its layer the marks are drawn in their order.
      */
     layer?: `=${string}` | ('below' | 'above');
     /**
@@ -1661,6 +1657,26 @@ export interface MarkKeys {
      */
     before?: string;
     /**
+     * Rules, rects and arcs: a label of each element, a text (a template of the globals) or its text and its position ({ "text", "position" }), e.g. "Projection" of a rect from a date on; the labels of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up); styled by .vis-mark-label (--gen-vis-label-color).
+     */
+    label?:
+        | {
+              /**
+               * The text of the label, a template of the globals.
+               */
+              text?: string | InLanguages;
+              /**
+               * Cartesian charts: the label inside the plot area (default: at the top of a vertical rule beside it, at the right end of a horizontal rule above it, at the top left corner of a rect) or outside of it: above the plot area, centered, of a rule or a rect of values of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.
+               */
+              position?: 'inside' | 'outside';
+          }
+        | InLanguages
+        | string;
+    /**
+     * The name of the mark in the legend (a template of the globals), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point; one entry per name, e.g. "Target" of a rule at a value.
+     */
+    legend?: string;
+    /**
      * The attributes of the elements of the category of the hover or of the entry of the legend, e.g. { "stroke-width": 3 }, mode: the elements of the category (group, default) or only the one of its row (row), e.g. a segment of a stacked bar.
      */
     highlight?: {
@@ -1700,10 +1716,12 @@ export interface MarkKeys {
         | 'cartesian:line'
         | 'cartesian:area'
         | 'cartesian:rule'
+        | 'cartesian:rect'
         | 'cartesian:bar'
         | 'polar:line'
         | 'polar:area'
         | 'polar:arc'
+        | 'polar:rule'
         | 'polar:circle'
         | 'polar:text'
         | 'geo:base'
@@ -1711,10 +1729,6 @@ export interface MarkKeys {
         | 'geo:circle'
         | 'geo:text'
         | 'geo:mesh'
-        | 'annotation:band'
-        | 'annotation:line'
-        | 'annotation:text'
-        | 'annotation:circle'
         | `${string}:${string}`
         | string
         | string[]
@@ -1817,6 +1831,17 @@ export interface MarkKeys {
         | 'inner'
         | 'outer'
         | {
+              /**
+               * The text of the label, a template of the globals.
+               */
+              text?: string | InLanguages;
+              /**
+               * Cartesian charts: the label inside the plot area (default: at the top of a vertical rule beside it, at the right end of a horizontal rule above it, at the top left corner of a rect) or outside of it: above the plot area, centered, of a rule or a rect of values of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.
+               */
+              position?: 'inside' | 'outside';
+          }
+        | InLanguages
+        | {
               mode?: 'group' | 'row';
               [k: string]: PropEntry | 'group' | 'row' | undefined;
           }
@@ -1828,94 +1853,6 @@ export interface MarkKeys {
  */
 export interface Props1 {
     [k: string]: PropEntry;
-}
-/**
- * An annotation, a band, a line, a text or a circle at values of the dims, e.g. { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" }.
- */
-export interface Annotation {
-    type: null | ('band' | 'line' | 'text' | 'circle');
-    /**
-     * The name of the annotation, a child merges its annotation of the same id into it (as the marks), null as its type removes it.
-     */
-    id?: string;
-    props?: Props;
-    /**
-     * A label of a band or a line, a text (a template of the globals) or its text and its position ({ "text", "position" }); the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up).
-     */
-    label?:
-        | {
-              /**
-               * The text of the label, a template of the globals.
-               */
-              text?: string | InLanguages;
-              /**
-               * Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.
-               */
-              position?: 'inside' | 'outside';
-          }
-        | InLanguages
-        | string;
-    /**
-     * The text of a text, a template of the globals.
-     */
-    text?: string | InLanguages;
-    /**
-     * Below the marks and the axes (default) or above all marks.
-     */
-    layer?: 'below' | 'above';
-    /**
-     * The name of the annotation in the legend (a template of the globals), with a symbol of it: a vertical line of a line at a value of x, a horizontal one of y, a box of a band, a dot of a circle; one entry per name, after the legends of the dims.
-     */
-    legend?: string;
-    /**
-     * Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them.
-     */
-    before?: string;
-    /**
-     * The facets of the annotation, a key or a list of them, all by default; of a grid also the values of the dims of its rows and columns, e.g. { "group": "Bau" } (a column, a row or a cell).
-     */
-    facet?: {
-        [k: string]: unknown;
-    };
-    /**
-     * The longitude of a map.
-     */
-    lon?: number;
-    /**
-     * The latitude of a map.
-     */
-    lat?: number;
-    /**
-     * A value or a range [from, to] of the dim, a reference to a global, e.g. "@target", or an expression, null is no value, of a range the edge of the domain.
-     */
-    [k: string]:
-        | DomainValue
-        | [DomainValue, DomainValue]
-        | null
-        | 'band'
-        | 'line'
-        | 'text'
-        | 'circle'
-        | string
-        | Props
-        | {
-              /**
-               * The text of the label, a template of the globals.
-               */
-              text?: string | InLanguages;
-              /**
-               * Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.
-               */
-              position?: 'inside' | 'outside';
-          }
-        | InLanguages
-        | 'below'
-        | 'above'
-        | {
-              [k: string]: unknown;
-          }
-        | number
-        | undefined;
 }
 /**
  * A panel, a plot of its own marks in a cell of the grid of the panels (below the one before by default), sharing x with the panels of its column and y with the ones of its row.
@@ -1949,10 +1886,6 @@ export interface Panel {
      * A mark or a list of marks drawn only in this panel; the vertical value dim of the panel is the dim of y of its first mark with one, of a panel of its row or y, the horizontal one the dim of x of one, of a panel of its column or x; the marks without y or x are on them too.
      */
     marks?: Mark[] | Mark;
-    /**
-     * An annotation or a list of them drawn only in this panel, y and x are values of the value dims of the panel.
-     */
-    annotations?: Annotation[] | Annotation;
     /**
      * The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default.
      */

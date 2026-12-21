@@ -176,24 +176,10 @@
             },
             "description": "A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. \"=match(@kind, {map: literal([...])}, literal([...]))\"."
         },
-        "annotations": {
-            "if": { "type": "array" },
-            "then": { "type": "array", "items": { "$ref": "#/definitions/annotation" } },
-            "else": {
-                "if": { "type": "string" },
-                "then": {
-                    "type": "string",
-                    "pattern": "^[=@]",
-                    "description": "An expression in its string syntax, e.g. \"=@innerWidth * 0.5\", or a reference \"@name\", e.g. to a global."
-                },
-                "else": { "$ref": "#/definitions/annotation" }
-            },
-            "description": "An annotation or a list of them, bands, lines, texts and circles at values of the dims, e.g. { \"type\": \"band\", \"x\": [\"2025-07-01\", null], \"label\": \"Schätzung\" }; also an expression of a global."
-        },
         "panels": {
             "type": "array",
             "items": { "$ref": "#/definitions/panel" },
-            "description": "Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks and annotations of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit)."
+            "description": "Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit)."
         },
         "facets": { "$ref": "#/definitions/facets" },
         "geo": {
@@ -975,12 +961,12 @@
                 },
                 "parse": {
                     "type": "string",
-                    "description": "The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or an annotation, are read as usual (2024-06-01)."
+                    "description": "The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or of a rule at a date, are read as usual (2024-06-01)."
                 },
                 "interval": {
                     "type": "string",
                     "pattern": "^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$",
-                    "description": "Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. \"6 months\": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and annotations stay at their dates (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats)."
+                    "description": "Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. \"6 months\": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and the values of the definition stay at their dates, e.g. a rule at a date (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats)."
                 },
                 "scale": {
                     "if": { "type": "object" },
@@ -1177,23 +1163,21 @@
                                             "cartesian:line",
                                             "cartesian:area",
                                             "cartesian:rule",
+                                            "cartesian:rect",
                                             "cartesian:bar",
                                             "polar:line",
                                             "polar:area",
                                             "polar:arc",
+                                            "polar:rule",
                                             "polar:circle",
                                             "polar:text",
                                             "geo:base",
                                             "geo:region",
                                             "geo:circle",
                                             "geo:text",
-                                            "geo:mesh",
-                                            "annotation:band",
-                                            "annotation:line",
-                                            "annotation:text",
-                                            "annotation:circle"
+                                            "geo:mesh"
                                         ],
-                                        "description": "The full name of a type of a coordinate system, as the name without the prefix. The svg types draw an svg element per row in any coordinate system, the others are the ones of their coordinate system, the lines and areas a path per group, geo:base all features, geo:mesh the borders of an object of TopoJSON as one path, the others an element per row. The annotation types draw an annotation per row, e.g. of events, see annotations."
+                                        "description": "The full name of a type of a coordinate system, as the name without the prefix. The svg types draw an svg element per row in any coordinate system, the others are the ones of their coordinate system, the lines and areas a path per group, geo:base all features, geo:mesh the borders of an object of TopoJSON as one path, the others an element per row."
                                     },
                                     {
                                         "type": "string",
@@ -1226,26 +1210,24 @@
                                     "cartesian:line",
                                     "cartesian:area",
                                     "cartesian:rule",
+                                    "cartesian:rect",
                                     "cartesian:bar",
                                     "polar:line",
                                     "polar:area",
                                     "polar:arc",
+                                    "polar:rule",
                                     "polar:circle",
                                     "polar:text",
                                     "geo:base",
                                     "geo:region",
                                     "geo:circle",
                                     "geo:text",
-                                    "geo:mesh",
-                                    "annotation:band",
-                                    "annotation:line",
-                                    "annotation:text",
-                                    "annotation:circle"
+                                    "geo:mesh"
                                 ]
                             }
                         }
                     },
-                    "description": "The type of the mark, line, area, bar, rule, tick, point, label, text or cell of cartesian charts, arc of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ."
+                    "description": "The type of the mark, line, area, bar, rule, rect, tick, point, label, text or cell of cartesian charts, arc and rule of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ."
                 },
                 "id": {
                     "type": "string",
@@ -1265,15 +1247,15 @@
                 },
                 "x0": {
                     "$ref": "#/definitions/channel",
-                    "description": "The start of a bar, an area or a rule (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default."
+                    "description": "The start of a bar, an area, a rule or a rect (a dim, a number on the scale of x), e.g. the start of a class of a bin, of bars and areas 0 by default; of a rect (of an arc of a polar chart: its angle) from the start of the band or the period of its value, the edge of the plot area without it, e.g. \"=literal('2022-02-24')\" of a band from a date to the end."
                 },
                 "x1": {
                     "$ref": "#/definitions/channel",
-                    "description": "The end of a bar of a class of a bin, of an area or of a rule (a number on the scale of x); of svg:line the x of its start (pixels, e.g. \"@lo:scaled\")."
+                    "description": "The end of a bar of a class of a bin, of an area, of a rule or of a rect (a number on the scale of x, of a rect to the end of the band or the period of its value); of svg:line the x of its start (pixels, e.g. \"@lo:scaled\")."
                 },
                 "y0": {
                     "$ref": "#/definitions/channel",
-                    "description": "The start of a bar, an area or a rule (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. \"lo\" of an error bar."
+                    "description": "The start of a bar, an area, a rule or a rect (a dim, a number on the scale of y); of bars and areas 0 by default, e.g. \"lo\" of an error bar; of an arc of a polar chart its inner radius, a ring."
                 },
                 "y1": {
                     "$ref": "#/definitions/channel",
@@ -1549,7 +1531,7 @@
                     "if": { "type": "string", "pattern": "^=" },
                     "then": { "type": "string", "pattern": "^=" },
                     "else": { "enum": ["below", "above"] },
-                    "description": "below: below the axes and grid lines, above: above the other marks, between them by default."
+                    "description": "below: below the axes and grid lines, above: above the other marks, between them by default; in its layer the marks are drawn in their order."
                 },
                 "facet": {
                     "description": "The facets of the mark, a key or a list of them, all by default; of a grid also the values of the dims of its rows and columns, e.g. { \"group\": \"Bau\" } (a column, a row or a cell)."
@@ -1639,6 +1621,43 @@
                     "type": "string",
                     "description": "Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them."
                 },
+                "label": {
+                    "if": { "type": "object" },
+                    "then": {
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "text": {
+                                        "if": { "type": "string" },
+                                        "then": { "type": "string" },
+                                        "else": { "$ref": "#/definitions/inLanguages" },
+                                        "description": "The text of the label, a template of the globals."
+                                    },
+                                    "position": {
+                                        "enum": ["inside", "outside"],
+                                        "description": "Cartesian charts: the label inside the plot area (default: at the top of a vertical rule beside it, at the right end of a horizontal rule above it, at the top left corner of a rect) or outside of it: above the plot area, centered, of a rule or a rect of values of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.",
+                                        "default": "inside"
+                                    }
+                                },
+                                "description": "The label and its position, e.g. { \"text\": \"Target\", \"position\": \"outside\" }.",
+                                "minProperties": 1
+                            },
+                            { "$ref": "#/definitions/inLanguages" }
+                        ]
+                    },
+                    "else": {
+                        "if": { "type": "string" },
+                        "then": { "type": "string" },
+                        "else": { "$ref": "#/definitions/inLanguages" }
+                    },
+                    "description": "Rules, rects and arcs: a label of each element, a text (a template of the globals) or its text and its position ({ \"text\", \"position\" }), e.g. \"Projection\" of a rect from a date on; the labels of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up); styled by .vis-mark-label (--gen-vis-label-color)."
+                },
+                "legend": {
+                    "type": "string",
+                    "description": "The name of the mark in the legend (a template of the globals), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point; one entry per name, e.g. \"Target\" of a rule at a value."
+                },
                 "highlight": {
                     "type": "object",
                     "additionalProperties": { "$ref": "#/definitions/propEntry" },
@@ -1677,7 +1696,7 @@
                     }
                 },
                 {
-                    "if": { "properties": { "type": { "enum": ["svg:rect", "cell", "rect"] } }, "required": ["type"] },
+                    "if": { "properties": { "type": { "enum": ["svg:rect", "cell"] } }, "required": ["type"] },
                     "then": {
                         "propertyNames": {
                             "anyOf": [{ "$ref": "#/definitions/markKeys" }, { "enum": ["x", "y", "width", "height", "stack"] }]
@@ -1746,7 +1765,18 @@
                         "propertyNames": {
                             "anyOf": [
                                 { "$ref": "#/definitions/markKeys" },
-                                { "enum": ["x", "y", "x0", "x1", "y0", "y1", "dodge", "orientation"] }
+                                { "enum": ["x", "y", "x0", "x1", "y0", "y1", "dodge", "orientation", "label"] }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["cartesian:rect", "rect"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": {
+                            "anyOf": [
+                                { "$ref": "#/definitions/markKeys" },
+                                { "enum": ["x", "y", "x0", "x1", "y0", "y1", "label"] }
                             ]
                         }
                     }
@@ -1794,6 +1824,10 @@
                                     "enum": [
                                         "x",
                                         "y",
+                                        "x0",
+                                        "x1",
+                                        "y0",
+                                        "y1",
                                         "width",
                                         "angle",
                                         "startAngle",
@@ -1802,11 +1836,18 @@
                                         "outerRadius",
                                         "padAngle",
                                         "cornerRadius",
-                                        "stack"
+                                        "stack",
+                                        "label"
                                     ]
                                 }
                             ]
                         }
+                    }
+                },
+                {
+                    "if": { "properties": { "type": { "enum": ["polar:rule"] } }, "required": ["type"] },
+                    "then": {
+                        "propertyNames": { "anyOf": [{ "$ref": "#/definitions/markKeys" }, { "enum": ["x", "y", "label"] }] }
                     }
                 },
                 {
@@ -1969,7 +2010,7 @@
                         "propertyNames": {
                             "anyOf": [
                                 { "$ref": "#/definitions/markKeys" },
-                                { "enum": ["x", "y", "x0", "x1", "y0", "y1", "dodge", "size", "orientation"] }
+                                { "enum": ["x", "y", "x0", "x1", "y0", "y1", "dodge", "size", "orientation", "label"] }
                             ]
                         }
                     }
@@ -1993,6 +2034,7 @@
                 "clip",
                 "highlight",
                 "others",
+                "legend",
                 "fill",
                 "stroke",
                 "opacity",
@@ -2007,90 +2049,6 @@
         "channel": {
             "anyOf": [{ "type": "string" }, { "type": "number" }],
             "description": "A dim by its name (a column of the data is a dim of it, of x or y without a dim x or y the dim of the axis), a number or an expression which reads no pixels (a value on the scale of the axis of the channel) or an expression of pixels, e.g. \"@y:scaled:center\", \"=literal(4)\"."
-        },
-        "annotation": {
-            "type": "object",
-            "additionalProperties": {
-                "anyOf": [
-                    { "$ref": "#/definitions/domainValue" },
-                    { "type": "array", "items": { "$ref": "#/definitions/domainValue" }, "minItems": 2, "maxItems": 2 }
-                ],
-                "description": "A value or a range [from, to] of the dim, a reference to a global, e.g. \"@target\", or an expression, null is no value, of a range the edge of the domain."
-            },
-            "description": "An annotation, a band, a line, a text or a circle at values of the dims, e.g. { \"type\": \"band\", \"x\": [\"2025-07-01\", null], \"label\": \"Schätzung\" }.",
-            "required": ["type"],
-            "properties": {
-                "type": {
-                    "if": { "type": "null" },
-                    "then": {
-                        "type": "null",
-                        "description": "Of a child: removes the annotation of its id of a parent, e.g. { \"id\": \"zero\", \"type\": null }."
-                    },
-                    "else": { "enum": ["band", "line", "text", "circle"] }
-                },
-                "id": {
-                    "type": "string",
-                    "description": "The name of the annotation, a child merges its annotation of the same id into it (as the marks), null as its type removes it."
-                },
-                "props": { "$ref": "#/definitions/props" },
-                "label": {
-                    "if": { "type": "object" },
-                    "then": {
-                        "anyOf": [
-                            {
-                                "type": "object",
-                                "additionalProperties": false,
-                                "properties": {
-                                    "text": {
-                                        "if": { "type": "string" },
-                                        "then": { "type": "string" },
-                                        "else": { "$ref": "#/definitions/inLanguages" },
-                                        "description": "The text of the label, a template of the globals."
-                                    },
-                                    "position": {
-                                        "enum": ["inside", "outside"],
-                                        "description": "Cartesian charts: the label inside the plot area (default: at the top of a vertical line beside it, at the right end of a horizontal line above it, at the top left corner of a band) or outside of it: above the plot area, centered, of a value or a range of x (e.g. boundary lines with their labels above the plot), right of it, in the middle, of one of y; the margins grow to fit it.",
-                                        "default": "inside"
-                                    }
-                                },
-                                "description": "The label and its position, e.g. { \"text\": \"Target\", \"position\": \"outside\" }.",
-                                "minProperties": 1
-                            },
-                            { "$ref": "#/definitions/inLanguages" }
-                        ]
-                    },
-                    "else": {
-                        "if": { "type": "string" },
-                        "then": { "type": "string" },
-                        "else": { "$ref": "#/definitions/inLanguages" }
-                    },
-                    "description": "A label of a band or a line, a text (a template of the globals) or its text and its position ({ \"text\", \"position\" }); the labels of the annotations of a facet do not overlap, a label which would overlap one before moves by a line (down from the top of the plot area, else up)."
-                },
-                "text": {
-                    "if": { "type": "string" },
-                    "then": { "type": "string" },
-                    "else": { "$ref": "#/definitions/inLanguages" },
-                    "description": "The text of a text, a template of the globals."
-                },
-                "layer": {
-                    "enum": ["below", "above"],
-                    "description": "Below the marks and the axes (default) or above all marks.",
-                    "default": "below"
-                },
-                "legend": {
-                    "type": "string",
-                    "description": "The name of the annotation in the legend (a template of the globals), with a symbol of it: a vertical line of a line at a value of x, a horizontal one of y, a box of a band, a dot of a circle; one entry per name, after the legends of the dims."
-                },
-                "before": {
-                    "type": "string",
-                    "description": "Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them."
-                },
-                "facet": {
-                    "description": "The facets of the annotation, a key or a list of them, all by default; of a grid also the values of the dims of its rows and columns, e.g. { \"group\": \"Bau\" } (a column, a row or a cell)."
-                },
-                "lon": { "type": "number", "description": "The longitude of a map." },
-                "lat": { "type": "number", "description": "The latitude of a map." }
-            }
         },
         "panel": {
             "type": "object",
@@ -2143,12 +2101,6 @@
                     "then": { "type": "array", "items": { "$ref": "#/definitions/mark" } },
                     "else": { "$ref": "#/definitions/mark" },
                     "description": "A mark or a list of marks drawn only in this panel; the vertical value dim of the panel is the dim of y of its first mark with one, of a panel of its row or y, the horizontal one the dim of x of one, of a panel of its column or x; the marks without y or x are on them too."
-                },
-                "annotations": {
-                    "if": { "type": "array" },
-                    "then": { "type": "array", "items": { "$ref": "#/definitions/annotation" } },
-                    "else": { "$ref": "#/definitions/annotation" },
-                    "description": "An annotation or a list of them drawn only in this panel, y and x are values of the value dims of the panel."
                 },
                 "filter": {
                     "anyOf": [

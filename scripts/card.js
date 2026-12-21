@@ -18,16 +18,15 @@ const docs = 'https://github.com/petres/gen-vis/blob/main/docs';
 
 // the parts, their keys of the card (all of them without a list)
 const parts = [
-    ['top level', null, ['parent', 'data', 'transform', 'filter', 'globals', 'controls', 'title', 'subtitle', 'source', 'height', 'hover', 'dims', 'marks', 'annotations', 'panels', 'facets', 'coord']],
+    ['top level', null, ['parent', 'data', 'transform', 'filter', 'globals', 'controls', 'title', 'subtitle', 'source', 'height', 'hover', 'dims', 'marks', 'panels', 'facets', 'coord']],
     ['`dims.<name>`', 'dim', ['column', 'name', 'type', 'format', 'scale', 'axis', 'legend', 'domain', 'zero', 'nice', 'reverse', 'order', 'categories', 'fromData', 'scheme']],
     ['`dims.<name>.scale`', 'scale', ['type', 'range', 'scheme', 'interpolator']],
     ['`dims.<name>.axis`', 'axis', ['position', 'title', 'format', 'ticks', 'grid', 'rotate']],
     ['`dims.<name>.legend`', 'legend', ['position', 'symbol', 'onlyData']],
-    ['`marks[]`', 'mark', ['type', 'by', 'x', 'y', 'y0', 'y1', 'stack', 'dodge', 'spread', 'orientation', 'anchor', 'filter', 'curve', 'layer']],
-    ['`annotations[]`', 'annotation', ['type', 'label', 'text', 'layer']],
+    ['`marks[]`', 'mark', ['type', 'by', 'x', 'y', 'y0', 'y1', 'stack', 'dodge', 'spread', 'orientation', 'anchor', 'filter', 'curve', 'layer', 'label', 'legend']],
     ['`hover`', 'hover', ['title', 'row', 'mode']],
     ['`transform[]`', 'transform', ['type', 'column', 'as', 'by', 'expr', 'op']],
-    ['`panels[]`', 'panel', ['title', 'row', 'col', 'height', 'width', 'marks', 'annotations']],
+    ['`panels[]`', 'panel', ['title', 'row', 'col', 'height', 'width', 'marks']],
     ['`facets`', 'facets', ['by', 'cols', 'scales']],
     ['`controls[]`', 'control', ['type', 'global', 'name', 'values']],
 ];
@@ -84,7 +83,7 @@ const keyLines = (name, only) => {
         if (name == 'mark' && k == 'type') {
             const text = sentence(v.description);
             const others = markNames.filter(n => !new RegExp(`\\b${n}\\b`).test(text));
-            return `- \`type\`: ${text}; also ${others.map(n => `\`${n}\``).join(', ')} (svg elements) or a full name, e.g. \`polar:line\`, \`svg:circle\`, \`annotation:band\``;
+            return `- \`type\`: ${text}; also ${others.map(n => `\`${n}\``).join(', ')} (svg elements) or a full name, e.g. \`polar:line\`, \`svg:circle\``;
         }
         if (name == 'transform' && k == 'type')
             return `- \`type\`: one of the types below, e.g. \`{ "type": "index", "column": "value", "base": { "year": 2020 } }\``;
@@ -95,11 +94,8 @@ const keyLines = (name, only) => {
     });
 };
 
-// more lines of a part: the keys of the dims of an annotation, the
-// transform types with their texts
+// more lines of a part: the transform types with their texts
 const moreLines = name => {
-    if (name == 'annotation')
-        return [`- \`<dim>\`, e.g. \`x\` or \`y\`: ${sentence(schema.definitions.annotation.additionalProperties.description)}`];
     if (name == 'transform') {
         // the text of the types, "year: the year of a date, align: ...", a line per type
         const text = schema.definitions.transform.properties.type.description.replace(/\.$/, '');
@@ -124,8 +120,8 @@ export const cardText = () => [
     'a dim\'s categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).',
     'Texts in several languages are objects of language tags, e.g. `"title": { "de": "Bevölkerung", "en": "Population" }`.',
     `Defaults: numbers, dates and buttons in English (\`"locale": "${localeBase}"\`: \`1,234.5\`; \`"de"\`: \`1.234,5\`; without a locale the one of \`language\`); a dim which colors a mark`,
-    'has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); annotations below the',
-    'marks (`"layer": "above"` over them); listed `categories` first, then the other values of the data (`"fromData": false`',
+    'has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); the marks in their',
+    'order (`"layer": "below"` below the axes, `"above"` over the others); listed `categories` first, then the other values of the data (`"fromData": false`',
     'only the listed ones); the margins measured (leave them out).',
     '',
     '## Example',
