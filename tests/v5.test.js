@@ -5,11 +5,16 @@
 // the html of each drawn (tests/v5/snapshots/, of the code of v6 before the
 // definitions of gen-vis 6, which drew the files of 5 as they are). Nothing
 // in it is edited: it is what "the picture is the same" means for the
-// definitions of 5 (docs/plan-6.0.md, section 5).
+// definitions of 5 (docs/plan-6.0.md, section 5). The annotations of 5 are
+// marks of 6 (D16): a chart with annotations is drawn the same, of other
+// names (classes, the colors as styles), so its drawing is compared, the
+// elements of svg in their order with their geometry and the texts (see
+// drawing of helpers/snapshot.js); its pixels: png.test.js.
 import { describe, test, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { definitions } from '@/dev/definitions.js';
 import { useDom, mount, errors } from './dom.js';
-import { snapshot, zoned } from './helpers/snapshot.js';
+import { drawing, snapshot, zoned } from './helpers/snapshot.js';
 
 useDom();
 
@@ -31,7 +36,12 @@ describe('the corpus of gen-vis 5', () => {
         // the warning of a definition of 5, once per file of a page
         expect(errors.filter(e => !read5.test(e))).toEqual([]);
         errors.filter(e => read5.test(e)).forEach(e => warned.push(e));
-        if (zoned)
+        if (!zoned)
+            return;
+        const html = readFileSync(new URL(file(path), import.meta.url), 'utf8');
+        if (html.includes('vis-annotation'))
+            expect(drawing(snapshot(el))).toEqual(drawing(html));
+        else
             await expect(snapshot(el)).toMatchFileSnapshot(file(path));
     }, 60000);
 
@@ -47,7 +57,8 @@ describe('the corpus of gen-vis 5', () => {
             expect(notes).toEqual([]);
             expect(Object.values(def.dims).filter(m => m?.stacked !== undefined || m?.stackBy !== undefined)).toEqual([]);
             return marks(def).map(m => m.stack);
-        })).toEqual([[true, undefined], [{ by: 'lo' }, undefined, undefined]]);
+        // (the annotations are marks after them, D16)
+        })).toEqual([[true, undefined, undefined], [undefined, { by: 'lo' }, undefined, undefined]]);
     });
 
     test('each file of 5 is named once by a warning', () => {

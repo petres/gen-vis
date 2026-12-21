@@ -455,10 +455,13 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // itself on a continuous scale, which has no bands
     const untyped = d => d && Object.hasOwn(dims, d) && !isContinuous(ofDim(d));
     // the position of a dim, of a categorical one the center of its band
-    // (a value of the definition, e.g. "x": "='2024'", as the value of a row:
-    // the center of its band, see bandCenter of utils/scales.js)
+    // (a value of the definition, e.g. "x": "=literal('2024')", of a dim of
+    // bands as the value of a row: the center of its band, see bandCenter of
+    // utils/scales.js; a date of a dim of an `interval` at its date, the start
+    // of its period, as the ticks)
     const at = (c, kind = 'scaled') => !c ? undefined : kind == 'scaled' && c.dim !== undefined && (centered(c.dim) || bands.has(c.dim) || untyped(c.dim))
-        ? (c.fixed === undefined ? ref(c.dim, 'scaled:center') : { '+': [c.value, { '/': [ref(c.dim, 'bandwidth'), 2] }] }) : c.value;
+        ? (c.fixed === undefined ? ref(c.dim, 'scaled:center') : (centered(c.dim) || bands.has(c.dim)) && ofDim(c.dim)?.interval === undefined
+            ? { '+': [c.value, { '/': [ref(c.dim, 'bandwidth'), 2] }] } : c.value) : c.value;
     // the channels of values of a rect or an arc, drawn over the band or the
     // period of a value, from the start of the one of `x0` to the end of the one
     // of `x1` (`spans`, the dims of the channels, see spanOf of marks/elements.js),

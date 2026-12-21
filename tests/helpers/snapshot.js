@@ -28,3 +28,17 @@ export const snapshot = el => normalizeHtml(el.querySelector('.vis')?.outerHTML 
 // the snapshots are the ones of the time zone of Vienna (see vite.config.js),
 // in another one (TEST_TZ, npm run test:utc) the other steps run
 export const zoned = process.env.TZ == 'Europe/Vienna';
+
+// the drawing of a snapshot (see snapshot): its elements of svg in their
+// order (the order of their layers, e.g. a rule below the axes), each with
+// the attributes of its geometry and its text, and the texts of the html,
+// e.g. of a legend; not the classes and the styles, which are its names
+// and colors (a chart of 5 with annotations is drawn with the marks of 6,
+// D16, the same picture of other names, see v5.test.js)
+const geometry = ['x', 'y', 'x1', 'x2', 'y1', 'y2', 'd', 'width', 'height', 'cx', 'cy', 'r', 'transform', 'dx', 'dy', 'text-anchor', 'dominant-baseline', 'points'];
+export const drawing = html => [...html.matchAll(/<([a-zA-Z][\w-]*)\b([^>]*)>([^<]*)/g)]
+    .filter(([, tag, , text]) => ['line', 'rect', 'path', 'circle', 'text', 'tspan', 'polygon', 'polyline'].includes(tag) || text.trim() !== '')
+    .map(([, tag, attrs, text]) => {
+        const values = Object.fromEntries([...attrs.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]));
+        return [tag, ...geometry.filter(k => values[k] !== undefined).map(k => `${k}=${values[k]}`), text.trim()].join(' ');
+    });
