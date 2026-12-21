@@ -176,6 +176,10 @@ After:
 - An expression of a global at `annotations` (`"=match(@view, {a:
   literal([...])}, literal([...]))"`) becomes the marks of its branches,
   each with the condition of its branch as `filter`.
+- A `text` or a `circle` without a value of an axis was at the start of
+  the other one (the top, the left); a mark of 6 takes the value of its
+  row there, so `migrate` writes the pixels: `"y": "=literal(0)"` (of polar
+  charts `"angle": 0`, `"radius": "@radius"`).
 - `rect` of 5 (an element of svg) is written `svg:rect`.
 - The classes: `.vis-annotation` is gone, the elements are the ones of
   their marks (`.vis-mark-rule line`, `.vis-mark-rect rect`); the labels

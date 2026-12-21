@@ -218,7 +218,8 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   `font-size`, `r` of its type in their grey variables), its `layer` (`"below"`, `"above"` of
   `above`, none of a `before`), its label part and its attributes as the keys of the mark or its
   `props`; a date is `"=literal('2024-06-01')"` (a text names a dim at a channel), a global of a
-  number as a text `"=@year + 0"`; ids of their type (`rule`, `rule-2`) where the marks have ids
+  number as a text `"=@year + 0"`, a missing value of a text or a circle the start of its axis
+  (`"=literal(0)"`, as 5 drew it); ids of their type (`rule`, `rule-2`) where the marks have ids
   or the part a parent, so children still merge by id; an expression of a switch of a global
   (`match`, `if`) the marks of its branches with their conditions as `filter`. The part `v5`
   rewrites the annotations after the merge of a chain of 5, as 5 merged them apart from the marks.
