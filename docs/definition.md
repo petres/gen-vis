@@ -117,7 +117,8 @@ sets is declared with its default in `globals` (or by a hidden control)
 to be switched by a mixin. A `match` of other names, e.g. of the
 categories in the `props` of a legend, is a value, which a child replaces.
 
-With `check` (or `debug`) the merged definition is checked for common
+With `check` (or `debug`, by itself on a local page, see
+[the prop](usage.md#props)) the merged definition is checked for common
 mistakes, e.g. unknown mark types, unknown keys of the
 [schema](#schema) (with the name it probably is, e.g. `domian` of
 `domain`), also the definition of every other value of the controls
@@ -3087,8 +3088,8 @@ control of the kind of the chart:
 
 ### Templates
 
-`{name}` in a text is the value of the global (unknown globals are kept and
-reported as warnings), `{group:name}` a field of the entry selected, both also
+`{name}` in a text is the value of the global (an unknown global is kept as
+it is written, the check names it, the draw says nothing), `{group:name}` a field of the entry selected, both also
 as `{globals.name}` (of a global a dim of the same name shadows, as
 `@globals.name` of an expression); a name of the rows, e.g. `{land.unit}`, is
 one of the templates of the hover only. A text without a value of a global

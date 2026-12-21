@@ -435,7 +435,7 @@ describe('polar', () => {
         const def = polarLines();
         def.marks = { type: 'cartesian:bar', by: 'c' };
         const el = await mount({ def, data: polarData });
-        expect(el.querySelector('.vis-error').textContent).toBe("marks[0].type: the mark type 'cartesian:bar' is not available in the coordinate system 'polar'");
+        expect(el.querySelector('.vis-error').textContent).toBe("marks[0].type: the mark type 'bar' is not available in the coordinate system 'polar'");
         errors.length = 0;
     });
 });

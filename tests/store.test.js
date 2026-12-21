@@ -273,7 +273,7 @@ describe('Store.init', () => {
         const store = createStore();
         await store.init({ def: wrong, data: csv, check: true });
         // the places of the warnings are the ones of the definition
-        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^gen-vis inline definition: marks\[0\]\.type: unknown type 'path'/));
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^gen-vis inline definition: marks\[0\]\.type: unknown mark type 'path'/));
     });
 
     // the check reads the definition, not the normalized one, e.g. of the
@@ -296,7 +296,7 @@ describe('Store.init', () => {
         warn.mockClear();
         const wrong = { ...def, data: 'http://h/missing.csv', marks: [{ type: 'path' }] };
         await expect(createStore().init({ def: wrong, check: true })).rejects.toThrow(/Could not load/);
-        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/marks\[0\]\.type: unknown type 'path'/));
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/marks\[0\]\.type: unknown mark type 'path'/));
     });
 
     test('errors name the url', async () => {
@@ -421,7 +421,7 @@ describe('controls of globals, coordinate systems and maps', () => {
         marks: [],
     };
     const lookupRows = [{ land: 'W', year: 1 }, { land: 'T', year: 1 }];
-    const names = { 'http://localhost:3000/names.csv': 'code,de,en\nW,Wien,Vienna\nT,Tirol,Tyrol\n' };
+    const names = { 'http://example.test:3000/names.csv': 'code,de,en\nW,Wien,Vienna\nT,Tirol,Tyrol\n' };
 
     test('the categories of the data of a column of the globals', async () => {
         serve(names);
@@ -533,7 +533,7 @@ describe('controls of globals, coordinate systems and maps', () => {
     test('a radio of the geometry of a map', async () => {
         const topo = (object, ids) => JSON.stringify({ type: 'Topology', objects: { [object]: { type: 'GeometryCollection',
             geometries: ids.map(id => ({ type: 'Polygon', id, arcs: [[0]] })) } }, arcs: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] });
-        const files = { 'http://localhost:3000/states.json': topo('states', ['W', 'T']), 'http://localhost:3000/districts.json': topo('districts', ['901', '701', '702']) };
+        const files = { 'http://example.test:3000/states.json': topo('states', ['W', 'T']), 'http://example.test:3000/districts.json': topo('districts', ['901', '701', '702']) };
         const requested = stubFetch(files);
         const store = createStore();
         await store.init({ def: {
@@ -544,7 +544,7 @@ describe('controls of globals, coordinate systems and maps', () => {
             dims: { region: 'region' },
             marks: [{ type: 'base' }],
         }, data: [{ region: 'W' }] });
-        expect(requested.sort()).toEqual(['http://localhost:3000/districts.json', 'http://localhost:3000/states.json']);
+        expect(requested.sort()).toEqual(['http://example.test:3000/districts.json', 'http://example.test:3000/states.json']);
         expect(store.geo.features.map(store.geo.key)).toEqual(['W', 'T']);
         store.select('level', 'districts');
         expect(store.geo.features.map(store.geo.key)).toEqual(['901', '701', '702']);
@@ -556,8 +556,8 @@ describe('controls of globals, coordinate systems and maps', () => {
     test('a geometry and data of an expression of the globals are requested once the globals are resolved, not as urls as written', async () => {
         const topo = (object, ids) => JSON.stringify({ type: 'Topology', objects: { [object]: { type: 'GeometryCollection',
             geometries: ids.map(id => ({ type: 'Polygon', id, arcs: [[0]] })) } }, arcs: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] });
-        const files = { 'http://localhost:3000/states.json': topo('states', ['W', 'T']), 'http://localhost:3000/districts.json': topo('districts', ['901', '701', '702']),
-            'http://localhost:3000/regions-states.csv': 'region\nW\n', 'http://localhost:3000/plain.csv': 'region\nT\n' };
+        const files = { 'http://example.test:3000/states.json': topo('states', ['W', 'T']), 'http://example.test:3000/districts.json': topo('districts', ['901', '701', '702']),
+            'http://example.test:3000/regions-states.csv': 'region\nW\n', 'http://example.test:3000/plain.csv': 'region\nT\n' };
         const requested = stubFetch(files);
         const map = more => ({
             coord: 'geo',
@@ -569,14 +569,14 @@ describe('controls of globals, coordinate systems and maps', () => {
         });
         const store = createStore();
         await store.init({ def: map({ geo: { data: "=match(@level, {districts: 'districts.json'}, 'states.json')", join: 'region' }, data: "=match(@level, {states: 'regions-states.csv'})" }) });
-        // no request of the text of the expressions, e.g. http://localhost:3000/=match(@level,…
-        expect(requested.sort()).toEqual(['http://localhost:3000/districts.json', 'http://localhost:3000/regions-states.csv', 'http://localhost:3000/states.json']);
+        // no request of the text of the expressions, e.g. http://example.test:3000/=match(@level,…
+        expect(requested.sort()).toEqual(['http://example.test:3000/districts.json', 'http://example.test:3000/regions-states.csv', 'http://example.test:3000/states.json']);
         expect(store.geo.features.map(store.geo.key)).toEqual(['W', 'T']);
         // plain urls, each once
         clearCache();
         requested.length = 0;
         await createStore().init({ def: map({ geo: { data: 'states.json', join: 'region' }, data: 'plain.csv' }) });
-        expect(requested.sort()).toEqual(['http://localhost:3000/plain.csv', 'http://localhost:3000/states.json']);
+        expect(requested.sort()).toEqual(['http://example.test:3000/plain.csv', 'http://example.test:3000/states.json']);
     });
 
     test('an error of the data and of the parts is the one of the load, not an unhandled one', async () => {

@@ -47,6 +47,8 @@ const createFiles = ({ store, outer, propsOf, errorOf, copyOf }) => {
             defaults: store.chartDefaults,
             slots: props.slots,
             nonce: props.nonce,
+            // (the chart itself is checked, see the prop check)
+            check: false,
         };
         // the classes of the page, e.g. of the styles of a card
         const classes = [...outer.classList].filter(c => c != 'vis-loading' && c != 'vis-outer');

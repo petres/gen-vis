@@ -4,6 +4,7 @@ import cartesian from "@/coords/cartesian";
 import polar from "@/coords/polar";
 import geo from "@/coords/geo";
 import { publicCoord } from "@/marks/public";
+import { fail } from "@/utils/messages";
 
 /**
  * The coordinate systems by name, `coord` of a definition:
@@ -60,7 +61,7 @@ const coords = { cartesian, polar, geo };
 
 const getCoord = (name = 'cartesian') => {
     if (!Object.hasOwn(coords, name))
-        throw new Error(`coord: unknown coordinate system '${name}', expected one of ${Object.keys(coords).map(n => `'${n}'`).join(', ')}`);
+        throw fail('coord', 'coord', name, Object.keys(coords));
     return coords[name];
 };
 

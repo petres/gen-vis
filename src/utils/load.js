@@ -22,6 +22,7 @@ import { refNames } from "@/utils/expr";
 import { isExpressionText } from "@/utils/expr-parse";
 import { markTypes as builtInTypes } from "@/marks";
 import { symbolDefaults, withMarkDefaults, rankDefaults } from "@/utils/defaults";
+import { say } from "@/utils/messages";
 
 // the load of a visualisation: its definition with its parents, the parts
 // of the package it needs, its data and the files and geometries of it and
@@ -418,7 +419,8 @@ const plainUrl = v => typeof v == 'string' && !v.includes('{') && !v.startsWith(
 // data if its format is known, it can be the one of a parent, `url` is
 // undefined for inline definitions
 const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtInTypes }) => {
-    const checks = check ? loadValidator() : null;
+    // (of `'auto'` after the draw, see checkLater of load)
+    const checks = check === true ? loadValidator() : null;
     const { def, url } = await readDef(given, defUrl);
 
     if (data === null && plainUrl(def.data)) {
@@ -630,8 +632,7 @@ const missingColumns = (authored, globals, rows, columns, markTypes) => {
         return Array.isArray(data) ? data : [];
     };
     const implicit = resolved[implicitOf];
-    return implicit.filter(d => !known.has(d.column) && !ownOf(d.path).some(r => isObject(r) && Object.hasOwn(r, d.column))).map(d => `${d.path}: no dim and no column '${d.column}' in the data, `
-        + `the dims are ${Object.keys(isObject(authored.dims) ? authored.dims : {}).map(n => `'${n}'`).join(', ') || 'none'}, the columns ${names.map(n => `'${n}'`).join(', ')}`);
+    return implicit.filter(d => !known.has(d.column) && !ownOf(d.path).some(r => isObject(r) && Object.hasOwn(r, d.column))).map(d => `${d.path}: ${say('channel', d.column, Object.keys(isObject(authored.dims) ? authored.dims : {}), names)}`);
 };
 
 // the columns of the data which the attributes of the marks reference (also
@@ -747,5 +748,8 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         defaults,
         shown,
         data: prepRows,
+        // the check of `check` 'auto', which the chart calls after its
+        // draw (see comp/app.js), loaded then
+        checkLater: check == 'auto' && (() => loadValidator().then(v => v?.checkLater(authored, rows, url ?? 'inline definition'))),
     };
 };

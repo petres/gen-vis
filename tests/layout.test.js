@@ -408,7 +408,7 @@ describe('named errors of the marks', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         try {
             await createStore().init({ def: { dims: { x: 'year', y: 'value' }, marks: { type: 'line', by: 'land2' } }, data });
-            expect(warn).toHaveBeenCalledWith("gen-vis inline definition: marks[0].by: no dim and no column 'land2' in the data, the dims are 'x', 'y', the columns 'year', 'value', 'land'");
+            expect(warn).toHaveBeenCalledWith("gen-vis inline definition: marks[0].by: no dim and no column 'land2' in the data, did you mean 'land'?");
         } finally {
             warn.mockRestore();
         }

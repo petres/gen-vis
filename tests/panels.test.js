@@ -232,8 +232,8 @@ describe('the check of panels', () => {
         // (a by of no dim is the dim of its column, E4, of the rows given a column of them)
         const rows = [{ date: '2024-01-01', country: 'AT', price: 96, volume: 14 }, { date: '2024-01-01', country: 'DE', price: 104, volume: 42 }];
         expect(validateDef({ dims: dims(), panels: [a, { ...b, marks: { ...b.marks, by: 'land' } }] }, rows))
-            .toEqual([expect.stringMatching(/^panels\[1\]\.marks\.by: 'land' is neither a dim nor a column of the data/)]);
-        expect(warnings({ panels: [a, { ...b, annotations: { type: 'line', z: 1 } }] })).toEqual(["panels[1].annotations.z: unknown dim 'z'"]);
+            .toEqual([expect.stringMatching(/^panels\[1\]\.marks\.by: no dim and no column 'land' in the data/)]);
+        expect(warnings({ panels: [a, { ...b, annotations: { type: 'line', z: 1 } }] })).toEqual(["panels[1].annotations.z: unknown dim 'z', the dims are 'x', 'price', 'volume', 'country'"]);
     });
 });
 
@@ -387,7 +387,7 @@ describe('the panels after a review', () => {
             // (of the rows given, a key of no dim and no column, E4, an expression of an unknown name, as the filter of the top level)
             const rows = [{ date: '2024-01-01', country: 'AT', price: 96, volume: 14 }, { date: '2024-01-01', country: 'DE', price: 104, volume: 42 }];
             expect(validateDef({ dims: dims(), panels: [{ ...a, filter: { land: 'AT' } }, b] }, rows))
-                .toEqual([expect.stringMatching(/^panels\[0\]\.filter\.land: 'land' is neither a dim nor a column of the data/)]);
+                .toEqual([expect.stringMatching(/^panels\[0\]\.filter\.land: no dim and no column 'land' in the data/)]);
             expect(validateDef({ dims: dims(), panels: [{ ...a, filter: { country: 'AT' } }, b] }, rows)).toEqual([]);
             expect(validateDef({ dims: dims(), filter: "@land == 'AT'", panels: [a, b] }, rows)).toEqual([expect.stringMatching(/^filter: .*'land'/)]);
             expect(validateDef({ dims: dims(), panels: [{ ...a, filter: "@land == 'AT'" }, b] }, rows)).toEqual([expect.stringMatching(/^panels\[0\]\.filter: .*'land'/)]);

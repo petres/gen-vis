@@ -165,7 +165,7 @@ describe('the props of categories', () => {
             b: { color: 'red', r: 2, name: 'b', visible: true },
             c: { color: '#3182bd', r: 2, name: 'c', visible: true },
         });
-        expect(() => prepareDef({ dims: { c: { scheme: 'Nope', categories: {} } }, marks: [] })).toThrow("Unknown scheme 'Nope'");
+        expect(() => prepareDef({ dims: { c: { scheme: 'Nope', categories: {} } }, marks: [] })).toThrow("dims.c.scheme: unknown scheme 'Nope'");
     });
 });
 

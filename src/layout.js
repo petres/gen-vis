@@ -7,6 +7,7 @@ import { autoMargins, textBoxes } from "@/utils/margins";
 import { logProblems, makeScale } from "@/utils/scales";
 import { facetBy } from "@/utils/normalize";
 import { sizeOf, warnOnce, withPath } from "@/utils/warn";
+import { fail } from "@/utils/messages";
 import { distinctKeys, gridOf, inFacet, unknownOf } from "@/utils/rows";
 import { height as defaultHeight } from "@/schema/defaults";
 
@@ -118,11 +119,11 @@ const facetDim = (store, part, d) => {
     const m = Object.hasOwn(store.def.dims, d) ? store.dim(d) : null;
     const path = part ? `facets.by.${part}` : 'facets.by';
     if (d === undefined || d === null)
-        throw new Error(`${path}: the facets need the dim of their categories, e.g. "by": "country"`);
+        throw fail(path, 'facetsDim');
     if (!m)
-        throw new Error(`${path}: unknown dim '${d}', the dims are ${Object.keys(store.def.dims).map(n => `'${n}'`).join(', ') || 'none'}`);
+        throw fail(path, 'dim', d, Object.keys(store.def.dims));
     if (!m.categoryProps)
-        throw new Error(`${path}: the facets are the categories of a dim, '${d}' has none${m.type ? ` (a ${m.type} dim)` : ''}, e.g. "type": "categorical"`);
+        throw fail(path, 'facetsCategories', d, m.type);
     return m;
 };
 

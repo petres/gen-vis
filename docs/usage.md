@@ -132,7 +132,7 @@ const def: Definition = { data: 'data.csv', dims: { x: 'Jahr', y: 'Einwohner', l
 An application gets the module as a page does: one file of 110 kB gzipped
 (Vite and webpack 5 copy the parts and the fonts next to it as they are).
 Optional parts load on demand, from `chunks/`. The sizes are gzipped: the check of the
-definitions (~49 kB, with the texts of the schema) with the first one of `check`, the colors of d3
+definitions (~49 kB, with the texts of the schema) with the first one of `check` (on a local page after the first draw, see the prop), the colors of d3
 (`d3-scale-chromatic`, ~8 kB) for definitions which name a scheme or an
 interpolator, the parts of maps (`d3-geo`, `topojson-client`, their mark
 types, ~18 kB) with the first map, the parts of polar charts (~7 kB) with
@@ -198,7 +198,7 @@ plugin of another Vue, the types are the ones of `@preschen/gen-vis/vue`.
 | `def`      | `data-def`      | the definition, an object or a JSON string |
 | `data`     | `data-data`     | the data as rows, a CSV/JSON string or bytes (an `ArrayBuffer` or `Uint8Array`, parquet or the text of CSV/JSON), if not given it is loaded from the `data` url of the definition |
 | `debug`    | `data-debug`    | shows the prepared definition, with the warnings of `check` |
-| `check`    | `data-check`    | logs the warnings of the check of the definition in the console, e.g. unknown mark types, while it is written, the check is only loaded then |
+| `check`    | `data-check`    | logs the warnings of the check of the definition in the console, e.g. unknown mark types, while it is written, the check is only loaded then. Not given: on a local page (`file:`, `localhost` or `*.localhost`, `127.0.0.1`, `[::1]`, a host of a private network, `10.*`, `172.16.*` to `172.31.*`, `192.168.*`) after the first draw, of each definition once, with a note of it first; elsewhere not. `true` on every page, before the draw; `false` never (also not the hint of a chart whose marks draw nothing: once per chart, it names the check) |
 | `state`    | `data-state`    | the changes of the user, see [state](#state), the attribute is JSON |
 | `highlight` | `data-highlight` | the rows highlighted by the page, values of dims, e.g. `{"country": "AT"}` of the hover of another chart, see [linked charts](#linked-charts), the attribute is JSON |
 | `globals`  | `data-globals`  | the globals of the page, e.g. the language or the year of a menu of the page, also of hidden controls, see [globals](definition.md#globals-and-controls), the attribute is JSON |

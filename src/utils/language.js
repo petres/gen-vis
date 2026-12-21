@@ -8,6 +8,7 @@ import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
 import { coordOf, kindOf } from '@/marks/names';
 import { panelAxisTitles } from '@/schema/defaults';
+import { fail } from '@/utils/messages';
 
 /**
  * The definition language of gen-vis 6 (see docs/definition.md) translated
@@ -1382,7 +1383,7 @@ const checkDims = def => {
             throw new Error(`${at}.by: expected a dim or a list of dims, e.g. "land", not ${JSON.stringify(other)}`);
         const unknown = (p?.by ?? []).find(b => typeof b == 'string' && !Object.hasOwn(def.dims ?? {}, b));
         if (unknown !== undefined)
-            throw new Error(`${at}.by: unknown dim '${unknown}', the dims are ${Object.keys(def.dims ?? {}).map(n => `'${n}'`).join(', ') || 'none'}`);
+            throw fail(`${at}.by`, 'dim', unknown, Object.keys(def.dims ?? {}));
     });
     return def;
 };

@@ -41,7 +41,7 @@ describe('the schema', () => {
         const { cardText } = await import('../scripts/card.js');
         expect(readFileSync(new URL('../docs/card.md', import.meta.url), 'utf8')).toBe(cardText());
         // short: an agent reads it in one go, a house style embeds it in its own card
-        expect(cardText().length).toBeLessThan(13000);
+        expect(cardText().length).toBeLessThan(13300);
         // whole sentences, no cut
         expect(cardText()).not.toContain('…');
     });

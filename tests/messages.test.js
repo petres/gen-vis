@@ -21,13 +21,13 @@ describe('the messages of the draw', () => {
     test('an unknown mark type, of a typo the name it probably is', async () => {
         expect(await errorOf(def({ marks: { type: 'lines', by: 'land' } }))).toBe("marks[0].type: unknown mark type 'lines', did you mean 'line'?");
         expect(await errorOf(def({ marks: [{ type: 'line' }, { type: 'pont' }] }))).toBe("marks[1].type: unknown mark type 'pont', did you mean 'point'?");
-        expect(await errorOf(def({ marks: { type: 'wiggle' } }))).toBe("marks[0].type: unknown mark type 'wiggle', e.g. 'line', 'bar' or 'point'");
+        expect(await errorOf(def({ marks: { type: 'wiggle' } }))).toBe("marks[0].type: unknown mark type 'wiggle', expected one of 'circle', 'line', 'rect', 'text', 'area', 'rule', 'bar', 'point', 'label', 'cell', 'tick'");
     });
 
     test('an error of a mark type names the mark, also by its id', async () => {
         const bars = { type: 'bar', id: 'bars', by: 'land' };
         expect(await errorOf(def({ marks: [{ type: 'line' }, bars] })))
-            .toBe(`marks[1] ('bars'): the bars of a continuous scale need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates (horizontal bars: "orientation": "horizontal" or "type": "categorical" of the dim y, the orientation follows from the dims as the definition declares them, not from the data)`);
+            .toBe(`marks[1] ('bars'): the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`);
     });
 
     test('the errors of the load and of the scales name the parts of the definition, not the engine', async () => {
@@ -43,7 +43,7 @@ describe('the messages of the draw', () => {
     test('a format of numbers which d3 has not names its dim', async () => {
         const d = def();
         d.dims.y.format = '%,.0f';
-        expect(await errorOf(d)).toMatch(/^dims\.y\.format: '%,\.0f' is no d3 format of numbers \(invalid format: %,\.0f\), e\.g\. ",\.0f"$/);
+        expect(await errorOf(d)).toMatch(/^dims\.y\.format: '%,\.0f' is no d3 format of numbers \(invalid format: %,\.0f\), a time format is one of a date dim, "type": "date", e\.g\. ",\.0f"$/);
     });
 
     test('the facets of an unknown dim and of one without categories', async () => {
@@ -200,5 +200,43 @@ describe('the hints of the warnings of values which are no numbers or dates (rev
         const ws = await warnings(def, [{ d: '20240101', y: 1 }, { d: '20240102', y: 2 }]);
         const w = ws.find(w => w.includes("column 'd'"));
         expect(w).toContain(`no dates of the format '%Y%m%d'`);
+    });
+});
+
+// E2 of docs/todo/review-6.0.md: the check reports what the draw refuses as
+// an error, in the words of the draw (D9: the messages of utils/messages.js)
+describe('what the draw refuses is an error of the check, in the same words', () => {
+    const rows = [{ year: 2020, value: 1, land: 'Wien' }, { year: 2021, value: 2, land: 'Wien' }, { year: 2020, value: 3, land: 'Tirol' }];
+    const dims = () => def().dims;
+    const refused = {
+        'an unknown mark type': def({ marks: { type: 'lines', by: 'land' } }),
+        // (a `by` of no dim is the dim of its column, of no column a warning, E4)
+        'mark without a type': def({ marks: { by: 'land' } }),
+        'an unknown annotation type': def({ annotations: [{ type: 'lien', x: 2020 }] }),
+        'the facets of an unknown dim': def({ facets: { by: 'lnad' } }),
+        'facets without their dim': def({ facets: { cols: 2 } }),
+        'an unknown transform': def({ transform: [{ type: 'rollin', column: 'value', size: 2 }] }),
+        'an unknown scale': def({ dims: { ...dims(), y: { column: 'value', type: 'numeric', scale: { type: 'logarithmic' } } } }),
+        'an unknown scheme': def({ dims: { ...dims(), land: { column: 'land', scheme: 'Tableau' } } }),
+        'a format of numbers d3 has not': def({ dims: { ...dims(), y: { column: 'value', type: 'numeric', format: '%,.0f' } } }),
+        'an unknown coordinate system': def({ coord: 'polr' }),
+        'an unknown locale': def({ locale: 'xx' }),
+        'bars without a width on a continuous scale': def({ marks: { type: 'bar' } }),
+        'an expression which does not parse': def({ filter: '@year >= 2020 and' }),
+        'an unknown function': def({ marks: [{ type: 'line', by: 'land' }, { type: 'label', text: "=fmt(@y, '.1f')" }] }),
+    };
+    test.each(Object.entries(refused))('%s', async (name, d) => {
+        const drawn = await errorOf(d);
+        expect(drawn, 'the draw refuses it').toBeTruthy();
+        const findings = validateDef(d, rows).findings;
+        const own = findings.filter(f => f.severity == 'error').map(f => f.path === null ? f.message : `${f.path}: ${f.message}`);
+        expect(own).toContain(drawn);
+        errors.length = 0;
+    });
+    test('the ids of the catalogue', () => {
+        expect(validateDef(refused['an unknown mark type'], rows).findings).toEqual([
+            { severity: 'error', id: 'markType', path: 'marks[0].type', message: "unknown mark type 'lines', did you mean 'line'?" }]);
+        // a definition the draw draws has no error
+        expect(validateDef(def(), rows).findings.filter(f => f.severity == 'error')).toEqual([]);
     });
 });

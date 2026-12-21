@@ -2,7 +2,7 @@
 // the filter transform: the marks, the scales and the later transforms have
 // only its rows
 import { describe, test, expect } from 'vitest';
-import { useDom, mount } from './dom.js';
+import { useDom, mount, errors } from './dom.js';
 import { mergeAll } from '@/utils/def.js';
 
 useDom({ strict: true });
@@ -39,6 +39,8 @@ describe('the filter transform', () => {
     test('without rows nothing is drawn', async () => {
         const el = await mount({ def: def([{ type: 'filter', expr: false }]), data });
         expect(el.querySelectorAll('g.vis-mark circle')).toHaveLength(0);
+        // the hint of an empty chart, once, which names the check
+        expect(errors.splice(0)).toEqual(['gen-vis inline definition: the marks draw nothing, e.g. of a filter which keeps no row; the check names the reason (data-check)']);
     });
 });
 
@@ -103,6 +105,8 @@ describe('names of the prototype of objects are no columns (review of 5.0)', () 
             dims: { x: { column: 'value', zero: true }, y: { column: 'year', type: 'categorical' } },
             marks: { type: 'bar', 'data-c': '@x' },
         }, data: 'year,value\n2020,1\n2021,2\n' });
+        // (without the hint of an empty chart)
+        errors.splice(0).forEach(e => expect(e).toMatch(/the marks draw nothing|unknown reference/));
         return el.querySelectorAll('g.vis-mark rect').length;
     };
 

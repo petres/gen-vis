@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // the command line of gen-vis, see docs/export.md:
 //   gen-vis export <def.json> <out.svg|out.png|out.pdf>... [<def.json> <out>...]... [options]
-//   gen-vis check <def.json>... [--data <file>] [--root <dir>] [--strict]
+//   gen-vis check <def.json or dir>... [--data <file>] [--root <dir>] [--strict] [--json]
 //   gen-vis migrate <files or dirs>... [--write] [--check] [--root <dir>] [--json]
 import { parseArgs } from 'node:util';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -9,16 +9,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createExporter, formats } from './export.js';
 import { createChecker } from './check.js';
-import { migrateCommand } from './migrate.js';
+import { filesOf, migrateCommand } from './migrate.js';
 import { stopBrowsers } from './cdp.js';
 
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-const usage = `Usage: gen-vis export <def.json> <out.svg|out.png|out.pdf>... [<def.json> <out>...]... [options]
-       gen-vis check <def.json>... [--data <file>] [--root <dir>] [--strict] [--json]
+// the usage: the commands (`synopsis`, of a wrong command), the help of
+// export and of check (of `<command> --help`) and all of it (--help)
+const synopsis = `Usage: gen-vis export <def.json> <out.svg|out.png|out.pdf>... [<def.json> <out>...]... [options]
+       gen-vis check <def.json or dir>... [--data <file>] [--root <dir>] [--strict] [--json]
        gen-vis migrate <files or dirs>... [--write] [--check] [--root <dir>] [--json]
        gen-vis --version
-
+`;
+const exportHelp = `
 export draws gen-vis definitions in a headless Chromium (Chrome, Edge) of
 the system and writes them as SVG, PNG or PDF, every definition is followed
 by its outputs, one browser draws them all. It prints the warnings of the
@@ -52,30 +55,38 @@ Options of export:
   --strict                a warning (of the check or of the draw) fails the chart, its
                           outputs are not written, the exit code is 1
   -h, --help              this text
-
+`;
+const checkHelp = `
 check checks definitions without a browser: merged with their parents, the
 JSON Schema of the package and the checks of gen-vis (validateDef) with the
 rows of their data (CSV, TSV, JSON or parquet), e.g. unknown keys and mark
 types, typos of the keys of marks, columns which are not in the data. It
-prints a line per warning, "<def.json>: <path>: <message>", and notes
-("<def.json>: note: ...") of what it does not check, e.g. remote data, and
-of margins set by hand (not measured); the exit code is 1 if a definition
-could not be read, with --strict also of a warning (not of a note).
+prints a line per warning, "<def.json>: <path>: <message>", per error (what
+the browser refuses to draw, e.g. an unknown mark type) "<def.json>: error:
+<path>: <message>", and notes ("<def.json>: note: ...") of what it does not
+check, e.g. remote data, and of margins set by hand (not measured). The exit
+code is 1 if a definition has an error or could not be read, with --strict
+also of a warning (not of a note). Of a directory it checks the definitions
+below it: the JSON files of a $schema of gen-vis or a parent, not the ones
+which are a parent of another one there (they are checked as its part).
   --data <file>           the data instead of the one of the definition
   --root <dir>            the directory of site-absolute paths; check reads the files export
                           reads (of the directories of the definition, --root and --data)
   --scheme <name[=colors]> a scheme of colors the page has, e.g. of a wrapper which registers
                           it, repeatable (its colors are optional, e.g. --scheme wifo-blue)
-  --strict                exit code 1 of a warning
+  --strict                exit code 1 of a warning too
   --json                  one JSON document on stdout instead of the lines: { "definitions": [{ "file",
-                          "findings": [{ "severity": "warning" or "note", "path": "marks[2].y",
-                          "pointer": "/marks/2/y", "message", "allowed": [...] }] } or { "file",
-                          "error" }], "warnings", "notRead" }; "allowed" of an unknown key or value:
-                          the keys or values the schema has at that place
-
+                          "findings": [{ "severity": "error", "warning" or "note", "id": "markType",
+                          "path": "marks[2].y", "pointer": "/marks/2/y", "message", "allowed": [...] }] }
+                          or { "file", "error" }], "errors", "warnings", "notRead" }; "id" of a message
+                          the draw has too; "allowed" of an unknown key or value: the keys or values
+                          the schema has at that place
+`;
+const usage = `${synopsis}${exportHelp}${checkHelp}
 migrate rewrites definitions of gen-vis 5 as the ones of 6, see gen-vis migrate --help
 and docs/migration-6.md.
 `;
+const commands = ['export', 'check', 'migrate'];
 
 // the urls of the files of the export page in a message as their paths,
 // relative to the working directory if they are in it, e.g.
@@ -100,6 +111,41 @@ const filePaths = text => String(text).replace(/http:\/\/gen-vis\.local(\/fs)?(\
 const fail = (message, code = 2) => {
     process.stderr.write(`gen-vis: ${message}\n`);
     process.exit(code);
+};
+
+// the name of `names` closest to a misspelt one, e.g. "strict" of "stric",
+// undefined if none is close (an edit distance of at most a third of it)
+const closest = (name, names) => {
+    // (of insertions, deletions, replacements and swaps of neighbours)
+    const distance = (a, b) => {
+        const d = [...Array(a.length + 1)].map((_, i) => [...Array(b.length + 1)].map((__, j) => i || j));
+        for (let i = 1; i <= a.length; i++)
+            for (let j = 1; j <= b.length; j++) {
+                d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1])
+                    d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+            }
+        return d[a.length][b.length];
+    };
+    const [best] = names.map(n => [n, distance(name.toLowerCase(), n.toLowerCase())]).sort((a, b) => a[1] - b[1]);
+    return best && best[1] <= Math.max(1, Math.floor(name.length / 3)) ? best[0] : undefined;
+};
+
+// the arguments of a command, a mistake of them ends it with a short message
+// (an unknown option with the one it probably is) and the way to its help
+const argsOf = (command, config) => {
+    try {
+        return parseArgs({ allowPositionals: true, strict: true, ...config });
+    } catch (error) {
+        const help = `(gen-vis ${command} --help)`;
+        const option = error.code == 'ERR_PARSE_ARGS_UNKNOWN_OPTION' && /'(-[^']*)'/.exec(error.message)?.[1];
+        if (option) {
+            const names = Object.entries(config.options).flatMap(([n, o]) => [`--${n}`, ...o.short ? [`-${o.short}`] : []]);
+            const near = closest(option, names);
+            fail(`unknown option ${option} of ${command}${near ? `, did you mean ${near}?` : ''} ${help}`);
+        }
+        fail(`${error.message.replace(/\.$/, '')} ${help}`);
+    }
 };
 
 // the directory of --root, absolute, null without one, a file or a path
@@ -169,7 +215,8 @@ const chartsOf = positionals => {
         fail(`the output ${other.def} is of no format gen-vis writes (${path.extname(other.def)}), the formats are ${formats.map(f => `.${f}`).join(', ')}`);
     const without = charts.filter(c => !c.outputs.length);
     if (!charts.length || without.length)
-        fail(without.length ? `the definition ${without[0].def} has no output (.svg, .png or .pdf)` : 'no definition given\n\n' + usage);
+        fail(without.length ? `the definition ${without[0].def} has no output (.svg, .png or .pdf)`
+            : 'no definition given, e.g. gen-vis export def.json chart.svg (gen-vis export --help)');
     return charts;
 };
 
@@ -184,10 +231,8 @@ const number = (value, name, zero = false) => {
 };
 
 const exportCommand = async args => {
-    let parsed;
-    try {
-        parsed = parseArgs({
-            args, allowPositionals: true, strict: true,
+    const parsed = argsOf('export', {
+            args,
             options: {
                 width: { type: 'string' }, parts: { type: 'string' }, css: { type: 'string', multiple: true },
                 class: { type: 'string', multiple: true }, 'font-size': { type: 'string' }, dpi: { type: 'string' },
@@ -198,12 +243,9 @@ const exportCommand = async args => {
                 help: { type: 'boolean', short: 'h' },
             },
         });
-    } catch (error) {
-        fail(`${error.message}\n\n${usage}`);
-    }
     const { values: o, positionals } = parsed;
     if (o.help) {
-        process.stdout.write(usage);
+        process.stdout.write(`${synopsis}${exportHelp}`);
         return 0;
     }
     if (o.dpi !== undefined && o.scale !== undefined)
@@ -253,7 +295,8 @@ const exportCommand = async args => {
             try {
                 // the warnings of the check, with --strict no draw
                 const warnings = checker ? await checker.check(def, { data: o.data ?? null }).catch(() => []) : [];
-                warnings.forEach(w => note(`${def}: check: ${w}`));
+                const severity = new Map((warnings.findings ?? []).map(f => [f.path === null ? f.message : `${f.path}: ${f.message}`, f.severity]));
+                warnings.forEach(w => note(`${def}: check: ${severity.get(w) == 'error' ? 'error: ' : ''}${w}`));
                 if (o.strict && warnings.length)
                     throw new Error(`${warnings.length} warning${warnings.length > 1 ? 's' : ''} of the check (--strict), no output is written`);
                 const r = await exporter.exportChart(def, outputs, options);
@@ -280,28 +323,28 @@ const exportCommand = async args => {
 const checkSchemesOf = list => Object.assign({}, ...list.map(s => s.includes('=') ? schemesOf([s]) : { [s.trim()]: null }));
 
 const checkCommand = async args => {
-    let parsed;
-    try {
-        parsed = parseArgs({ args, allowPositionals: true, strict: true, options: {
+    const parsed = argsOf('check', { args, options: {
             data: { type: 'string' }, root: { type: 'string' }, scheme: { type: 'string', multiple: true }, strict: { type: 'boolean' },
             json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
         } });
-    } catch (error) {
-        fail(`${error.message}\n\n${usage}`);
+    const { values: o, positionals } = parsed;
+    if (o.help) {
+        process.stdout.write(`Usage: gen-vis check <def.json or dir>... [--data <file>] [--root <dir>] [--scheme <name[=colors]>] [--strict] [--json]\n${checkHelp}`);
+        return 0;
     }
-    const { values: o, positionals: files } = parsed;
-    if (o.help || !files.length) {
-        process.stdout.write(usage);
-        return o.help ? 0 : 2;
-    }
+    if (!positionals.length)
+        fail('no definition given, e.g. gen-vis check def.json or gen-vis check data/ (gen-vis check --help)');
     const root = rootOf(o.root);
+    const files = definitionFiles(positionals, root);
     let checker;
     try {
-        checker = await createChecker({ root, schemes: checkSchemesOf(o.scheme ?? []) });
+        // (a directory given is one it reads, e.g. a shared parent of the definitions in it)
+        const allow = positionals.filter(i => statSync(i, { throwIfNoEntry: false })?.isDirectory()).map(i => path.resolve(i));
+        checker = await createChecker({ root, allow, schemes: checkSchemesOf(o.scheme ?? []) });
     } catch (error) {
         fail(error.message, 1);
     }
-    let failed = 0, warned = 0, count = 0;
+    let failed = 0, warned = 0, count = 0, errors = 0;
     // --json: one document of all definitions on stdout, the summary on stderr
     const results = [];
     for (const file of files) {
@@ -311,9 +354,11 @@ const checkCommand = async args => {
                 results.push({ file, findings: warnings.findings });
             else {
                 warnings.notes?.forEach(n => process.stdout.write(`${file}: note: ${n}\n`));
-                warnings.forEach(w => process.stdout.write(`${file}: ${w}\n`));
+                const severity = new Map(warnings.findings.map(f => [f.path === null ? f.message : `${f.path}: ${f.message}`, f.severity]));
+                warnings.forEach(w => process.stdout.write(`${file}: ${severity.get(w) == 'error' ? 'error: ' : ''}${w}\n`));
             }
-            count += warnings.length;
+            errors += warnings.errors;
+            count += warnings.length - warnings.errors;
             warned += warnings.length > 0;
         } catch (error) {
             failed++;
@@ -324,10 +369,34 @@ const checkCommand = async args => {
         }
     }
     if (o.json)
-        process.stdout.write(`${JSON.stringify({ definitions: results, warnings: count, notRead: failed }, null, 2)}\n`);
-    process.stderr.write(`gen-vis: ${files.length} definition${files.length > 1 ? 's' : ''}, ${count} warning${count == 1 ? '' : 's'}`
+        process.stdout.write(`${JSON.stringify({ definitions: results, errors, warnings: count, notRead: failed }, null, 2)}\n`);
+    process.stderr.write(`gen-vis: ${files.length} definition${files.length > 1 ? 's' : ''}, ${errors ? `${errors} error${errors == 1 ? '' : 's'}, ` : ''}${count} warning${count == 1 ? '' : 's'}`
         + `${warned ? ` in ${warned}` : ''}${failed ? `, ${failed} not read` : ''}\n`);
-    return failed || (o.strict && count) ? 1 : 0;
+    return failed || errors || (o.strict && count) ? 1 : 0;
+};
+
+// the files of the definitions of `inputs`: a file as it is given, of a
+// directory the JSON files below it (see filesOf of bin/migrate.js) which
+// are definitions, an object of a $schema of gen-vis or of a parent, but
+// not a parent (or mixin) of another one of them, which is checked as its
+// part (e.g. a shared "_base.json"); paths relative to the working
+// directory, as they are named
+const definitionFiles = (inputs, root) => {
+    const given = inputs.filter(i => !statSync(i, { throwIfNoEntry: false })?.isDirectory());
+    const found = new Map();
+    filesOf(inputs.filter(i => !given.includes(i))).forEach(file => {
+        try {
+            const def = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+            if (def !== null && typeof def == 'object' && !Array.isArray(def)
+                && ((typeof def.$schema == 'string' && /@preschen\/gen-vis\b/.test(def.$schema)) || def.parent !== undefined))
+                found.set(file, [def.parent ?? []].flat().filter(p => typeof p == 'string'));
+        } catch {
+            // no JSON: of the directory, it is no definition
+        }
+    });
+    const parents = new Set([...found].flatMap(([file, list]) => list.map(p => p.startsWith('/') && root ? path.join(root, p) : path.resolve(path.dirname(file), p))));
+    const relative = file => (r => r && !r.startsWith('..') && !path.isAbsolute(r) ? r : file)(path.relative(process.cwd(), file));
+    return [...new Set([...given, ...[...found.keys()].filter(f => !parents.has(f)).map(relative)])];
 };
 
 const [command, ...rest] = process.argv.slice(2);
@@ -336,12 +405,14 @@ if (command == 'export')
 else if (command == 'check')
     process.exitCode = await checkCommand(rest);
 else if (command == 'migrate')
-    process.exitCode = await migrateCommand(rest, parseArgs, rootOf, fail);
+    process.exitCode = await migrateCommand(rest, config => argsOf('migrate', config), rootOf, fail);
 else if (command == '-v' || command == '--version' || command == 'version')
     process.stdout.write(`gen-vis ${version}\n`);
 else if (command == '-h' || command == '--help')
     process.stdout.write(usage);
 else if (command === undefined)
-    fail(`no command\n\n${usage}`);
-else
-    fail(`unknown command ${command}\n\n${usage}`);
+    fail(`no command\n\n${synopsis}gen-vis <command> --help shows the options of a command, gen-vis --help all`);
+else {
+    const near = closest(command, commands);
+    fail(`unknown command ${command}${near ? `, did you mean ${near}?` : ','} the commands are ${commands.join(', ')} (gen-vis --help)`);
+}

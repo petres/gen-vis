@@ -259,17 +259,29 @@ How it works and what to expect:
   stays then.
 - Wrong arguments (e.g. an output of another format than `.svg`, `.png`
   and `.pdf`, `--globals` or `--state` which are no JSON object, no
-  command) are a message to the standard error and the exit code 2.
+  command) are a message of one line to the standard error and the exit
+  code 2, of an unknown option or command with the one it probably is
+  (`unknown option --widht of export, did you mean --width? (gen-vis export
+  --help)`). `gen-vis <command> --help` prints the help of the command,
+  `gen-vis --help` all of it.
 - The PDF is a print of the SVG, so PDF and SVG are the same drawing.
 
 ## Check
 
-`gen-vis check <def.json>...` checks definition files in node, without a
+`gen-vis check <def.json or dir>...` checks definition files in node, without a
 browser, e.g. all definitions of a site before a deploy or in CI:
 
 ```sh
-npx gen-vis check data/*/def*.json --strict
+npx gen-vis check data/ --strict
 ```
+
+Of a directory it checks the definitions below it (not of `node_modules`
+and of directories whose names start with a dot): the JSON files of a
+`$schema` of gen-vis or of a `parent`, but not the ones which are a parent
+(or mixin) of another one there, e.g. a shared `_base.json`, which is
+checked as a part of the ones of it; other JSON files, e.g. data, are left
+out. A directory given is one the check reads, e.g. a parent of a
+definition below it.
 
 A definition is merged with its parents (and mixins), then checked by the
 JSON Schema of the package (with ajv where it is installed, e.g. in a
@@ -278,17 +290,19 @@ schema without it) and by `validateDef` (see
 [checks outside the browser](extensions.md#checks-outside-the-browser))
 with the rows of its data, read as the load reads them (CSV, TSV, JSON or
 parquet, a template of the url of the data with the defaults of the
-globals). It prints a line per warning to the standard output,
-`<def.json>: <path>: <message>`, in the paths and words of the definition:
+globals). It prints a line per finding to the standard output,
+`<def.json>: <path>: <message>` of a warning and `<def.json>: error:
+<path>: <message>` of an error (what the browser does not draw, in the
+words of its message), in the paths and words of the definition:
 
 ```
 p1.json: dims.x.column: 'yaer' is not a column of the data, did you mean 'year'?
-p3.json: marks[0].type: unknown type 'lines' of the coordinate system 'cartesian', did you mean 'line'?
+p3.json: error: marks[0].type: unknown mark type 'lines', did you mean 'line'?
 p6.json: marks[0].strok-width: no attribute of svg, did you mean 'stroke-width'?
 ```
 
-and a summary to the standard error (`gen-vis: 11 definitions, 6
-warnings in 6, 2 not read`). A definition of gen-vis 5 is checked as one of
+and a summary to the standard error (`gen-vis: 11 definitions, 1 error,
+5 warnings in 6, 2 not read`). A definition of gen-vis 5 is checked as one of
 6: its `$schema` and each name or form of 5 are warnings which name
 `gen-vis migrate` (see [migration-6.md](migration-6.md), which also
 describes `gen-vis migrate` itself). A definition of gen-vis 4 (of its keys
@@ -298,8 +312,8 @@ and the keys, the exit code is 1; `gen-vis export` fails of it in the same
 way. The check reads only local files: data
 of an url of another origin (e.g. `https://example.org/data.csv`) is not
 checked (a `note:` line says so, `--data <file>` checks a local copy), a
-parent of one is not read. The exit code is 1 if a definition could
-not be read (a missing file, a missing or remote parent, invalid JSON, no `$schema`), with
+parent of one is not read. The exit code is 1 if a definition has an
+error or could not be read (a missing file, a missing or remote parent, invalid JSON, no `$schema`), with
 `--strict` also of a warning, 2 of wrong arguments. Options: `--data
 <file>` (the data instead of the one of the definitions), `--root <dir>`
 (the directory of site-absolute paths, as of `export`), `--scheme
@@ -325,19 +339,22 @@ findings:
 {
   "definitions": [
     { "file": "p3.json", "findings": [
-      { "severity": "warning", "path": "marks[0].type", "pointer": "/marks/0/type",
-        "message": "unknown type 'lines' of the coordinate system 'cartesian', did you mean 'line'?",
+      { "severity": "error", "id": "markType", "path": "marks[0].type", "pointer": "/marks/0/type",
+        "message": "unknown mark type 'lines', did you mean 'line'?",
         "allowed": ["arc", "area", "bar", "..."] },
       { "severity": "note", "path": "margins.bottom", "pointer": "/margins/bottom", "message": "34 is set by hand, ..." }
     ] },
     { "file": "p9.json", "error": "invalid JSON: ..." }
   ],
-  "warnings": 1,
+  "errors": 1,
+  "warnings": 0,
   "notRead": 1
 }
 ```
 
-`path` is the one of the line (null of a message without one), `pointer`
+`severity` is `error`, `warning` or `note`, `id` (of an error and some
+warnings) the name of the message, which the draw gives the same, e.g.
+`markType`, `dim`, `scheme`. `path` is the one of the line (null of a message without one), `pointer`
 its JSON pointer (of the definition merged with its parents; null of a
 path of the other values of a control, `controls[0].values[1] > ...`),
 `allowed` of an unknown key the keys the schema has at that place, of an

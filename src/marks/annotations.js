@@ -1,4 +1,5 @@
 import { markPath, warnOnce } from "@/utils/warn";
+import { say } from "@/utils/messages";
 import { directOf } from "@/utils/draw";
 import { convert } from "@/utils/data";
 import { textWidth } from "@/utils/measure";
@@ -22,10 +23,7 @@ const placed = items => items.every(item => Object.values(item[directOf] ?? {})
 
 // the path of an annotation in the definition, e.g. "annotations[0]", of
 // the rows of a mark the one of the mark
-const pathOf = (ctx, mark) => {
-    const m = /^annotation-(\d+)$/.exec(String(mark.id));
-    return mark.path ?? (m ? `annotations[${m[1]}]` : markPath(ctx.store.def, mark, true));
-};
+const pathOf = (ctx, mark) => markPath(ctx.store.def, mark, true);
 
 // the dims of the values of an annotation (`row`) which are never on their
 // scale: of a band or a point scale a category which is none of the data
@@ -128,9 +126,7 @@ const annotation = type => ({
     marks(groups, mark, ctx) {
         const coord = ctx.store.coord;
         if (!drawnType(ctx, mark)) {
-            const name = ctx.store.def.coord ?? 'cartesian';
-            const known = coord.annotations?.length ? `, only ${coord.annotations.map(t => `'${t}'`).join(', ')}` : '';
-            warnOnce(ctx.store, `annotation:${type}`, `the coordinate system '${name}' has no annotations of the type '${type}'${known}, they are not drawn`);
+            warnOnce(ctx.store, `annotation:${mark.id}`, `${pathOf(ctx, mark)}.type: ${say('annotationCoord', type, ctx.store.def.coord ?? 'cartesian', coord.annotations ?? [])}`);
             return null;
         }
         const all = facetItems(ctx);
