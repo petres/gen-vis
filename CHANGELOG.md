@@ -371,6 +371,19 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   (not a local page), the benchmark sets `check: false`. The first load is 0.33 kB gzip / 0.27 kB
   brotli larger (111.26 / 97.96 kB; budget 111.0 → 111.3, 97.7 → 98.0): the test of the page and the
   hint; the check part 0.21 kB (budget 47.9 → 48.1).
+- E10: the check sees six mistakes which neither it nor the draw saw (ease m22, m37, m40, m53, m61,
+  m65): lines whose points run along the categories of the dim of their groups (`"y": "country"`
+  with `"by": "country"`: each line is at one category, `dims.y: the lines run along the categories
+  of 'y' ..., e.g. "y": "gdp"`); a legend of a position of numbers (it makes the dim one of
+  categories, an axis of points); `x0` (or `x1`) of a line or an area without the other (the stairs
+  need both, it draws nothing); a color of `fill`, `stroke` or of a category which is none of CSS,
+  no dim and no column (`marks[0].stroke: 'blu' is no color of CSS (and no dim or column), the
+  element has none, did you mean 'blue'?`); the rows without a value of a categorical dim a mark
+  reads (e.g. in its `fill`), which it does not draw, some of them silently (the draw warns only of
+  all of them); a value of a `filter` (of the chart, a mark, a panel or the hover) of a categorical
+  dim which no row has (`marks[0].filter.country: 'Autria' is no value of the dim 'country' in the
+  data, the filter keeps no row of it, did you mean 'Austria'?`). The check part is 1.2 kB gzip
+  larger (49.23 kB, budget 48.1 → 49.3); the first load is unchanged.
 
 ### Tests and tools
 

@@ -832,6 +832,12 @@ const checkFilter = (ctx, conditions, path, known) => {
         if (!Object.hasOwn(ctx.dims, n))
             ctx.warn(`${path}.${n}`, `unknown dim '${n}'${unknownDimHint(ctx, n, c)}`);
         checkCondition(ctx, c, `${path}.${n}`, known);
+        // a value of a categorical dim which no row has keeps none of them, e.g. a typo
+        const column = ctx.dims[n]?.type == 'categorical' && Array.isArray(ctx.rows) && ctx.rows.length > 0 ? columnOf(ctx, ctx.dims[n]) : undefined;
+        const values = column === undefined ? [] : [...new Set(columnValuesOf(ctx, column).filter(v => !missing(v)).map(String))];
+        [c].flat().filter(v => (typeof v == 'string' && !/^[@=]/.test(v)) || typeof v == 'number').map(String)
+            .filter(v => values.length > 0 && !values.includes(v))
+            .forEach(v => ctx.warn(`${path}.${n}`, `'${v}' is no value of the dim '${n}' in the data, the filter keeps no row of it${choices(v, values)}`));
     });
 };
 
@@ -1755,6 +1761,66 @@ const checkCategories = ({ def, dims, rows, warn, parents }) => {
     });
 };
 
+// the mistakes which neither the draw nor the other checks saw (E10 of
+// docs/todo/review-6.0.md): of the rows, the values of a column (also of a
+// transform), the texts of a value which is missing are none
+const columnOf = ({ raw }, m) => typeof m?.column == 'string' ? fillTemplate(m.column, raw.globals ?? {}) : undefined;
+const columnValuesOf = ({ def, rows }, column) => {
+    const made = transformed.get(def);
+    return made?.has(column) ? made.get(column) : (made?.rows ?? rows).map(r => isObject(r) ? r[column] : undefined);
+};
+const isNumberText = v => typeof v == 'number' || (typeof v == 'string' && v.trim() != '' && Number.isFinite(Number(v)));
+// a column of numbers of the rows, e.g. "gdp", the example of a value
+const numberColumn = (rows, but) => Object.keys(rows[0] ?? {}).find(k => k != but && isNumberText(rows[0][k]) && !/^(year|jahr|date|datum)$/i.test(k));
+const checkUnseen = ctx => {
+    const { def, dims, rows, warn, written, authored } = ctx;
+    const known = Array.isArray(rows) && rows.length > 0;
+    ctx.marks.forEach(([i, p]) => {
+        const path = `marks[${i}]`;
+        const d = isObject(p.props?.d) ? p.props.d : null;
+        const kind = written?.get(i) ?? kindOf(String(p.type));
+        // the stairs of a line or an area run from x0 to x1, one of them alone draws nothing
+        if (d && ['cartesian:line', 'cartesian:area'].includes(p.type))
+            [['x0', 'x1'], ['x1', 'x0']].filter(([a, b]) => d[a] !== undefined && d[b] === undefined && !(a == 'x1' && d.x !== undefined)).forEach(([a, b]) =>
+                warn(`${path}.${a}`, `the stairs of ${withArticle(kind)} run from 'x0' to 'x1', without '${b}' it draws nothing; the points of ${withArticle(kind)} are "x"`));
+        // a line along the categories of the dim of its groups: each line is at one of them
+        if (d && ['cartesian:line', 'cartesian:area'].includes(p.type) && known) {
+            const [x, y] = ['x', 'y'].map(k => scaledDim(d[k]));
+            const along = p.order == 'y' || (p.order != 'x' && dims[y]?.type == 'categorical' && dims[x]?.type != 'categorical') ? y : null;
+            const column = columnOf(ctx, dims[along]);
+            if (along && authored?.dims?.[along] !== undefined && !isObject(authored.dims[along]?.scale) && authored.dims[along]?.type === undefined
+                && [p.by ?? []].flat().some(c => columnOf(ctx, dims[c]) === column)) {
+                const example = numberColumn(rows, columnOf(ctx, dims[x]));
+                warn(`dims.${along}`, `the ${kind}s run along the categories of '${along}' (the column '${column}'), the one of "by": each ${kind} is at one of them; `
+                    + `${withArticle(kind)} along 'x' needs a '${along}' of numbers${example ? `, e.g. "${along}": "${example}"` : ''}`);
+            }
+        }
+        // the rows without a value of a dim the props read are not drawn (see
+        // markGroups of utils/rows.js), of a dim of categories which is no
+        // position, e.g. of a color, some of them silently (of all of them the
+        // draw warns; of numbers a missing value is a gap of the data)
+        if (known && p.filter === undefined && def.filter === undefined && p.data === undefined)
+            [...new Set(refNames(p.props).filter(n => typeof n == 'string').map(n => n.split(':')[0]))]
+                .filter(n => Object.hasOwn(dims, n) && dims[n].type == 'categorical' && dims[n].scale?.orientation === undefined && ![p.by ?? []].flat().includes(n)).forEach(n => {
+                    const column = columnOf(ctx, dims[n]);
+                    const values = column === undefined ? [] : columnValuesOf(ctx, column);
+                    const none = values.filter(v => missing(v) || absent(v)).length;
+                    if (none > 0 && none < values.length)
+                        warn(path, `${none} of the ${values.length} rows have no value of the dim '${n}' (the column '${column}'), which the mark reads: it does not draw them; `
+                            + (transformed.get(def)?.has(column) ? `a value for them of the transform which makes the column draws them, e.g. 'no' instead of null` : 'a value for them in the data draws them'));
+                });
+    });
+    // a position of numbers with a legend: the legend makes its values categories
+    Object.entries(dims).filter(([n, m]) => m.scale?.orientation !== undefined && authored?.dims?.[n]?.legend && authored.dims[n].type === undefined && known)
+        .forEach(([n, m]) => {
+            const column = columnOf(ctx, m);
+            const values = column === undefined ? [] : columnValuesOf(ctx, column).filter(v => !missing(v) && !absent(v));
+            if (values.length > 0 && values.every(isNumberText))
+                warn(`dims.${n}.legend`, `a legend makes '${n}' a dim of categories, one per value of the column '${column}' (numbers), on an axis of points; `
+                    + `the axis of numbers has no legend, a legend is one of the colors of a dim`);
+        });
+};
+
 // the context of the checks of the parts of a definition: the dims, the
 // controls, the marks and the annotations which are objects (the others
 // are warnings), the coordinate system and the names of the references
@@ -1862,8 +1928,8 @@ const checkDef = (def, normalized, rows, extra = {}) => {
     const tell = (path, id, ...args) => warnings.push([path, say(id, ...args), id]);
     const refuse = (path, id, ...args) => error(path, say(id, ...args), id);
     const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, tell, refuse, error, ...extra };
-    [checkDims, checkMarks, checkStacks, checkGeo, checkFilters, checkAnnotations, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData]
-        .forEach(check => check(ctx));
+    [checkDims, checkMarks, checkStacks, checkGeo, checkFilters, checkAnnotations, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData,
+        checkUnseen].forEach(check => check(ctx));
     return warnings;
 };
 
@@ -1976,7 +2042,7 @@ const checkResolved = (authored, names, rows) => {
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...hoverColumns(resolved, columns), ...constantChannels(resolved), ...stackFilters(resolved, readers),
-        ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine)];
+        ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine), ...colorWarnings(resolved, columns)];
     return { resolved, warnings };
 };
 
@@ -2262,6 +2328,20 @@ const cssColor = name => {
     return color !== name ? color : ['none', 'currentcolor', 'inherit'].includes(name.toLowerCase()) ? name : undefined;
 };
 const hex = rgb => `#${rgb.match(/\d+/g).slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('')}`;
+// a color of a mark (fill, stroke) or of a category which is none of CSS,
+// no dim and no column, e.g. "blu": the element has none (no fill, no
+// stroke), with the name it probably is
+const colorNames = ['black', 'white', 'gray', 'grey', 'red', 'green', 'blue', 'yellow', 'orange', 'purple', 'pink', 'brown', 'navy', 'teal', 'gold',
+    'silver', 'steelblue', 'tomato', 'crimson', 'olive', 'maroon', 'lightgray', 'darkgray', 'darkblue', 'darkred', 'darkgreen', 'transparent'];
+const colorWarnings = (resolved, columns) => {
+    const dims = isObject(resolved.dims) ? resolved.dims : {};
+    const odd = v => typeof v == 'string' && !/^\s*([@=]|url\(|var\(|(rgb|hsl)a?\()/i.test(v) && !isTemplate(v) && !Object.hasOwn(dims, v) && !columns?.has(v) && cssColor(v) === undefined;
+    const warning = (path, v) => [path, `'${v}' is no color of CSS (and no dim or column), the element has none${choices(v.toLowerCase(), colorNames, `, e.g. 'steelblue' or '#1e4f77'`)}`];
+    return [...markList(resolved).flatMap(([m, path]) => !isObject(m) ? [] : ['fill', 'stroke'].filter(k => odd(m[k])).map(k => warning(`${path}.${k}`, m[k]))),
+        ...Object.entries(dims).flatMap(([n, m]) => isObject(m?.categories) ? Object.entries(m.categories)
+            .filter(([, c]) => isObject(c) && odd(c.color)).map(([k, c]) => warning(`dims.${n}.categories.${k}.color`, c.color)) : [])];
+};
+
 // the keywords of the sizes of fonts of CSS
 const fontSizes = ['xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'smaller', 'larger'];
 

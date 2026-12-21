@@ -1473,3 +1473,55 @@ describe('hover.columns are dims (review of 5.2)', () => {
         expect(validateDef({ ...def, hover: { columns: ['x', 'y'] } })).toEqual([]);
     });
 });
+
+describe('the mistakes neither the check nor the draw saw (E10 of review-6.0, ease m22 m37 m40 m53 m61 m65)', () => {
+    const rows = ['Austria', 'Germany'].flatMap(country => [2020, 2021].map(year => ({ country, year, gdp: year - 1900, growth: 1 })));
+    const line = (more = {}, mark = {}) => ({ dims: { x: 'year', y: 'gdp', country: 'country', ...more }, marks: [{ type: 'line', by: 'country', ...mark }] });
+
+    test('m22: lines along the categories of the dim of their groups', () => {
+        expect(validateDef(line({ y: 'country' }), rows)).toEqual([
+            `dims.y: the lines run along the categories of 'y' (the column 'country'), the one of "by": each line is at one of them; a line along 'x' needs a 'y' of numbers, e.g. "y": "gdp"`]);
+        expect(validateDef(line(), rows)).toEqual([]);
+        // a profile of categories (not the ones of the groups) and a categorical y declared as such are meant
+        expect(validateDef({ dims: { x: 'gdp', y: 'country', year: 'year' }, marks: [{ type: 'line', by: 'year' }] }, rows)).toEqual([]);
+        expect(validateDef(line({ y: { column: 'country', type: 'categorical' } }), rows)).toEqual([]);
+    });
+
+    test('m37: a legend of a position of numbers', () => {
+        expect(validateDef(line({ y: { column: 'gdp', legend: {} } }), rows)).toEqual([
+            `dims.y.legend: a legend makes 'y' a dim of categories, one per value of the column 'gdp' (numbers), on an axis of points; the axis of numbers has no legend, a legend is one of the colors of a dim`]);
+        expect(validateDef(line({ country: { column: 'country', legend: {} } }), rows)).toEqual([]);
+    });
+
+    test('m40: x0 of a line without x1', () => {
+        expect(validateDef(line({}, { x0: 'year' }), rows)).toEqual([
+            `marks[0].x0: the stairs of a line run from 'x0' to 'x1', without 'x1' it draws nothing; the points of a line are "x"`]);
+        expect(validateDef(line({ lo: 'year', hi: 'growth' }, { x0: 'lo', x1: 'hi' }), rows)).toEqual([]);
+    });
+
+    test('m53: a color which is none of CSS, no dim and no column', () => {
+        expect(validateDef(line({}, { stroke: 'blu' }), rows)).toEqual([
+            `marks[0].stroke: 'blu' is no color of CSS (and no dim or column), the element has none, did you mean 'blue'?`]);
+        expect(validateDef(line({ country: { column: 'country', categories: { Austria: { color: 'redd' } } } }), rows)).toEqual([
+            `dims.country.categories.Austria.color: 'redd' is no color of CSS (and no dim or column), the element has none, did you mean 'red'?`]);
+        ['steelblue', '#1E4F77', 'rgb(1, 2, 3)', 'none', 'currentColor', 'var(--c)', 'url(#g)', '@color', "=@country == 'Austria' ? 'red' : 'blue'"].forEach(stroke =>
+            expect(validateDef(line({}, { stroke }), rows), stroke).toEqual([]));
+    });
+
+    test('m61: rows without a value of a categorical dim a mark reads are not drawn', () => {
+        const flagged = rows.map(r => ({ ...r, flag: r.country == 'Austria' ? 'yes' : null }));
+        const def = { dims: { x: 'gdp', y: { column: 'year', type: 'categorical' }, flag: 'flag' },
+            marks: [{ type: 'bar', fill: "=@flag == 'yes' ? 'red' : 'blue'" }] };
+        expect(validateDef(def, flagged)).toEqual([
+            `marks[0]: 2 of the 4 rows have no value of the dim 'flag' (the column 'flag'), which the mark reads: it does not draw them; a value for them in the data draws them`]);
+        expect(validateDef(def, rows.map(r => ({ ...r, flag: 'no' })))).toEqual([]);
+    });
+
+    test('m65: a value of a filter which no row has', () => {
+        expect(validateDef(line({}, { filter: { country: 'Autria' } }), rows)).toEqual([
+            `marks[0].filter.country: 'Autria' is no value of the dim 'country' in the data, the filter keeps no row of it, did you mean 'Austria'?`]);
+        expect(validateDef({ ...line(), filter: { country: ['Austria', 'Italy'] } }, rows)).toEqual([
+            `filter.country: 'Italy' is no value of the dim 'country' in the data, the filter keeps no row of it, expected one of 'Austria', 'Germany'`]);
+        expect(validateDef(line({}, { filter: { country: 'Austria' } }), rows)).toEqual([]);
+    });
+});
