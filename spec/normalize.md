@@ -34,9 +34,9 @@ engine reads; `tests/language.test.js` has cases of step 3.
   `zero: true` is `"domain": [0, null]` (unless it has a domain); `pad`,
   `include`, `reverse` and `range` are parts of `scale`; `grid`, `ticks`
   and `tickSpacing` parts of `axis`; a category which is a text is
-  `{"color": text}`. A dim without listed categories (an object) and
-  without `fromData` gets `"fromData": "rows"` if it has parts of
-  categories (`scheme`, `common`, `ranks`, `order`), a legend (not
+  `{"color": text}`. A dim without `fromData` gets `"fromData": "rows"`
+  if it has listed categories or other parts of categories (`scheme`,
+  `common`, `ranks`, `order`), a legend (not
   `false`, without a scale, not of a numeric or date type) or is a dim of
   the facets.
 - Of a control of `controls`: `id` is the global by default; a value of the

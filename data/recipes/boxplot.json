@@ -4,7 +4,6 @@
     "title": "An hour in finance pays more than twice as much as one in hospitality",
     "subtitle": "wages and salaries per hour worked 2024 in the EU countries, in EUR; box: quartiles, whiskers: 1.5 times the interquartile range",
     "source": "Eurostat (lc_lci_lev), enterprises with 10 or more employees",
-    "locale": "en",
     "height": 340,
     "transform": [
         {"type": "aggregate", "column": "wage", "by": "sector", "op": ["q1", "median", "q3"]},

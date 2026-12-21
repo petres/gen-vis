@@ -199,10 +199,11 @@ draw refuses.
 
 **Not taken over from the reviewer.** A legend which lists only the categories of the data
 (`onlyData`) as the default: a legend which stays the same while a control changes the rows is the
-better default. English as the default locale and annotations above the marks by default: both
-would change every existing chart for a gain only on the first day; the first pages say it instead.
-Listed `categories` open by default: the check names the fix since 5.x (`m52`), and a closed list is
-how energy-monitor selects series (42 files with `categories`, none with `fromData`).
+better default. Annotations above the marks by default: it would change every existing chart for a
+gain only on the first day; the first pages say it instead. (English as the default locale and
+listed `categories` open by default were taken for 6.0 after all: `gen-vis migrate` writes
+`"locale": "de"` and `"fromData": false` into the definitions of 5, so no chart changes; see the
+CHANGELOG of 6.0.0.)
 
 ## 6. Duplicates and architecture
 

@@ -80,6 +80,41 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
 - The legend by default: a dim of `dims` whose categories or scale color a mark (the `by` of a mark
   in the colors of its categories, a dim of `fill` or `stroke`) has a legend unless
   `"legend": false` (5: only with `legend`; 2 of the failed first attempts of the review, E11).
+- The locale by default is `en` (5: `de`): a chart without `locale` writes its numbers and dates
+  in English (`1,234.5`, `March`) and its buttons, its texts for screen readers and the total of
+  the hover in English (`Save as PNG`, `Total`). The rule is the one of 5 with another end:
+  without `locale` the `language` of the texts is the locale (if it is one), else `en`, so a page
+  which picks German texts gets German formats. A chart whose file is of 5 is drawn in `de`
+  (`withLocale5` of the part `v5`); `gen-vis migrate` writes `"locale": "de"` into the root-most
+  file of the chain of a chart of 5 which sets neither `locale` nor `language` (not into a parent
+  of a chart whose language is its locale, a note if that parent is drawn alone), `chainLocale(parts)`
+  of `@preschen/gen-vis/check` says it for build scripts. Of `data/` 31 files got it (the charts
+  in German), their snapshots and PNGs are the same; the corpus of 5 (29 files of `tests/v5/`)
+  draws as before and migrated passes the check of 6. Tests which are about the German formats
+  set `"locale": "de"`, the others expect the English ones. The 40 examples of `data/` (the
+  recipes among them) and `site/` which said `"locale": "en"` take the default now, the same
+  pictures.
+- Listed `categories` are no longer all of them: the other values of the data follow the listed
+  ones, in the order of the rows, in the colors which continue the scheme (`"fromData": "rows"` is
+  the default of every dim with categories; 5: only without listed ones). `"fromData": false`
+  closes the list (the rows of other values are in no category), `"fromData": "ascending"` is what
+  `true` was (`gen-vis migrate` rewrites it, also in a file of 6). One listed category to give it
+  a color no longer leaves the other series out (2 of the failed first attempts of the review).
+  A chart whose file is of 5 keeps its closed lists (`withClosedCategories` of the part `v5`);
+  `gen-vis migrate` writes `"fromData": false` for each dim of a chart of 5 with listed
+  categories and no `fromData` in its chain, into the root-most file which lists them, always
+  (whether the data has other values needs the data), `chainCategories(parts)` of
+  `@preschen/gen-vis/check`. The check warns of a listed category which is no value of its column
+  also of an open list, and of a closed list of the values of no category. Of the corpus of 5,
+  60 dims in 46 files get `"fromData": false` (it draws as before, migrated the check of 6 has no
+  warning); of energy-monitor (main, 81 definitions of 5) 36 dims in 33 files, with 13 `locale`.
+  Of `data/` and `site/`, 4 dims of 3 files have values of the data which are not listed and got
+  `"fromData": false` (`bev/def-radar.json` `x` and `year`, `energy/_europe-map.json` `country`,
+  `site/examples/days.json` `year`), the other lists are complete and stay open; 8 files of
+  `data/` and 2 of `site/` say `"ascending"`. The pictures are the same. The part `v5` is 0.20 kB
+  gzip larger than before the two defaults (4.51 kB; budget 4.4 → 4.6), the check part 0.01 kB
+  (budget 49.2 → 49.3), `check.js` 0.01 kB (budget 0.3 → 0.31); the first load is as large as
+  before (112.64 kB gzip; 99.08 kB brotli, which v6 is too here, 99.09: budget 99.0 → 99.1).
 - E4, a column where a dim is expected: a name of `by`, a key of a filter object, a reference of
   an attribute (`@unit`) and a name of `hover.columns` which names no dim but a column of the data
   is the dim of its column, as a channel already was (5 needed a dim of it; 2 of the 9 failed
@@ -452,9 +487,9 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   the corpus of 5 and energy-monitor: their parts, files, geometries, legends and parquet
   columns are the ones of the variants before (an object locale is asked for once, not per
   variant). The definitions with controls are no longer compiled per value when they are loaded
-  (e.g. 17 to 23 times of `immo/`). The first load +0.35 kB gzip / +0.49 kB brotli (113.05 /
-  99.49 kB; budget 112.7 → 113.1, 99.0 → 99.5), the part `v5` +0.1 kB (4.41 kB; budget 4.4 →
-  4.5).
+  (e.g. 17 to 23 times of `immo/`). The first load +0.4 kB gzip / +0.4 kB brotli (113.05 /
+  99.45 kB; budget 112.7 → 113.1, 99.1 → 99.5), the part `v5` +0.1 kB (4.60 kB; budget 4.6 →
+  4.7).
 
 ### Check and messages
 

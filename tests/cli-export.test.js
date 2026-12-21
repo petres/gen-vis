@@ -62,7 +62,7 @@ describe.skipIf(!browser)('gen-vis export', () => {
         const def = JSON.parse(readFileSync(path.join(root, 'data/bev/def.json'), 'utf8'));
         def.data = bevData(dir);
         const land = Object.entries(def.dims).find(([, m]) => m.legend)?.[0];
-        def.dims[land] = { ...def.dims[land], scheme: 'house', fromData: true };
+        def.dims[land] = { ...def.dims[land], scheme: 'house', fromData: 'ascending' };
         delete def.dims[land].categories;
         writeFileSync(path.join(dir, 'house.json'), JSON.stringify(def));
         const r = await run(['export',

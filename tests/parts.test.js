@@ -157,7 +157,7 @@ describe('filters of rows', () => {
         const { pointer } = await import('./dom.js');
         el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 100 }));
         await nextTick();
-        expect([...el.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(r => r.textContent)).toEqual(['Tirol2,0']);
+        expect([...el.querySelectorAll('.vis-hover tr.vis-hover-entry')].map(r => r.textContent)).toEqual(['Tirol2.0']);
     });
 });
 
@@ -465,7 +465,7 @@ describe('legends', () => {
         expect([svg.getAttribute('width'), svg.getAttribute('height')]).toEqual(['64', '152']);
         // the ticks of the definition, the high values at the top, the labels left of the scale
         const labels = [...svg.querySelectorAll('text')];
-        expect(labels.map(t => t.textContent)).toEqual(['1,0', '2,0', '3,0']);
+        expect(labels.map(t => t.textContent)).toEqual(['1.0', '2.0', '3.0']);
         expect(labels.map(t => t.getAttribute('text-anchor'))).toEqual(['end', 'end', 'end']);
         expect(+labels[0].getAttribute('y')).toBeGreaterThan(+labels[2].getAttribute('y'));
         expect(svg.querySelector('linearGradient').getAttribute('y1')).toBe('1');
@@ -475,10 +475,10 @@ describe('legends', () => {
         const heat = (v, { domain, ...scale } = { type: 'sequential', interpolator: 'Blues' }) => ({ def: { width: 600, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 't', type: 'categorical' },
             val: { column: 'v', domain, scale, legend: {} } }, marks: [{ type: 'cell', fill: 'val' }] }, data: `k,t,v\na,p,${v[0]}\nb,p,${v[1]}` });
         const texts = async (...args) => [...(await mount(heat(...args))).querySelectorAll('.vis-legends text')].map(t => t.textContent.trim());
-        expect(await texts([0.001, 0.005])).toEqual(['0,001', '0,002', '0,003', '0,004', '0,005']);
-        expect(await texts([10000, 50000])).toContain('10.000');
+        expect(await texts([0.001, 0.005])).toEqual(['0.001', '0.002', '0.003', '0.004', '0.005']);
+        expect(await texts([10000, 50000])).toContain('10,000');
         expect(await texts([1, 5])).toContain('2');
-        expect(await texts([1, 50000], { type: 'threshold', domain: [1000, 25000], range: ['#eee', '#999', '#333'] })).toEqual(['1.000', '25.000']);
+        expect(await texts([1, 50000], { type: 'threshold', domain: [1000, 25000], range: ['#eee', '#999', '#333'] })).toEqual(['1,000', '25,000']);
     });
 });
 
@@ -696,11 +696,11 @@ describe('the locale of a global', () => {
             const el = await mount({ def: { width: 600, height: 300, locale, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', scale: { type } } }, marks: [{ type: 'point' }] }, data });
             return [...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent).filter(Boolean);
         };
-        // decimal commas and thousands separators, not SI prefixes (10m of 0.01), d3's thinning of the labels of a log scale
-        expect(await labels('log', 'k,v\na,30\nb,35')).toContain('30,5');
-        expect(await labels('log', 'k,v\na,0.002\nb,1500000')).toEqual(['0,01', '0,1', '1', '10', '100', '1.000', '10.000', '100.000', '1.000.000']);
-        expect(await labels('log', 'k,v\na,0.002\nb,1500000', 'en')).toContain('1,000,000');
-        expect(await labels('symlog', 'k,v\na,-2000.5\nb,0.5\nc,15000')).toEqual(expect.arrayContaining(['−2.000', '0', '20.000']));
+        // decimal marks and thousands separators, not SI prefixes (10m of 0.01), d3's thinning of the labels of a log scale
+        expect(await labels('log', 'k,v\na,30\nb,35')).toContain('30.5');
+        expect(await labels('log', 'k,v\na,0.002\nb,1500000')).toEqual(['0.01', '0.1', '1', '10', '100', '1,000', '10,000', '100,000', '1,000,000']);
+        expect(await labels('log', 'k,v\na,0.002\nb,1500000', 'de')).toContain('1.000.000');
+        expect(await labels('symlog', 'k,v\na,-2000.5\nb,0.5\nc,15000')).toEqual(expect.arrayContaining(['−2,000', '0', '20,000']));
     });
 
     test('a control of the language changes the formats', async () => {
@@ -765,16 +765,16 @@ describe('a format of a dim as an expression of the value', () => {
         def.marks = [{ id: 'lines', type: 'line', by: 'c' }, { id: 'labels', type: 'text', by: 'c', text: '@y:formatted' }];
         def.hover = { row: '{c}: {y}' };
         const el = await mount({ def, data: lineData });
-        expect([...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent)).toEqual(['1,0', '2,0', '3,0', '4,0']);
-        expect([...el.querySelectorAll('g.vis-mark-text text')].map(t => t.textContent).slice(0, 2)).toEqual(['1,0', '2,0']);
+        expect([...el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent)).toEqual(['1.0', '2.0', '3.0', '4.0']);
+        expect([...el.querySelectorAll('g.vis-mark-text text')].map(t => t.textContent).slice(0, 2)).toEqual(['1.0', '2.0']);
         el.querySelector('rect.vis-events').dispatchEvent((await import('./dom.js')).pointer('pointermove', { clientX: 40, clientY: 100 }));
         await nextTick();
-        expect([...el.querySelectorAll('.vis-hover-row')].map(r => r.textContent)).toContain('Wien: 1,0');
+        expect([...el.querySelectorAll('.vis-hover-row')].map(r => r.textContent)).toContain('Wien: 1.0');
         // of the hover alone, with a unit
         def.dims.y.hover = { format: "=cat(format(@y, ',.0f'), ' Pers.')" };
         const own = await mount({ def, data: lineData });
         expect(own.querySelector('g.vis-mark-text text').textContent).toBe('10 Pers.');
-        expect(own.querySelector('.vis-axis-left .tick text').textContent).toBe('1,0');
+        expect(own.querySelector('.vis-axis-left .tick text').textContent).toBe('1.0');
     });
 });
 
@@ -806,7 +806,7 @@ describe('fixed ticks of dates', () => {
         def.dims.x = { column: 'day', type: 'date', scale: { type: 'utc' }, grid: true,
             axis: { values: ['2020-02-01', '2020-03-01', '2030-01-01'], format: '%b' } };
         const el = await mount({ def, data: 'day,value,land\n2020-01-01,1,Wien\n2020-04-01,2,Wien' });
-        expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['Feb', 'Mrz']);
+        expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['Feb', 'Mar']);
         expect(el.querySelectorAll('.vis-grid line')).toHaveLength(2);
     });
 
@@ -1472,7 +1472,7 @@ describe('radar charts', () => {
             hover: { title: '<b>{title}</b> <i>{info}</i>', row: '{c}: {y}' } });
         def.dims.x = { column: 'year', type: 'categorical', scale: { type: 'point', padding: 0 } };
         def.dims.y = { column: 'value', type: 'numeric', domain: [0, 4], hover: {} };
-        def.dims.info = { column: 'other', type: 'categorical', fromData: true, hover: {} };
+        def.dims.info = { column: 'other', type: 'categorical', fromData: 'ascending', hover: {} };
         def.marks = { type: 'line', by: 'c', curve: 'linearClosed' };
         const { validateDef } = await import('@/utils/validate');
         expect(validateDef(def)).toEqual([]);
@@ -1538,7 +1538,7 @@ describe('rows which are not stacked', () => {
         events.dispatchEvent(pointer('pointermove', { clientX: 10, clientY: 100 }));
         await nextTick();
         const rows = () => [...el.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent);
-        expect(rows()).toEqual(['Verbrauch4,0', 'Wind3,0', 'Wasser1,0']);
+        expect(rows()).toEqual(['Verbrauch4.0', 'Wind3.0', 'Wasser1.0']);
 
         // the share of the consumption of the column of the global, its own value
         el.querySelector('.vis-control input[value="share"]').click();
@@ -1549,7 +1549,7 @@ describe('rows which are not stacked', () => {
         const below = await mount({ def: loadDef(['load', 'hydro', 'wind']), data });
         below.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: 10, clientY: 100 }));
         await nextTick();
-        expect([...below.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Wind3,0', 'Wasser1,0', 'Verbrauch4,0']);
+        expect([...below.querySelectorAll('.vis-hover tr')].map(tr => tr.textContent)).toEqual(['Wind3.0', 'Wasser1.0', 'Verbrauch4.0']);
 
         const wrong = loadDef();
         wrong.marks[0] = { ...wrong.marks[0], filter: undefined, stack: 'yes' };

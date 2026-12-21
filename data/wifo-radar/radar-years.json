@@ -32,7 +32,7 @@
                     ]
                 }
             },
-            "fromData": true,
+            "fromData": "ascending",
             "order": "ascending",
             "scheme": "Tableau10",
             "common": {"visible": false},

@@ -4,7 +4,6 @@
     "title": "Electricity is cheapest on spring and summer weekends",
     "subtitle": "day-ahead price in Austria per day of 2025, EUR/MWh",
     "source": "Bundesnetzagentur | SMARD.de via Energy-Charts, CC BY 4.0",
-    "locale": "en",
     "height": 220,
     "transform": [
         {"type": "format", "column": "date", "format": "%W", "as": "week"},

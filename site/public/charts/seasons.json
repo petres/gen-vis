@@ -10,7 +10,6 @@
     "source": "Source: Eurostat, calculations of the WIFO energy dashboard",
     "height": "=steps(@totalWidth, {0: 170, 500: 230})",
     "margins": {"top": 8, "right": 12, "bottom": 26, "left": 36},
-    "locale": "en",
     "transition": 300,
     "globals": {"unit": "twh", "scales": ["x"]},
     "controls": [
@@ -61,7 +60,7 @@
             "name": "Year",
             "legend": {"symbol": "line"},
             "hover": {},
-            "fromData": true,
+            "fromData": "ascending",
             "order": "descending",
             "ranks": [
                 {"color": "#C2410C", "width": 3, "label": "visible"},

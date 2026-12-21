@@ -16,6 +16,6 @@ export { registerCompressors } from '@/utils/codecs';
 export { loadTransforms } from '@/utils/transform';
 export { resolve } from '@/utils/resolve';
 // the definitions of gen-vis 5 as the ones of 6 (the rules of `gen-vis
-// migrate`, see docs/migration-6.md), of a definition and of the legends of
-// the chain of a chart
-export { migrate as migrateDef, chainLegends } from '@/v5/rules.js';
+// migrate`, see docs/migration-6.md), of a definition and of the defaults of
+// 5 of the chain of a chart: the legends, the locale, the listed categories
+export { migrate as migrateDef, chainLegends, chainLocale, chainCategories } from '@/v5/rules.js';

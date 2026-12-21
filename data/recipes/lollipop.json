@@ -4,7 +4,6 @@
     "title": "Austria spends the second most on research in the EU",
     "subtitle": "gross domestic expenditure on research and development 2024, in % of GDP",
     "source": "Eurostat (rd_e_gerdtot)",
-    "locale": "en",
     "height": 560,
     "dims": {
         "x": {"column": "rd", "name": "R&D", "format": ".2f", "zero": true, "grid": true, "axis": {"format": ".1f"}},

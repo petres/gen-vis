@@ -222,7 +222,7 @@ describe('applyResolved (the parts of the definition of its globals)', () => {
             filter: "=match(@globals.view, {europe: @region == 'EU'}, true)",
             dims: {
                 x: "=match(@view, {europe: null}, literal({column: 'x', type: 'numeric'}))",
-                region: { column: 'r', fromData: true },
+                region: { column: 'r', fromData: 'ascending' },
             },
             // the attributes of a mark are drawn with the globals, the marks of a global are other marks
             marks: "=match(@view, {europe: literal([{type: 'point', id: 'dots', r: 2, fill: 'red'}])}, literal([{type: 'point', id: 'dots', r: 4, fill: 'red'}]))",
@@ -419,7 +419,7 @@ describe('applyResolved of globals and of the categories of the data', () => {
 
     test('a dim of the categories of the data is prepared again with other values of its column', () => {
         const org = { globals: { lang: 'de' }, controls: [{ global: 'lang', values: [{ value: 'de' }, { value: 'en' }] }],
-            dims: { c: { column: 'name', fromData: true, legend: {} } } };
+            dims: { c: { column: 'name', fromData: 'ascending', legend: {} } } };
         let keys = ['Österreich', 'Deutschland'];
         const def = prepareDef(JSON.parse(JSON.stringify(org)), { dataKeys: () => keys });
         expect(def.dims.c.keys).toEqual(['Österreich', 'Deutschland']);

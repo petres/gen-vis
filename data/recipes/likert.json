@@ -4,7 +4,6 @@
     "title": "In Austria, the poorer report worse health",
     "subtitle": "self-perceived health by household income, people aged 16 and over, 2025; the answers 'fair' split around the middle",
     "source": "Eurostat (hlth_silc_10), EU-SILC",
-    "locale": "en",
     "height": 300,
     "transform": [
         {"type": "calc", "as": "left", "expr": "=match(@answer, {'Very bad': -@share, 'Bad': -@share, 'Fair': -@share / 2})"},

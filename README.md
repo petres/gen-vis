@@ -24,6 +24,7 @@ longer version is `data/bev/def.json`):
     "data": "data.csv",
     "transform": [{ "type": "filter", "expr": "@Bundesland != 'ÖSTERREICH'" }],
     "title": "Bevölkerung nach Bundesland",
+    "locale": "de",
     "height": 300,
     "dims": {
         "x": "Jahr",
@@ -41,9 +42,10 @@ written as years (2002, no thousands separator) without a format; `zero`
 starts the axis at 0.
 The filter drops the Austria total (`ÖSTERREICH`), and `onlyData` keeps it
 out of the legend. The margins are measured of the axes, the hover lists
-the states of the year under the pointer. Numbers and dates are written in
-German by default (`1.234.567`, `"locale": "en"` for English), annotations
-are drawn below the marks.
+the states of the year under the pointer. `locale` writes the numbers, the
+dates and the titles of the buttons in German (`1.234.567`); they are in
+English by default (`1,234,567`; a `language` of the texts is the locale
+without one). Annotations are drawn below the marks.
 
 A page which draws it:
 

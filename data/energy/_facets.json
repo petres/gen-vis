@@ -1,5 +1,6 @@
 {
     "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "locale": "de",
     "marks": {"by": ["year", "facet"]},
     "facets": {"by": "facet", "cols": "=steps(@totalWidth, {0: 1, 550: 2, 1000: 3})", "scales": "own"}
 }

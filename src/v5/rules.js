@@ -291,6 +291,7 @@ const dimRules = (d, path, ctx) => {
         axisRules(d.axis, at(path, 'axis'), ctx);
     // (then `stack` of a mark, see stackRules)
     filterRule(d, 'stacked', at(path, 'stacked'), ctx);
+    fromDataRule(d, path, ctx);
 };
 
 /**
@@ -499,3 +500,59 @@ const withoutLegends = def => {
 const chainLegends = parts => legendDims(mergeAll(parts)).map(dim => ({
     dim, parts: parts.map((p, i) => isObject(p?.dims) && Object.hasOwn(p.dims, dim) ? i : -1).filter(i => i >= 0),
 }));
+
+// the defaults of 5 which 6 changed besides the legend: the locale (de, 6:
+// en) and the listed categories (all of them, 6: the other values of the
+// data follow them)
+export { chainLocale, withLocale5 };
+
+/**
+ * Whether the merged definition of a chart of 5 is drawn in the locale of 5
+ * by default, de: it sets no locale and no language (a language is the
+ * locale without one, in 5 as in 6); 6 draws it in en. `gen-vis migrate`
+ * writes "locale": "de" into the root-most file of its chain.
+ */
+const defaultLocale5 = def => isObject(def) && def.locale == null && def.language == null;
+
+// the merged definition of a chart of 5 with "locale": "de" if it has the
+// default one (see defaultLocale5), so it is drawn as by 5
+const withLocale5 = def => defaultLocale5(def) ? { ...def, locale: 'de' } : def;
+
+// whether the chain of a chart of 5 (its definitions as the ones of 6,
+// root-most first) has the locale of 5 by default, see defaultLocale5
+const chainLocale = parts => defaultLocale5(mergeAll(parts));
+
+// the categories of the data of a dim, `fromData`: true (ascending) is
+// "ascending" in 6, which reads true as nothing else; the closed list of 5
+// (listed categories without `fromData`) needs the chain, see chainCategories
+const fromDataRule = (d, path, { change }) => {
+    if (d.fromData !== true)
+        return;
+    d.fromData = 'ascending';
+    change(at(path, 'fromData'), `'fromData': true is "ascending" in gen-vis 6`);
+};
+
+export { chainCategories, withClosedCategories };
+
+// the dims of the merged definition of a chart of 5 whose listed categories
+// are all of them (5: without `fromData`; 6: the other values of the data
+// follow them)
+const closedDims = def => Object.entries(isObject(def?.dims) ? def.dims : {})
+    .filter(([, d]) => isObject(d) && isObject(d.categories) && d.fromData === undefined).map(([n]) => n);
+
+/**
+ * The dims of a chart of 5 whose listed categories were all of them (its
+ * definitions as the ones of 6, root-most first) and the indexes of the
+ * definitions which list categories of the dim (`{ dim, parts }`); `gen-vis
+ * migrate` writes "fromData": false into the root-most one it rewrites.
+ */
+const chainCategories = parts => closedDims(mergeAll(parts)).map(dim => ({
+    dim, parts: parts.map((p, i) => isObject(p?.dims?.[dim]) && isObject(p.dims[dim].categories) ? i : -1).filter(i => i >= 0),
+}));
+
+// the merged definition of a chart of 5 with "fromData": false of the dims
+// of listed categories, so they are all of them, as by 5
+const withClosedCategories = def => {
+    const names = closedDims(def);
+    return names.length == 0 ? def : { ...def, dims: { ...def.dims, ...Object.fromEntries(names.map(n => [n, { ...def.dims[n], fromData: false }])) } };
+};

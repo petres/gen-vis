@@ -6,9 +6,10 @@ Values can be expressions: `"=@innerWidth * 0.5"`, `"@globals.year"`, `"=match(@
 The other keys of a mark are the attributes of its svg elements, of the props of the row (`"stroke": "@color"`,
 `"r": 3`, `"fill-opacity": 0.5`); a dim's categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).
 Texts in several languages are objects of language tags, e.g. `"title": { "de": "Bevölkerung", "en": "Population" }`.
-Defaults: numbers and dates in German (`"locale": "de"`: `1.234,5`; `"en"` for English); a dim which colors a mark
+Defaults: numbers, dates and buttons in English (`"locale": "en"`: `1,234.5`; `"de"`: `1.234,5`; without a locale the one of `language`); a dim which colors a mark
 has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); annotations below the
-marks (`"layer": "above"` over them); the margins measured (leave them out).
+marks (`"layer": "above"` over them); listed `categories` first, then the other values of the data (`"fromData": false`
+only the listed ones); the margins measured (leave them out).
 
 ## Example
 
@@ -20,6 +21,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
     "data": "data.csv",
     "transform": [{ "type": "filter", "expr": "@Bundesland != 'ÖSTERREICH'" }],
     "title": "Bevölkerung nach Bundesland",
+    "locale": "de",
     "height": 300,
     "dims": {
         "x": "Jahr",
@@ -65,7 +67,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `reverse`: The range of the scale in the other direction, e.g. the largest value at the bottom
 - `order`: `ascending`, `descending`, `rows`
 - `categories`: The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color
-- `fromData`: The values of the column which are not in categories are categories as well, after them, in ascending order (true) or in the order of the rows ("rows", the default of a dim without listed categories)
+- `fromData`: `rows`, `ascending`
 - `scheme`: The colors of the categories in their order as the prop color, a d3 scheme, e.g. Tableau10
 
 ## `dims.<name>.scale`
