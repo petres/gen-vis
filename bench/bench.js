@@ -8,7 +8,11 @@
 // A build is a directory with gen-vis.js (e.g. dist-lib/esm, relative to
 // the repository), a commit of git (e.g. v5.4.0, HEAD, a branch), which is
 // built from `git archive` with the node_modules of the repository, or
-// `work`, the source of the working tree as it is. Without builds:
+// `work`, the source of the working tree as it is.
+// `label=build@dir` takes the examples of that build from `dir` instead of
+// data/, e.g. the published 5.4.0 with the definitions of 5 against the
+// working tree with the same definitions migrated:
+//   npm run bench -- 5.4.0=<5.4.0's dist-lib/esm>@tests/v5/data 6.0=work@<migrated copy> Without builds:
 // `HEAD work`, the change of the working tree against the last commit
 // (the same build twice, if there is none: the noise). The builds run
 // interleaved per case (A B, then B A), each case on a fresh page, in one
@@ -79,7 +83,10 @@ for (let i = 0; i < args.length; i++) {
         opt[k] = flags.has(k) ? true : args[++i];
     } else {
         const at = a.indexOf('=');
-        builds.push(at < 0 ? { label: null, spec: a } : { label: a.slice(0, at), spec: a.slice(at + 1) });
+        // label=build@dir: the examples of that build are the ones of dir (e.g. the
+        // definitions of 5 of tests/v5/data for a build of 5) instead of data/
+        const [spec, data] = (at < 0 ? a : a.slice(at + 1)).split('@');
+        builds.push({ label: at < 0 ? null : a.slice(0, at), spec, data: data ? path.resolve(root, data) : null });
     }
 }
 opt.passes = +opt.passes; opt.warm = +opt.warm; opt.width = +opt.width;
@@ -166,7 +173,10 @@ const prepareBuild = b => {
 };
 
 // ------------------------------------------------------------------ examples
-const dataFiles = fs.readdirSync(path.join(root, 'data'), { recursive: true }).map(f => f.replaceAll(path.sep, '/'));
+// (of the examples of every build: the ones of all their directories)
+const dataOf = b => b.data ?? path.join(root, 'data');
+const dataFiles = fs.readdirSync(dataOf(builds[0]), { recursive: true }).map(f => f.replaceAll(path.sep, '/'))
+    .filter(f => builds.every(b => fs.existsSync(path.join(dataOf(b), f))));
 const examples = dataFiles
     .filter(f => f.endsWith('.json') && !f.startsWith('geo/'))
     .filter(f => {
@@ -174,7 +184,7 @@ const examples = dataFiles
         if (name.startsWith('_') || name.startsWith('shared'))
             return false;
         let d;
-        try { d = JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8')); } catch { return false; }
+        try { d = JSON.parse(fs.readFileSync(path.join(dataOf(builds[0]), f), 'utf8')); } catch { return false; }
         return d && typeof d == 'object' && !Array.isArray(d) && ('dims' in d || 'marks' in d || 'parent' in d);
     }).sort()
     .filter(f => !only || only.test(f));
@@ -389,6 +399,11 @@ const serve = () => new Promise(resolve => {
             body = gen.get(url.replace(/^\/gen\d+\//, ''));
             if (typeof body == 'object' && !Buffer.isBuffer(body))
                 body = JSON.stringify({ $schema: `https://unpkg.com/@preschen/gen-vis@${builds[+/\d+/.exec(url)[0]].major}/schema.json`, ...body });
+        } else if (/^\/data\d+\//.test(url) && builds[+/\d+/.exec(url)[0]]?.data) {
+            const dir = builds[+/\d+/.exec(url)[0]].data;
+            file = path.join(dir, url.replace(/^\/data\d+\//, ''));
+            if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
+                file = null;
         } else {
             const m = /^\/build(\d+)\/(.*)$/.exec(url);
             file = m ? path.join(builds[+m[1]].abs, m[2]) : path.join(root, url);
@@ -482,7 +497,7 @@ const shot = async (p, name) => {
     fs.writeFileSync(path.join(opt.shots, `${name.replace(/[^\w.-]+/g, '_')}.png`), Buffer.from(data, 'base64'));
 };
 const buildUrl = i => `${base}/build${i}/gen-vis.js`;
-const exampleUrl = f => [`/data/${f}`, f.split('/')[0]];
+const exampleUrl = (f, bi = 0) => [builds[bi].data ? `/data${bi}/${f}` : `/data/${f}`, f.split('/')[0]];
 // a fresh page of a build, closed after `run(page)`
 const onPage = async (build, run, profile = false) => {
     const p = await freshPage(build, profile);
@@ -498,7 +513,7 @@ const runExample = (bi, f) => onPage(builds[bi], async p => {
     const build = builds[bi];
     const name = `ex:${f}`;
     if (opt.requests) console.log(name);
-    const [url, dir] = exampleUrl(f);
+    const [url, dir] = exampleUrl(f, bi);
     const cold = await p.evaluate(async ([m, url, dir]) => {
         const t0 = performance.now();
         const imp = await bench.import(m);
@@ -555,7 +570,7 @@ const runLarge = (bi, n) => onPage(builds[bi], async p => {
 // all examples on one page at once, and one after the other on one page
 const runPage = async bi => {
     const build = builds[bi];
-    const list = examples.map(exampleUrl);
+    const list = examples.map(f => exampleUrl(f, bi));
     await onPage(build, async p => {
         const r = await p.evaluate(async ([m, list]) => {
             const t0 = performance.now();
@@ -609,13 +624,13 @@ const runProfile = async bi => {
             await p.evaluate(async ([m, list]) => {
                 await bench.import(m);
                 for (const [f, d] of list) { await bench.mount(f, d); bench.unmountAll(); }
-            }, [buildUrl(bi), examples.map(exampleUrl)]);
+            }, [buildUrl(bi), examples.map(f => exampleUrl(f, bi))]);
             await save(p, 'examples-first');
             await p.send('Profiler.start');
             await p.evaluate(async list => {
                 for (let k = 0; k < 3; k++)
                     for (const [f, d] of list) { await bench.mount(f, d); bench.unmountAll(); }
-            }, examples.map(exampleUrl));
+            }, examples.map(f => exampleUrl(f, bi)));
             await save(p, 'examples-warm');
         }, true);
     // the redraws and the hover of each large case, after the mount
