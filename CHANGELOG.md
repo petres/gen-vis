@@ -80,6 +80,15 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
 - The legend by default: a dim of `dims` whose categories or scale color a mark (the `by` of a mark
   in the colors of its categories, a dim of `fill` or `stroke`) has a legend unless
   `"legend": false` (5: only with `legend`; 2 of the failed first attempts of the review, E11).
+- E4, a column where a dim is expected: a name of `by`, a key of a filter object, a reference of
+  an attribute (`@unit`) and a name of `hover.columns` which names no dim but a column of the data
+  is the dim of its column, as a channel already was (5 needed a dim of it; 2 of the 9 failed
+  first attempts of the review). The check accepts them with rows
+  (`validateDef(def, rows)`, `gen-vis check` with the data) and names a name of neither (`'unit'
+  is neither a dim nor a column of the data, …`); the warning that a reference names a column of
+  another dim is gone. Globals, the props of categories and `ranks` keep their names; a parquet
+  file reads the columns the attributes name. The first load is 0.03 kB gzip / 0.03 kB brotli
+  larger (within the budget).
 - `gen-vis migrate <files or dirs> [--write] [--check] [--root <dir>] [--json]` (`bin/migrate.js`)
   rewrites definitions of 5 as ones of 6 in the look of their files (it edits the text at the
   changed keys, `bin/json-text.js`), writes `"legend": false` where 6 would add a legend into the
@@ -238,6 +247,26 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
 - Z9: the reader of parquet (a part of its own) is requested together with the data of a `.parquet`
   url or of `dataFormat: "parquet"`, not after the bytes arrived: one round trip less before a chart of
   parquet draws (a line of 50,000 dates from parquet with 40 ms per request: cold −15 %). +23 bytes.
+- S6: the parts a file of the chain of a definition needs by itself (as written, `requirements` of
+  D7: a coordinate system, the colors, the rare scales, the transforms, maps, panels, the labels
+  inside areas, a locale; the reader of gen-vis 5 of a file of 5) are requested as soon as its text
+  is read, together with its data and its parents, no more after the chain is merged and compiled;
+  the load asks again for what the merged definition needs (the same requests, a part only the
+  merge decides is loaded then). +25 bytes gzip. Bench with 40 ms per round trip (5 passes, against
+  the `v6` before it): the charts with parents and parts cold −10 to −16 % (`fti/d2-ranking` 213 →
+  178 ms, `d2-series` −15.8 %, `generation-hourly-inside` −15.5 %, `d2-map` −15.3 %, `c7-bars`
+  −14.0 %), four charts of one file cold −14.9 %; the sum of the examples −1.0 % (most have no
+  parent and no part).
+- S9: a definition which is mounted again (a second chart of its file, a mount again, a page which
+  applies the same definition) is not compiled again: the engine's form of the merged definition and
+  of the values of its controls is kept by its text (and the mark types: all anew when one is
+  registered or the ones of polar plots are loaded), the last 50 definitions (`keptOf` of
+  `utils/compile.js`), each load gets its own copy; a definition whose dims take their types of the
+  rows (a stacked arc of a column of names) keeps them by the rows of its load. The first load
+  +0.17 kB gzip / +0.16 kB brotli (110.75 / 97.41 kB; budget 110.6 → 110.8, 97.3 → 97.5). Bench
+  (5 passes, against S6): the sum of the examples warm −3.7 %, cold +0.1 % (noise).
+  D7, S6, S9 and E4 together: the first load +0.44 kB gzip / +0.17 kB brotli over the rest of 6.0
+  (112.64 / 98.97 kB; budget 112.2 → 112.7, 98.8 → 99.0).
 - Measured and dropped: the first measure of the charts of a page in one pass (a stub without any
   measure changes nothing measurable, see review-6.0.md section 3); its item of
   `docs/todo/speed-size.md` is gone.
@@ -384,6 +413,23 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   instead of writing it; `ctx.env` (the environment of the chart: widths, font, inset, margins of
   the styles of the page, type `Environment`) is documented for both. The first load +0.16 kB gzip
   / +0.09 kB brotli (115.15 / 101.17 kB; budget 115.0 → 115.2, 101.1 → 101.2).
+
+- D7: one table of the parts loaded later, `src/utils/lazy.js` (a name and a dynamic import per
+  part, no imports, so node reads it too): the load asks for the parts a definition needs by their
+  names (`requirements` and the `loaders` of `utils/load.js`, no more a destructuring by position),
+  the build reads the table (a part which landed in the first load or in no file of its own is an
+  error; a part may import the base and the parts of the table, instead of a list of chunk names in
+  `vite.config.js`) and writes which part is which file (`dist-lib/parts.json`, not in the package),
+  the size budget reads that (a part without a line of its own and a line of no file are errors)
+  and a test loads every part. A new part a page loads is one line of the table and its line of the
+  budget; one a definition decides also its test in `requirements` and its load in `loaders`.
+  `requirements(def, written)` also reads the choices of the expressions of the definition as
+  written: the texts in them which name a part and the values of the controls of the globals they
+  name, so a part which only a combination of two controls needs is loaded too (probe P1:
+  `"coord": "=if(@a == 'on' and @b == 'on', 'polar', 'cartesian')"` drew nothing after both controls
+  were switched to `on`, the mark type 'polar:line' was one of polar charts; also of `scale.type`,
+  curves, schemes, interpolators, `locale` and `language`). The first load +0.16 kB gzip / +0.10 kB
+  brotli, the choices (110.55 / 97.27 kB; budget 110.4 → 110.6, 97.2 → 97.3).
 
 ### Check and messages
 

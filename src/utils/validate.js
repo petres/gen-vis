@@ -18,7 +18,7 @@ import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { categoricalScales, defaultScaleType, facetBy, hasCategories, isCategorical, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
-import { absent, continuous, continuous as continuousType, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
+import { absent, attributeNames, continuous, continuous as continuousType, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { authoredPath, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
@@ -1636,13 +1636,11 @@ const checkData = ctx => {
     const named = isObject(authored?.dims) ? authored.dims : {};
     const names = [...columns].filter(c => typeof c == 'string');
     const unknownColumn = c => `'${c}' is not a column of the data${droppedOr(columns, c, names)}`;
-    // the channels of the marks of the definition which name no dim of it
+    // the columns where the definition expects a dim which name no dim of
+    // it (a channel, a `by`, a key of a filter, a column of the hover), the
+    // first place of each, see translated of utils/language.js
     const implicit = new Map();
-    [authored?.marks ?? []].flat().forEach((m, i) => isObject(m) && Object.keys(positionChannels).forEach(k => {
-        const v = m[k];
-        if (typeof v == 'string' && !/^[@=]/.test(v) && !Object.hasOwn(named, v) && !implicit.has(v))
-            implicit.set(v, `marks[${i}].${k}`);
-    }));
+    (ctx.implicit ?? []).forEach(({ path, column }) => implicit.has(column) || implicit.set(column, path));
     // the columns of the rows of the marks of their own (`data`), e.g. the
     // ends of an arrow
     const own = new Set([authored?.marks ?? []].flat().flatMap(m => isObject(m) && Array.isArray(m.data) ? m.data.flatMap(r => isObject(r) ? Object.keys(r) : []) : []));
@@ -1653,11 +1651,11 @@ const checkData = ctx => {
         if (!columns.has(column) && own.has(column))
             return;
         if (!columns.has(column)) {
-            if (implicit.has(n))
-                tell(implicit.get(n), 'channel', n, Object.keys(named), names);
-            // the dim of an axis of a channel of a column, e.g. "x": "yaer" without dims
-            else if (!Object.hasOwn(named, n) && implicit.has(column))
-                tell(implicit.get(column), 'channel', column, Object.keys(named), names);
+            // (also the dim of an axis of a channel of a column, e.g. "x": "yaer" without dims)
+            if (!Object.hasOwn(named, n) && implicit.has(column)) {
+                const dropped = droppedBy(columns, column);
+                dropped ? warn(implicit.get(column), `no dim and no column '${column}' in the data: ${dropped}`) : tell(implicit.get(column), 'channel', column, Object.keys(named), names);
+            }
             else
                 warn(`dims.${n}.column`, unknownColumn(column));
             return;
@@ -2013,16 +2011,24 @@ const inExpression = (resolved, [path, message, ...rest]) => {
 // the warnings of the engine's form of a definition of 5.0 resolved with
 // the globals `names`, in the words of the definition
 const checkResolved = (authored, names, rows) => {
-    // a stacked arc of a column of names is a rose, as of the load (see typedOf of utils/compile.js)
-    const f = forms(authored, names, markTypes, Array.isArray(rows) ? (d, n) => pieTypes(d, rows, null, n) : null);
+    // a stacked arc of a column of names is a rose and a column of the data
+    // an attribute references (no global or prop of the categories) a dim of
+    // it, as of the load (see typedOf of utils/compile.js, columnRefs of utils/load.js)
+    const known = Array.isArray(rows) ? new Set([...rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : []), ...madeColumns(authored.transform)]) : null;
+    const f = forms(authored, names, markTypes, known ? (d, n) => {
+        const own = new Set([...Object.keys(d.globals ?? {}), ...[d.controls ?? []].flat().map(c => c?.global),
+            ...Object.values(d.dims ?? {}).flatMap(m => isObject(m) ? categoryNames(m) : [])]);
+        const typed = { ...Object.fromEntries(attributeNames(d).filter(c => known.has(c) && !own.has(c)).map(c => [c, { column: c }])), ...pieTypes(d, rows, null, n) };
+        return Object.keys(typed).length ? typed : null;
+    } : null);
     const { resolved, engine, readers } = f;
     const props = writtenProps(f.def, engine);
     const normalized = withTypes(props, rows);
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
-    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, parents: parentsOf.get(authored) ?? [] })
-        .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...hoverColumns(resolved, columns), ...stackFilters(resolved, readers),
+    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, implicit: f.implicit, parents: parentsOf.get(authored) ?? [] })
+        .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...stackFilters(resolved, readers),
         ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine), ...colorWarnings(resolved, columns)];
     return { resolved, warnings };
 };
@@ -2099,16 +2105,6 @@ const wishHint = (k, value, element, paint, dims, columns) => {
     if ((k == 'radius' || k == 'angle') && element == 'circle')
         return `'${k}' is a position of polar marks, ${sizes.circle}`;
     return undefined;
-};
-
-// the columns of the hover are dims (the translation leaves out other
-// names), e.g. not a column of the data without a dim
-const hoverColumns = (resolved, columns = null) => {
-    const dims = isObject(resolved.dims) ? resolved.dims : {};
-    const list = isObject(resolved.hover) ? [resolved.hover.columns ?? []].flat() : [];
-    return list.filter(n => typeof n == 'string' && !Object.hasOwn(dims, n)).map(n => ['hover.columns', columns?.has(n)
-        ? `unknown dim '${n}', a column of the data: the hover lists dims, a dim of it is needed, e.g. "dims": { "${n}": "${n}" }`
-        : `unknown dim '${n}'${dimChoices(n, dims)}`]);
 };
 
 // the keys of the marks which are probably typos of a key of a mark (they

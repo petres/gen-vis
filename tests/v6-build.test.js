@@ -36,6 +36,11 @@ describe('Z7: the rare scales and curves are loaded with the definitions which n
         const switched = { ...def('@t'), controls: [{ global: 't', values: ['linear', 'log'] }] };
         expect(requirements(engineOf(switched)).more).toBe(true);
         expect(requirements(engineOf({ ...switched, controls: [{ global: 't', values: ['linear', 'time'] }] })).more).toBe(false);
+        // (D7) of two controls together, which no variant of one control has
+        const controls = [{ global: 'a', values: ['on', 'off'] }, { global: 'b', values: ['on', 'off'] }];
+        const both = { ...def("=if(@a == 'on' and @b == 'on', 'log', 'linear')"), globals: { a: 'off', b: 'off' }, controls };
+        expect(requirements(engineOf(both), both).more).toBe(true);
+        expect(requirements(engineOf(both)).more).toBe(false);
     });
 
     test('the common ones need nothing', () => {
@@ -124,5 +129,32 @@ describe('Z12: own code for the slivers of d3', () => {
         expect(dsvFormat(',').parseRows('a,b\r\n"x, ""y""","1\n2"\n3\n')).toEqual([['a', 'b'], ['x, "y"', '1\n2'], ['3']]);
         expect(dsvFormat('\t').parseRows('a\tb\n1\t2', (row, i) => i ? row.map(Number) : null)).toEqual([[1, 2]]);
         expect(dsvFormat(',').parseRows('')).toEqual([]);
+    });
+});
+
+describe('D7: one table of the parts loaded later', () => {
+    test('every part of the table is a module', async () => {
+        const { lazy } = await import('@/utils/lazy');
+        for (const [name, load] of Object.entries(lazy))
+            expect(Object.keys(await load()).length, name).toBeGreaterThan(0);
+    });
+
+    test('the build reads the table: its names and modules', async () => {
+        const { lazyParts } = await import('../vite.config.js');
+        const { lazy } = await import('@/utils/lazy');
+        const parts = lazyParts();
+        expect(Object.keys(parts)).toEqual(Object.keys(lazy));
+        const { existsSync } = await import('node:fs');
+        Object.entries(parts).forEach(([name, file]) => expect(existsSync(file), name).toBe(true));
+    });
+
+    test('the size budget names a part without a line and a line of no file', async () => {
+        const { overBudget } = await import('../scripts/size-budget.js');
+        const sizes = { firstLoad: { gzip: 1, brotli: 1, files: ['gen-vis.js'] }, parts: { panels: { file: 'chunks/panels-DDS31Kd8.js', gzip: 1 } },
+            lazy: { panels: 'chunks/panels-DDS31Kd8.js', polar: 'chunks/polar-plot-DFsDQTyN.js' } };
+        expect(overBudget(sizes, { firstLoad: { gzip: 2, brotli: 2, files: 1 }, parts: { panels: 2, table: 1 }, otherPart: 3, package: {} })).toEqual([
+            "the part 'polar' of src/utils/lazy.js (chunks/polar-plot-DFsDQTyN.js) has no line in size-budget.json",
+            "the line 'table' of size-budget.json is the one of no file of the build",
+        ]);
     });
 });

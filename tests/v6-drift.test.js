@@ -16,10 +16,10 @@ const lineDef = more => ({ height: 200, dims: { x: { column: 'year', type: 'nume
 const textOf = (el, part) => el.querySelector(`.vis-${part}`)?.textContent;
 
 describe('the probes of the review of 5.4.0', () => {
-    // D7: the variants of the controls are resolved one control at a time,
-    // so a part which only two controls together need is never loaded (the
-    // work of the table of the lazy parts, D7, not of this round)
-    test.fails('P1: the parts a combination of two controls needs', () => {
+    // D7: the variants of the controls are resolved one control at a time;
+    // a part which only two controls together need is one of the choices of
+    // the expression as written (requirements of utils/load.js)
+    test('P1: the parts a combination of two controls needs', () => {
         const def = { globals: { a: 'off', b: 'off' }, coord: "=if(@a == 'on' and @b == 'on', 'polar', 'cartesian')",
             controls: [{ global: 'a', type: 'radio', values: ['on', 'off'] }, { global: 'b', type: 'radio', values: ['on', 'off'] }],
             dims: { x: 'x', y: 'y' }, marks: { type: 'line' } };

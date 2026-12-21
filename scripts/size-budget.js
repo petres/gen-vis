@@ -45,7 +45,11 @@ export const sizes = (pack = false) => {
     const parts = Object.fromEntries(readdirSync(dir, { recursive: true })
         .filter(f => f.endsWith('.js') && !first.has(f))
         .map(f => [nameOf(f), { file: f, gzip: kB(gzip(readFileSync(join(dir, f)))) }]));
-    const result = { firstLoad, parts };
+    // the parts of the table of src/utils/lazy.js by their files, as the
+    // build wrote them (dist-lib/parts.json, see inlineRuntime of vite.config.js)
+    const table = join(dir, '../parts.json');
+    const lazy = existsSync(table) ? JSON.parse(readFileSync(table, 'utf8')) : null;
+    const result = { firstLoad, parts, lazy };
     if (pack) {
         const [p] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
         result.package = { packed: kB(p.size), unpacked: kB(p.unpackedSize), files: p.entryCount };
@@ -66,6 +70,12 @@ export const overBudget = (s, budget) => {
         if (limit !== null && gzip > limit)
             errors.push(`${file} is ${gzip} kB gzip, its budget ${limit}${name in budget.parts ? '' : ' (a part without a line of its own)'}`);
     }
+    // every part of the table has a line of its own, every line is the one
+    // of a file of the build (a line of a part renamed or removed goes too)
+    Object.entries(s.lazy ?? {}).filter(([, file]) => !(nameOf(file) in budget.parts))
+        .forEach(([name, file]) => errors.push(`the part '${name}' of src/utils/lazy.js (${file}) has no line in size-budget.json`));
+    Object.keys(budget.parts).filter(name => !(name in s.parts))
+        .forEach(name => errors.push(`the line '${name}' of size-budget.json is the one of no file of the build`));
     for (const k of ['packed', 'unpacked'])
         if (s.package && s.package[k] > budget.package[k])
             errors.push(`the tarball is ${s.package[k]} kB ${k}, its budget ${budget.package[k]}`);

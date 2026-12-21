@@ -789,9 +789,9 @@ the histograms of x and y beside it, in
   for English numbers and dates.
 - The categories of a vertical axis run from the top down, `reverse` puts the
   first one at the bottom; a horizontal axis runs from the left.
-- The keys of an object of a `filter` are dims, not columns:
-  `{"year": "@globals.year"}` needs a dim `year`; an expression names columns
-  as well, `"@year == @globals.year"`.
+- The keys of an object of a `filter`, the names of `by` and of
+  `hover.columns` are dims; a column of the data which names no dim is the
+  dim of its column, so `{"year": "@globals.year"}` needs no dim `year`.
 - In expressions of rows (filters, the attributes of marks) a dim or a column
   comes before a global of the same name, `@globals.<name>` is the global.
   The values of a filter object are of the globals only (no row), so there

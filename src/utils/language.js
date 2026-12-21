@@ -1205,6 +1205,25 @@ const translated = raw => {
     const rawMarks = def.marks === undefined ? [] : [def.marks].flat();
     const listOf = v => v === undefined || v === null ? [] : [v].flat();
     const allMarks = [...rawMarks, ...panelList.flatMap(([p]) => listOf(p.marks))];
+    // a column where a dim is expected (E4): the `by` of a mark, a key of a
+    // filter object (of the definition and of a mark) and a column of the
+    // hover which names no dim is the dim of its column, as the column of a
+    // channel (see channelOf), e.g. "by": "land" without a dim land
+    const columnDim = (n, path) => {
+        if (typeof n == 'string' && n && !/^[@=]/.test(n) && !Object.hasOwn(dims, n)) {
+            dims[n] = { column: n };
+            implicit.push({ path, column: n });
+        }
+    };
+    const filterDims = (f, path) => isObject(f) && !isOperator(f) && Object.keys(f).forEach(n => columnDim(n, `${path}.${n}`));
+    filterDims(def.filter, 'filter');
+    panelList.forEach(([p, k]) => filterDims(p.filter, `panels[${k}].filter`));
+    [...rawMarks.map((m, i) => [m, `marks[${i}]`]), ...panelList.flatMap(([p, k]) => listOf(p.marks).map((m, j) => [m, Array.isArray(p.marks) ? `panels[${k}].marks[${j}]` : `panels[${k}].marks`]))]
+        .filter(([m]) => isObject(m)).forEach(([m, path]) => {
+            [m.by ?? []].flat().forEach(n => columnDim(n, `${path}.by`));
+            filterDims(m.filter, `${path}.filter`);
+        });
+    (columns === undefined ? [] : [columns].flat()).forEach(n => columnDim(n, 'hover.columns'));
     // the dims of the hover by default: the ones the marks use, their `by`
     // and the dims of their positions (the facets are the titles of their panels)
     const used = new Set();

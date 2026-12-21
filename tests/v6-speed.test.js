@@ -226,3 +226,84 @@ describe('the reader of parquet is requested with the data, not after it (Z9)', 
         }
     });
 });
+
+describe('the parts of a file are requested when its text is read, with its parents and data (S6)', () => {
+    test('before the parents arrive, the parts of each file of the chain', async () => {
+        const { createStore } = await import('@/store');
+        const inside = vi.spyOn(lazy, 'inside');
+        const panels = vi.spyOn(lazy, 'panels');
+        const answers = new Map();
+        vi.stubGlobal('fetch', vi.fn(url => new Promise(r => answers.set(url, r))));
+        const answer = async (url, text) => {
+            await vi.waitFor(() => expect(answers.has(url)).toBe(true));
+            answers.get(url)({ ok: true, text: async () => text });
+        };
+        try {
+            clearCache();
+            const child = { parent: 'base.json', data: 'data.csv', marks: [{ type: 'area', id: 'a' }, { type: 'text', text: '@k', place: { in: 'a' } }] };
+            const base = { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', dims: { x: 'x', y: 'y', k: 'k' },
+                facets: { panels: [{ dims: ['y'] }] } };
+            const store = createStore();
+            const loaded = store.init({ defUrl: 'http://localhost/c.json' });
+            await answer('http://localhost/c.json', JSON.stringify(child));
+            await vi.waitFor(() => expect(answers.has('http://localhost/base.json')).toBe(true));
+            // the parent is not there yet, the part the child names is asked for, the one of the parent not
+            expect(inside).toHaveBeenCalled();
+            expect(panels).not.toHaveBeenCalled();
+            await answer('http://localhost/base.json', JSON.stringify(base));
+            await vi.waitFor(() => expect(panels).toHaveBeenCalled());
+            await answer('http://localhost/data.csv', 'x,y,k\n1,2,a\n2,3,a');
+            await loaded.catch(() => {});
+        } finally {
+            clearCache();
+            vi.unstubAllGlobals();
+            inside.mockRestore();
+            panels.mockRestore();
+        }
+    });
+});
+
+describe('a definition mounted again is not compiled again (S9)', () => {
+    test('by its text, anew of another text and of other mark types', async () => {
+        const { createStore } = await import('@/store');
+        const { registerMarkType, markTypes } = await import('@/marks');
+        let calls = 0;
+        registerMarkType('svg:counted', { ...markTypes['svg:circle'], defaults: () => (calls++, { r: 2 }) });
+        try {
+            const def = (title = 'A') => ({ title, dims: { x: { column: 'x', type: 'numeric' }, y: { column: 'y', type: 'numeric' } },
+                controls: [{ global: 'g', type: 'radio', values: ['a', 'b'] }], globals: { g: 'a' },
+                marks: [{ type: 'svg:counted', cx: '@x:scaled', cy: '@y:scaled', r: "=match(@g, {a: 2}, 3)" }] });
+            const data = [{ x: 1, y: 2 }, { x: 2, y: 3 }];
+            const load = async d => {
+                const store = createStore();
+                await store.init({ def: d, data });
+                return store;
+            };
+            const first = await load(def());
+            const compiled = calls;
+            expect(compiled).toBeGreaterThan(0);
+            const again = await load(def());
+            expect(calls).toBe(compiled);
+            // the same definitions, each its own (a load may change its own)
+            expect(again.defOrg).toEqual(first.defOrg);
+            expect(again.defOrg).not.toBe(first.defOrg);
+            expect(again.def).toEqual(first.def);
+            const { variantsOf } = await import('@/utils/def');
+            expect(again.defOrg[variantsOf][0]).toBe(again.defOrg);
+            expect(again.defOrg[variantsOf].slice(1)).toEqual(first.defOrg[variantsOf].slice(1));
+            [first, again].forEach(s => s.select('g', 'b'));
+            expect(again.def).toEqual(first.def);
+            expect(again.def.globals.g).toBe('b');
+            // another text, other mark types
+            await load(def('B'));
+            expect(calls).toBeGreaterThan(compiled);
+            const before = calls;
+            registerMarkType('svg:other', { ...markTypes['svg:circle'] });
+            await load(def('B'));
+            expect(calls).toBeGreaterThan(before);
+        } finally {
+            delete markTypes['svg:counted'];
+            delete markTypes['svg:other'];
+        }
+    });
+});
