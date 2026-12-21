@@ -13,7 +13,7 @@ import { formatExpression, isExpressionText, isReference, parseExpression } from
 import { translated, typeOf } from '@/utils/language';
 import { coordOf, kindOf } from '@/marks/names';
 import { isPixelName } from '@/utils/channels';
-import { variants } from '@/utils/resolve';
+import { namesOf, possible, resolve } from '@/utils/resolve';
 import { mergeAll } from '@/utils/def';
 
 // the $schema of the definitions of 6, see utils/version.js
@@ -445,27 +445,34 @@ const replaceExpression = (owner, k, path, ctx, key) => {
 };
 
 /**
- * The dims of the merged definition `def` (of 6, resolved with every value
- * of its controls) which have a legend by default in 6 and none written,
- * see legendsOf of utils/language.js; the ones of 5 had none.
+ * The dims of the merged definition `def` (of 6, resolved with its globals,
+ * and the ones another value of a control can color, see switchedColors)
+ * which have a legend by default in 6 and none written, see legendsOf of
+ * utils/language.js; the ones of 5 had none.
  */
 const legendDims = def => {
     const names = new Set();
-    let all;
-    try {
-        all = variants(def);
-    } catch {
-        all = [def];
-    }
-    all.forEach(v => {
+    [() => translated(resolve(def, namesOf(def))).legends, () => switchedColors(def)].forEach(of => {
         try {
-            translated(v).legends.forEach(n => names.add(n));
+            of().forEach(n => names.add(n));
         } catch {
             // a definition the engine does not read, e.g. a part
         }
     });
     return [...names].filter(n => isObject(def.dims) && Object.hasOwn(def.dims, n) && (isObject(def.dims[n]) || typeof def.dims[n] == 'string')
         && (typeof def.dims[n] == 'string' || def.dims[n].legend === undefined));
+};
+
+// the dims the marks of the other values of the controls can color: the
+// names of `by`, `fill` and `stroke` of every branch of the expressions of
+// the globals (see possible of utils/resolve.js) of a mark which an
+// expression chooses or whose `type`, `by`, `fill` or `stroke` is one (a
+// dim of a mark which colors none has no legend in 6, `"legend": false` of
+// it changes nothing)
+const switchedColors = def => {
+    const { marks, chosen, switched, at } = possible(def);
+    return marks().filter(m => chosen(m) || ['type', 'by', 'fill', 'stroke'].some(k => switched(m[k], k)))
+        .flatMap(m => ['by', 'fill', 'stroke'].flatMap(k => at(m, k, '[]'))).filter(n => typeof n == 'string');
 };
 
 /**

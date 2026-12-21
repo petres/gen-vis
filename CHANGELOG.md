@@ -430,6 +430,31 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   were switched to `on`, the mark type 'polar:line' was one of polar charts; also of `scale.type`,
   curves, schemes, interpolators, `locale` and `language`). The first load +0.16 kB gzip / +0.10 kB
   brotli, the choices (110.55 / 97.27 kB; budget 110.4 → 110.6, 97.2 → 97.3).
+- D7 finished, the variants of the controls are gone: the load no longer resolves, translates and
+  normalizes the definition once per value of every control (`variants` of `utils/resolve.js`, of
+  `utils/def.js` and of `/check` with its type, `variantsOf`, `engineVariants`, `compileResolved`,
+  the variants in the compile cache of S9 and in `inferTypes`, the choices of D7). What a definition
+  can need is read from its expressions as written, `possible(def, globals)` of `utils/resolve.js`:
+  an expression of the globals has the values of all its branches (every case of a `match` and its
+  default, the values of an `if`, `and`, `or` and `steps`; a global the values of the definition,
+  of the page and of the entries of its controls; another operator its value of every combination
+  of the values of its arguments). The parts (`requirements` of `utils/load.js`; of the engine's
+  form only the first coordinate system and locale and the legends of the translation), the files
+  of marks and lookups and the geometries of maps (`filesOf`), the columns of parquet
+  (`usedColumns`, also of a channel which a control switches), whether stacked arcs may need the
+  types of the rows (a rose) and the dims a mark of another value of a control colors (`legendDims`
+  of the part `v5`) are the ones of every branch; so a part, a file or a column which only a
+  combination of two controls needs is loaded (P1: the polar coordinate system of `"=if(@a == 'on'
+  and @b == 'on', 'polar', 'cartesian')"` after both controls are switched; a test), and a
+  `match` or `if` on a control of the values of a column too (its cases are known, the values of
+  the column are not needed). A requirement which only the data could tell (e.g. the name of a
+  file built of a value of a column) has no case among the 246 definitions of `data/`, the site,
+  the corpus of 5 and energy-monitor: their parts, files, geometries, legends and parquet
+  columns are the ones of the variants before (an object locale is asked for once, not per
+  variant). The definitions with controls are no longer compiled per value when they are loaded
+  (e.g. 17 to 23 times of `immo/`). The first load +0.35 kB gzip / +0.49 kB brotli (113.05 /
+  99.49 kB; budget 112.7 → 113.1, 99.0 → 99.5), the part `v5` +0.1 kB (4.41 kB; budget 4.4 →
+  4.5).
 
 ### Check and messages
 

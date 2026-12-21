@@ -1,4 +1,4 @@
-export { mergeAll, sameValue, prepareDef, applyResolved, variants, variantsOf, selectedEntry, formatOf, symbolOf, symbolShape, inLanguage, languageOf };
+export { mergeAll, sameValue, prepareDef, applyResolved, selectedEntry, formatOf, symbolOf, symbolShape, inLanguage, languageOf };
 
 import { deepMerge, mergeAll as mergeParts } from '@/utils/merge';
 import { ownColors, schemeColors, schemeNames } from '@/utils/d3';
@@ -562,8 +562,6 @@ const prepareMarks = (marks, annotations, files, panels) => {
  */
 const prepareDef = (def, options = {}) => {
     const org = JSON.parse(JSON.stringify(def));
-    if (def[variantsOf])
-        org[variantsOf] = def[variantsOf];
     // the values of the controls, also without globals of the definition
     def.globals ??= {};
     // a control without entries has none
@@ -652,13 +650,6 @@ const textsIn = (name, part, language) => {
 
 // the parts of a definition which the globals can change, see resolvedParts
 const patchable = [...optionKeys, 'dims', 'marks', 'stacks', 'annotations', 'filter', 'facets', 'geo', 'transform'];
-
-// the definitions of the engine of all values of the controls of a
-// definition, kept on the one of its load (see load of utils/load.js), e.g.
-// to load the parts any of them needs, see requirements of utils/load.js,
-// the definition itself without them
-const variantsOf = Symbol('variants');
-const variants = def => def[variantsOf] ?? [def];
 
 // the entry of a control of the value of its global, undefined if
 // there is none

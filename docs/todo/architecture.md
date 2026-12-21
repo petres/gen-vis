@@ -3,14 +3,6 @@
 From the outside review of 2026-11-12 (an architecture reviewer who had not seen the code) and the
 review of the release of 2026-11-10. Ranked by value for effort.
 
-## The variants of the controls of columns (medium)
-
-The load resolves the definition once per value of a control, one control at a time, and reads the
-choices of its expressions as written (D7 of the review of 6.0: a part which only a combination of
-two controls needs is loaded too). Controls of the values of a column have no variants at all: a part
-which only one of their values needs is not loaded (a part is loaded when a control changes to a
-value which needs it: `applyControls` becomes asynchronous).
-
 ## The components are large closures (medium)
 
 From the general review of 2026-12-13 and D12 of the review of 6.0: `createGenVis` and `createVis` are

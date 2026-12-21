@@ -14,7 +14,7 @@ export { parseData, dataFormat } from '@/utils/data';
 // the decompressors of parquet files other than snappy, see utils/codecs.js
 export { registerCompressors } from '@/utils/codecs';
 export { loadTransforms } from '@/utils/transform';
-export { resolve, variants } from '@/utils/resolve';
+export { resolve } from '@/utils/resolve';
 // the definitions of gen-vis 5 as the ones of 6 (the rules of `gen-vis
 // migrate`, see docs/migration-6.md), of a definition and of the legends of
 // the chain of a chart

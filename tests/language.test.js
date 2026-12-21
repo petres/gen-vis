@@ -222,11 +222,11 @@ describe('the language of 5.0', () => {
 });
 
 describe('controls of plain values', () => {
-    test('are variants and have the fields of their entries', async () => {
-        const { variants, namesOf } = await import('@/utils/resolve.js');
+    test('are branches and have the fields of their entries', async () => {
+        const { possible, namesOf } = await import('@/utils/resolve.js');
         const def = { globals: { kind: 'lines' }, controls: [{ type: 'radio', global: 'kind', values: ['lines', 'polar'] }],
             coord: "=match(@kind, {polar: 'polar'}, 'cartesian')", title: '{kind:name}' };
-        expect(variants(def).map(v => v.coord)).toEqual(['cartesian', 'polar']);
+        expect(possible(def).at(def, 'coord')).toEqual(['polar', 'cartesian']);
         expect(namesOf(def, { kind: 'polar' })['kind:name']).toBe('polar');
     });
 });

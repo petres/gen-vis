@@ -1,12 +1,14 @@
 export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, attributeNames, updateDataValues, distinctValues, usedColumns, columnValues, pieTypes };
 
 import * as d3 from "@/utils/d3";
-import { inLanguage, variants } from "@/utils/def";
+import { inLanguage } from "@/utils/def";
+import { possible, dimChannels } from "@/utils/resolve";
 import { fillTemplate, templateKeys } from "@/utils/templates";
 import { applyTransforms, dateColumns, transformColumns } from "@/utils/transform";
 import { lazy } from "@/utils/lazy";
 import { getLocale } from "@/utils/locale";
 import { bind, constant, evaluate, isOperator, refNames } from "@/utils/expr";
+import { isExpressionText } from "@/utils/expr-parse";
 import { comparison, inherited, isObject, missing, ownValue, sameValue, toNumber, truthy } from "@/utils/values";
 import { thousandsOf, timeFormat, wholeNumber } from "@/utils/formats";
 import { dimKind, scaleDef } from "@/utils/normalize";
@@ -1002,28 +1004,25 @@ const conditionValues = (c, scope) => evaluate(c, scope);
 
 /**
  * The columns of the data a definition can use, null if they are not known:
- * the ones of the dims, also of the other values of the controls (see
- * variants), and of the values of the controls and of their names. A column
- * template is a column of every value of its globals, e.g. "{values}{share}"
- * of the entries of two controls, or of the field of every entry, e.g.
- * "{group:name}"; a global of a control with the values of a column
- * has unknown ones, also a global without a control, which the page
+ * the ones of the dims, also of every branch of the expressions of the
+ * definition as written (`written`, see possible of utils/resolve.js: the
+ * columns of the other values of the controls, also of a channel of a mark
+ * which names a column), and of the values of the controls and of their
+ * names. A column template is a column of every value of its globals, e.g.
+ * "{values}{share}" of the entries of two controls, or of the field of every
+ * entry, e.g. "{group:name}"; a global of a control with the values of a
+ * column has unknown ones, also a global without a control, which the page
  * sets to any value (the `globals` of the visualisation).
  */
-const usedColumns = def => {
-    const elements = def.controls ?? [];
+const usedColumns = (def, written = def) => {
+    const elements = [written.controls ?? []].flat();
+    const branches = possible(written);
     // the values of a name of a template: of a global the one of the
     // definition and the ones of its controls, of a field the ones of
     // their entries (`global:field`)
     const valuesOf = name => {
-        const [ref, field] = name.split(':');
-        const own = elements.filter(e => e.global == ref);
-        if (own.length == 0 || own.some(e => !Array.isArray(e.values)))
-            return null;
-        const entries = own.flatMap(e => e.values);
-        if (field !== undefined)
-            return [...new Set(entries.map(v => v?.[field]).filter(v => v === null || typeof v != 'object').map(String))];
-        return [...new Set([def.globals?.[ref], ...entries.map(v => v.value)].map(String))];
+        const values = elements.some(e => e?.global == refDim(name)) ? branches.values(name) : null;
+        return values && [...new Set(values.map(String))];
     };
     const expand = column => {
         if (typeof column != 'string')
@@ -1039,18 +1038,23 @@ const usedColumns = def => {
     };
     // the columns of the transforms, unknown ones of a pattern of a fold
     const ofTransforms = transformColumns(def.transform);
-    if (ofTransforms === null)
+    // the columns of the dims of every branch, unknown ones of a global of the data
+    const ofDims = branches.at(written, 'dims', '{}').map(d => typeof d == 'string' ? [d] : isObject(d) && Object.hasOwn(d, 'column') ? branches.of(d.column, 'column') : []);
+    if (ofTransforms === null || ofDims.includes(null))
         return null;
-    const columns = [
-        ...variants(def).flatMap(d => Object.values(d.dims ?? {}).map(m => m?.column)),
-        ...ofTransforms,
-    ].map(expand);
+    const columns = [...Object.values(def.dims ?? {}).map(m => m?.column), ...ofDims.flat(), ...ofTransforms].map(expand);
     if (columns.includes(null))
         return null;
     // the columns of the values of the controls, of their names and of their default
-    const ofValues = elements.flatMap(e => [e.values?.column, e.values?.names, e.values?.default]).filter(c => typeof c == 'string');
-    // (and the names the attributes of the marks reference, a column of them is a dim, see columnRefs of utils/load.js)
-    return [...new Set([...columns.flat(), ...ofValues, ...variants(def).flatMap(expressionColumns), ...variants(def).flatMap(attributeNames)])];
+    const ofValues = elements.flatMap(e => [e?.values?.column, e?.values?.names, e?.values?.default]).filter(c => typeof c == 'string');
+    // (and the names the attributes of the marks reference, a column of them
+    // is a dim, see columnRefs of utils/load.js, also the columns the
+    // channels of the marks of every branch name, see dimChannels)
+    const dims = new Set([...Object.keys(isObject(def.dims) ? def.dims : {}), ...branches.at(written, 'dims').filter(isObject).flatMap(Object.keys)]);
+    const ofChannels = branches.marks().flatMap(m => [...dimChannels].filter(k => branches.chosen(m) || branches.switched(m[k], k)).flatMap(k => branches.at(m, k)))
+        .filter(v => typeof v == 'string')
+        .flatMap(v => isExpressionText(v) ? refNames(v).map(refDim) : [v]).filter(n => !dims.has(n));
+    return [...new Set([...columns.flat(), ...ofValues, ...expressionColumns(def), ...attributeNames(def), ...ofChannels])];
 };
 
 // the plain names (no field, e.g. not "x:scaled") the attributes of the
@@ -1385,8 +1389,6 @@ const inferTypes = (def, rows, columns = null, known = () => true) => {
     };
     const ofScale = [];
     Object.values(def.dims ?? {}).forEach(infer);
-    variants(def).slice(1).forEach(variant => Object.entries(isObject(variant.dims) ? variant.dims : {})
-        .filter(([n]) => !Object.hasOwn(def.dims ?? {}, n)).forEach(([, m]) => infer(m)));
     ofScale.forEach(m => m.type = def.dims[m.scale.of].type ?? typeWithout(m, typeHint(m)));
 };
 // the type of a dim without values of its parts (`hint`, see typeHint):

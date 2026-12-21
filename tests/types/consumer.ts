@@ -14,7 +14,7 @@ import type {
 } from '@preschen/gen-vis';
 import GenVisPlugin, { GenVis, createVueComponent, vuePlugin } from '@preschen/gen-vis/vue';
 import type { GenVisComponentInstance } from '@preschen/gen-vis/vue';
-import { resolveParents, validateDef, resolve, variants, parseData, dataFormat, loadTransforms } from '@preschen/gen-vis/check';
+import { resolveParents, validateDef, resolve, parseData, dataFormat, loadTransforms } from '@preschen/gen-vis/check';
 import * as esm from '@preschen/gen-vis/esm';
 
 // the definitions of the docs
@@ -169,9 +169,8 @@ const protocol: 1 = window.genVisExport.version;
 const url = 'file:///data/ecad/polar-tg.json';
 const checked: Promise<string[]> = resolveParents(def, url, u => u).then(d => validateDef(d, [{ x: 1 }]));
 const resolved: Definition = resolve(def, { year: 2024 });
-const each: Definition[] = variants(withParts);
 const rows: Promise<Record<string, unknown>[]> = parseData('a,b\n1,2', 'csv', ['a']);
 const format: 'csv' | 'tsv' | 'json' | 'parquet' | undefined = dataFormat('x.parquet');
 void loadTransforms();
 
-export { exportBytes, wrongMark, wrongDef, shown, el, png, svg, mounted, all, removed, esmMounted, result, merged, protocol, checked, resolved, each, rows, format };
+export { exportBytes, wrongMark, wrongDef, shown, el, png, svg, mounted, all, removed, esmMounted, result, merged, protocol, checked, resolved, rows, format };
