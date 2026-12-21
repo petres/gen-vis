@@ -4,7 +4,6 @@
     "title": "Spain and Finland have the highest unemployment in the EU",
     "subtitle": "unemployment rate 2025, in % of the labour force aged 15–74",
     "source": "Eurostat (une_rt_a)",
-    "locale": "en",
     "height": 520,
     "dims": {
         "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true, "axis": {"format": "d"}},

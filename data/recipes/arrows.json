@@ -4,7 +4,6 @@
     "title": "Electricity prices are rising again",
     "subtitle": "Austria, monthly average of the day-ahead market until November 2026, EUR per MWh",
     "source": "Bundesnetzagentur | SMARD.de via Energy-Charts, CC BY 4.0",
-    "locale": "en",
     "height": 340,
     "dims": {
         "x": {"column": "date", "type": "date", "format": "%b %Y", "axis": {"format": "%Y"}},

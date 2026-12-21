@@ -91,7 +91,9 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   of `@preschen/gen-vis/check` says it for build scripts. Of `data/` 31 files got it (the charts
   in German), their snapshots and PNGs are the same; the corpus of 5 (29 files of `tests/v5/`)
   draws as before and migrated passes the check of 6. Tests which are about the German formats
-  set `"locale": "de"`, the others expect the English ones.
+  set `"locale": "de"`, the others expect the English ones. The 40 examples of `data/` (the
+  recipes among them) and `site/` which said `"locale": "en"` take the default now, the same
+  pictures.
 - Listed `categories` are no longer all of them: the other values of the data follow the listed
   ones, in the order of the rows, in the colors which continue the scheme (`"fromData": "rows"` is
   the default of every dim with categories; 5: only without listed ones). `"fromData": false`

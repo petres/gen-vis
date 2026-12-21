@@ -4,7 +4,6 @@
     "title": "Poland's economy grew by 43% since 2015, Germany's by 9%",
     "subtitle": "real GDP, {values:name}",
     "source": "Eurostat (nama_10_gdp), chain-linked volumes of 2020",
-    "locale": "en",
     "height": 320,
     "globals": {"values": "index"},
     "controls": [{"type": "radio", "global": "values", "name": "Values", "inImage": false,

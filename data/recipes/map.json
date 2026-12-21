@@ -4,7 +4,6 @@
     "title": "Unemployment in Vienna is more than twice as high as in the west",
     "subtitle": "unemployment rate by state 2025, in % of the labour force aged 15–74",
     "source": "Eurostat (lfst_r_lfu3rt); boundaries: © EuroGeographics",
-    "locale": "en",
     "coord": "geo",
     "height": 320,
     "geo": {"data": "../geo/austria.json", "join": "state", "projection": {"type": "conicConformal", "parallels": [46, 49]}},

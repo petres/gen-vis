@@ -4,7 +4,6 @@
     "title": "Wind and solar now generate more of the EU's electricity than coal and gas",
     "subtitle": "gross electricity production of the EU-27 by source, in TWh",
     "source": "Eurostat (nrg_bal_peh); other: bioenergy, oil, waste, geothermal, pumped storage",
-    "locale": "en",
     "height": 320,
     "dims": {
         "x": {"column": "year", "format": "d"},

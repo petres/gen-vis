@@ -4,7 +4,6 @@
     "title": "Why Austria's economy shrank in 2024",
     "subtitle": "contributions to the real GDP growth of Austria 2024, in percentage points (the total differs from their sum by rounding)",
     "source": "Eurostat (nama_10_gdp)",
-    "locale": "en",
     "height": 320,
     "transform": [
         {"type": "calc", "as": "delta", "expr": "=@total == 'yes' ? null : @value"},

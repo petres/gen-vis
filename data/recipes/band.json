@@ -4,7 +4,6 @@
     "title": "How much Austria grows depends on migration",
     "subtitle": "population on 1 January in millions, the projection of 2022 with its band from lower to higher migration",
     "source": "Eurostat (demo_pjan; EUROPOP2023, proj_23np)",
-    "locale": "en",
     "height": 320,
     "dims": {
         "x": {"column": "date", "type": "date", "format": "%Y", "axis": {"format": "%Y"}},

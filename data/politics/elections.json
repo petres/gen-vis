@@ -4,7 +4,6 @@
     "title": "In 2024 the FPÖ came first in an election of the Nationalrat for the first time",
     "subtitle": "share of the valid votes at the elections of the Nationalrat since 1945, in %",
     "source": "ParlGov (Döring, Manow), elections until 2019; Federal Ministry of the Interior, final result of 2024",
-    "locale": "en",
     "height": 380,
     "dims": {
         "x": {"column": "date", "type": "date", "format": "%Y", "nice": "10 years", "hover": {"format": "%-d %B %Y"}},

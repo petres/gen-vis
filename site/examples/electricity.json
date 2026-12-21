@@ -6,7 +6,6 @@
     "source": "Source: ENTSO-E Transparency Platform · Boundaries © EuroGeographics",
     "height": "=steps(@totalWidth, {0: 380, 560: 500})",
     "coord": "geo",
-    "locale": "en",
     "transition": 400,
     "hover": {"position": "pointer", "side": "above", "offset": [0, -4]},
     "globals": {"source": "renewable", "year": "2025"},

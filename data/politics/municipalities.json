@@ -4,7 +4,6 @@
     "title": "Small municipalities vote ÖVP, large ones SPÖ, Greens and NEOS; the FPÖ is strong in all of them",
     "subtitle": "share of the valid votes in % by the number of people entitled to vote (log scale), election of the Nationalrat 2024; a dot per municipality, Vienna by its 23 districts, with a trend",
     "source": "Federal Ministry of the Interior, final result of 16 October 2024",
-    "locale": "en",
     "height": 200,
     "transform": [
         {"type": "fold", "columns": ["FPÖ", "ÖVP", "SPÖ", "NEOS", "Grüne"], "key": "party", "value": "share"},

@@ -23,7 +23,6 @@
     "subtitle": "Share of the generation of electricity per country, by region and source",
     "source": "Source: Ember, yearly electricity data",
     "height": 118,
-    "locale": "en",
     "dims": {
         "x": {
             "column": "year",

@@ -4,7 +4,6 @@
     "title": "The gap between the employment of women and men is largest in Italy",
     "subtitle": "employment rate 2025, in % of the population aged 20–64, sorted by the gap",
     "source": "Eurostat (lfsi_emp_a)",
-    "locale": "en",
     "height": 600,
     "transform": [
         {"type": "aggregate", "column": "rate", "by": "country", "op": "min", "as": "lo"},

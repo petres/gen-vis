@@ -4,7 +4,6 @@
     "title": "Austria climbed from fifth to second place in R&D spending in the EU",
     "subtitle": "rank of the EU countries by their gross domestic expenditure on R&D in % of the GDP, the first ten",
     "source": "Eurostat (rd_e_gerdtot)",
-    "locale": "en",
     "height": 340,
     "transform": {"type": "rank", "column": "rd", "by": "year", "descending": true, "as": "rank"},
     "dims": {

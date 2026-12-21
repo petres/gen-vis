@@ -4,7 +4,6 @@
     "title": "Vienna is warmer in every month than it used to be",
     "subtitle": "mean temperature at Hohe Warte in °C, the means of 30 years with their 95% confidence intervals",
     "source": "GeoSphere Austria (klima-v2-1d), CC BY 4.0",
-    "locale": "en",
     "height": 300,
     "dims": {
         "x": {"column": "month", "type": "categorical"},
