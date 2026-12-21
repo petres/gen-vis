@@ -3,7 +3,7 @@ export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, catego
 import { isObject } from '@/utils/values';
 import { numberSpecifier, timeFormat } from '@/utils/formats';
 import { isOperator, refNames } from '@/utils/expr';
-import { kindOf, ofCoord } from '@/marks/names';
+import { coordOf, kindOf, ofCoord } from '@/marks/names';
 
 /**
  * The normalization of the form the engine reads (of a definition of 5.0
