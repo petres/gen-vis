@@ -1055,7 +1055,7 @@ describe('an axis above the marks (`raise`) stays there at the next draw (review
     };
 
     test('of a cartesian axis at a value, after the marks', async () => {
-        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar', 'data-g': '@g' }] };
+        const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } }, marks: [{ type: 'bar', props: { 'data-g': '@g' } }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
         const axis = el.querySelector('.vis-axis-at');
         expect(axis.nextElementSibling === null || !axis.parentNode.querySelector(':scope > .vis-axis-at ~ .vis-mark')).toBe(true);
@@ -1074,7 +1074,7 @@ describe('an axis above the marks (`raise`) stays there at the next draw (review
 
     test('of a chart of labels of annotations: their group after the marks, before the axis, one per draw', async () => {
         const def = { width: 400, height: 240, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical', axis: { at: 0 } }, y: { column: 'v', zero: true } },
-            marks: [{ type: 'bar', 'data-g': '@g' }], annotations: [{ type: 'line', y: 2, label: 'Ziel' }] };
+            marks: [{ type: 'bar', props: { 'data-g': '@g' } }], annotations: [{ type: 'line', y: 2, label: 'Ziel' }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,-2' });
         const axis = el.querySelector('.vis-axis-at');
         for (let i = 0; i < 3; i++)
@@ -1087,7 +1087,7 @@ describe('an axis above the marks (`raise`) stays there at the next draw (review
     });
 
     test('of a radial axis of a polar chart', async () => {
-        const def = { coord: 'polar', width: 300, height: 300, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', zero: true } }, marks: [{ type: 'arc', 'data-g': '@g' }] };
+        const def = { coord: 'polar', width: 300, height: 300, globals: { g: 0 }, dims: { x: { column: 'k', type: 'categorical' }, y: { column: 'v', zero: true } }, marks: [{ type: 'arc', props: { 'data-g': '@g' } }] };
         const { el, vis } = await mountVis({ def, data: 'k,v\nA,3\nB,2\nC,4' });
         const axis = el.querySelector('.vis-axis-radial');
         expect(axis).not.toBeNull();

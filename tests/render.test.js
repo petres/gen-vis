@@ -177,7 +177,7 @@ describe('rendering', () => {
         // the global `x` is also a dim, in the marks `@x` is the one of the row
         def.globals = { accent: 'green', x: 'global' };
         def.controls = [{ type: 'radio', global: 'accent', name: 'Farbe', values: [{ value: 'green', name: 'Grün' }, { value: 'black', name: 'Schwarz' }] }];
-        def.marks[1] = { ...def.marks[1], stroke: '@accent', 'data-x': '@x', 'data-width': '@totalWidth' };
+        def.marks[1] = { ...def.marks[1], stroke: '@accent', props: { 'data-x': '@x', 'data-width': '@totalWidth' } };
         def.dims.c.legend = { props: { 'data-accent': '@accent' } };
         def.annotations = [{ type: 'line', y: 2, props: { stroke: '@accent', 'stroke-width': '=@totalWidth * 0.005' } }];
         const el = await mount({ def, data: lineData });
@@ -1103,7 +1103,7 @@ describe('formatted values', () => {
     test('labels of the format of the hover or of a format prop, dates of a format of times', async () => {
         const def = lineDef();
         def.dims.y.hover.format = ',.2f';
-        def.marks = [{ type: 'text', by: 'c', select: 'last', text: '@y:formatted', 'data-x': "=format(@x, '.1f')", 'data-g': "=format(@g, '.0%')" }];
+        def.marks = [{ type: 'text', by: 'c', select: 'last', text: '@y:formatted', props: { 'data-x': "=format(@x, '.1f')", 'data-g': "=format(@g, '.0%')" } }];
         def.globals = { g: 0.25 };
         const el = await mount({ def, data: lineData.replace('2023,4,40,Wien', '2023,1234.5,40,Wien') });
         const texts = [...el.querySelectorAll('g.vis-mark text')];
@@ -1115,7 +1115,7 @@ describe('formatted values', () => {
         const dates = lineDef();
         dates.dims.x = { column: 'date', type: 'date', scale: { type: 'time' } };
         delete dates.dims.y.hover.format;
-        dates.marks = { type: 'text', by: 'c', text: '@y:formatted', 'data-d': '@x:formatted', 'data-m': "=format(@x, '%b %Y')" };
+        dates.marks = { type: 'text', by: 'c', text: '@y:formatted', props: { 'data-d': '@x:formatted', 'data-m': "=format(@x, '%b %Y')" } };
         const other = await mount({ def: dates, data: 'date,value,land\n2020-03-15,1234.5,Wien' });
         const text = other.querySelector('g.vis-mark text');
         expect([text.textContent, text.getAttribute('data-d'), text.getAttribute('data-m')]).toEqual(['1234,5', '15.03.2020', 'Mrz 2020']);
@@ -1255,7 +1255,7 @@ describe('transforms', () => {
             transform: [{ type: 'calc', as: 'w', expr: '@v * @f' }, { type: 'filter', expr: '@v > @min' }],
             controls: [values('min', ['0', '2']), values('f', ['1', '100'])],
             dims: { x: 'x', y: 'w' },
-            marks: { type: 'point', 'data-w': '@y' },
+            marks: { type: 'point', props: { 'data-w': '@y' } },
         };
         const data = [{ x: '1', v: '1' }, { x: '2', v: '2' }, { x: '3', v: '3' }];
         const { el, vis } = await mountVis({ def, data });

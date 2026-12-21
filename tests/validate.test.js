@@ -468,7 +468,7 @@ describe('validateDef', () => {
         def.dims.c.legend = { props: { title: '@color' }, symbol: { elements: [{ type: 'circle', props: { fill: '@color', r: '@g' } }] } };
         def.dims.x.scale = { range: [0, '@width'] };
         def.dims.y.axis = { ticks: '=@innerWidth * 0.01' };
-        def.marks = { ...def.marks, stroke: '@color', title: '@name', 'data-g': '@g', 'data-w': '@totalWidth', 'data-i': '@innerWidth', 'data-0': '@y:scaled:0' };
+        def.marks = { ...def.marks, stroke: '@color', props: { title: '@name', 'data-g': '@g', 'data-w': '@totalWidth', 'data-i': '@innerWidth', 'data-0': '@y:scaled:0' } };
         def.height = '=steps(@totalWidth, {0: 300})';
         def.filter = { c: '@g' };
         def.annotations = [{ type: 'line', y: 1, props: { stroke: '@g', 'stroke-width': '=@innerWidth * 0.01' } }];
@@ -1169,7 +1169,7 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
 
     test('invalid d3 formats of numbers and dates, of dims, axes, hovers, expressions and transforms', () => {
         expect(validateDef(def({ dims: { x: { column: 'month', type: 'date', axis: { format: '%b %J' } }, y: { column: 'revenue', format: ',.2q' } },
-            marks: { type: 'point', 'data-v': "=format(@y, '.1z')" }, transform: { type: 'format', column: 'month', format: '%W%', as: 'w' } }))).toEqual([
+            marks: { type: 'point', props: { 'data-v': "=format(@y, '.1z')" } }, transform: { type: 'format', column: 'month', format: '%W%', as: 'w' } }))).toEqual([
             `dims.x.axis.format: '%b %J' is no d3 time format (unknown directive '%J'), e.g. "%b %Y"`,
             `dims.y.format: ',.2q' is no d3 format of numbers (unknown type 'q'), e.g. ",.0f"`,
             `marks[0].data-v: expression "=format(@y, '.1z')": '.1z' is no d3 format of numbers (unknown type 'z'), e.g. ",.0f"`,
