@@ -96,8 +96,13 @@ the pointer; a value of the other axis).
   `"locale": "de"`, section 5.)
 - **A band scale of dates**, `fit`, `overlap` and `place` of maps against labels of areas: not
   looked at closely enough to decide; they stay in `todo/language.md`.
-- **Annotations stay** as the short way to write reference lines, bands and texts. They are
-  documented as marks with a label and a legend entry, and one engine draws them and rules (D16).
+- ~~**Annotations stay** as the short way to write reference lines, bands and texts. They are
+  documented as marks with a label and a legend entry, and one engine draws them and rules (D16).~~
+  Changed (2026-12-21, branch `v6-annotations`): `annotations` left the language. A rule, a rect,
+  a text or a point at values is a mark (one per facet when its channels read no column); marks
+  learnt what annotations had (`label`, `legend`, `rect` of ranges, polar rules and arcs of
+  ranges) and draw in their order, `layer` says otherwise; `gen-vis migrate` and the part `v5`
+  write the annotations of 5 as marks (D16, see `docs/migration-6.md`).
 
 The default of the legend is the one default this plan wants to change; it is a decision for Peter
 (section 8).
@@ -164,7 +169,7 @@ Released as 5.x, each with its chain as today. A user of 5 gets all of it.
 | beta | the chain on branches of the downstream repos (section 6), the test with a fresh reader of the docs, benchmark and sizes against 5.4.0 in the CHANGELOG | |
 
 What 6.0 does not wait for: S5 (data in columns), S10 (a canvas for many marks), Z13 (annotations as
-a lazy part), Z14 (compiled definitions).
+a lazy part; gone with D16), Z14 (compiled definitions).
 
 ## 4. How to work
 

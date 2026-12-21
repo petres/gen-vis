@@ -46,8 +46,10 @@ npx gen-vis migrate data/ --check      # exit code 1 if a file would change (CI)
 | `{ "type": "bar", "orient": "horizontal" }` | `{ "type": "bar", "orientation": "horizontal" }` |
 | `{ "type": "rule", "y1": "lo", "y2": "hi" }` (also `x1`, `x2`) | `{ "type": "rule", "y0": "lo", "y1": "hi" }` (as bars and areas) |
 | `{ "type": "text", "dodge": 12 }` (texts apart by pixels) | `{ "type": "text", "spread": 12 }` (`dodge` of bars stays) |
-| annotation `"above": true` | `"layer": "above"` (`"above": false` is left out) |
-| annotation `"label": "Ziel", "labelPosition": "outside"` | `"label": { "text": "Ziel", "position": "outside" }` |
+| `"annotations": [{ "type": "line", "y": 0 }]` (also `band`, `text`, `circle`) | a mark after the marks: `{ "type": "rule", "y": 0, "layer": "below" }` (a `rect`, a `text`, a `point`; below) |
+| annotation `"above": true` | `"layer": "above"` of its mark (without it `"layer": "below"`, as 5 drew it) |
+| annotation `"label": "Ziel", "labelPosition": "outside"` | `"label": { "text": "Ziel", "position": "outside" }` of its mark |
+| `{ "type": "rect", "x": ..., "width": ... }` (an element of svg) | `{ "type": "svg:rect", ... }`: `rect` is the mark of a range of values (`x0`, `x1`, `y0`, `y1`) |
 | `"stacked": true, "stackBy": "lo"` of a dim y | `"stack": { "by": "lo" }` of the mark which stacks y (`"stacked": true` alone: `"stack": true`; a condition: `{ "by": "lo", "rows": … }`) |
 | `{ "type": "line", "y": 40 }`: a number which 5 read as pixels (of lines, areas, svg elements, the ends of bars, polar marks) | `"y": "=literal(40)"`: a channel is a value on the scale of its dim, pixels only where a reference says so (`@y:scaled`, `@plot:top`, `literal(n)`); an expression of 5 there which reads no pixels (`"=@offset * 2"`) is a value in 6, `migrate` notes it |
 | `"facets": { "scales": "all" }` (also per dim) | `"facets": { "scales": "shared" }` |
@@ -101,6 +103,87 @@ marks`).
   mark, the positions, `stack` and `curve`, see
   [extensions.md](extensions.md#mark-types). The schema knows a
   registered type by its full name only (`"my:spike"`).
+
+### Annotations are marks
+
+`annotations` are gone (D16): a line, a band, a text or a point at values
+is a mark, drawn by the same code as the marks of the rows, with their
+keys (`stroke`, `props`, `filter`, `facet`, `before`, ...). What only
+annotations could do, every mark can now:
+
+- **once per facet**: a mark whose channels read no column, e.g.
+  `{ "type": "rule", "y": 0 }`, draws one element per facet (of the rows
+  of its `filter`; without rows none). A rule, a point or a text at a
+  value beyond a continuous scale is not drawn, a rect or an arc is cut at
+  the edge of the plot area (not drawn if all of it is beyond one end).
+- **`rect`** is the mark of a range: `x0` to `x1` and/or `y0` to `y1`, a
+  missing end is the edge of the plot area, of a dim of bands from the
+  start of the band of its first value to the end of the one of its last,
+  of an `interval` the whole period of a single `x`. A polar `arc` takes
+  `x0`/`x1` (angles) and `y0`/`y1` (radii) the same way, also across the
+  top (November to February); a polar `rule` is a ray or a circle.
+- **`label`**: a rule, a rect or an arc has a label of each element:
+  `"label": "Ziel"` (a template of the globals, also in several
+  languages) or `"label": { "text": "Ziel", "position": "outside" }`; the
+  labels of a facet do not overlap, `outside` grows the margins. Styled by
+  `.vis-mark-label` (`--gen-vis-label-color`).
+- **`legend`**: `"legend": "Ziel"` gives the mark an entry in the legend,
+  with a symbol of its type (a vertical line of a rule at a value of x, a
+  box of a rect, a dot of a point); a mark whose `filter` of the globals
+  is false has none.
+- **`layer`**: marks draw in the order they are written; `"layer":
+  "below"` draws a mark under the others (under the grid of the axes too),
+  `"above"` over them and the axes, `before` right before the mark of
+  that id. There is no layer by default for any kind of mark.
+
+`gen-vis migrate` writes each annotation as a mark after the marks of its
+part (the top level or a panel), with the look of 5 (the stroke of a line,
+the fill of a band, the size of a text, the radius of a circle) and its
+layer: `"layer": "below"`, `"above"` of `"above": true`, none of a
+`before`. Before:
+
+```json
+"marks": [{ "type": "bar", "by": "country", "y": "volume", "stack": true }],
+"annotations": [
+    { "type": "line", "y": 13.57, "label": "Rekord", "labelPosition": "outside", "above": true,
+      "props": { "stroke": "#555", "stroke-dasharray": "3 3" } },
+    { "type": "band", "x": ["2024-06-01", null], "label": "Prognose" }
+]
+```
+
+After:
+
+```json
+"marks": [
+    { "type": "bar", "by": "country", "y": "volume", "stack": true },
+    { "type": "rule", "y": 13.57, "label": { "text": "Rekord", "position": "outside" }, "layer": "above",
+      "stroke": "#555", "stroke-dasharray": "3 3" },
+    { "type": "rect", "x0": "=literal('2024-06-01')", "label": "Prognose", "layer": "below",
+      "fill": "var(--gen-vis-band-color, #F1F2F4)" }
+]
+```
+
+- A text at a channel names a dim or a column in 6, so a date of an
+  annotation is `"=literal('2024-06-01')"`; a global which holds a
+  number as a text (`"x": "@year"` of `"year": "2023"`) is
+  `"=@year + 0"`, another text global gets a note.
+- Ids: if the marks of the part have ids (or the part has a parent and no
+  marks), the new marks get ids of their type (`rule`, `rule-2`, ...), so
+  the marks of a parent and a child still merge by id; an annotation of
+  `"type": null` (which removed the one of its id) is the mark
+  `{ "id": ..., "type": null }`. A child's marks without ids replace the
+  parent's: a note where that would drop the marks of a parent.
+- An expression of a global at `annotations` (`"=match(@view, {a:
+  literal([...])}, literal([...]))"`) becomes the marks of its branches,
+  each with the condition of its branch as `filter`.
+- `rect` of 5 (an element of svg) is written `svg:rect`.
+- The classes: `.vis-annotation` is gone, the elements are the ones of
+  their marks (`.vis-mark-rule line`, `.vis-mark-rect rect`); the labels
+  are `.vis-mark-label` in `.vis-mark-labels`;
+  `--gen-vis-annotation-color` is `--gen-vis-label-color`.
+- The check answers `annotations` with the marks it would write, e.g.
+  ``annotations[0]: 'annotations' are marks in gen-vis 6: { "type": "rule",
+  "y": 0, "label": "Ziel", "layer": "below", ... }, see `gen-vis migrate` ``.
 
 ### The legend by default
 

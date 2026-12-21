@@ -45,7 +45,8 @@ out of the legend. The margins are measured of the axes, the hover lists
 the states of the year under the pointer. `locale` writes the numbers, the
 dates and the titles of the buttons in German (`1.234.567`); they are in
 English by default (`1,234,567`; a `language` of the texts is the locale
-without one). Annotations are drawn below the marks.
+without one). The marks are drawn in their order, `"layer": "below"` draws
+one below the others (e.g. a band at values).
 
 A page which draws it:
 
@@ -139,11 +140,11 @@ dependency). All three take the same props, events and methods (see
   base year, the classes of a histogram or densities with `bin`, the jitter
   of a strip plot with `random`, wide to long with `fold`, `aggregate` and
   `window`), expressions in a string syntax (`"=@innerWidth * 0.5"`),
-  annotations, controls (radio buttons, selects, sliders) of globals which
+  rules, bands and labels at values, controls (radio buttons, selects, sliders) of globals which
   every part of the definition can use (`match`), page globals, text
   templates and texts in several languages (`language`).
 - **Interaction**: hover (also by keyboard), legends which show and hide
-  categories (with symbols of the marks and entries of annotations), totals
+  categories (with symbols of the marks and entries of marks with a `legend`), totals
   of stacks in the hover, highlight, hover and selection events, linked charts on a
   page, a state of the user's changes, transitions, lazy loading.
 - **Styles** from the page: a default look of its own (the font Inter,
@@ -189,7 +190,7 @@ npx gen-vis check data/ --strict   # the definitions below data/: the schema, th
   [`dims`](docs/definition.md#dims) (scales, axes, categories, legends),
   [`marks`](docs/definition.md#marks), [polar
   charts](docs/definition.md#polar-charts), [maps](docs/definition.md#maps),
-  [annotations](docs/definition.md#annotations),
+  [marks at values](docs/definition.md#marks-at-values),
   [`hover`](docs/definition.md#hover), [`facets`](docs/definition.md#facets),
   [`filter`](docs/definition.md#filter), [globals and
   controls](docs/definition.md#globals-and-controls),

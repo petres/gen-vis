@@ -102,7 +102,7 @@ series, `immo/`, `sprit-nuts/` (prices of 2021–2022 without a finding),
 | hover | position (default), point (bubbles, boxplot, trend, calendar, heatmap), cross (trend), box false and area facet (growth, groups), at the pointer (radar), center (polar-year), filter (histogram, likert), value false (pyramid, likert, waterfall, calendar), total (area), empty (europe) |
 | highlight, others | growth, groups (mode row), ranks, line, slope, facet-lines, stacked-p, radar, choropleth, districts, panels-map |
 | legends | categories (most), symbols (errorbars, likert, mixins), a color bar (choropleth, heatmap, calendar, panels-map), missing (europe), position and orientation (radar, groups), classes (districts), onlyData (donut), values of a color bar (stripes) |
-| annotations | line (bubbles, trend, limits with labels outside, arrows, gaps), band (band), text (stacked-p, gaps), circle (gaps), in panels (panels-prices) |
+| marks at values (the annotations of 5) | rule (bubbles, trend, limits with labels outside, arrows, gaps), rect (band), text (stacked-p, gaps), point (gaps), in panels (panels-prices) |
 | scales | band, sqrt (bubbles, symbol-map), log (log, bubbles), sequential (heatmap, calendar, choropleth, panels-map), sequentialSqrt (europe), diverging (stripes, reversed), threshold (groups; districts, of a diverging scheme), utc (polar-year), a fixed domain with `clip` (ranks), reverse (ranks, stripes), order by a dim (bars, heatmap, growth), groups and step (groups) |
 | dates | interval (columns, panels, panels-prices, panels-latest), parse (columns, heatmap), date dims (arrows, band, calendar, gaps), `nice` (gaps: `"10 years"`, panels-latest: `"year"`), labels between periods (columns; curved around a circle, polar-year) |
 | axes | at (balance), top (slope, growth), fixed values and labels (calendar, heatmap, balance), titles (bubbles, trend, marginal, panels-prices), angular and radial (radar, polar-year) |
@@ -172,8 +172,8 @@ The second round (December 2026) added the features of this list which make
 an interesting chart of real data: `gaps` of lines (gaps), `nice` of dates
 (gaps, panels-latest), a diverging scale (stripes), a log scale (log), the
 transform `rank`, `curve: monotoneX` and `clip` (ranks), `hover.total`
-(area), `legend.onlyData` (donut), `hover.empty` (europe), the annotation
-`circle` (gaps), `legend.classes` and `language` (districts).
+(area), `legend.onlyData` (donut), `hover.empty` (europe), a point at
+values (gaps), `legend.classes` and `language` (districts).
 
 Still in `data/` but not in the gallery: the polygon grid of a radar
 (`gridShape`, `bev/def-radar.json`), the `transition` of the highlight.

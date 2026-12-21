@@ -60,8 +60,7 @@ part which is merged into its parent):
 | `globals`, `controls` | the values the controls and the page change, see [globals and controls](#globals-and-controls) |
 | `title`, `subtitle`, `source`, `height`, `width`, `margins`, `coord`, `locale`, `language`, `transition`, `class`, `message`, `empty`, `fontFamily` | the texts, sizes and the look, see [the options](#the-options) |
 | `dims` | the dims of the columns, see [`dims`](#dims) |
-| `marks` | the layers of the chart, see [`marks`](#marks) |
-| `annotations` | bands, lines, texts and circles at values, see [annotations](#annotations) |
+| `marks` | the layers of the chart, see [`marks`](#marks), also rules, rects, texts and points at values, see [marks at values](#marks-at-values) |
 | `hover`, `highlight` | the hover and the highlight, see [`hover`](#hover) and [`highlight`](#highlight) |
 | `facets` | a plot per category, see [`facets`](#facets) |
 | `panels` | plots of their own marks below each other, sharing x, see [panels](#panels) |
@@ -80,12 +79,12 @@ replaced, except lists whose entries all have an `id` (e.g. the marks), all a
 `global` (the controls) or all a `value` (the entries of a control): these
 are merged by that key, an entry with a new key is appended (also a mark
 of an `id` as an object, e.g. a child's `"marks": {"id": "bars", "fill":
-"red"}`), see [spec/merge.md](../spec/merge.md). A single mark (or
-annotation) as an object onto another one is merged key by key if their
-`type`s agree or one has none, otherwise it replaces it, e.g. a band of a
-child over a line of its parent; two of different ids are both. A `null`
+"red"}`), see [spec/merge.md](../spec/merge.md). A single mark as
+an object onto another one is merged key by key if their `type`s agree or
+one has none, otherwise it replaces it, e.g. a rect of a child over a rule
+of its parent; two of different ids are both. A `null`
 removes a part of a parent, e.g. `"dims": {"y": null}` or `"geo": null`, and
-`"type": null` a mark or an annotation of an `id` of a parent, e.g. a child's
+`"type": null` a mark of an `id` of a parent, e.g. a child's
 `"marks": {"id": "labels", "type": null}`. A list of marks of which one has
 no id replaces the marks of the parents. A list without any id replaces
 them on purpose; a list with ids on some marks was meant to be merged, so if
@@ -305,7 +304,7 @@ the bands of an axis) leave it out, a `filter` selects it with `null`. Numbers a
 of the data or texts of decimal numbers, e.g. `-1.5e3`, not `0x10`, `1,234`
 or `true`, other values are missing values. The values of the definition are converted the same way:
 the keys of `categories`, the fixed `values` of an axis, the `domain` of a scale,
-the values of annotations, of the `data` of marks, of `filter` and of
+the values of marks at values (`"x": 2004`), of the `data` of marks, of `filter` and of
 references such as `"@x:scaled:2004"`, so they can be strings or numbers,
 e.g. `"values": ["2004", "2008"]` or `[2004, 2008]`. Categories which are
 numbers are compared by their value, e.g. `"9"` before `"10"` (the order of
@@ -624,7 +623,7 @@ the dims their `name`, `format` (e.g. `{"de": "%-d. %B", "en": "%B %-d"}` of
 the order of the day and the month), the `format` and the `title` (or its
 `name`) of the axis, the `format` of the hover and of the legend, the
 `name` of `legend.missing`, of `common`, of the categories and of the
-ranks, the `label` and the `text` of annotations and the names of the
+ranks, the `label`, the `legend` and the `text` (of a text mark) of marks and the names of the
 controls and of their entries. The attributes of marks are expressions, a
 text of them in several languages is a `match` of the global, e.g.
 `"=match(@lang, {de: 'Quelle', en: 'Source'})"`, the names of the data are
@@ -671,7 +670,7 @@ are measured in the font of the visualisation. The texts of `text` and
 `label` marks beyond the plot area are measured too, e.g. labels at the
 ends of lines or bars or above the points of a scatter plot, laid out as
 they are drawn (`dx`, `dy`, `text-anchor`, `dominant-baseline`, `font-size`,
-`max-width`), also the texts and labels of annotations, of cartesian charts
+`max-width`), also the labels of rules, rects and arcs, of cartesian charts
 and of polar ones (their part beyond the circle, as the labels of an
 angular axis, e.g. the labels of a pie beyond its slices, at the radius of
 the final margins) (not rotated texts, texts inside areas, the texts of a mark with `clip` and
@@ -958,7 +957,7 @@ in a warning, also one which d3 would read as another date: `20241301` of
 is a date of the format if the date written in the format is the value
 again (its numbers compared without the padding, `1/6/2024` of `%d/%m/%Y`
 is one, its names of months and days in any case; a format of an offset,
-`%Z`, or of microseconds, `%f`, is only read). The values of the definition (a `domain`, an annotation, a
+`%Z`, or of microseconds, `%f`, is only read). The values of the definition (a `domain`, a rule at a value, a
 `filter`, the ends of a range of the `base` of an `index`) are written as above, e.g. `2024-06-01`. The
 transforms read the column of the data of a dim of `parse` in its format:
 the dates of `year`, `align` and `format`, the `order` of a transform, the
@@ -993,7 +992,7 @@ and lines are in the middle of their periods, `@x:scaled:start` and
 `@x:scaled:end` are its start and end, `@x:step` its length in pixels, e.g.
 `"width": "=@x:step * 0.6"` of a bar (80% of it by default, `@x:band`); the hover is
 at the middle of the period under the pointer (ticks, grid lines and
-annotations are at their dates, the ticks at the starts of the units, e.g.
+marks at a value are at their dates, the ticks at the starts of the units, e.g.
 whole days) and shows the period (`%x %H:%M` of minutes and hours, `%b %Y` of months,
 `Q%q %Y` of quarters, `H%K %Y` of halves, `%Y` of years, a `format` of the
 hover replaces it). `%K` is the half of the year (1 or 2) in the time
@@ -1539,9 +1538,9 @@ The full names, `<coordinate system>:<kind>`, are the same types: `line` of
 a cartesian chart is `cartesian:line`. `svg:circle`, `svg:rect`, `svg:line`
 and `svg:text` draw an svg element per row in any coordinate system (the
 center of polar charts is their origin), their attributes are the ones of
-the element, e.g. `"cx"`. `annotation:band`, `annotation:line`,
-`annotation:text` and `annotation:circle` draw an annotation per row, see
-[annotations](#annotations). A registered type of an extension is named
+the element, e.g. `"cx"`. `rect` (`cartesian:rect`) is the mark of a
+range of values (`x0` to `x1`, `y0` to `y1`), a polar `rule` a spoke or a
+circle, see [marks at values](#marks-at-values). A registered type of an extension is named
 with or without its prefix, see [extensions](extensions.md#mark-types).
 
 `label` is a `text` without the color of its category (`"fill": null`, the
@@ -1697,12 +1696,12 @@ dim of its column. Nested attributes are merged into the defaults, e.g.
 - Values with `var(` are css variables, e.g. `"stroke":
   "var(--gen-vis-grid-color)"`, set as a style, see [styles](usage.md#styles).
 - `marker-end` and `marker-start` (of `props`) of `"arrow"` are arrowheads at the end or
-  the start of a line, e.g. of a `rule`, a `line`, an `svg:line` or a `line`
-  annotation (in its `props`): a `<marker>` in the color of the `stroke` of
+  the start of a line, e.g. of a `rule`, a `line` or an `svg:line` (in its
+  `props`): a `<marker>` in the color of the `stroke` of
   the element (one per color, in the `defs` of the svg of the facet, so the
   exports of SVG, PNG and PDF have them), of the size of the stroke width
   (6 widths long); of an element without a stroke of its own in the color of
-  annotation lines or of the text. In the page the arrowhead is in the
+  the grey lines (`--gen-vis-line-color`) or of the text. In the page the arrowhead is in the
   stroke of its line as it is (`context-stroke`), so it follows a
   `highlight` of the stroke; the exports have the color of the marker.
   Other values are as they are, e.g. the
@@ -2429,106 +2428,110 @@ See `data/bev/def-map.json`, `data/sprit-nuts/def-map.json` and the maps of
 `data/energy/`. The geometries of `data/geo/` are of Eurostat (GISCO), see
 `data/geo/README.md`.
 
-## Annotations
+## Marks at values
 
-`annotations` (an annotation or a list) are bands, lines, texts and circles
-at values of dims, e.g. estimated values or events, the keys are the
-names of the dims, a value or a range `[from, to]`, values are converted
-as the ones of the rows, e.g. dates or categories as strings (`"x": 2020` is
-the category `"2020"` of every format of the data), and can be references to
-globals, e.g. `"@target"` (`id` is a name of the annotation, not a dim: a
-child merges its annotation of the same id into it, as the marks):
+A rule, a rect, a text or a point at values of dims, e.g. a target line,
+estimated values or events, is a mark whose channels read no column: it
+draws one element per facet (of the rows of its `filter`, none without
+rows), with the keys of every mark. The values are values on the scales of
+their dims (a number, `"=literal('2025-07-01')"` of a date or a category, a
+text alone names a dim), converted as the ones of the rows (`"x":
+"=literal('2020')"` and `"x": 2020` are the category `"2020"` of every
+format of the data), or expressions of the globals, e.g. `"@target"` (D16:
+these were the `annotations` of 5, see [migration-6.md](migration-6.md#annotations-are-marks)):
 
 ```json
 {
-    "annotations": [
-        { "type": "band", "x": ["2025-07-01", null], "label": "Schätzung" },
-        { "type": "line", "y": 0, "props": { "stroke": "#999", "stroke-dasharray": "3 3" } },
-        { "type": "text", "x": "2020-03-16", "y": 30, "text": "Lockdown" },
-        { "type": "circle", "x": "2022-02-24", "y": 1.8, "layer": "above" }
+    "marks": [
+        { "type": "line" },
+        { "type": "rect", "x0": "=literal('2025-07-01')", "label": "Schätzung", "layer": "below",
+          "fill": "var(--gen-vis-band-color, #F1F2F4)" },
+        { "type": "rule", "y": 0, "stroke": "#999", "stroke-dasharray": "3 3" },
+        { "type": "text", "x": "=literal('2020-03-16')", "y": 30, "text": "=literal('Lockdown')" },
+        { "type": "point", "x": "=literal('2022-02-24')", "y": 1.8, "layer": "above" }
     ]
 }
 ```
 
-- `band`: a rectangle, a dim without value is over the whole plot area,
-  e.g. a band of the horizontal axis has the height of the plot area, `null`
-  in a range is the edge of the domain, a category of a `band` or `point`
-  scale is its band, a date of an `interval` (not a range) its period,
-  `label` is its name.
-- `line`: a value of the horizontal axis is a vertical line, of the vertical
-  one a horizontal line, with a `label` at its end. The line is at the
-  position of the tick of its value, like the axes at the half pixel on
-  screens of one pixel per CSS pixel, so it is as sharp as them and on the
-  tick, e.g. a zero line, without `"shape-rendering": "crispEdges"`.
-- `text` (`text`) and `circle` at the values, without one (or with `null`)
-  of an axis at the start of the other one.
-- `label` and `text` are templates of the globals, e.g. `"Ziel {target}"`.
-  `label` is also a part, `{"text", "position"}`, as `title` of an axis,
-  e.g. `{"text": "Ziel", "position": "outside"}` (an object without
-  `text` is a text of languages, e.g. `{"de": "Ziel", "en": "Target"}`).
-- The labels of the annotations of a facet do not overlap: in the order of
-  the annotations, a label which would overlap one before (with 4 pixels
-  between them) moves by a line, down from the top of the plot area (e.g.
-  of vertical lines close to each other), else up (e.g. of horizontal
-  lines, labels above the plot area). The boxes are measured in the size of
-  the labels of the styles (11px): with labels of another size of a house
-  style the gaps between them differ a little.
+- `rect`: a range from `x0` to `x1` and/or from `y0` to `y1` (or `x`, `y`:
+  one value); a dim without one is over the whole plot area, e.g. a rect
+  of the horizontal axis has the height of the plot area, a missing end
+  is the edge of the plot area, a category of a `band` or `point` scale
+  is its band, a date of an `interval` (`x` alone) its period.
+- `rule`: a value of the horizontal axis is a vertical line, of the
+  vertical one a horizontal line, with its `label` at its end. The line is
+  at the position of the tick of its value, like the axes at the half
+  pixel on screens of one pixel per CSS pixel, so it is as sharp as them
+  and on the tick, e.g. a zero line, without `"shape-rendering":
+  "crispEdges"`. A date of an `interval` is at its date, the start of its
+  period, as the ticks and the grid lines.
+- `text` and `point` at the values, without one of an axis at the start
+  of the other one.
+- `label` of a rule, a rect or an arc: a template of the globals, e.g.
+  `"Ziel {target}"`, or a part `{"text", "position"}`, as `title` of an
+  axis, e.g. `{"text": "Ziel", "position": "outside"}` (also a text of
+  languages, e.g. `{"de": "Ziel", "en": "Target"}`); a mark of rows has a
+  label per element, a template of its row and the globals.
+- The labels of a facet do not overlap: in the order of the marks, a label
+  which would overlap one before (with 4 pixels between them) moves by a
+  line, down from the top of the plot area (e.g. of vertical rules close
+  to each other), else up (e.g. of horizontal rules, labels above the plot
+  area). The boxes are measured in the size of the labels of the styles
+  (11px): with labels of another size of a house style the gaps between
+  them differ a little.
 - `"position": "outside"` of the `label` (cartesian charts) puts it outside of
-  the plot area: of a line or a band at a value or a range of x above the
+  the plot area: of a rule or a rect at a value or a range of x above the
   plot area, centered on it (e.g. boundary lines with their labels above the
   plot, see the [recipe](recipes.md#boundary-lines-with-labels-above-the-plot)),
   of y right of it, in the middle; the margins grow to fit it (and its rows).
   `"inside"` (default) is the label in the plot area, at the top of a
-  vertical line beside it, at the right end of a horizontal line above it, at
-  the top left corner of a band.
-- An annotation at a value without a position is not drawn, e.g. at a
-  category whose rows a filter leaves out; a category which is not in the
-  data at all (or 0 of a log scale) warns in the console.
-- Annotations do not extend the domain: one at a value outside of the domain
-  of a continuous scale (of a range both ends beyond the same end of the
-  domain) is not drawn, nor its label, e.g. a target line above the data;
-  `include` of the dim takes the value into the domain (`"include": 10`). A
-  band partly in the domain is drawn up to its edge. The check (`gen-vis
-  check`, `validateDef` with the rows) warns of an annotation at a value
-  (not a reference) outside of the domain of the values of its dim in all
-  rows, with the `include` of the fix; the chart does not, its domain
-  changes with filters and legends.
-- `props` are svg attributes, e.g. `fill` or `stroke` (or `"marker-end":
-  "arrow"`, an arrowhead, see [attributes](#attributes)), the defaults are grey,
-  their names are the ones of the facet and of the annotation, e.g. `@y`,
-  `"layer": "above"` draws the annotation above the marks, by
-  default it is below the marks and grid lines (`"layer": "below"`), labels
-  are above them; `"before": "<mark id>"` draws it right before that mark,
-  in its layer, e.g. cap lines above the bars and points but below the
-  labels whose `halo` cuts them. `legend` is the name of the annotation in
-  the legend (a template of the globals), e.g. `{"type": "line", "x":
-  "2025-07-22", "legend": "SchwellenwerteVO 2025"}`: an entry per name with
-  a symbol of the annotation (a vertical line of a line at a value of a
-  horizontal scale, a horizontal line of one of a vertical scale, a box of a
-  band, a dot of a circle, with its props and classes, in the box of the
-  [defaults](#defaults) of the line), after the legends of the dims at
-  the position of the first one (`.vis-legend-annotations`, the entries are
-  no toggles). `facet` is a key or a list of
-  keys of the facets of the annotation, by default it is in all facets.
-- Polar charts: a `band` of the angle is a sector from its first value to
-  the last one in the direction of the values (also across the top, e.g.
-  from November to February, also counterclockwise), of the radius a ring, a `line` of the angle a
-  spoke, of the radius a circle. Maps: `text` and `circle` at `lon` and `lat`.
-- The classes are `vis-annotation` and `vis-band`, `vis-line`, `vis-text` or
-  `vis-circle`, the labels `vis-annotation-label`, see [styles](usage.md#styles).
+  vertical rule beside it, at the right end of a horizontal rule above it, at
+  the top left corner of a rect.
+- A mark at a value without a position is not drawn, e.g. at a category
+  whose rows a filter leaves out; a category which is not in the data at
+  all (or 0 of a log scale) warns in the console.
+- Such marks do not extend the domain: a rule, a text or a point at a value
+  outside of the domain of a continuous scale (a rect or an arc of which
+  both ends are beyond the same end of the domain) is not drawn, nor its
+  label, e.g. a target line above the data; `include` of the dim takes the
+  value into the domain (`"include": 10`). A rect partly in the domain is
+  drawn up to its edge. The check (`gen-vis check`, `validateDef` with the
+  rows) warns of a rule or a rect at a constant value (not a global)
+  outside of the domain of the values of its dim in all rows, with the
+  `include` of the fix; the chart does not, its domain changes with
+  filters and legends.
+- `"layer": "below"` draws the mark below the other marks and the grid
+  lines, `"above"` above the marks and the axes; without a layer the marks
+  are drawn in their order. `"before": "<mark id>"` draws it right before
+  that mark, in its layer, e.g. cap lines above the bars and points but
+  below the labels whose `halo` cuts them. The labels are above the marks.
+- `legend` is the name of the mark in the legend (a template of the
+  globals, also in several languages), e.g. `{"type": "rule", "x":
+  "=literal('2025-07-22')", "legend": "SchwellenwerteVO 2025"}`: an entry
+  per name with a symbol of the mark (a vertical line of a rule at a value
+  of a horizontal scale, a horizontal line of others, a box of a rect, a
+  bar, an area or an arc, a dot of a point, with its attributes and
+  classes, in the box of the [defaults](#defaults) of the line), after the
+  legends of the dims at the position of the first one
+  (`.vis-legend-marks`, the entries are no toggles); a mark whose `filter`
+  of the globals is false has none.
+- Polar charts: an `arc` from `x0` to `x1` is a sector from its first
+  value to the last one in the direction of the values (also across the
+  top, e.g. from November to February, also counterclockwise), from `y0`
+  to `y1` a ring; a `rule` at a value of x is a spoke, of y a circle. Maps:
+  `text` and `point` at `lon` and `lat`.
+- The classes are the ones of the marks (`.vis-mark-rule line`,
+  `.vis-mark-rect rect`), the labels `vis-mark-label` in `vis-mark-labels`
+  (`--gen-vis-label-color`), see [styles](usage.md#styles).
 
-`annotations` can also be an expression of a global, e.g. none of a value
-of a control: `"=match(@source, {nuclear: literal([])}, literal([{type:
-'line', x: 0.5, label: 'half'}]))"`.
-
-An annotation is a mark of the type `annotation:band`, `annotation:line`,
-`annotation:text` or `annotation:circle` of a row of its values (the mark
-`annotation-<index>`, in the layer `below` or `above`). These types draw an
-annotation per row, so the annotations can also be rows of data, e.g. a file
-of events, the attributes can have the names of the rows:
+A mark with a `filter` of the globals is drawn or not by a control, e.g.
+`{ "type": "rule", "x": 0.5, "label": "half", "filter": "@globals.source !=
+'nuclear'" }`. The same types draw one element per row of `data` or of the
+rows, so the values can also be rows of data, e.g. a file of events, the
+channels can be the names of the rows:
 
 ```json
-{ "marks": { "type": "annotation:line", "data": "events.json", "stroke": "@color" } }
+{ "marks": { "type": "rule", "data": "events.json", "x": "date", "label": "{name}", "stroke": "@color" } }
 ```
 
 See `data/sprit-nuts/def.json`, `data/rechtsform/def-stacked-p.json` and
@@ -2719,7 +2722,7 @@ e.g. of `x`); the labels of the ticks of a scale of all facets or of the
 row (of `y`) or of the column (of `x`) are only at the outer facets, e.g.
 of `y` in the first column. The names of a facet of a grid are also
 `@facet:row`, `@facet:col`, `@facet:row:name` and `@facet:col:name`; the
-`facet` of a mark or an annotation is a key or the values of the dims of
+`facet` of a mark is a key or the values of the dims of
 the rows and columns, e.g. `{"group": "Bau"}` (a column), `{"band":
 "50–100k"}` (a row) or both (a cell). `axisTitles` works as in other
 facets, e.g. `"outer"`.
@@ -2744,15 +2747,15 @@ only:
     },
     "panels": [
         { "id": "price", "title": "Preis", "height": 2, "marks": { "type": "line", "by": "country", "y": "price" } },
-        { "id": "volume", "title": "Solarstrom", "marks": { "type": "bar", "by": "country", "y": "volume", "stack": true },
-          "annotations": { "type": "line", "y": 13.57, "label": "Rekord 2025" } }
+        { "id": "volume", "title": "Solarstrom", "marks": [{ "type": "bar", "by": "country", "y": "volume", "stack": true },
+          { "type": "rule", "y": 13.57, "label": "Rekord 2025" }] }
     ],
-    "annotations": { "type": "line", "x": "2026-01-01" }
+    "marks": { "type": "rule", "x": "=literal('2026-01-01')" }
 }
 ```
 
 The keys of a panel: `marks` (a mark or a list, drawn in this panel only),
-`annotations` (of this panel only), `id` (`panel-<index>` by default, the
+`id` (`panel-<index>` by default, the
 key of the panel in `@facet:row`), `title` (the header of the row, right of
 it as the rows of a grid of facets, `facets.rowHeaders`; of panels in
 columns the title above the panel; none by default), `row` and `col` (its
@@ -2761,13 +2764,13 @@ of the chart, is split by the weights, less the margins of every panel),
 `width` (a weight of the width of panels in columns, 1 by default) and
 `filter` (the rows of the panel, as the `filter` of the chart, e.g. of long
 data with a column of the kind of the value), of maps also `geo` and
-`frame` ([below](#panels-of-maps)). The marks and annotations of
-the top level are drawn in every panel, e.g. a line at a date.
+`frame` ([below](#panels-of-maps)). The marks of
+the top level are drawn in every panel, e.g. a rule at a date.
 
 The value dim of a panel is the dim of `y` of its marks, e.g. `"y":
 "volume"`, `y` without one (not an expression: a column of a transform
 `calc` is a dim of computed values, the check warns); marks of the panel
-without a `y` and the `y` of its annotations (`"y": 50`) are of it. The
+without a `y` and the `y` of its rules (`"y": 50`) are of it. The
 panel takes the options a dim gets of its marks from its own marks only:
 the bars of the volumes start at 0, a line of prices does not. A dim of two
 panels has a scale per panel, e.g. `y` of long data with a `filter` per
@@ -2850,7 +2853,7 @@ last month: `{"width": 2, ...}` and `{"row": 0, "col": 1, "filter": {"x":
 (`data/panels/latest.json`). Panels in more than one column and
 `facets.by` do not combine (the check warns, the columns are the ones of the
 panels). The marks
-and annotations of the top level are drawn in every panel, also in the ones
+of the top level are drawn in every panel, also in the ones
 of another x or y: a line at a date belongs into the panels of the dates.
 
 ### Panels of maps
@@ -3152,8 +3155,8 @@ one of the templates of the hover only. A text without a value of a global
 (null) keeps its template. All
 texts of a definition are templates: the title, the subtitle and the source,
 the names of the dims and of their categories (e.g. of the legends, the
-hover and the facets), the titles of the axes, the labels and texts of
-annotations, `class`, the templates of the hover, the strings of the
+hover and the facets), the titles of the axes, the labels and legends of
+marks, `class`, the templates of the hover, the strings of the
 transforms (not the url of a lookup), e.g. `"subtitle": "Durchschnitt {base}
 = 100"`, and the `text` of a mark which is no expression (of the globals,
 `{name}` and `{group:name}`, also where a dim has the name, e.g. `"text":
@@ -3240,7 +3243,7 @@ parts add names:
 | everywhere | the `globals` (also as `globals.<name>`), the fields of the selected entries of the controls (`year:name`) and `totalWidth`, the width of the visualisation |
 | `height`, `margins`, `message`, `facets.cols`, `facets.scales`, `filter` | only these, `filter` also the values of the row (see [filter](#filter)) |
 | the `props` of `legend` (also of the `symbol`) and `hover` of a dim | the props of its categories, e.g. `@color` and `@name` |
-| `axis.ticks`, `axis.values`, `domain`, the values and `props` of annotations, the values of the `data` of a mark | the size of the facet: `width`, `innerWidth`, `height`, `innerHeight` (of facets also its key `facet` and its name `facet:name`, of a grid the keys and the names of its row and its column, `facet:row`, `facet:col`, `facet:row:name`, `facet:col:name`; `width` and `height` with the margins, the others of the plot area), the edges and the size of the plot area in the coordinates of the marks: `plot:left`, `plot:top`, `plot:right`, `plot:bottom` (e.g. a line from the top to the bottom of the plot area, `"y0": "@plot:top", "y1": "@plot:bottom"`, around the center of polar charts), `plot:width`, `plot:height`, of polar charts `radius` (e.g. of the hole of a donut), the sizes of the band and point scales, e.g. `y:bandwidth` and `y:step` |
+| `axis.ticks`, `axis.values`, `domain`, the values of the `data` of a mark | the size of the facet: `width`, `innerWidth`, `height`, `innerHeight` (of facets also its key `facet` and its name `facet:name`, of a grid the keys and the names of its row and its column, `facet:row`, `facet:col`, `facet:row:name`, `facet:col:name`; `width` and `height` with the margins, the others of the plot area), the edges and the size of the plot area in the coordinates of the marks: `plot:left`, `plot:top`, `plot:right`, `plot:bottom` (e.g. a line from the top to the bottom of the plot area, `"y0": "@plot:top", "y1": "@plot:bottom"`, around the center of polar charts), `plot:width`, `plot:height`, of polar charts `radius` (e.g. of the hole of a donut), the sizes of the band and point scales, e.g. `y:bandwidth` and `y:step` |
 | `scale.range` | the sizes of the coordinate system, e.g. `@radius` of polar charts; `width` and `height` are the ones of the plot area here (`plot:width`, `plot:height`), not the ones of the facet with its margins |
 | `facets.title.props` | the names of the facet (`facet`, `facet:name`) and the props of its category, of a grid the one of the column (or of the row of the headers of the rows), e.g. `@color` |
 | the attributes of a mark | the names of the facet above, the props of its categories, the place of the row among the rows of the mark in the facet (`row:index`, from 0, unless a dim is named `row`) and the values of the row, see below |

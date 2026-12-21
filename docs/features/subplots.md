@@ -14,7 +14,8 @@ of Austria with a zoom of Vienna's beside them).
 
 - `panels` of the top level: plots below each other sharing x, each with `marks`, `annotations`,
   `id`, `title` (the header of its row), `height` (a weight of the plot height) and `filter`. The
-  marks and annotations of the top level are drawn in every panel.
+  marks and annotations of the top level are drawn in every panel (in 6 the annotations are marks,
+  D16).
 - The value dim of a panel is the dim of `y` of its marks (`y` without one), with its own vertical
   scale and its axis at the left; a dim of two panels has a scale per panel. The options a dim gets
   of its marks (the `zero` of bars) are the ones of the marks of its panel, the stacks are per panel.
@@ -110,8 +111,8 @@ The question of Peter: a map of Austria with all districts and Vienna zoomed in 
   histograms of groups.
 - Titles of panels in columns which are not above them (e.g. the headers of their rows), a title of a
   row of several panels.
-- The marks and annotations of the top level in the panels of their dims only (today in every panel,
-  also an annotation of x in a panel of another x).
+- The marks of the top level in the panels of their dims only (today in every panel, also a rule at
+  a value of x in a panel of another x).
 - Mixed coordinate systems: a map beside a cartesian plot (e.g. the map of the districts beside bars
   of the states), a `coord` per panel; today two charts side by side (option C of the study), the
   check warns of a `coord` of a panel.
@@ -166,7 +167,7 @@ dim, the other direction shared by the existing `scales` of facets:
 
 What it would give over the split ranges: the layout of the grid (gaps, margins measured per panel,
 axes only at the outer edges), a hover per panel, grids and axis titles that belong to their panel,
-annotations of the shared direction through all panels.
+rules and rects at values of the shared direction through all panels.
 
 ## Open questions
 

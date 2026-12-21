@@ -124,8 +124,8 @@ other types are removed before they are drawn again.
 
 A coordinate system (`registerCoord(name, coord)`) has the default ranges of
 the orientations of its scales, the parts of its axes (the ticks, labels and
-lines as layers or an axis of a side, also marks, drawn by the package), the
-items of its annotations and the geometry of the hover, see
+lines as layers or an axis of a side, also marks, drawn by the package), and the
+geometry of the hover, see
 `src/coords/index.js` and e.g. `src/coords/polar.js`. Its functions get DOM
 elements, no d3 selections: `hover.area(ctx, parent)` appends the element of
 the pointer events to the element `parent` and returns it,
@@ -137,7 +137,7 @@ coordinate system loads its parts with its first chart, e.g. the ones of maps
 
 The interface of a coordinate system is **experimental**: it can change
 with a minor version of 6.x until a page uses it. Its functions of a facet
-(`prepare`, `axes`, `raise`, `annotate` and the ones of `hover`) get the
+(`prepare`, `axes`, `raise` and the ones of `hover`) get the
 context of the mark types above, read-only, with the same small `store`;
 `names(store)` gets that store too, and so do the functions of the module of
 `load()`. `prepare(ctx)` returns what it adds to the context of the facet,

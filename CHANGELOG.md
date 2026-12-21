@@ -31,7 +31,8 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   ends of a rule are `x0`, `x1`, `y0`, `y1` (were `x1`, `x2`, `y1`, `y2`; as of bars and areas);
   `axis.domain` (the line of the axis) is `axis.line`; a number of `dodge` of texts is `spread`
   (`dodge` of bars stays); annotations `"above": true` is `"layer": "above"` and `labelPosition`
-  is the `position` of the part `label: { text, position }` (as `axis.title`); `facets.scales`
+  is the `position` of the part `label: { text, position }` (as `axis.title`; the annotations are
+  marks since D16, below); `facets.scales`
   `"all"` is `"shared"`; the domain of a dim is its own: `domain`, `zero`, `nice`, `pad`,
   `include`, `reverse` and `order` (with `{ "by": dim }` for the `scale.order` of 5) are keys of the
   dim, not of `scale` (which keeps `type`, `range`, `padding`, `orientation`, `of`, …); the
@@ -181,6 +182,61 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   branches per type, its check; 49.3 → 50.7), the part `v5` 1.4 kB (the descriptors and the
   attributes of svg, which the check shares with it; 4.6 → 6.0); `schema.json` is 172 kB (was 150),
   the tarball 6 kB packed / 40 kB unpacked larger.
+- D16, annotations are marks: `annotations` (of the top level and of panels) and the mark types
+  `annotation:band`, `annotation:line`, `annotation:text` and `annotation:circle` are gone, with
+  their code of their own (`src/coords/annotations.js`, `src/marks/annotations.js`, the
+  `annotate` of the coordinate systems). A rule, a rect, a text or a point at values is a mark,
+  drawn by the one engine of the marks. What only annotations could do, marks do now, in a general
+  form:
+  - a mark whose channels read no column (no `by`, no `data`) draws one element per facet, of the
+    rows of its `filter` (none of none, e.g. a filter of a global false), as `once` (`"once":
+    false` keeps one per row); also of `rect`, polar `rule` and `arc`, points and texts;
+  - `rect` (`cartesian:rect`) is the mark of a range: `x0` to `x1` and/or `y0` to `y1` (or `x`,
+    `y` alone, of an `interval` its period), a missing end the edge of the plot area, a category
+    its band; `rect` of 5 (an element of svg) is `svg:rect`. A polar `rule` (`polar:rule`, new) is
+    a spoke or a circle, a polar `arc` takes `x0`, `x1` (the angles, also across the top) and
+    `y0`, `y1` (the radii);
+  - `label` (new key of rules, rects and arcs): a label of each element, a template of the globals
+    and of its row, in several languages, or `{ "text", "position" }` (`outside` above or right of
+    the plot area, the margins grow); the labels of a facet do not overlap. Styled by
+    `.vis-mark-label` in `.vis-mark-labels` (`--gen-vis-label-color`; were `.vis-annotation-label`,
+    `.vis-annotation-labels`, `--gen-vis-annotation-color`);
+  - `legend` (new key of every mark): the name of the mark in the legend (a template, also in
+    several languages), an entry with a symbol of its type after the legends of the dims
+    (`.vis-legend-marks`, was `.vis-legend-annotations`); a mark whose filter of the globals is
+    false has none;
+  - `layer`: the marks draw in their order, `"below"` and `"above"` say otherwise (no layer by
+    default for any type; an annotation of 5 was below by default, `gen-vis migrate` writes it);
+  - a rule, a point or a text at a value beyond a continuous scale is not drawn, as an annotation
+    of 5 (a rect or an arc of which both ends are beyond the same end); a constant of a dim of an
+    `interval` is at its date (the start of its period, as the ticks), not the middle of it;
+  - the `text` of a text mark can be a text in several languages (`{ "de": "Ziel", "en": "Target"
+    }`), as the label; a `before` of an unknown mark id is a warning of the check.
+
+  `gen-vis migrate` and the part `v5` write each annotation as a mark after the marks of its part
+  (a `rule`, a `rect`, a polar `arc`, a `text`, a `point`), with the look of 5 (`stroke`, `fill`,
+  `font-size`, `r` of its type in their grey variables), its `layer` (`"below"`, `"above"` of
+  `above`, none of a `before`), its label part and its attributes as the keys of the mark or its
+  `props`; a date is `"=literal('2024-06-01')"` (a text names a dim at a channel), a global of a
+  number as a text `"=@year + 0"`; ids of their type (`rule`, `rule-2`) where the marks have ids
+  or the part a parent, so children still merge by id; an expression of a switch of a global
+  (`match`, `if`) the marks of its branches with their conditions as `filter`. The part `v5`
+  rewrites the annotations after the merge of a chain of 5, as 5 merged them apart from the marks.
+  The check answers `annotations` with the marks it would write (`annotations[0]: 'annotations'
+  are marks in gen-vis 6: { "type": "rule", "y": 0, ... }, see \`gen-vis migrate\``). The census:
+  47 annotations (30 lines, 11 bands, 5 texts, 1 circle) in 33 files, 29 of `data/` and 4 of
+  `site/`, are marks, none left; energy-monitor has 4 files with annotations (not migrated here,
+  the part `v5` draws them). The snapshots of `data/` have the same geometry (the order and the
+  coordinates of every element; the classes and groups of the annotations are the ones of the
+  marks now), the PNGs are the same within the threshold, the corpus of 5.4.0 draws the same
+  elements (`tests/v5.test.js` compares the drawing of a chart with annotations: the elements, their
+  geometry and the texts).
+- The size of D16: the first load is 0.66 kB gzip / 0.63 kB brotli smaller (113.35 / 99.60 →
+  112.69 / 98.97 kB; budget 113.4 → 112.8, 99.6 → 99.0), the check part 0.48 kB (50.57 → 50.09;
+  50.7 → 50.2), the part `geo-map` 0.11 kB (17.6 → 17.5); the part `v5` is 2.0 kB larger (6.01 →
+  8.02 kB, budget 6.1 → 8.1): the rule which writes the annotations as marks, with their look,
+  their ids and the branches of a switch. `check.js` is 0.324 kB on v6 already (budget 0.31 →
+  0.33).
 
 ### Package and loading
 
@@ -235,7 +291,7 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   `linear`, `time`, `ordinal`, `band` and `point`, which stay in the module; the rounding of a log
   domain needs the log scale only for a log type). The first load is 1.43 kB gzip / 1.33 kB brotli
   smaller: 115.1 / 101.2 kB; that part 3.1 → 4.5 kB. The check knows these scales of its own (it
-  has them), also for the domains of annotations.
+  has them), also for the domains of rules and rects at values.
 - Z8: the mark types of maps (`geo:base`, `geo:region`, `geo:circle`, `geo:text`, `geo:mesh`,
   `marks/geo.js`) are in the part of maps, loaded with the first map as the projections are (as
   the ones of polar charts are); until then only their names are known, e.g. to the check. The
@@ -558,22 +614,17 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   they could cut (energy-monitor had 36 such notes on 9 maps).
 - D9, E9: one catalogue of the messages the draw and the check share (`src/utils/messages.js`, by an
   id): the draw throws or warns them, the check reports them in the same words, so a mistake reads
-  the same in the chart, the console and `gen-vis check`. An unknown mark type, annotation type,
+  the same in the chart, the console and `gen-vis check`. An unknown mark type,
   dim (of `by`, of facets), transform, scale, scheme, interpolator, interval, coordinate system or
   locale, a format of numbers d3 has not, a size which is no number of pixels, bars without a width
-  on a continuous scale, the facets without a dim, a channel of no dim and no column, an annotation
-  type a coordinate system has not, an unknown reference of a text: e.g.
+  on a continuous scale, the facets without a dim, a channel of no dim and no column, an unknown reference of a text: e.g.
   `transform[0].type: unknown transform 'rollin', did you mean 'rolling'?` in both (the draw said
   `Unknown transform 'rollin', expected one of` 18 names, without a path), `dims.y.scale.type:
   unknown scale ...` (the draw said `dims.y.scale: Unknown scale`), `dims.country.scheme: unknown
   scheme 'Tableau', did you mean 'Tableau10'?`, `marks[0].type: unknown mark type 'lines', did you
   mean 'line'?` (the check said `unknown type 'lines' of the coordinate system 'cartesian'`); a name
   in another case is a "did you mean" (the check said `use 'RdYlGn'`). The check of a log scale is
-  `logProblems` of the draw. No internal names in messages: an unknown annotation type is
-  `annotations[0].type: unknown annotation type 'lien', did you mean 'line'?` (the draw said
-  `marks[1].type: unknown mark type 'annotation:lien'`), the warnings of annotations name their
-  path, a misspelt key of an annotation is `annotations[0].lable: unknown key, did you mean
-  'label'?` (was `unknown dim 'lable'`), a part of an expression of a channel is the channel as
+  `logProblems` of the draw. No internal names in messages: a part of an expression of a channel is the channel as
   written (`marks[0].y: expression "=@y:scaled:start + ...": unknown reference ...`, was
   `marks[0].cy.+[0]`). Messages start in lower case. The first load is 0.54 kB gzip / 0.51 kB brotli
   larger (110.93 / 97.69 kB; budget 110.4 → 111.0, 97.2 → 97.7): the texts which the draw has now
@@ -595,8 +646,7 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   turn it off. Elsewhere nothing changes: a published page loads no byte of it. `check: true` checks
   on every page before the draw (as before), `check: false` (`data-check="false"`) never; the Vue
   component's `check` is not given by default (was `false`), the copies of the images and
-  `genVisExport` do not check. A chart whose marks draw no element of its rows (the annotations
-  aside) says so once and names the check (`the marks draw nothing, e.g. of a filter which keeps
+  `genVisExport` do not check. A chart whose marks draw no element of its rows says so once and names the check (`the marks draw nothing, e.g. of a filter which keeps
   no row; the check names the reason (data-check)`), not of data without rows nor after a warning
   of rows without a position, which say more. The tests of jsdom run on `http://example.test:3000/`
   (not a local page), the benchmark sets `check: false`. The first load is 0.33 kB gzip / 0.27 kB
@@ -630,7 +680,7 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   others, `gen-vis --help` all of it.
 - E12, E11: the first pages say what surprised the readers of the review: the README names the
   version 6 of its `$schema`, the default legend, the German formats of numbers and dates
-  (`"locale": "en"` for English), annotations below the marks and the path after its example (the
+  (`"locale": "en"` for English) and the path after its example (the
   card, the recipes, then `definition.md` to look things up); `docs/card.md` starts with these
   defaults (also the legend of all categories, `onlyData`, and the measured margins) instead of a
   note for maintainers (it is in `scripts/card.js`); its test allows 13,300 characters (was 13,000). `definition.md` said that unknown globals of a template are

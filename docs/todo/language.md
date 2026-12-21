@@ -21,14 +21,15 @@ version, or need an alias for a while.
 
 ## One way to say it
 
-- Annotations with `props`, `annotation:*` marks and `rule` or `text` marks draw the same things.
+- ~~Annotations with `props`, `annotation:*` marks and `rule` or `text` marks draw the same things.~~
+  Done (D16, branch `v6-annotations`): annotations are marks, one engine draws them.
 - `stack` of a mark and `stacked`, `stackBy` of a dim.
 - Two spellings of a text with values: an expression (`"=cat(@name, ': ', @y)"`) and a template
   (`"{name}: {y}"`), see D2 of [review-6.0.md](review-6.0.md).
 
 ## Names
 
-- The keys of "where" (2026-12-13): `position` (axis, legend, hover, the label of an annotation),
+- The keys of "where" (2026-12-13): `position` (axis, legend, hover, the label of a mark),
   `at` (axis, `labels.at`), `anchor` and `place` (marks), `side` (hover), `layer`. (`labelPosition`
   and `above` are gone in 6.0.)
 - `fit`, `overlap` and `place` have opposite defaults for maps and for labels of areas

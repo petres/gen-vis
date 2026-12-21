@@ -528,11 +528,11 @@ and the lines of the axes, `tick` and `domain`, as the ones of d3:
 |------|---------|
 | the visualisation | `vis-mounted` (an element mounted by `mountGenVisByClass` or `mountGenVisElement`), `vis-outer` (the root, `vis-loading` while it is loaded), `vis` (with the `class` of the definition and the globals as `data-global-` attributes, `data-vis` the number of the chart), `vis-message` (the text instead of the marks), `vis-header` (`vis-title`, `vis-subtitle`, in the [PNG](#png) `vis-selection`), `vis-body`, `vis-error` |
 | controls | `vis-controls`, `vis-control` (`vis-control-title`, `vis-radio`, `vis-slider`, `vis-slider-value`), the `id` of a control and of its entries as `data-id`, e.g. `.vis-control[data-id="scale"]` |
-| legends | `vis-legends` (above the plots, `vis-legends-bottom`, `vis-legends-left` and `vis-legends-right`, the plots beside them are in `vis-plots`), `vis-legend` (`vis-legend-title`, `vis-legend-entries`, `vis-legend-entry`, the dim as `data-dim`, an entry with `data-key` and `data-visible`, `vis-legend-highlight` of the category of the hovered row, `bold` of an entry with that class in its [props](definition.md#legends)), `vis-legend-annotations` (the entries of [annotations](definition.md#annotations)), `vis-color-legend` (`vis-color-scale`, `vis-legend-missing`, `vis-swatch`) |
+| legends | `vis-legends` (above the plots, `vis-legends-bottom`, `vis-legends-left` and `vis-legends-right`, the plots beside them are in `vis-plots`), `vis-legend` (`vis-legend-title`, `vis-legend-entries`, `vis-legend-entry`, the dim as `data-dim`, an entry with `data-key` and `data-visible`, `vis-legend-highlight` of the category of the hovered row, `bold` of an entry with that class in its [props](definition.md#legends)), `vis-legend-marks` (the entries of the marks with a [`legend`](definition.md#marks-at-values)), `vis-color-legend` (`vis-color-scale`, `vis-legend-missing`, `vis-swatch`) |
 | facets | `vis-facet` (a facet), `vis-facet-title` (`vis-facet-title-center` of polar plots, centered, `vis-facet-col-title` of the columns of a grid), `vis-facet-row-title` (the headers of the rows of a grid, `vis-facet-row-title-left` or `-right`, `-horizontal` or `-vertical`), `vis-facet-empty` (a cell of a grid without rows), `vis-facet-row` (a row of a grid, a flex box of its headers and facets), `vis-svg` |
 | marks | `vis-mark` (with `vis-mark-<type>` of its type without the coordinate system, e.g. `vis-mark-line`, `vis-mark-bar`, `vis-mark-circle` of points, the `id` of the mark and its `data-mark`, `vis-below` or `vis-above` of its layer), `vis-group` (the elements of a group of a mark with an element per row), `vis-highlight` (the highlighted elements, their group `vis-highlight-group` of a highlight of a row), `vis-highlighting` (the plots of a facet while a highlight is shown), `vis-features` (the base of a map), `vis-mesh` (the mesh of a map), the keys of the features of maps as `data-geo-key` |
 | axes | `vis-axis` and `vis-axis-bottom`, `-top`, `-left`, `-right`, `-angular` or `-radial` (the dim as `data-dim`, `vis-axis-at` of an axis at a value), `vis-axis-title` (`vis-axis-title-top`), `vis-grid` |
-| annotations | `vis-annotations` (the mark of an annotation), `vis-annotation` and `vis-band`, `vis-line`, `vis-text` or `vis-circle`, `vis-annotation-label`, `vis-annotation-labels` |
+| labels of marks | `vis-mark-label` (the `label` of a rule, a rect or an arc, see [marks at values](definition.md#marks-at-values)), in `vis-mark-labels` |
 | hover | `vis-hover` (`vis-hover-title`, `vis-hover-entries`, `vis-hover-entry`, `vis-hover-row` of a template, `vis-nearest`, the key of the category of every categorical dim of a row as `data-` attribute, e.g. `data-type="load"` of the dim `type` (`data-land-name` of `landName`), the cells of the values `vis-value`, the dim of a cell as `data-dim`, the hover prop of a category other than its name as `data-prop`, `vis-hover-total` the row of the total), `vis-hover-marker`, `vis-events` |
 | footer | `vis-footer` (`vis-footer-content`, `vis-buttons`, the buttons `vis-button` and `vis-table`, `vis-copy`, `vis-csv`, `vis-download-svg` or `vis-download`) |
 | table | `vis-table-wrapper` (instead of the plots, `vis-body` is `hidden`), `table.vis-table` (`vis-number` of the cells of numbers), `vis-table-more` (the note of the rows not drawn) |
@@ -586,8 +586,9 @@ The others are `--gen-vis-marker-color` (`#9AA0A8`, the line of the hover),
 color at 0.07, the background of the band of the hover of bars),
 `--gen-vis-cross-color` (the marker color, the crosshair of `hover.cross`),
 `--gen-vis-band-color` (`#F1F2F4`), `--gen-vis-line-color` (`#9AA0A8`),
-`--gen-vis-annotation-color` (`#444` of texts, `#5F6670` of labels, `#666`
-of circles), `--gen-vis-missing-color` (`#EEE`, the missing values of a
+`--gen-vis-label-color` (`#5F6670`, the labels of marks; the texts and
+points which `gen-vis migrate` writes of annotations of 5 have it with
+`#444` and `#666`), `--gen-vis-missing-color` (`#EEE`, the missing values of a
 legend), `--gen-vis-button-color` (`#B8BDC4`), `--gen-vis-button-hover-color`
 (`#5F6670`), `--gen-vis-button-disabled-color` (`#E3E5E8`, of the buttons
 of the page with the class `vis-button`), `--gen-vis-focus-color` (`#4269D0`, the first color of
@@ -595,8 +596,10 @@ observable10, the entries of legends and the facets) and
 `--gen-vis-error-color` (`#B42318`); of sizes `--gen-vis-tick-inset` (the part of the tick marks inside the plot area, see [`tickMarks`](definition.md#axes); of the chart or an element around it, the labels are placed by the one of the chart, an axis of its own inset has `tickMarks.inset`) and the margins of a house style, `--gen-vis-margin-top`, `-right`, `-bottom` and `-left` (a length in pixels or `auto`, see [margins](definition.md#margins)) and `--gen-vis-legend-symbol-middle` (`0.36em`, the middle of the legend symbols above the baseline of their names). The default look: Inter, which the
 package brings (see [the font](#the-font)), figures of the same width
 in the hover (`tabular-nums`), grey axes, light grid lines, a hover card; the colors of
-categories without colors are d3's `observable10`. The colors of annotations are only the ones
-without a color of their `props`.
+categories without colors are d3's `observable10`. The grey of a band and a line at a value
+(`--gen-vis-band-color`, `--gen-vis-line-color`) is the color which `gen-vis
+migrate` writes into the marks of annotations of 5, a mark of 6 has the
+colors of its type.
 
 ### The font
 
@@ -629,5 +632,5 @@ not know variables, so a value with `var(` is a style of the element, not
 an attribute, it is set at once, also with a transition, and it works for
 the attributes which are css properties of svg, e.g. colors, widths,
 opacities and fonts, not for positions, e.g. `x`. Of all attributes: of
-marks, annotations, axes (`labels`, `domain`, `tickMarks`), legends and the
+marks, axes (`labels`, `domain`, `tickMarks`), legends and the
 highlight (`highlight` and `others` of marks).
