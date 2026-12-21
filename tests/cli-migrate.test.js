@@ -41,6 +41,11 @@ describe('the edits of a JSON text (bin/json-text.js)', () => {
         expect(editedText('{"a": 1, "b": 2}', { b: 2, a: 1 })).toEqual({ text: '{"b": 2, "a": 1}', whole: false });
         // the same value: the same text
         expect(editedText(text, JSON.parse(text)).text).toBe(text);
+        // a new key of a long value in an object of one line: in that line
+        const line = '{\n    "x": {"column": "a", "legend": {}}\n}\n';
+        const label = { text: 'a long text '.repeat(10), position: 'top' };
+        expect(editedText(line, { x: { column: 'a', legend: {}, label } }).text)
+            .toBe(`{\n    "x": {"column": "a", "legend": {}, "label": {"text": "${label.text}", "position": "top"}}\n}\n`);
     });
 });
 
