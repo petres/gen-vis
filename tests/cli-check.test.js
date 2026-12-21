@@ -113,6 +113,9 @@ describe('gen-vis check', () => {
         const lines = await run(['check', '--strict', file('margins.json', bevDef(dir, d => ({ ...d, margins: { bottom: 34 } })))]);
         expect(lines.stdout).toMatch(/: note: margins\.bottom: 34 is set by hand/);
         expect(lines.code).toBe(0);
+        // a map has no axes: its margins are no note
+        const map = await run(['check', path.join(root, 'data/fti/d2-map.json')]);
+        expect(map.stdout).not.toMatch(/set by hand/);
     }, 60000);
 
     test('errors: a missing file or parent, invalid JSON, no $schema, a definition of gen-vis 4 by its keys or its $schema, also a parent', async () => {
