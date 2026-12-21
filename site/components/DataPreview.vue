@@ -50,7 +50,8 @@ export default {
                 if (!response.ok)
                     throw new Error(`${response.status} ${response.statusText}`);
                 const rows = await parseData(format == 'parquet' ? await response.arrayBuffer() : await response.text(), format);
-                const columns = rows.columns ?? [...new Set(rows.slice(0, 100).flatMap(r => Object.keys(r)))];
+                // (the columns of a CSV in their order, of others the keys of the first rows)
+                const columns = /** @type {{ columns?: string[] }} */ (rows).columns ?? [...new Set(rows.slice(0, 100).flatMap(r => Object.keys(r)))];
                 this.table = { columns, rows: rows.length, head: rows.slice(0, 40) };
             } catch (error) {
                 this.error = `Could not load ${this.url}: ${error.message}`;
