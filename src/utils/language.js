@@ -2,13 +2,13 @@ export { isContinuous, markAliases, stackParts, drawsColors, translate, translat
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
-import { refNames } from '@/utils/expr';
+import { evaluate, isOperator, refNames } from '@/utils/expr';
 import { categoryKeys, hasCategories, isCategorical, isContinuous, isLogType } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
 import { coordOf, kindOf } from '@/marks/names';
 import { panelAxisTitles } from '@/schema/defaults';
-import { channelsOf, isStackField, refDim, refOf, refParts } from '@/utils/channels';
+import { channelsOf, isPixelName, isStackField, refDim, refOf, refParts } from '@/utils/channels';
 
 /**
  * The definition language of gen-vis 6 (see docs/definition.md) translated
@@ -196,15 +196,15 @@ const dim = (raw, name) => {
 // column (`dims` gets it, `implicit(channel, column)` is told of it),
 // of the channel of an axis without the dim of the axis the dim of the axis
 // (e.g. "x": "year" without dims is the dim x of the column year), a
-// number is a value on the scale of the axis of the channel if `valued`
-// (the base of a bar, the value of a rule), else pixels, an expression of
-// the row as it is (pixels), undefined if the mark has none and the dim of
-// the axis does not exist
+// number or an expression which reads no pixels is a value on the scale
+// of the axis of the channel (E3), an expression of pixels (e.g.
+// "@y:scaled - 4", "=literal(10)") the position, undefined if the mark has
+// none and the dim of the axis does not exist
 // the dims of the axes of the columns of channels, see channelOf
 const axisDims = new WeakSet();
 // (`vAxis` and `hAxis` are the dims of the vertical and the horizontal axis,
 // of a panel its value dims, see panelFacets)
-const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued = false, implicit = null, cartesian = true, vAxis = 'y', hAxis = 'x') => {
+const channelOf = (mark, channel, dims, axis = positionChannels[channel], implicit = null, cartesian = true, vAxis = 'y', hAxis = 'x') => {
     axis = axis == 'y' ? vAxis : axis == 'x' ? hAxis : axis;
     const v = mark[channel];
     if (v === undefined)
@@ -241,10 +241,20 @@ const channelOf = (mark, channel, dims, axis = positionChannels[channel], valued
         }
         return { dim: v, value: ref(v) };
     }
-    if (typeof v == 'number' && valued && axis && Object.hasOwn(dims, axis))
-        return { dim: axis, value: `@${axis}:scaled:${plainNumber(v)}`, fixed: v };
     // a literal number (`"=literal(10)"`) is pixels
-    return { dim: undefined, value: isObject(v) && Object.keys(v).length == 1 && typeof v.literal == 'number' ? v.literal : v };
+    if (isObject(v) && Object.keys(v).length == 1 && typeof v.literal == 'number')
+        return { dim: undefined, value: v.literal };
+    // a number is a value on the scale of the axis of the channel, so is an
+    // expression which reads no pixels (E3, see isPixelName), e.g. "=@target
+    // * 1.1" or "=30 + 40" (a number of its own); an expression of pixels,
+    // e.g. "=@plot:top - 4", is the position
+    const names = isOperator(v) || (typeof v == 'string' && v.startsWith('@')) ? refNames(v) : undefined;
+    if (axis && Object.hasOwn(dims, axis) && (typeof v == 'number' || (names && !names.some(n => isPixelName(n, dims))))) {
+        const n = typeof v == 'number' || names.length > 0 ? v : evaluate(v);
+        return typeof n == 'number' ? { dim: axis, value: ref(axis, `scaled:${plainNumber(n)}`), fixed: n }
+            : { dim: axis, value: { '@scale': [ref(axis, 'scale'), v] }, fixed: v };
+    }
+    return { dim: undefined, value: v };
 };
 
 /**
@@ -410,20 +420,18 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
 
     const kind = kindOf(type);
     const cartesian = coord == 'cartesian';
-    const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, false, implicit, cartesian, vAxis, hAxis);
+    const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, implicit, cartesian, vAxis, hAxis);
     // the dims of the positions the mark uses, e.g. of the hover by default
     ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'].forEach(n => {
         const c = raw[n] !== undefined || n == 'x' || n == 'y' ? ch(n, n == 'x2' ? 'x' : n == 'y2' ? 'y' : undefined) : undefined;
         // the dims of the hover by default: of the positions x and y, not of
         // the ends of ranges (e.g. the classes of a bin, the bounds of an
         // error bar, which hover.columns lists where they are wanted)
-        if (c?.dim !== undefined && (n == 'x' || n == 'y'))
+        if (c?.dim !== undefined && c.fixed === undefined && (n == 'x' || n == 'y'))
             used.add(c.dim);
     });
     // a channel only if the mark has it, e.g. the start of a bar
     const given = (name, axis) => raw[name] !== undefined ? ch(name, axis) : undefined;
-    // a channel of a value: a number is one on the scale, e.g. the base of a bar
-    const valued = (name, axis = positionChannels[name]) => raw[name] !== undefined ? channelOf({ ...p, ...props }, name, dims, axis, true, implicit, cartesian, vAxis, hAxis) : undefined;
     const take = (...names) => names.forEach(n => delete props[n]);
     // (the stack of the engine's form: the dim whose stacks the mark draws, see stacked)
     const { rows: stack, by: stackBy } = stackParts(p.stack);
@@ -582,18 +590,9 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         });
         stackReads();
     } else if (coord == 'cartesian' || prefix == 'svg') {
-        const base = kind == 'bar' || kind == 'area' || kind == 'rule';
-        // a number is a value on the scale of the axis of a rule, of y of a
-        // bar and of the positions of texts and points of cartesian charts,
-        // e.g. a label at 250 of x; pixels are an expression ("=literal(10)")
-        const placed = (kind == 'text' || kind == 'circle') && coord == 'cartesian';
-        const x = (base && kind == 'rule') || (placed && typeof raw.x == 'number') ? (raw.x !== undefined ? valued('x') : ch('x')) : ch('x');
-        const y = (base && kind == 'rule') || (placed && typeof raw.y == 'number') ? (raw.y !== undefined ? valued('y') : ch('y')) : (kind == 'bar' && raw.y !== undefined ? valued('y') : ch('y'));
-        // the ends of a rule: a number is a value on the scale of its axis, as x0 and y0 of bars
-        const end = (name, axis) => kind == 'rule' ? valued(name, axis) : given(name, axis);
-        // (the start of a bar of a label inside it, see `inside`)
-        const ranges = base || kind == 'text';
-        const x0 = ranges ? valued('x0') : given('x0'), x1 = end('x1', 'x'), y0 = ranges ? valued('y0') : given('y0'), y1 = end('y1', 'y');
+        // (a number is a value on the scale of the axis of the channel, see channelOf)
+        const x = ch('x'), y = ch('y');
+        const x0 = given('x0'), x1 = given('x1', 'x'), y0 = given('y0'), y1 = given('y1', 'y');
         take('x', 'y', 'x0', 'x1', 'y0', 'y1');
         banded(x, y);
         if (kind == 'line' || kind == 'area') {

@@ -392,7 +392,8 @@ describe('the panels after a review', () => {
 
         test('the channels and stacks of the marks of panels', () => {
             const [a, b] = panels();
-            expect(warnings({ panels: [a, { ...b, marks: [b.marks, { type: 'rule', y: '=4' }] }] })).toEqual([expect.stringMatching(/^panels\[1\]\.marks\[1\]\.y: "=4" is the number 4/)]);
+            // (a channel is a value on the scale of its dim, E3: nothing to say of "=4")
+            expect(warnings({ panels: [a, { ...b, marks: [b.marks, { type: 'rule', y: '=4' }] }] })).toEqual([]);
             expect(warnings({ panels: [a, { ...b, marks: [{ ...b.marks, filter: { country: 'AT' } }, { type: 'text', by: 'country', y: 'volume', stack: true, text: '@volume' }] }] }))
                 .toEqual([expect.stringMatching(/^panels\[1\]\.marks\[1\]\.stack: the text reads the stacks of 'volume' of the bars of panels\[1\]\.marks\[0\]/)]);
             expect(warnings({ panels: [a, { ...b, marks: [b.marks, { type: 'text', by: 'country', y: 'volume', stack: true, text: '@volume' }] }] })).toEqual([]);

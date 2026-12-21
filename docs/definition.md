@@ -1584,17 +1584,16 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
   with an axis of its own (a [second axis](#dims), e.g. `"y": "temp"` of a
   dim `temp` with `"axis": {"position": "right"}`) it has a scale of its
   own.
-- A number is a value on the scale of the axis of the channel
-  (`@y:scaled:100`) of `x0` and `y0` of bars and areas, of `y` of bars and
-  of every channel of rules (`x`, `y` and the ends `x0`, `x1`, `y0`,
-  `y1`) and of `x` and `y` of points and texts of cartesian charts, e.g.
-  the base of bars, a rule at a target, `{"type": "rule", "y": 100}` (one
-  line, see [`once`](#the-other-keys-of-a-mark)), one
-  from 0, `"x1": 0`, or a label at 250 of x, `"x": 250`; other numbers are
-  pixels, an expression of pixels at these channels is e.g.
-  `"=literal(10)"` or `"=@plot:top - 4"`. An expression text of only a
-  number, e.g. `"=-4"`, is that number (`-4`), so here a value, not pixels:
-  the check warns of it.
+- A channel is a value on the scale of its dim: a number, e.g. the base
+  of bars, a rule at a target, `{"type": "rule", "y": 100}` (one line, see
+  [`once`](#the-other-keys-of-a-mark)), a line at 5 of `y`, `{"type":
+  "line", "y": 5}`, a label at 250 of x, `"x": 250`, and an expression
+  which reads no pixels, e.g. `"=@target * 1.1"` of a global or `"=@y /
+  2"` of the row (at the position of its value), `"=30 + 40"` (70), of
+  every mark and every channel (`x`, `y`, the ends `x0`, `x1`, `y0`, `y1`,
+  of svg elements `x2`, `y2`). (gen-vis 5 read numbers as pixels at some
+  channels, e.g. of lines and areas; `gen-vis migrate` writes them as
+  `"=literal(40)"`.)
 - The base of bars and areas without `y0` (`x0` of horizontal bars) is 0:
   the domain of their value dim includes it (`zero`), so they start at the
   axis, negative values below it. Of a fixed domain without 0 bars start at
@@ -1604,12 +1603,16 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
   dim whose scaled value it reads (`"=@v:scaled - 2"`), else from the
   bottom of the plot area (of a polar one from its center or the edge of
   its hole).
-- An expression is the position in pixels, e.g. `"y": "@group:scaled +
-  @jitter * @group:bandwidth"` of the points of a strip plot within the
-  band of their category, or `"x": "=@innerWidth + 10"` of texts in a
-  column right of the plot area. References to scaled values (`@x:scaled`,
-  ...) are written by hand only in such expressions, see the
-  [names](#names).
+- It is pixels only where a reference says so: an expression of a
+  position on a scale, of a band or of a stack (`@y:scaled`,
+  `@x:bandwidth`, `@y:end:scaled`, ...), of the plot area or of the size
+  of the facet (`@plot:top`, `@innerWidth`, `@radius`) is the position in
+  pixels, e.g. `"y": "@group:scaled + @jitter * @group:bandwidth"` of the
+  points of a strip plot within the band of their category, or `"x":
+  "=@innerWidth + 10"` of texts in a column right of the plot area; a
+  plain number of pixels is `"=literal(10)"`. References to scaled values
+  (`@x:scaled`, ...) are written by hand only in such expressions, see
+  the [names](#names).
 
 Of `rect` and `svg:line` (elements of svg) the channels `x`, `y`, `x1`,
 `y1`, `x2` and `y2` given are the attributes of the same names at the

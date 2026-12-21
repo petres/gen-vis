@@ -1263,11 +1263,11 @@
                 },
                 "x": {
                     "$ref": "#/definitions/channel",
-                    "description": "The dim of the horizontal position (x by default); a number is a value on the scale of x of a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels)."
+                    "description": "The dim of the horizontal position (x by default); a number or an expression which reads no pixels is a value on the scale of x, an expression of pixels (e.g. \"=@x:scaled + 4\", \"=@plot:left\") the position, \"=literal(n)\" n pixels."
                 },
                 "y": {
                     "$ref": "#/definitions/channel",
-                    "description": "The dim of the vertical position (y by default); a number is a value on the scale of y of a bar, a rule, a point or a text (cartesian), pixels otherwise (=literal(n) are pixels)."
+                    "description": "The dim of the vertical position (y by default); a number or an expression which reads no pixels is a value on the scale of y, an expression of pixels (e.g. \"=@y:scaled - 4\", \"=@plot:top\") the position, \"=literal(n)\" n pixels."
                 },
                 "x0": {
                     "$ref": "#/definitions/channel",
@@ -1565,7 +1565,7 @@
         },
         "channel": {
             "anyOf": [{ "type": "string" }, { "type": "number" }],
-            "description": "A dim by its name (a column of the data is a dim of it, of x or y without a dim x or y the dim of the axis), a number (a value on the scale of the axis of the channel of bars and rules, else pixels) or an expression of the row, e.g. \"@y:scaled:center\"."
+            "description": "A dim by its name (a column of the data is a dim of it, of x or y without a dim x or y the dim of the axis), a number or an expression which reads no pixels (a value on the scale of the axis of the channel) or an expression of pixels, e.g. \"@y:scaled:center\", \"=literal(4)\"."
         },
         "annotation": {
             "type": "object",

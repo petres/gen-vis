@@ -1151,6 +1151,30 @@ describe('the stacks of a second value dim (review of 5.2, D11)', () => {
     });
 });
 
+describe('the units of a channel (E3)', () => {
+    const data = [{ c: 'a', v: 0 }, { c: 'b', v: 10 }];
+    // a channel is a value on the scale of its dim: a number of a line, an
+    // expression of a global and of the row are at their values, as a rule
+    test('numbers and expressions of values are at the positions of their values', async () => {
+        const el = await mount({ def: { dims: { x: 'c', y: { column: 'v', domain: [0, 10] } }, globals: { target: 4 }, marks: [
+            { type: 'line' },
+            { type: 'line', y: 5, id: 'five' },
+            { type: 'rule', y: 5, id: 'rule' },
+            { type: 'point', y: '=@target + 1', id: 'expr' },
+            { type: 'point', y: '=@y / 2', id: 'half' },
+        ] }, data });
+        // (the rule at the middle, on the pixel grid half a pixel off)
+        const at = 185;
+        expect(Number(el.querySelector('g.vis-mark.rule line').getAttribute('y1'))).toBe(at + 0.5);
+        expect(el.querySelector('g.vis-mark.five path').getAttribute('d')).toMatch(new RegExp(`^M[\\d.]+,${at}L[\\d.]+,${at}$`));
+        expect([...el.querySelectorAll('g.vis-mark.expr circle')].map(c => Number(c.getAttribute('cy')))).toEqual([at, at]);
+        // (of the row: 0 and 5, the bottom and the middle of the plot area)
+        const cy = [...el.querySelectorAll('g.vis-mark.half circle')].map(c => Number(c.getAttribute('cy')));
+        expect(cy[1]).toBe(at);
+        expect(cy[0]).toBeGreaterThan(at);
+    });
+});
+
 describe('the defaults of marks (review of 5.2)', () => {
     test('the types with the defaults of the page or the chart are the same object of the same defaults, so the compiled definition is kept', () => {
         onTestFinished(() => registerDefaults(null));

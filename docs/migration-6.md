@@ -41,6 +41,7 @@ npx gen-vis migrate data/ --check      # exit code 1 if a file would change (CI)
 | annotation `"above": true` | `"layer": "above"` (`"above": false` is left out) |
 | annotation `"label": "Ziel", "labelPosition": "outside"` | `"label": { "text": "Ziel", "position": "outside" }` |
 | `"stacked": true, "stackBy": "lo"` of a dim y | `"stack": { "by": "lo" }` of the mark which stacks y (`"stacked": true` alone: `"stack": true`; a condition: `{ "by": "lo", "rows": … }`) |
+| `{ "type": "line", "y": 40 }`: a number which 5 read as pixels (of lines, areas, svg elements, the ends of bars, polar marks) | `"y": "=literal(40)"`: a channel is a value on the scale of its dim, pixels only where a reference says so (`@y:scaled`, `@plot:top`, `literal(n)`); an expression of 5 there which reads no pixels (`"=@offset * 2"`) is a value in 6, `migrate` notes it |
 | `"facets": { "scales": "all" }` (also per dim) | `"facets": { "scales": "shared" }` |
 | `"filter": { "year": { "range": [2000, 2010] }, "type": { "not": "load" } }` | `"filter": "=@year >= 2000 and @year <= 2010 and not (@type == 'load')"` |
 | `"height": { "*": ["@innerWidth", 0.5] }` (an operator as an object) | `"height": "=@innerWidth * 0.5"` |

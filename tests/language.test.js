@@ -433,8 +433,9 @@ describe('stacks of labels, points and lines (review of 5.1)', () => {
 
 describe('polar charts (review of 5.1)', () => {
     test('an area of an expression of y from the 0 of the dim y', () => {
+        // (an expression of values is a value on the scale of y, E3)
         const def = translate({ coord: 'polar', dims: { x: 'c', y: 'v' }, marks: [{ type: 'area', y: '=@v * 2' }] });
-        expect(def.marks[0].props.d).toEqual({ angle: '@x:scaled', outerRadius: { '*': ['@v', 2] }, innerRadius: '@y:scaled:0' });
+        expect(def.marks[0].props.d).toEqual({ angle: '@x:scaled', outerRadius: { '@scale': ['@y:scale', { '*': ['@v', 2] }] }, innerRadius: '@y:scaled:0' });
         // also a cartesian one
         expect(translate({ dims: { x: 'c', y: 'v' }, marks: [{ type: 'area', y: '=@v * 2' }] }).marks[0].props.d.y0).toBe('@y:scaled:0');
     });
@@ -473,5 +474,27 @@ describe('the colors of the categories a mark draws (review of 5.1)', () => {
         // the categories of a dim of a cell without a fill are not the ones of the data, of a tick they are
         const def = translate({ dims: { x: 'a', y: 'b', c: 'c', d: 'd' }, marks: [{ type: 'cell', by: 'c' }, { type: 'tick', by: 'd' }] });
         expect([def.dims.c.fromData, def.dims.d.fromData]).toEqual([undefined, 'rows']);
+    });
+});
+
+describe('the units of a channel (E3)', () => {
+    const props = (m, more = {}) => translate({ dims: { x: 'c', y: 'v' }, ...more, marks: [m] }).marks[0].props;
+    test('a number is a value on the scale of the dim of the channel, of every mark', () => {
+        expect(props({ type: 'line', y: 5 }).d.y).toBe('@y:scaled:5');
+        expect(props({ type: 'area', y0: 2 }).d.y0).toBe('@y:scaled:2');
+        expect(props({ type: 'bar', x0: 1, x1: 3, y: 'v' })).toMatchObject({ x0: '@x:scaled:1', x1: '@x:scaled:3' });
+        expect(props({ type: 'svg:rect', y: 5, height: 3 }).y).toBe('@y:scaled:5');
+    });
+    test('an expression which reads no pixels is a value: of a number its value, of other names the position of its value', () => {
+        expect(props({ type: 'line', y: { '+': [30, 40] } }).d.y).toBe('@y:scaled:70');
+        expect(props({ type: 'point', y: '@target' }, { globals: { target: 3 } }).cy).toEqual({ '@scale': ['@y:scale', '@target'] });
+        expect(props({ type: 'point', y: { '*': ['@v', 2] } }).cy).toEqual({ '@scale': ['@y:scale', { '*': ['@v', 2] }] });
+    });
+    test('pixels only where a reference says so', () => {
+        expect(props({ type: 'line', y: { literal: 4 } }).d.y).toBe(4);
+        expect(props({ type: 'point', y: { '-': ['@plot:top', 4] } }).cy).toEqual({ '-': ['@plot:top', 4] });
+        expect(props({ type: 'point', y: { '+': ['@y:scaled', 4] } }).cy).toEqual({ '+': ['@y:scaled', 4] });
+        expect(props({ type: 'text', text: 'a', x: { '+': ['@innerWidth', 10] } }).x).toEqual({ '+': ['@innerWidth', 10] });
+        expect(props({ type: 'point', y: '@y:end:scaled' }).cy).toBe('@y:end:scaled');
     });
 });

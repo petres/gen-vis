@@ -1,4 +1,4 @@
-export { refParts, refDim, refOf, stackFields, isStackField, scaledDimOf, channelsOf, scaledNumber, ofScale };
+export { refParts, refDim, refOf, stackFields, isStackField, scaledDimOf, channelsOf, scaledNumber, ofScale, isPixelName };
 
 /**
  * The channels of a row: a reference of the engine's form, e.g.
@@ -24,7 +24,18 @@ const refDim = name => refParts(name).dim;
 const scaledNumber = /^scaled:(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)$/;
 // the fields of the scale, not of the value of a row, e.g. "scaled:max" of
 // the end of the scale: a row needs no value of their dim, see rowValue of utils/rows.js
-const ofScale = field => /^(scaled:(min|max)|bandwidth|step)$/.test(field) || scaledNumber.test(field);
+const ofScale = field => /^(scaled:(min|max)|bandwidth|step|scale)$/.test(field) || scaledNumber.test(field);
+
+// the units of a channel (E3): a channel is a value on the scale of its
+// dim, pixels only where a reference says so, a name of pixels: a position
+// on a scale, of a band or of a stack ("@y:scaled", "@x:bandwidth",
+// "@y:end:scaled", "@x:group:start") or of the plot area and the size of
+// the facet ("@plot:top", "@innerWidth", "@radius") of the names `dims`
+const isPixelName = (name, dims) => {
+    const { dim, field } = refParts(name);
+    return Object.hasOwn(dims, dim) ? /(^|:)(scaled|bandwidth|band|step)(:|$)|^group:/.test(field)
+        : dim == 'plot' || (field == '' && ['width', 'innerWidth', 'height', 'innerHeight', 'radius', 'totalWidth'].includes(dim));
+};
 
 // the reference of a field of a dim, e.g. "@y:scaled" (a field '' is the value)
 const refOf = (dim, field = 'scaled') => field === '' ? `@${dim}` : `@${dim}:${field}`;

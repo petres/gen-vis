@@ -8,9 +8,11 @@
 export { migrate, oldNames, schema6, schemaVersion, legendDims, withoutLegends, chainLegends };
 
 import { isObject } from '@/utils/values';
-import { operators } from '@/utils/expr';
+import { operators, refNames } from '@/utils/expr';
 import { formatExpression, isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
-import { translated } from '@/utils/language';
+import { translated, typeOf } from '@/utils/language';
+import { coordOf, kindOf } from '@/marks/names';
+import { isPixelName } from '@/utils/channels';
 import { variants } from '@/utils/resolve';
 import { mergeAll } from '@/utils/def';
 
@@ -70,7 +72,8 @@ const migrate = (input, { kind = 'definition', unambiguous = false } = {}) => {
         return { def: input, changes, notes };
     const def = structuredClone(input);
     // (a definition of 6 has only the names of 5 which 6 reads as nothing else)
-    const ctx = { change, note, unambiguous: unambiguous || schemaVersion(def.$schema) === 6 };
+    const ctx = { change, note, unambiguous: unambiguous || schemaVersion(def.$schema) === 6,
+        coord: typeof def.coord == 'string' ? def.coord : 'cartesian', dims: isObject(def.dims) ? def.dims : {} };
     if (kind == 'defaults') {
         Object.entries(def).filter(([k, v]) => (k == 'axis' || k.endsWith('Axis')) && isObject(v)).forEach(([k, v]) => axisRules(v, k, ctx));
         objectExpressions(def, '', ctx);
@@ -187,6 +190,48 @@ const markRules = (m, path, ctx) => {
     }
     filterRule(m, 'filter', at(path, 'filter'), ctx);
     filterRule(m, 'stack', at(path, 'stack'), ctx);
+    if (!ctx.unambiguous)
+        pixelChannels(m, path, ctx);
+};
+
+// the channels of a mark at which 5 read a number as a value on the scale
+// of the axis of the channel (the translation of 5): of a rule all of them,
+// of a bar y, x0 and y0, of an area and a text x0 and y0, of a point and a
+// text of cartesian charts x and y; of other marks, of the elements of svg
+// and of other coordinate systems none, numbers were pixels there
+const valueChannels5 = (raw, coord) => {
+    const type = typeOf(raw, coord), kind = kindOf(type), svg = coordOf(type) == 'svg';
+    if (svg ? !['circle', 'text'].includes(kind) && raw != 'cell' : coord != 'cartesian')
+        return [];
+    return kind == 'rule' ? ['x', 'y', 'x0', 'x1', 'y0', 'y1']
+        : [...(kind == 'bar' ? ['y'] : coord == 'cartesian' && ['text', 'circle'].includes(kind) ? ['x', 'y'] : []), ...(['bar', 'area', 'text'].includes(kind) ? ['x0', 'y0'] : [])];
+};
+
+/**
+ * The units of a channel (E3): in 6 a channel is a value on the scale of
+ * its dim, pixels only where a reference says so. A number which 5 read as
+ * pixels (e.g. "y": 40 of a line) is "=literal(40)"; an expression of 5 at
+ * such a channel which reads no pixels (e.g. "=@offset * 2") is a value in
+ * 6, a note says so.
+ */
+const pixelChannels = (m, path, { change, note, coord, dims }) => {
+    if (typeof m.type != 'string')
+        return;
+    const values = valueChannels5(m.type, coord);
+    ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'].filter(k => m[k] !== undefined && !values.includes(k)).forEach(k => {
+        const v = m[k];
+        let n = v;
+        try {
+            n = isExpressionText(v) ? parseExpression(v) : v;
+        } catch {
+            return;
+        }
+        if (typeof n == 'number') {
+            m[k] = `=literal(${n})`;
+            change(at(path, k), `a number of '${k}' of a ${m.type} is a value on the scale in gen-vis 6, pixels are "=literal(${n})"`);
+        } else if (((isObject(n) && !('literal' in n)) || (typeof n == 'string' && n.startsWith('@'))) && !refNames(n).some(r => isPixelName(r, dims)))
+            note(at(path, k), `an expression of '${k}' which reads no pixels is a value on the scale in gen-vis 6 (gen-vis 5: pixels), of pixels e.g. "=@plot:top + …"`);
+    });
 };
 
 const annotationRules = (a, path, { change, note }) => {

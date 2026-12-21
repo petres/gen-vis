@@ -20,7 +20,7 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   its name in 6, also in a definition of 6 (`marks[0].orient: 'orient' is 'orientation' in gen-vis
   6, see \`gen-vis migrate\``).
 - Files of 5 still draw: a file whose `$schema` is the one of 5 is read through the part `v5`
-  (`src/v5/`, 3.9 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
+  (`src/v5/`, 4.3 kB gzip, loaded only with such a file) with the rules of `gen-vis migrate`, each
   file of a chain by its own `$schema` (a parent without one by the file which names it), with one
   warning in the console which names `gen-vis migrate`. A chart whose file is of 5 keeps the
   legends of 5. `validateDef` of a definition of 5 names its `$schema` and every change, then
@@ -47,6 +47,19 @@ How to move a definition of 5: [docs/migration-6.md](docs/migration-6.md).
   notes a dim no mark stacks; of `data/` 2 files (`rechtsform/def-stacked-p.json`,
   `stats/histogram.json`), the pictures the same. The part `v5` +0.47 kB gzip (3.92 kB; budget
   3.5 → 4.0).
+- E3, the units of a channel: a channel is a value on the scale of its dim, of every mark and every
+  channel, a number (`{ "type": "line", "y": 5 }`, 5 drew it 5 pixels below the top) and an
+  expression which reads no pixels (`"=@target * 1.1"` of a global, `"=@y / 2"` of the row, at the
+  position of its value; `"=30 + 40"` is 70, 5 read it as pixels and `"=70"` as a value). It is
+  pixels only where a reference says so: a position on a scale, of a band or of a stack
+  (`@y:scaled`, `@x:bandwidth`, `@y:end:scaled`), the plot area and the size of the facet
+  (`@plot:top`, `@innerWidth`), and `"=literal(n)"`. The warning of the check of an expression
+  text of a number (`"y": "=-4"` is a value, not pixels) is gone with the trap. `gen-vis migrate`
+  writes a number which 5 read as pixels as `"=literal(n)"` and notes an expression of values
+  there. The census before (`scripts/census.js`): no such number or expression in the 109
+  definitions of `data/`, the 81 of energy-monitor (`web/`) and the 9 of the site; the corpus of
+  5 draws as before. The part `v5` +0.40 kB gzip (4.32 kB; budget 4.0 → 4.4), the check part
+  −0.21 kB (47.30 kB; budget 47.7 → 47.4).
 - E6, expressions are texts: an object in a definition is always a part or a value, never an
   operator (5 read `{ "*": ["@innerWidth", 0.5] }` as an expression at some places, decided by a
   table of keys, `expressionKeys`, which is gone). The schema, the types and the docs have one
@@ -348,6 +361,12 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
   (`ctx.stacks`), the domain of a scale includes the ends of the stacks of the dims on it. A switch
   of a control prepares `stacks` again (a part of `applyResolved`). The first load +0.70 kB gzip /
   +0.67 kB brotli (111.07 / 97.71 kB; budget 110.4 → 111.1, 97.2 → 97.8).
+- E3: the translation decides the units of a channel in one place (`channelOf` of
+  `utils/language.js`, `isPixelName` of `utils/channels.js`), instead of the kinds of marks and
+  channels at which a number was a value (`valued`). A channel of an expression of values is
+  `{ "@scale": ["@y:scale", value] }` of the engine's form (the position of the value on the scale
+  of the dim, `@y:scale` of `rowValue`; not a function of the texts). The first load +0.10 kB gzip
+  / +0.07 kB brotli (111.17 / 97.78 kB; budget 111.1 → 111.2).
 - A coordinate system of a page (`registerCoord`) is experimental (docs, types): its functions of a
   facet get the read-only context of the mark types (`marks/public.js`), no more the store of the
   package, and `prepare(ctx)` returns what it adds to the context (e.g. the projection of a map)

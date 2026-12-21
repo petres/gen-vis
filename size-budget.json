@@ -1,11 +1,11 @@
 {
     "firstLoad": {
-        "gzip": 111.1,
+        "gzip": 111.2,
         "brotli": 97.8,
         "files": 1
     },
     "parts": {
-        "validate": 47.7,
+        "validate": 47.4,
         "parquet": 18.3,
         "geo-map": 17.6,
         "colors": 8.1,
@@ -14,7 +14,7 @@
         "export-svg": 5.4,
         "inside": 3.1,
         "more": 4.5,
-        "v5": 4,
+        "v5": 4.4,
         "export": 3,
         "panels": 2.4,
         "facet-hover": 7,

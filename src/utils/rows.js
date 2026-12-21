@@ -224,6 +224,8 @@ const rowValue = (ctx, name, rows) => {
         'scaled:end': () => s?.period && (row => s(row[m]) + periodExtent(s, row[m])),
         'scaled:min': () => s && constant(s(s.domain()[0])),
         'scaled:max': () => s && constant(s(s.domain().at(-1))),
+        // the position of a value of an expression, see `scale` of utils/expr.js
+        'scale': () => s && constant(v => s.period ? centerOf(s, convert(ctx.store.dim(m), v)) : s(convert(ctx.store.dim(m), v))),
         // the size of a band and the distance of the categories, e.g. of a
         // band scale (0 of scales without bands, e.g. of the periods of dates)
         'bandwidth': () => s && constant(s.bandwidth?.() ?? 0),
