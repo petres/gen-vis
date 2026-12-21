@@ -79,7 +79,7 @@
                     </li>
                     <li>
                         <strong>Prepare</strong> <code>src/utils/def.js</code>: the categories of the dims get
-                        their props, annotations become layers. A change of a global resolves the definition again
+                        their props, the marks get their layers. A change of a global resolves the definition again
                         and prepares only the parts which changed.
                     </li>
                     <li>
@@ -230,7 +230,7 @@
                 <p>
                     <code>coord</code> is <code>cartesian</code> (the default), <code>polar</code> or
                     <code>geo</code>. A coordinate system gives the ranges of the orientations, draws the axes,
-                    places the annotations and finds the rows of the hover. Polar plots and maps are loaded with
+                    places the labels of the marks and finds the rows of the hover. Polar plots and maps are loaded with
                     their first chart; labels of maps are placed inside their areas and can leave out the ones
                     which do not fit (<code>"fit": true</code>).
                 </p>

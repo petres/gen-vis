@@ -7,6 +7,19 @@ import { deepMerge as merge } from '../../src/utils/merge.js';
 // the colors of the years, the earlier one is muted
 const colors = { from: '#A8A29E', to: '#0F766E' };
 
+// the marks of the step of the labels, and its rule at half of the generation
+// (drawn once, below the axes as the grid), also of the step of the controls
+const labelMarks = [
+    { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, props: { 'stroke-linecap': 'round' }, highlight: { stroke: '#78716C' } },
+    { type: 'point', by: 'year', r: 4.5, highlight: { r: 6 } },
+    {
+        type: 'text', filter: { year: '2025' },
+        x: '=@innerWidth + 10', 'font-size': 10.5, props: { 'dominant-baseline': 'central' },
+        fill: colors.to, text: "=format(@x, '.0%')",
+    },
+];
+const half = { type: 'rule', x: 0.5, label: 'half', legend: 'Half of the generation', layer: 'below', stroke: 'var(--gen-vis-line-color, #9AA0A8)', 'stroke-dasharray': '3 3' };
+
 const steps = [
     {
         id: 'rows',
@@ -108,23 +121,17 @@ const steps = [
     },
     {
         id: 'labels',
-        title: 'Labels and annotations',
+        title: 'Labels and a rule',
         text: `One more mark writes the share of 2025 in a column at the right, its <code>filter</code> keeps the
             rows of that year, its <code>x</code> is an expression of the width of the plot area and its text a
-            <code>format</code> of the value, the right margin is measured of these texts. An annotation is a mark of its own values: a line at half of the
-            electricity, with a label on the plot and an entry of the legend (<code>legend</code>), after the
-            years.`,
+            <code>format</code> of the value, the right margin is measured of these texts. A rule at a value is drawn once: a line at half of the
+            electricity below the axes (<code>layer</code>), with a label on the plot (<code>label</code>) and an entry of the legend
+            (<code>legend</code>), after the years.`,
         add: {
             marks: [
-                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, props: { 'stroke-linecap': 'round' }, highlight: { stroke: '#78716C' } },
-                { type: 'point', by: 'year', r: 4.5, highlight: { r: 6 } },
-                {
-                    type: 'text', filter: { year: '2025' },
-                    x: '=@innerWidth + 10', 'font-size': 10.5, props: { 'dominant-baseline': 'central' },
-                    fill: colors.to, text: "=format(@x, '.0%')",
-                },
+                ...labelMarks,
+                half,
             ],
-            annotations: [{ type: 'line', x: 0.5, label: 'half', legend: 'Half of the generation', props: { 'stroke-dasharray': '3 3' } }],
         },
     },
     {
@@ -147,8 +154,8 @@ const steps = [
         title: 'Controls set globals',
         text: `A control sets a global, and any part of the definition can be an expression of it: the radio
             buttons choose the source, the <code>filter</code> refers to the global
-            (<code>@globals.source</code>), the subtitle is a template of it and the annotation is left out for
-            nuclear power (<code>match</code> of the global). The select sets the first year, the legend shows
+            (<code>@globals.source</code>), the subtitle is a template of it and the rule is left out for
+            nuclear power (its <code>filter</code> of the global). The select sets the first year, the legend shows
             the years of the rows. The choice is the state of the chart, a page can keep it.`,
         add: {
             globals: { source: 'renewable', from: '2019' },
@@ -168,7 +175,7 @@ const steps = [
             dims: {
                 year: { categories: Object.fromEntries(['2020', '2021', '2022', '2023'].map(year => [year, { name: year, color: colors.from }])) },
             },
-            annotations: "=match(@source, {nuclear: literal([])}, literal([{type: 'line', x: 0.5, label: 'half', legend: 'Half of the generation', props: {'stroke-dasharray': '3 3'}}]))",
+            marks: [...labelMarks, { ...half, filter: "@globals.source != 'nuclear'" }],
         },
     },
 ];

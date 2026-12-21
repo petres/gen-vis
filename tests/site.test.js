@@ -64,10 +64,10 @@ describe('the steps of the page how it works', () => {
     test('the last one switches to nuclear power, without the line at half, and to another first year', async () => {
         const def = steps.at(-1).def;
         const el = await mount({ def });
-        expect(el.querySelector('.vis-annotation.vis-line')).not.toBeNull();
+        expect(el.querySelector('.vis-mark-rule line')).not.toBeNull();
         const nuclear = await mount({ def, state: { globals: { source: 'nuclear', from: '2021' } } });
         expect(nuclear.querySelector('.vis-error')).toBeNull();
-        expect(nuclear.querySelector('.vis-annotation.vis-line')).toBeNull();
+        expect(nuclear.querySelector('.vis-mark-rule line')).toBeNull();
         expect(nuclear.querySelector('.vis-subtitle').textContent).toBe('Share of the generation of nuclear power, 2021 and 2025');
         expect([...nuclear.querySelectorAll('.vis-legend-entry')].map(e => e.textContent.trim())).toEqual(['2021', '2025']);
     });

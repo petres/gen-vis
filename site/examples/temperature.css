@@ -17,7 +17,7 @@
     --gen-vis-hover-border-color: #1B1B1B;
     --gen-vis-halo-color: #F4EEE1;
     --gen-vis-background: #F4EEE1;
-    --gen-vis-annotation-color: #1B1B1B;
+    --gen-vis-label-color: #1B1B1B;
     --gen-vis-button-color: #1B1B1B66;
     --gen-vis-button-hover-color: #E4572E;
     --gen-vis-focus-color: #E4572E;
@@ -42,7 +42,7 @@
 .theme-poster .vis-legend-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; }
 .theme-poster .vis-legend-entry { font-size: 12px; }
 
-.theme-poster .vis-annotation-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.theme-poster .vis-mark-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 
 .theme-poster .vis-hover { border: 2px solid #1B1B1B; }
 .theme-poster .vis-hover-title { border-bottom: 2px solid #E4572E; }

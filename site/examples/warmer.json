@@ -64,7 +64,7 @@
         },
         {
             "type": "text",
-            "id": "text",
+            "id": "warmer",
             "x": "=literal('2020-07-01')",
             "y": 5.5,
             "text": "warmer",
@@ -74,7 +74,7 @@
         },
         {
             "type": "text",
-            "id": "text-2",
+            "id": "colder",
             "x": "=literal('2020-07-01')",
             "y": -5.5,
             "text": "colder",

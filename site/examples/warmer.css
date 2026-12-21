@@ -23,4 +23,4 @@
 .theme-news .vis-radio input { accent-color: #D6452B; }
 /* the line at 0 crosses the bars, the labels of the months stay at the bottom */
 .theme-news .vis-axis-at path.domain { stroke-width: 1.2px; }
-.theme-news .vis-annotation.vis-text { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.theme-news .vis-mark-text text { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }

@@ -129,11 +129,12 @@ two rich outliers do not squeeze the others.
             "below": {"name": "below the EU average of 2015", "color": "#C3423F"}, "above": {"name": "above it", "color": "#1E4F77"}}}
     },
     "hover": {"mode": "point"},
-    "annotations": [{"type": "line", "x": 100}, {"type": "line", "y": 0}],
     "marks": [
         {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5},
         {"type": "label", "filter": "@pop > 60 or @growth > 3.7 or @country == 'Romania' or @country == 'Luxembourg' or @country == 'Italy'",
-         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 3", "font-size": 11, "halo": true}
+         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 3", "font-size": 11, "halo": true},
+        {"type": "rule", "x": 100, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
+        {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]
 }
 ```
@@ -213,8 +214,8 @@ two countries of the title are listed with theirs, the other categories of
 the data (`fromData`) have the gray of `common`. A text after the last point
 of each line (`select: "last"`) writes the name, the texts are moved apart
 vertically to at least 13 pixels (`dodge`). The right margin is measured of
-them. The line at 100 is an annotation of the index only (a `match` without a
-value of the other entry leaves it out).
+them. The rule at 100 is one of the index only (a `match` without a
+value of the other entry leaves it out), below the axes (`"layer": "below"`).
 
 <!-- data/recipes/lines.json -->
 ```json
@@ -236,12 +237,17 @@ value of the other entry leaves it out).
             "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}},
         "legend": false}
     },
-    "annotations": {"type": "line", "y": "=match(@values, {index: 100})"},
     "marks": [
         {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
         {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6,
         "props": {"dominant-baseline": "middle"}, "text": "@name", "font-size": 12,
-            "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"}
+            "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"},
+        {
+            "type": "rule",
+            "y": "=match(@values, {index: 100})",
+            "layer": "below",
+            "stroke": "var(--gen-vis-line-color, #9AA0A8)"
+        }
     ]
 }
 ```
@@ -322,10 +328,11 @@ country of the point.
         "year": "year"
     },
     "hover": {"mode": "point", "cross": true, "columns": ["country", "year"]},
-    "annotations": [{"type": "line", "x": 0}, {"type": "line", "y": 0}],
     "marks": [
         {"type": "point", "by": "country", "r": 4, "fill-opacity": 0.7, "stroke": "white", "stroke-width": 1},
-        {"type": "line", "by": "country", "y": "trend", "stroke-width": 2.5}
+        {"type": "line", "by": "country", "y": "trend", "stroke-width": 2.5},
+        {"type": "rule", "x": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
+        {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]
 }
 ```
@@ -336,8 +343,8 @@ An `area` from `lo` (`y0`) to `hi` (`y`) draws the band of the projection
 (here from its variant of lower to the one of higher migration), the rows
 without bounds (the outcomes) are gaps of it; the outcome and the
 projection are two `line`s of two columns, the first row of the projection is
-its base year, an outcome, so they meet there. A `band` annotation marks the period of the
-projection. A confidence band is drawn the same way. The bounds are columns of the data here; a `regression` or an
+its base year, an outcome, so they meet there. A `rect` from a date on (`x0`, to the end
+without `x1`) with a `label` marks the period of the projection. A confidence band is drawn the same way. The bounds are columns of the data here; a `regression` or an
 `aggregate` of quantiles (`q1`, `q3`, `quantile`) computes them of the
 rows.
 
@@ -358,11 +365,17 @@ rows.
         "hi": {"column": "hi", "name": "Higher migration", "format": ".2f"}
     },
     "hover": {"columns": ["forecast", "lo", "hi"]},
-    "annotations": {"type": "band", "x": ["2022-01-01", null], "label": "Projection"},
     "marks": [
         {"type": "area", "y": "hi", "y0": "lo", "fill": "#1E4F77", "fill-opacity": 0.18},
         {"type": "line", "y": "forecast", "stroke": "#1E4F77", "stroke-width": 2, "stroke-dasharray": "5 3"},
-        {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5}
+        {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
+        {
+            "type": "rect",
+            "x0": "=literal('2022-01-01')",
+            "label": "Projection",
+            "layer": "below",
+            "fill": "var(--gen-vis-band-color, #F1F2F4)"
+        }
     ]
 }
 ```
@@ -403,12 +416,12 @@ with its sign.
         "value": {"column": "value", "name": "Contribution", "format": "+.1f"}
     },
     "hover": {"value": false, "columns": ["value"]},
-    "annotations": {"type": "line", "y": 0},
     "marks": [
         {"type": "bar", "y0": "from", "fill": "sign"},
         {"type": "rule", "filter": "@total != 'yes'", "y": "end", "x0": "=@x:scaled + @x:bandwidth", "x1": "=@x:scaled + @x:step",
          "stroke": "#5F6670", "stroke-dasharray": "2 2"},
-        {"type": "label", "y": "top", "anchor": "top", "text": "=format(@value, '+.1f')", "font-size": 11}
+        {"type": "label", "y": "top", "anchor": "top", "text": "=format(@value, '+.1f')", "font-size": 11},
+        {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]
 }
 ```
@@ -634,14 +647,14 @@ middle (a text at `"x": 0` of the rows of the right side).
         "share": {"column": "share", "name": "Share", "format": ".0%"}
     },
     "hover": {"value": false, "columns": ["answer", "share"], "filter": "@side == 'right' or @answer != 'Fair'"},
-    "annotations": {"type": "line", "x": 0, "layer": "above", "props": {"stroke": "#5F6670"}},
     "marks": [
         {"type": "bar", "by": "answer", "stack": "diverging", "stroke": "white", "stroke-width": 0.5},
         {"type": "text", "by": "answer", "stack": "diverging", "anchor": "inside", "font-size": 10, "fill": "@text",
         "props": {"pointer-events": "none"}, "text": "=if(@answer == 'Fair', '', format(@share, '.0%'))"},
         {"type": "text", "filter": "@answer == 'Fair' and @side == 'right'", "x": 0, "anchor": "center", "font-size": 10, "fill": "#222",
         "props": {"pointer-events": "none"},
-         "text": "=format(@share, '.0%')"}
+         "text": "=format(@share, '.0%')"},
+        {"type": "rule", "x": 0, "layer": "above", "stroke": "#5F6670"}
     ]
 }
 ```
@@ -649,14 +662,13 @@ middle (a text at `"x": 0` of the rows of the right side).
 ## An annotated line chart with arrows
 
 Arrows point at what the text says: `"marker-end": "arrow"` (and
-`"marker-start"`) of the `props` of a `rule`, a `line` or an annotation
-`line` draws an arrowhead in the color of the stroke, in the page and in
-the exports. The marks of the notes have rows of their own (`data`), one
+`"marker-start"`) of the `props` of a `rule` or a `line` draws an arrowhead
+in the color of the stroke, in the page and in the exports. The marks of the notes have rows of their own (`data`), one
 per note: a rule from `start` to `end` at the `y` of the row (columns of
 the rows of the mark, on the scale of x as its dates), arrowheads at both
 ends, is the period of the crisis, a rule from `from` to `to` points at the
 peak, a `text` of the same row is its note. `include` gives the notes room
-above the line; an annotation `line` marks the event. The axis labels the
+above the line; a `rule` at its date marks the event. The axis labels the
 years (`"format": "%Y"`) once, at their first tick.
 
 <!-- data/recipes/arrows.json -->
@@ -672,7 +684,6 @@ years (`"format": "%Y"`) once, at their first tick.
         "x": {"column": "date", "type": "date", "format": "%b %Y", "axis": {"format": "%Y"}},
         "y": {"column": "price", "name": "Price", "format": ".0f", "zero": true, "include": 600, "grid": true}
     },
-    "annotations": {"type": "line", "x": "2022-02-24", "label": "Invasion of Ukraine", "props": {"stroke": "#888", "stroke-dasharray": "3 3"}},
     "marks": [
         {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
         {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x0": "start", "x1": "end",
@@ -681,7 +692,15 @@ years (`"format": "%Y"`) once, at their first tick.
         {"type": "text", "data": [{"x": "2022-06-01", "y": 30, "note": "Energy crisis"}], "text": "@note", "anchor": "top",
             "fill": "#C3423F", "font-size": 12, "font-weight": "bold"},
         {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "props": {"marker-end": "arrow"}},
-        {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11}
+        {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11},
+        {
+            "type": "rule",
+            "x": "=literal('2022-02-24')",
+            "label": "Invasion of Ukraine",
+            "layer": "below",
+            "stroke": "#888",
+            "stroke-dasharray": "3 3"
+        }
     ]
 }
 ```
@@ -689,7 +708,7 @@ years (`"format": "%Y"`) once, at their first tick.
 ## Boundary lines with labels above the plot
 
 Limits, thresholds or breaks of a series as vertical lines, each
-with its label above the plot area: annotation `line`s with a `label` of
+with its label above the plot area: `rule`s with a `label` of
 `"position": "outside"`. The labels are centered on their lines, the
 margin at the top grows to fit them; labels which would overlap (lines close
 together, e.g. 30 and 35 in a narrow chart) stack in rows, so no pixel
@@ -717,12 +736,33 @@ their steps, a `calc` divides the counts of 30 years by 30.
         "period": {"column": "period", "legend": {"symbol": "line"}, "categories": {
             "before": {"name": "1961–1990", "color": "#5BA3D0"}, "after": {"name": "1996–2025", "color": "#C3423F"}}}
     },
-    "annotations": [
-        {"type": "line", "x": 25, "label": {"text": "summer day", "position": "outside"}, "props": {"stroke": "#999", "stroke-dasharray": "4 2"}},
-        {"type": "line", "x": 30, "label": {"text": "hot day", "position": "outside"}, "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}},
-        {"type": "line", "x": 35, "label": {"text": "35 °C", "position": "outside"}, "props": {"stroke": "#C3423F", "stroke-dasharray": "4 2"}}
-    ],
-    "marks": {"type": "line", "by": "period", "x0": "lo", "x1": "hi", "stroke-width": 2}
+    "marks": [
+        {"type": "line", "by": "period", "x0": "lo", "x1": "hi", "stroke-width": 2},
+        {
+            "type": "rule",
+            "x": 25,
+            "label": {"text": "summer day", "position": "outside"},
+            "layer": "below",
+            "stroke": "#999",
+            "stroke-dasharray": "4 2"
+        },
+        {
+            "type": "rule",
+            "x": 30,
+            "label": {"text": "hot day", "position": "outside"},
+            "layer": "below",
+            "stroke": "#C3423F",
+            "stroke-dasharray": "4 2"
+        },
+        {
+            "type": "rule",
+            "x": 35,
+            "label": {"text": "35 °C", "position": "outside"},
+            "layer": "below",
+            "stroke": "#C3423F",
+            "stroke-dasharray": "4 2"
+        }
+    ]
 }
 ```
 
@@ -788,8 +828,8 @@ the histograms of x and y beside it, in
 - Inside a mark only its attributes are expressions of the rows; its options
   (`type`, `by`, `curve`, ...) can be expressions of the globals, e.g.
   `"curve": "=match(@smooth, {yes: 'monotoneX'}, 'linear')"`.
-- The margins are measured of the axes and of the texts of marks and
-  annotations beyond the plot area (of cartesian charts); give a side only
+- The margins are measured of the axes and of the texts and labels of
+  marks beyond the plot area (of cartesian charts); give a side only
   where the page needs a fixed one, e.g. charts aligned with each other, or
   give the sides of a house style once as css variables
   (`--gen-vis-margin-left`).

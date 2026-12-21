@@ -2,7 +2,8 @@ export { createLegend, createMarkLegend, drawSymbol, entrySymbol };
 
 import { create, itemOf, join } from "@/utils/dom";
 import { textWidth } from '@/utils/measure';
-import { evaluate } from "@/utils/expr";
+import { evaluate, isOperator, refNames } from "@/utils/expr";
+import { truthy } from "@/utils/values";
 import { setProps } from "@/utils/draw";
 import { withColor } from "@/utils/rows";
 import { el, patch, setText } from "@/comp/html";
@@ -227,12 +228,19 @@ const shapeProps = new Set(['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2', 'cx', 
  * (vertical of a rule at a value of x), with the props of the mark which are
  * no positions and are the same for all rows (e.g. its stroke, not a
  * color of its categories), in the box of the defaults of the line (or of
- * the rect or circle) of the chart.
+ * the rect or circle) of the chart; none of a mark left out by its filter of
+ * the globals.
  */
+// a mark whose filter is an expression of the globals only, false now,
+// e.g. a rule left out by a control, draws nothing and has no entry
+const left = (p, scope) => {
+    const names = isOperator(p.filter) ? refNames(p.filter) : [];
+    return names.length > 0 && names.every(n => typeof n == 'string' && Object.hasOwn(scope, n)) && !truthy(evaluate(p.filter, scope));
+};
 const markEntries = store => {
     const defaults = symbolDefaults(store.chartDefaults);
     const seen = new Set();
-    return store.def.marks.filter(p => p.legend !== undefined && p.legend !== null).flatMap(p => {
+    return store.def.marks.filter(p => p.legend !== undefined && p.legend !== null && !left(p, store.scope)).flatMap(p => {
         const name = store.text(String(p.legend));
         if (seen.has(name))
             return [];
