@@ -326,7 +326,7 @@ the above; on the one-file build 0.75 kB gzip / 0.67 kB brotli: 114.40 / 100.60 
 ### Check and messages
 
 - `gen-vis check` has no note of the margins of a map set by hand: a map has no axes whose texts
-  they could cut (energy-monitor had 52 such notes on 13 maps).
+  they could cut (energy-monitor had 36 such notes on 9 maps).
 - D9, E9: one catalogue of the messages the draw and the check share (`src/utils/messages.js`, by an
   id): the draw throws or warns them, the check reports them in the same words, so a mistake reads
   the same in the chart, the console and `gen-vis check`. An unknown mark type, annotation type,
