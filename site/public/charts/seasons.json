@@ -61,7 +61,7 @@
             "name": "Year",
             "legend": {"symbol": "line"},
             "hover": {},
-            "fromData": true,
+            "fromData": "ascending",
             "order": "descending",
             "ranks": [
                 {"color": "#C2410C", "width": 3, "label": "visible"},

@@ -258,9 +258,9 @@ you mean 'year'?`), a column which a transform reads (also of an
 expression of a `calc` or a `filter`) and neither the data nor a transform
 before it has, a channel naming neither a dim nor a column, a `by` of
 a column without a dim, texts in a `numeric` dim, years as numbers in a
-`date` dim and a key of the listed `categories` of a dim without
-`fromData` which is no value of its column (of all rows; not a key of a
-parent); the names of filters are the dims, the columns and the
+`date` dim, a key of the listed `categories` of a dim which is no value
+of its column (of all rows; not a key of a parent) and of a closed list
+(`"fromData": false`) the values of no category; the names of filters are the dims, the columns and the
 globals (without rows any plain name may be a column). Dims without a type
 get the type the load infers from the values (also for transform
 columns). `gen-vis check` runs it on files, see [export](export.md#check).

@@ -72,6 +72,7 @@
         },
         "year": {
             "column": "year",
+            "fromData": false,
             "categories": {
                 "2019": {},
                 "2020": {},

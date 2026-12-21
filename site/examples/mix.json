@@ -41,7 +41,7 @@
             "hover": {},
             "grid": true
         },
-        "country": {"column": "name", "name": "Country", "fromData": true, "hover": {}, "legend": false},
+        "country": {"column": "name", "name": "Country", "fromData": "ascending", "hover": {}, "legend": false},
         "source": {
             "column": "source",
             "categories": {

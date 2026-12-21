@@ -108,7 +108,7 @@ describe('gen-vis migrate', () => {
     "dims": {
         "x": "year",
         "y": { "column": "value", "pad": [0, 0.1], "scale": { "type": "linear" } },
-        "land": { "column": "land", "categories": { "W": "#123" }, "legend": false }
+        "land": { "column": "land", "categories": { "W": "#123" }, "legend": false, "fromData": false }
     }
 }
 `);
@@ -176,6 +176,22 @@ describe('gen-vis migrate', () => {
         expect(read('l/alone.json')).toBe(`{ "$schema": "${schema6}", "data": "a.csv", "locale": "de", "marks": { "type": "line" } }\n`);
         expect(JSON.parse(read('l/english.json')).locale).toBeUndefined();
         expect(JSON.parse(read('l/own.json')).locale).toBe('en');
+    });
+
+    test('the listed categories of 5 are all of them: "fromData": false in the root-most file which lists them, true is "ascending"', async () => {
+        file('c/_base.json', `{ "$schema": "${schema5}", "dims": { "x": "year", "y": "value", "land": { "column": "land", "categories": { "W": "#123" } } } }\n`);
+        file('c/closed.json', '{ "parent": "_base.json", "locale": "de", "marks": { "type": "line", "by": "land" } }\n');
+        file('c/open.json', '{ "parent": "_base.json", "locale": "de", "dims": { "land": { "fromData": true, "legend": false } }, "marks": { "type": "line", "by": "land" } }\n');
+        file('c/own.json', `{ "$schema": "${schema5}", "locale": "de", "dims": { "x": "year", "y": "value", "kind": { "column": "kind", "categories": { "a": {} } }, "g": { "column": "g", "legend": false } }, "marks": [{ "type": "line", "by": "kind" }, { "type": "line", "by": "g" }] }\n`);
+        const r = await run(['migrate', '--write', path.join(dir, 'c')]);
+        expect(r.stdout).toContain(`_base.json: dims.land.fromData: the other values of the data follow the listed categories in gen-vis 6, "fromData": false keeps the chart of 5\n`);
+        expect(read('c/_base.json')).toBe(`{ "$schema": "${schema6}", "locale": "de", "dims": { "x": "year", "y": "value", "land": { "column": "land", "categories": { "W": "#123" }, "legend": false, "fromData": false } } }\n`);
+        // the chart of its own: ascending, as before
+        expect(read('c/open.json')).toBe('{ "parent": "_base.json", "locale": "de", "dims": { "land": { "fromData": "ascending", "legend": false } }, "marks": { "type": "line", "by": "land" } }\n');
+        expect(read('c/closed.json')).toBe('{ "parent": "_base.json", "locale": "de", "marks": { "type": "line", "by": "land" } }\n');
+        // a dim without listed categories stays
+        expect(JSON.parse(read('c/own.json')).dims).toEqual({ x: 'year', y: 'value', kind: { column: 'kind', categories: { a: {} }, legend: false, fromData: false }, g: { column: 'g', legend: false } });
+        expect((await run(['migrate', '--check', path.join(dir, 'c')])).code).toBe(0);
     });
 
     // the proof of the migration (docs/plan-6.0.md, section 5): the corpus

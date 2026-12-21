@@ -1472,7 +1472,7 @@ describe('radar charts', () => {
             hover: { title: '<b>{title}</b> <i>{info}</i>', row: '{c}: {y}' } });
         def.dims.x = { column: 'year', type: 'categorical', scale: { type: 'point', padding: 0 } };
         def.dims.y = { column: 'value', type: 'numeric', domain: [0, 4], hover: {} };
-        def.dims.info = { column: 'other', type: 'categorical', fromData: true, hover: {} };
+        def.dims.info = { column: 'other', type: 'categorical', fromData: 'ascending', hover: {} };
         def.marks = { type: 'line', by: 'c', curve: 'linearClosed' };
         const { validateDef } = await import('@/utils/validate');
         expect(validateDef(def)).toEqual([]);

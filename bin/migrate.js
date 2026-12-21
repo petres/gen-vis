@@ -10,7 +10,10 @@
 // root-most file of its chain which declares the dim and is migrated gets
 // "legend": false, if no file of the chain sets a legend of it. A chart of 5
 // without a locale and a language is drawn in de, one of 6 in en: the
-// root-most file of its chain which is migrated gets "locale": "de". `-` is a
+// root-most file of its chain which is migrated gets "locale": "de"; the
+// listed categories of a chart of 5 are all of them, of 6 the other values of
+// the data follow them: the root-most file which lists them gets
+// "fromData": false. `-` is a
 // definition of stdin, e.g. of a program which keeps its definitions
 // elsewhere (as YAML): its parents relative to the working directory.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -62,7 +65,7 @@ export const filesOf = inputs => {
  * a definition of 5 also without `$schema`.
  */
 export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) => {
-    const { migrateDef, chainLegends, chainLocale } = await import(checkModule);
+    const { migrateDef, chainLegends, chainLocale, chainCategories } = await import(checkModule);
     const given = filesOf(inputs);
     const errors = [];
     // the files read, of the inputs and the parents of their definitions
@@ -231,6 +234,32 @@ export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) =
         const at = Math.max(...['$schema', 'parent', 'data'].map(k => keys.indexOf(k))) + 1;
         target.def = Object.fromEntries([...keys.slice(0, at).map(k => [k, target.def[k]]), ['locale', 'de'], ...keys.slice(at).map(k => [k, target.def[k]])]);
         target.changes.push({ path: 'locale', message: `the locale is en by default in gen-vis 6, "locale": "de" keeps the chart${part == chart ? '' : ` ${path.relative(path.dirname(part.file), chart.file)}`} of 5` });
+    });
+    // the listed categories of the charts of 5 are all of them (6: the other
+    // values of the data follow them): "fromData": false into the root-most
+    // file of the chain which lists categories of the dim and is migrated
+    charts5.forEach(chart => {
+        const parts = chainOf(chart);
+        let closed;
+        try {
+            closed = chainCategories(parts.map(p => migratedOf(p).def));
+        } catch (error) {
+            migratedOf(chart).notes.push({ path: '', message: `the categories of the chart are not known: ${error.message}` });
+            return;
+        }
+        closed.forEach(({ dim, parts: at }) => {
+            const part = at.map(i => parts[i]).find(p => targets.includes(p));
+            if (!part) {
+                migratedOf(chart).notes.push({ path: `dims.${dim}`, message: `the other values of the data follow the listed categories in gen-vis 6, the file which lists them is not migrated: "fromData": false keeps the chart of 5` });
+                return;
+            }
+            const target = migratedOf(part);
+            const d = target.def.dims[dim];
+            if (d.fromData === false)
+                return;
+            target.def.dims[dim] = { ...d, fromData: false };
+            target.changes.push({ path: `dims.${dim}.fromData`, message: `the other values of the data follow the listed categories in gen-vis 6, "fromData": false keeps the chart${part == chart ? '' : ` ${path.relative(path.dirname(part.file), chart.file)}`} of 5` });
+        });
     });
     const results = targets.map(r => {
         const m = migratedOf(r);

@@ -238,7 +238,7 @@ describe('rendering', () => {
 
     test('categories of the data, colored by a scheme', async () => {
         const def = lineDef();
-        def.dims.c = { ...def.dims.c, fromData: true, scheme: 'Tableau10', categories: { Tirol: {} } };
+        def.dims.c = { ...def.dims.c, fromData: 'ascending', scheme: 'Tableau10', categories: { Tirol: {} } };
         const data = lineData + '\n2020,3,30,Salzburg\n2021,3,30,Salzburg';
         const el = await mount({ def, data });
         // the listed one first, the others of the data in ascending order
@@ -251,7 +251,7 @@ describe('rendering', () => {
     test('categories colored by a registered scheme, without the colors of d3', async () => {
         registerScheme('test-house', ['#111111', '#222222']);
         const def = lineDef();
-        def.dims.c = { ...def.dims.c, fromData: true, scheme: 'test-house', categories: { Tirol: {} } };
+        def.dims.c = { ...def.dims.c, fromData: 'ascending', scheme: 'test-house', categories: { Tirol: {} } };
         const data = lineData + '\n2020,3,30,Salzburg\n2021,3,30,Salzburg';
         const el = await mount({ def, data });
         // the colors in the order of the categories, again from the first one
@@ -283,7 +283,7 @@ describe('rendering', () => {
     test('registered schemes of several sizes, entry n the n colors, holes allowed', async () => {
         registerScheme('test-sizes', [null, null, ['#000002', '#000003'], undefined, ['#000004', '#000005', '#000006', '#000007']]);
         const def = lineDef();
-        def.dims.c = { ...def.dims.c, fromData: true, scheme: 'test-sizes', categories: {} };
+        def.dims.c = { ...def.dims.c, fromData: 'ascending', scheme: 'test-sizes', categories: {} };
         // the colors of the entries of the legend, in the order of the categories
         const colors = async data => Object.values((await mountVis({ def, data })).vis.store.def.dims.c.categoryProps).map(p => p.color);
         // 2 categories of the entry of 2 colors
@@ -1341,9 +1341,9 @@ describe('the order and the ranks of categories', () => {
 
     test('the newest year first and red, in the legend, the stacks and the facets', async () => {
         const def = lineDef();
-        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, fromData: true, order: 'descending', ranks: [{ color: 'red' }, { color: 'orange' }, { color: 'grey' }] };
+        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, fromData: 'ascending', order: 'descending', ranks: [{ color: 'red' }, { color: 'orange' }, { color: 'grey' }] };
         def.dims.x = { column: 'land', type: 'categorical', scale: { type: 'band' } };
-        def.dims.f = { column: 'year', type: 'categorical', fromData: true, order: 'descending' };
+        def.dims.f = { column: 'year', type: 'categorical', fromData: 'ascending', order: 'descending' };
         def.facets = { by: 'f', cols: 4 };
         def.marks = { type: 'bar', by: 'c', stack: true };
         const el = await mount({ def, data: lineData });
@@ -1700,7 +1700,7 @@ describe('fixed bugs', () => {
     test('the categories of the data of another column of a control', async () => {
         const def = lineDef();
         def.globals = { col: 'land' };
-        def.dims.c = { column: '{col}', type: 'categorical', legend: {}, hover: {}, fromData: true, scheme: 'Tableau10' };
+        def.dims.c = { column: '{col}', type: 'categorical', legend: {}, hover: {}, fromData: 'ascending', scheme: 'Tableau10' };
         def.controls = [{ type: 'radio', global: 'col', name: 'Spalte', values: [{ value: 'land', name: 'Land' }, { value: 'other', name: 'Anderer' }] }];
         const updates = [];
         const el = await mount({ def, data: lineData, 'onUpdate:state': s => updates.push(s) });
@@ -1772,7 +1772,7 @@ describe('fixed bugs', () => {
     test('a new state resets the entries of the legends of the categories of another column', async () => {
         const def = lineDef();
         def.globals = { col: 'land' };
-        def.dims.c = { column: '{col}', type: 'categorical', legend: {}, fromData: true };
+        def.dims.c = { column: '{col}', type: 'categorical', legend: {}, fromData: 'ascending' };
         def.controls = [{ type: 'radio', global: 'col', name: 'Spalte', values: [{ value: 'land', name: 'Land' }, { value: 'other', name: 'Anderer' }] }];
         const vm = createGenVis(document.body.appendChild(document.createElement('div')), { def, data: lineData });
         await rendered(vm.el);
@@ -1789,7 +1789,7 @@ describe('fixed bugs', () => {
         const def = lineDef();
         def.globals = { date: 'd1' };
         def.transform = { type: 'year', column: '{date}', as: 'yr' };
-        def.dims.c = { column: 'yr', type: 'categorical', legend: {}, fromData: true, name: "=match(@date, {d2: 'Jahr'})" };
+        def.dims.c = { column: 'yr', type: 'categorical', legend: {}, fromData: 'ascending', name: "=match(@date, {d2: 'Jahr'})" };
         def.controls = [{ type: 'radio', global: 'date', name: 'Datum', values: [{ value: 'd1', name: 'D1' }, { value: 'd2', name: 'D2' }] }];
         const data = 'year,value,land,d1,d2\n2020,1,Wien,2020-01-01,2030-01-01\n2021,2,Wien,2021-01-01,2031-01-01';
         const el = await mount({ def, data });
@@ -2017,7 +2017,7 @@ describe('histograms: the classes of a bin', () => {
             lo: { column: 'lo', type: 'numeric' },
             hi: { column: 'hi', type: 'numeric' },
             y: { column: 'count', type: 'numeric', domain: [0, 4], pad: 0 },
-            g: { column: 'g', type: 'categorical', fromData: true },
+            g: { column: 'g', type: 'categorical', fromData: 'ascending' },
         },
         marks,
     });
@@ -2366,7 +2366,7 @@ describe('grids of facets', () => {
         const def = lineDef();
         def.dims.c.categories.Salzburg = 'green';
         def.dims.g = { column: 'land', categories: { Wien: { name: 'Stadt' }, Tirol: { name: 'Land' }, Salzburg: { name: 'Land' } } };
-        def.dims.r = { column: 'other', type: 'categorical', fromData: true };
+        def.dims.r = { column: 'other', type: 'categorical', fromData: 'ascending' };
         def.facets = { by: { rows: 'c', cols: 'g' }, ...extra };
         def.dims.g = { column: 'land', categories: { Wien: { name: 'Wien' }, Tirol: { name: 'Tirol' } } };
         return def;
@@ -2428,7 +2428,7 @@ describe('grids of facets', () => {
 
     test('headers of the rows left of them, horizontal; marks of a column (facet of the dim of the columns), empty cells', async () => {
         const def = lineDef();
-        def.dims.half = { column: 'year', type: 'categorical', categories: { 2020: {}, 2021: {} } };
+        def.dims.half = { column: 'year', type: 'categorical', categories: { 2020: {}, 2021: {} }, fromData: false };
         def.facets = { by: { rows: 'c', cols: 'half' }, rowHeaders: 'left' };
         def.marks = [{ type: 'point', id: 'all', r: 2 }, { type: 'point', id: 'first', facet: { half: '2020' }, r: 2 }];
         // Wien has no value in 2021
@@ -2510,7 +2510,7 @@ describe('grids of facets: edge cases', () => {
 
     test('a step of a band scale per row: the height of the categories of the row', async () => {
         const def = gridDef({ by: { rows: 'g', cols: 'half' }, scales: { y: 'row' } });
-        def.dims.g = { column: 'group', type: 'categorical', fromData: true };
+        def.dims.g = { column: 'group', type: 'categorical', fromData: 'ascending' };
         delete def.dims.c;
         def.dims.y = { column: 'land', type: 'categorical', reverse: true, scale: { type: 'band', step: 20, padding: 0 } };
         // two categories in each facet, four in the row
@@ -2835,7 +2835,7 @@ describe('legend symbols of categories (review of 4.1)', () => {
         const values = [{ year: 2020, v: 1, c: 'A' }, { year: 2021, v: 2, c: 'A' }, { year: 2020, v: 2, c: 'B' }, { year: 2021, v: 3, c: 'B' }];
         const el = await mount({ def: { width: 500, height: 300,
             dims: { x: { column: 'year', type: 'numeric' }, y: { column: 'v', type: 'numeric' },
-                color: { column: 'c', fromData: true, legend: { position: 'top', symbol: 'rect' }, categories: { A: { symbol: null } } } },
+                color: { column: 'c', fromData: 'ascending', legend: { position: 'top', symbol: 'rect' }, categories: { A: { symbol: null } } } },
             marks: [{ type: 'line', by: 'color' }] }, data: values });
         const svg = key => !!el.querySelector(`.vis-legend-entry[data-key="${key}"] svg`);
         expect([svg('A'), svg('B')]).toEqual([false, true]);

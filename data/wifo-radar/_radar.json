@@ -107,7 +107,7 @@
         },
         "order": "order",
         "group": "group",
-        "definition": {"column": "definition", "fromData": true, "hover": {}},
-        "source": {"column": "source", "fromData": true, "hover": {}}
+        "definition": {"column": "definition", "fromData": "ascending", "hover": {}},
+        "source": {"column": "source", "fromData": "ascending", "hover": {}}
     }
 }

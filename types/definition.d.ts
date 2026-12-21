@@ -771,7 +771,7 @@ export interface Dim {
      */
     tickSpacing?: number | `=${string}` | `@${string}`;
     /**
-     * The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color; listed categories are all of them (`fromData` adds the others), without listed ones the ones of the data.
+     * The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color; the other values of the data follow them (see fromData).
      */
     categories?: {
         [k: string]: CategoryProps | string;
@@ -782,9 +782,9 @@ export interface Dim {
     scheme?: string;
     common?: CategoryProps1;
     /**
-     * The values of the column which are not in categories are categories as well, after them, in ascending order (true) or in the order of the rows ("rows", the default of a dim without listed categories).
+     * The values of the column which are not listed in categories: categories after them, in the order of the rows ("rows", the default) or ascending, or none (false: the listed ones only, the rows of others are left out).
      */
-    fromData?: boolean | 'rows';
+    fromData?: false | ('rows' | 'ascending');
     /**
      * The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first, also of their colors, the legend, the stacks and the facets; or the order of the positions of a band, point or ordinal scale by the value of a dim of their first row ({ "by": "x", "descending": true }), e.g. bars by their length, the colors of the categories stay.
      */

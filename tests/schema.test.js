@@ -83,7 +83,7 @@ describe('the schema', () => {
 
     test('the dims: a column, categories as colors, the shorthands of the scale and the axis', () => {
         expect(errors({ dims: { c: 'land', y: { column: 'value', domain: [0, '@max'], nice: true, format: ',.1f' } } })).toEqual([]);
-        expect(errors({ dims: { c: { column: 'land', categories: { Wien: '#123', Tirol: { name: 'T', color: '#456', 'stroke-width': 2 } }, scheme: 'Tableau10', common: { width: 1 }, fromData: true } } })).toEqual([]);
+        expect(errors({ dims: { c: { column: 'land', categories: { Wien: '#123', Tirol: { name: 'T', color: '#456', 'stroke-width': 2 } }, scheme: 'Tableau10', common: { width: 1 }, fromData: 'ascending' } } })).toEqual([]);
         expect(errors({ dims: { c: { column: 'land', order: 'descending', ranks: [{ color: 'red' }], fromData: 'rows' } } })).toEqual([]);
         expect(errors({ dims: { c: { legend: { symbol: 'line' } } } })).toEqual([]);
         expect(errors({ dims: { c: { legend: { symbol: { type: 'rect', size: 12, props: { rx: 0 } } } } } })).toEqual([]);

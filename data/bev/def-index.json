@@ -42,7 +42,7 @@
         },
         "land": {
             "column": "Bundesland",
-            "fromData": true,
+            "fromData": "ascending",
             "scheme": "Tableau10",
             "common": {"stroke-width": 1.5},
             "categories": {"ÖSTERREICH": {"name": "Gesamt", "color": "#000", "stroke-width": 3}},

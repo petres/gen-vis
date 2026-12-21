@@ -7,9 +7,13 @@ version, or need an alias for a while.
 
 ## Decisions
 
-- **Listed `categories` are all of them** (documented): one listed category, e.g. to give it a
-  color, leaves all other series out. The check warns of the values of no category now. Either
-  `fromData` as the default, or keep it. (Small, changes charts which rely on the closed list.)
+- **Listed `categories` are all of them** (**decided for 6.0**): the other values of the data
+  follow the listed ones (`"fromData": "rows"` is the default of a dim with categories), a closed
+  list says `"fromData": false`, `true` is `"ascending"`. One key with values which say what they
+  do, the one it had: `fromData` (the categories of the data: in the order of the rows, ascending,
+  or none). `gen-vis migrate` writes `"fromData": false` where a chart of 5 lists categories
+  without `fromData` (always: whether a value is left out needs the data), the part `v5` keeps the
+  closed list of a chart of 5. See the CHANGELOG of 6.0.0.
 - **The orientation of bars follows the written parts, not the data.** Years as numbers on `x` are an
   error of the draw ("need a width"), `x` of numbers with `y` of names is one unless `y` has a
   categorical part. Decide after the types are known and give bars of a continuous position a

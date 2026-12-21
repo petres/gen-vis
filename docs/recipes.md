@@ -239,7 +239,7 @@ value of the other entry leaves it out).
     "dims": {
         "x": "year",
         "y": {"column": "=match(@values, {index: 'index'}, 'gdp')", "format": ",.0f", "grid": true},
-        "country": {"column": "country", "fromData": true, "common": {"color": "#B8BDC4", "width": 1.5},
+        "country": {"column": "country", "fromData": "ascending", "common": {"color": "#B8BDC4", "width": 1.5},
             "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}},
         "legend": false}
     },

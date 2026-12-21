@@ -9,7 +9,7 @@
     "coord": "polar",
     "dims": {
         "x": {
-            "column": "Bundesland", "grid": true, "axis": { "padding": 4 },
+            "column": "Bundesland", "fromData": false, "grid": true, "axis": { "padding": 4 },
             "categories": {
                 "Wien": {}, "Niederösterreich": {}, "Burgenland": {}, "Steiermark": {}, "Kärnten": {},
                 "Tirol": {}, "Vorarlberg": {}, "Salzburg": {}, "Oberösterreich": {}
@@ -20,7 +20,7 @@
             "axis": { "angle": 40, "gridShape": "polygon", "format": ".2s" },
             "hover": { "format": ",.0f" }
         },
-        "year": { "column": "Jahr", "legend": {}, "categories": { "2002": "#BBD7EE", "2012": "#559BD5", "2022": "#1E4F77" } }
+        "year": { "column": "Jahr", "fromData": false, "legend": {}, "categories": { "2002": "#BBD7EE", "2012": "#559BD5", "2022": "#1E4F77" } }
     },
     "marks": [
         { "type": "line", "by": "year", "curve": "linearClosed", "stroke-width": 2.5, "highlight": { "stroke-width": 4 } },

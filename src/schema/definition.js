@@ -329,10 +329,10 @@ const definitions = {
         grid: boolean('Lines at the ticks of the axis, see axis.grid.'),
         ticks: anyOf([ref('number'), ref('none')], 'The number of the ticks of the axis, see axis.ticks.'),
         tickSpacing: ref('number', 'A tick per this many pixels, see axis.tickSpacing.'),
-        categories: map(anyOf([ref('categoryProps'), string('The color of the category.')]), 'The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color; listed categories are all of them (`fromData` adds the others), without listed ones the ones of the data.'),
+        categories: map(anyOf([ref('categoryProps'), string('The color of the category.')]), 'The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color; the other values of the data follow them (see fromData).'),
         scheme: string('The colors of the categories in their order as the prop color, a d3 scheme, e.g. Tableau10.'),
         common: ref('categoryProps', 'The props of all categories.'),
-        fromData: anyOf([{ type: 'boolean' }, constant('rows')], 'The values of the column which are not in categories are categories as well, after them, in ascending order (true) or in the order of the rows ("rows", the default of a dim without listed categories).'),
+        fromData: anyOf([constant(false), choice(['rows', 'ascending'])], 'The values of the column which are not listed in categories: categories after them, in the order of the rows ("rows", the default) or ascending, or none (false: the listed ones only, the rows of others are left out).'),
         order: anyOf([
             option(['ascending', 'descending', 'rows']),
             array(ref('key')),

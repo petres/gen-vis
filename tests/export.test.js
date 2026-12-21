@@ -317,7 +317,7 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
     const parent = () => {
         const d = def();
         d.$schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
-        d.dims.c = { column: 'land', fromData: true, legend: { symbol: null } };
+        d.dims.c = { column: 'land', fromData: 'ascending', legend: { symbol: null } };
         return d;
     };
     const child = { parent: 'parent.json', title: 'Kind', dims: { c: { scheme: 'house' } } };
@@ -340,7 +340,7 @@ describe('the merged definition of the export page (genVisExport.resolve, scheme
         const options = d => ({ width: d.width, height: d.height, title: d.title, subtitle: d.subtitle, source: d.source });
         expect(options(merged)).toEqual({ ...options(parent()), title: 'Kind' });
         expect(merged.marks).toEqual(parent().marks);
-        expect(merged.dims.c).toEqual({ column: 'land', fromData: true, legend: { symbol: null }, scheme: 'house' });
+        expect(merged.dims.c).toEqual({ column: 'land', fromData: 'ascending', legend: { symbol: null }, scheme: 'house' });
         // the y of the definition, not the normalized one
         expect(merged.dims.y).toBe('value');
         // the base of the page is removed again, the definition object is as it was

@@ -179,15 +179,15 @@ const dim = (raw, name) => {
     // a category of a text is its color
     if (isObject(m.categories))
         m.categories = Object.fromEntries(Object.entries(m.categories).map(([k, c]) => [k, typeof c == 'string' ? { color: c } : c]));
-    // the categories of a dim with a legend or the parts of categories
-    // without listed ones are the ones of the data, in the order of the
-    // rows; listed categories are all of them (`fromData` adds the others)
+    // the categories of a dim with listed ones, a legend or the parts of
+    // categories are the listed ones and then the others of the data, in the
+    // order of the rows (`"fromData": false`: the listed ones only)
     // (a legend of a dim with a scale is the legend of its colors)
     // the dates of a column written in a time format are dates (see
     // parsedDate of utils/data.js), e.g. "%Q" of milliseconds as texts
     if (typeof m.parse == 'string' && m.type === undefined)
         m.type = 'date';
-    if (m.fromData === undefined && !isObject(m.categories) && (categoryParts.some(k => m[k] !== undefined)
+    if (m.fromData === undefined && (categoryParts.some(k => m[k] !== undefined)
         || (m.legend !== undefined && m.legend !== false && !isObject(m.scale) && m.type !== 'numeric' && m.type !== 'date')))
         m.fromData = 'rows';
     return m;

@@ -1117,17 +1117,19 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
     ];
     const def = parts => ({ dims: { x: 'month', y: 'revenue', region: 'region' }, marks: { type: 'line', by: 'region' }, ...parts });
 
-    test('a listed category which is no value of its column, of all rows; not with fromData or of a parent', async () => {
+    test('a listed category which is no value of its column, of all rows, not of a parent; the values of no category of a closed list', async () => {
         const listed = def({ filter: '@region == "North"', dims: { x: 'month', y: 'revenue', region: { column: 'region', categories: { Nord: '#f00', South: '#00f' } } } });
-        expect(validateDef(listed, rows)).toEqual([
-            "dims.region.categories.Nord: 'Nord' is no value of the column 'region', the category has no rows, its values are 'North', 'South', 'East'",
-            `dims.region.categories: the listed categories are all of them, the rows of 2 values 'North', 'East' of 'region' are in none and not drawn, "fromData": "rows" adds the ones of the data`,
+        const nord = "dims.region.categories.Nord: 'Nord' is no value of the column 'region', the category has no rows, its values are 'North', 'South', 'East'";
+        // (the other values of the data follow the listed ones)
+        expect(validateDef(listed, rows)).toEqual([nord]);
+        const closed = { ...listed, dims: { ...listed.dims, region: { ...listed.dims.region, fromData: false } } };
+        expect(validateDef(closed, rows)).toEqual([nord,
+            `dims.region.categories: the listed categories are all of them ("fromData": false), the rows of 2 values 'North', 'East' of 'region' are in none and not drawn, without it the ones of the data follow the listed ones`,
         ]);
         // the filter does not count, without the rows nothing is known
         expect(validateDef({ ...listed, dims: { ...listed.dims, region: { column: 'region', categories: { North: '#f00', South: '#00f' } } } }, rows)).toEqual([]);
         expect(validateDef(listed)).toEqual([]);
-        // fromData adds the ones of the data, the listed ones may be of other data
-        expect(validateDef({ ...listed, dims: { ...listed.dims, region: { ...listed.dims.region, fromData: 'rows' } } }, rows)).toEqual([]);
+        expect(validateDef({ ...listed, dims: { ...listed.dims, region: { ...listed.dims.region, fromData: 'ascending' } } }, rows)).toEqual([nord]);
         // the categories of a parent, e.g. names of all regions, are of other data as well
         const parent = { dims: { region: { column: 'region', categories: { Nord: { name: 'N' }, North: {}, South: {}, East: {} } } } };
         const merged = await resolveParents({ ...def(), $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', parent: 'parent.json' },

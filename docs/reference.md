@@ -70,10 +70,10 @@ See [definition.md](definition.md#dims).
 | `grid` | boolean |  | Lines at the ticks of the axis, see axis.grid. |
 | `ticks` | number \| null |  | The number of the ticks of the axis, see axis.ticks. |
 | `tickSpacing` | number |  | A tick per this many pixels, see axis.tickSpacing. |
-| `categories` | map |  | The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color; listed categories are all of them (`fromData` adds the others), without listed ones the ones of the data. |
+| `categories` | map |  | The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color; the other values of the data follow them (see fromData). |
 | `scheme` | string |  | The colors of the categories in their order as the prop color, a d3 scheme, e.g. Tableau10. |
 | `common` | categoryProps |  | The props of all categories. |
-| `fromData` | boolean \| `"rows"` | rows without categories | The values of the column which are not in categories are categories as well, after them, in ascending order (true) or in the order of the rows ("rows", the default of a dim without listed categories). |
+| `fromData` | `false` \| `"rows"`, `"ascending"` | rows without categories | The values of the column which are not listed in categories: categories after them, in the order of the rows ("rows", the default) or ascending, or none (false: the listed ones only, the rows of others are left out). |
 | `order` | expression \| `"ascending"`, `"descending"`, `"rows"` \| list of key \| object | of the rows | The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first, also of their colors, the legend, the stacks and the facets; or the order of the positions of a band, point or ordinal scale by the value of a dim of their first row ({ "by": "x", "descending": true }), e.g. bars by their length, the colors of the categories stay. |
 | `ranks` | list of categoryProps \| string |  | The props of the categories by their rank in the order: of the first one, the second one, ..., the last entry is the one of all others, e.g. the newest year red; or the name of such a list of the defaults (ranks), e.g. the dashes of the lines of a house style. |
 

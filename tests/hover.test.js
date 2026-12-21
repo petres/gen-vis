@@ -783,7 +783,7 @@ describe('the total of the stacked values in the hover', () => {
         def.dims.type.hover = {};
         def.dims.type.categories = { a: {}, b: {}, n: {}, sum: {} };
         def.marks.stack = "@type != 'sum'";
-        def.dims.half = { column: 'half', type: 'categorical', fromData: true, hover: { cell: false } };
+        def.dims.half = { column: 'half', type: 'categorical', fromData: 'ascending', hover: { cell: false } };
         def.hover = { total: 'Gesamt', title: '{half}: {total}' };
         const data = 'year,value,land,type,half\n2020,5,Wien,a,H1\n2020,2,Wien,b,H1\n2020,-1,Wien,n,H1\n2020,6,Wien,sum,H1';
         const el = await mount({ def, data });

@@ -205,7 +205,7 @@ describe('sizes of the definition in pixels', () => {
 describe('data formats', () => {
     test('parquet as data, integers as categories', async () => {
         const def = lineDef();
-        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, categories: { 2020: 'red', 2021: 'blue' } };
+        def.dims.c = { column: 'year', type: 'categorical', legend: {}, hover: {}, categories: { 2020: 'red', 2021: 'blue' }, fromData: false };
         def.dims.x.column = 'month';
         const data = parquetWriteBuffer({ columnData: [
             { name: 'year', data: [2020n, 2020n, 2021n, 2021n, 2022n], type: 'INT64' },
@@ -213,7 +213,7 @@ describe('data formats', () => {
             { name: 'value', data: [1.5, 2.5, 3, null, 4], type: 'DOUBLE' },
         ] });
         const el = await mount({ def, data });
-        // 2022 has no props, it is not shown
+        // 2022 is not listed (a closed list), it is not shown
         expect(el.querySelectorAll('g.vis-mark.mark-0 path')).toHaveLength(2);
         expect(el.querySelectorAll('g.vis-mark.mark-1 circle')).toHaveLength(3);
         expect(await hover(el)).toBe(2);
@@ -289,7 +289,7 @@ describe('the values of a control of a column (review of 5.1)', () => {
     });
 
     test('the categories of the data of dates of the day first are in the order of the dates', async () => {
-        const el = await mount({ def: { dims: { x: 'd', y: 'v', c: { column: 'd', type: 'categorical', fromData: true, legend: {} } }, marks: [{ type: 'point' }] },
+        const el = await mount({ def: { dims: { x: 'd', y: 'v', c: { column: 'd', type: 'categorical', fromData: 'ascending', legend: {} } }, marks: [{ type: 'point' }] },
             data: 'd,v\n15.01.2024,1\n01.02.2024,2\n20.12.2023,3' });
         expect([...el.querySelectorAll('.vis-legend [data-key]')].map(e => e.getAttribute('data-key'))).toEqual(['20.12.2023', '15.01.2024', '01.02.2024']);
     });
