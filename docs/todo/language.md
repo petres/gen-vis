@@ -7,9 +7,6 @@ version, or need an alias for a while.
 
 ## Decisions
 
-- **A dim or a column.** A column works in channels, filter expressions and transforms, but not in
-  `by`, in filter objects or as `@ref` in the attributes of a mark: 3 of 17 first attempts failed of
-  it. One rule everywhere; `hover.columns` takes dims and should say so. (Medium.)
 - **Listed `categories` are all of them** (documented): one listed category, e.g. to give it a
   color, leaves all other series out. The check warns of the values of no category now. Either
   `fromData` as the default, or keep it. (Small, changes charts which rely on the closed list.)

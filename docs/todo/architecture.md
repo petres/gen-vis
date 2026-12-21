@@ -3,23 +3,13 @@
 From the outside review of 2026-11-12 (an architecture reviewer who had not seen the code) and the
 review of the release of 2026-11-10. Ranked by value for effort.
 
-## The variants of the controls (medium to large)
+## The variants of the controls of columns (medium)
 
-The load resolves the definition once per value of a control, one control at a time
-(`variants` of `utils/resolve.js`, `utils/load.js`), to know the parts to load (coordinate systems,
-geometries, colors). A part which only a combination of two controls needs is never loaded:
-
-```json
-"coord": "=if(@a == 'on' and @b == 'on', 'polar', 'cartesian')"
-```
-
-ends in `the mark type 'polar:line' is one of polar charts`; `store.js` keeps the coordinate system of
-before without a message. Controls of the values of a column have no variants at all.
-
-- Either: the requirements are collected from all branches of the expressions, without evaluating
-  them (medium).
-- Or: a part is loaded when a control changes to a value which needs it (large: `applyControls`
-  becomes asynchronous).
+The load resolves the definition once per value of a control, one control at a time, and reads the
+choices of its expressions as written (D7 of the review of 6.0: a part which only a combination of
+two controls needs is loaded too). Controls of the values of a column have no variants at all: a part
+which only one of their values needs is not loaded (a part is loaded when a control changes to a
+value which needs it: `applyControls` becomes asynchronous).
 
 ## The components are large closures (medium)
 
@@ -38,8 +28,6 @@ the first hover (S1), which change the same lines.
   two `checkDims` (`language.js` throws, `validate.js` warns). (Mechanical.)
 
 - **About eleven caches keyed by identity** (WeakMaps) around a layout which is computed as a whole.
-- **A lazy part is wired by hand in five places** (`utils/lazy.js`, `requirements` and `loadParts` of
-  `utils/load.js`, its registry, `vite.config.js`).
 - **The table of the props of a dim** is kept in three files.
 
 ## Later

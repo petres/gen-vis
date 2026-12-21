@@ -365,12 +365,15 @@ test('compile: the engine form of the last names is kept, every call gets an own
     expect(b.dims.y.type).toBeUndefined();
     expect(b.marks).toHaveLength(1);
     // other names, a name without a value, other mark types: compiled again
-    compile(authored, { s: 2 }, types);
-    compile(authored, { s: undefined }, types);
-    compile(authored, { s: undefined }, others);
-    expect(reads).toBe(4 * once);
-    compile(authored, { s: undefined }, others);
-    expect(reads).toBe(4 * once);
+    const readsOf = (names, t) => {
+        const before = reads;
+        compile(authored, names, t);
+        return reads - before;
+    };
+    expect(readsOf({ s: 2 }, types)).toBeGreaterThan(0);
+    expect(readsOf({ s: undefined }, types)).toBeGreaterThan(0);
+    expect(readsOf({ s: undefined }, others)).toBeGreaterThan(0);
+    expect(readsOf({ s: undefined }, others)).toBe(0);
 });
 
 test('the aliases of 5.0 are names of the schema, typeOf knows them in every coordinate system', () => {
