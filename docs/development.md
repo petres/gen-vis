@@ -444,9 +444,6 @@ and runs the marks of texts once more per layout (`textBoxes`).
 
 **Language:**
 
-- The orientation of bars follows the written parts, not the data: years as
-  numbers on `x` are an error of the draw ("need a width"); bars of a
-  continuous position need a default width (medium).
 - Two spellings of a text with values: an expression (`"=cat(@name, ': ', @y)"`)
   and a template (`"{name}: {y}"`).
 - The keys of "where": `position`, `at`, `anchor`, `place`, `side`, `layer`;

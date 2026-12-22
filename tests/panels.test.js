@@ -619,7 +619,7 @@ describe('panels in rows and columns', () => {
             expect(el.querySelector('td.vis-value[data-dim="xn"]')).toBeNull();
         });
 
-        test('bars of y0 and y1 at a number or a date of x stay vertical ones, which need a width', async () => {
+        test('bars of y0 and y1 at a number or a date of x stay vertical ones', async () => {
             const years = ['year,lo,hi', '2020,1,3', '2021,2,5', '2022,1,4'].join('\n');
             const floating = (more = {}) => ({ dims: { year: { column: 'year' } }, marks: { type: 'bar', x: 'year', y0: 'lo', y1: 'hi', ...more } });
             expect(translate(floating({ width: 8 })).marks[0].props).toMatchObject({ x: '@year:scaled', y0: '@lo:scaled', y1: '@hi:scaled' });
@@ -627,9 +627,9 @@ describe('panels in rows and columns', () => {
             // (also in a panel, of x and of a panel in a column without a dim of its own)
             const panel = translate({ dims: { x: { column: 'year' } }, panels: [{ marks: { type: 'line', y: 'hi' } }, { marks: { type: 'bar', x: 'x', y0: 'lo', y1: 'hi', width: 8 } }] });
             expect(panel.marks[1].props.x1).toBeUndefined();
-            await mount({ def: { dims: { x: { column: 'year' } }, marks: { type: 'bar', x: 'x', y0: 'lo', y1: 'hi' } }, data: years });
-            expect(errors).toEqual([expect.stringMatching(/need a 'width'/)]);
-            errors.length = 0;
+            const el = await mount({ def: { dims: { x: { column: 'year' } }, marks: { type: 'bar', x: 'x', y0: 'lo', y1: 'hi' } }, data: years });
+            expect(el.querySelectorAll('g.vis-mark rect')).toHaveLength(3);
+            expect(errors).toEqual([]);
             // horizontal ones with orient, of the horizontal value dim of a panel in a column
             expect(translate(floating({ orientation: 'horizontal' })).marks[0].props).toMatchObject({ y0: '@lo:scaled', y1: '@hi:scaled', x1: '@year:scaled' });
             expect(translate(marginal()).marks[2].props.x1).toBe('@yn:scaled');

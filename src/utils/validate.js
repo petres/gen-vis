@@ -18,7 +18,7 @@ import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { categoricalScales, defaultScaleType, dimPartExpected, dimParts, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
-import { absent, attributeNames, continuous, continuous as continuousType, convert, inferTypes, parsedDate, pieTypes, toDate } from "@/utils/data";
+import { absent, attributeNames, continuous, continuous as continuousType, convert, inferTypes, parsedDate, rowTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { authoredPath, byMessage, byProblems, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
@@ -921,8 +921,6 @@ const checkMarks = ctx => {
         if (['text', 'svg:text', 'polar:text', 'geo:text'].includes(p.type) && (!isObject(p.props) || p.props.text === undefined)
             && markTypes[p.type]?.defaults?.text === undefined)
             warn(`${path}.props.text`, `missing: the texts of a ${ctx.written?.get(i) ?? 'text'} mark are empty without it, e.g. "text": "@y" or "=format(@y, ',.0f')"`);
-        if (p.type == 'cartesian:bar' && coordName == 'cartesian')
-            checkBarBands(ctx, path, isObject(p.props) ? p.props : {});
         if (['cartesian:line', 'cartesian:area'].includes(p.type) && coordName == 'cartesian')
             checkLinePositions(ctx, i, path, isObject(p.props) ? p.props : {});
         if (p.halo !== undefined && !['boolean', 'number'].includes(typeof p.halo) && ['svg:text', 'polar:text', 'geo:text'].includes(p.type))
@@ -974,26 +972,6 @@ const scaledDim = v => scaledDimOf(v, true);
 // of the definition or of the rows (see withTypes)
 const continuousDim = m => continuousType(m) && m.interval === undefined
     && !(isObject(m.scale) && categoricalScales.includes(m.scale.type));
-
-// bars need bands: the dim of their position (x of vertical bars, y of
-// horizontal ones) is categorical, an interval of dates or they have a
-// width; the orientation follows from what the definition declares of the
-// dims, not from the rows (see horizontalOf of utils/language.js), so a
-// column of names as y beside numbers as x gives vertical bars on a
-// continuous x, which the draw refuses
-const checkBarBands = ({ dims, refuse }, path, props) => {
-    if (('x0' in props && 'x1' in props) || ('y0' in props && 'y1' in props && !('x' in props)))
-        return;
-    const horizontal = 'x1' in props && !('x' in props);
-    const [size, band, value] = horizontal ? ['height', props.y ?? '@y:scaled', props.x1] : ['width', props.x ?? '@x:scaled', props.y1 ?? '@y:scaled'];
-    const name = scaledDim(band);
-    if (size in props || !name || !Object.hasOwn(dims, name) || !continuousDim(dims[name]))
-        return;
-    const other = scaledDim(value);
-    const flip = !horizontal && other && Object.hasOwn(dims, other) && !continuousDim(dims[other]);
-    refuse(path, 'barWidth', 'bar', horizontal, name, flip ? other : null);
-};
-
 
 // a line or an area needs both positions, the dims of its channels (or the
 // ones of the axes, x and y), without one of them its path is empty
@@ -2024,10 +2002,10 @@ const checkResolved = (authored, names, rows) => {
     // an attribute references (no global or prop of the categories) a dim of
     // it, as of the load (see typedOf of utils/compile.js, columnRefs of utils/load.js)
     const known = Array.isArray(rows) ? new Set([...rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : []), ...madeColumns(authored.transform)]) : null;
-    const f = forms(authored, names, markTypes, known ? (d, n) => {
+    const f = forms(authored, names, markTypes, known ? (d, n, open) => {
         const own = new Set([...Object.keys(d.globals ?? {}), ...[d.controls ?? []].flat().map(c => c?.global),
             ...Object.values(d.dims ?? {}).flatMap(m => isObject(m) ? categoryNames(m) : [])]);
-        const typed = { ...Object.fromEntries(attributeNames(d).filter(c => known.has(c) && !own.has(c)).map(c => [c, { column: c }])), ...pieTypes(d, rows, null, n) };
+        const typed = { ...Object.fromEntries(attributeNames(d).filter(c => known.has(c) && !own.has(c)).map(c => [c, { column: c }])), ...rowTypes(d, rows, null, n, open) };
         return Object.keys(typed).length ? typed : null;
     } : null);
     const { resolved, engine, readers } = f;

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { translate, compileStrings, implicitDims, authoredPath, optionKeys, markAliases, typeOf, drawsColors } from '@/utils/language.js';
+import { translate, translated, compileStrings, implicitDims, authoredPath, optionKeys, markAliases, typeOf, drawsColors } from '@/utils/language.js';
 import { markNames } from '@/schema/definition.js';
 import { resolve } from '@/utils/resolve.js';
 import { compile, implicitOf } from '@/utils/compile.js';
@@ -145,12 +145,16 @@ describe('the language of 5.0', () => {
             numbers.forEach(y => expect(props({ zero: true }, y, { type: 'bar', height: 9 })[0]).toMatchObject({ y: '@y:scaled', x1: '@x:scaled', height: 9 }));
         });
 
-        test('bars and ticks of the thickness of the bands are horizontal, with their labels', () => {
-            numbers.forEach(x => {
-                expect(props(x, {}, { type: 'bar' })[0]).toMatchObject({ y: '@y:scaled', x1: '@x:scaled' });
-                expect(props(x, {}, { type: 'tick' })[0].x).toBe('@x:scaled');
-                expect(props(x, {}, { type: 'bar', by: 'g', stack: true }, { type: 'text', text: '@x', by: 'g', stack: true })[1].x).toBe('@x:end:scaled');
-            });
+        test('the positions whose types of the rows may change the orientation are open, of the owner of a scale', () => {
+            const open = (x, y, ...marks) => translated({ dims: { x: { column: 'a', ...x }, y: { column: 'b', ...y } }, marks }).open;
+            expect(open({ format: 'd' }, {}, { type: 'bar' })).toEqual([{ x: 'x', y: 'y', horizontal: false, values: false }]);
+            expect(open({}, {}, { type: 'bar', height: 9 })).toEqual([{ x: 'x', y: 'y', horizontal: false, values: true }]);
+            expect(open({ zero: true }, {}, { type: 'bar' })).toEqual([{ x: 'x', y: 'y', horizontal: true, values: true }]);
+            expect(open({ type: 'date' }, {}, { type: 'bar', y: 'c' })).toEqual([{ x: 'x', y: 'y', horizontal: true, values: false }]);
+            // decided by the definition
+            expect(open({}, { type: 'categorical' }, { type: 'bar' })).toEqual([]);
+            expect(open({}, {}, { type: 'bar', orientation: 'vertical' })).toEqual([]);
+            expect(open({ interval: 'month' }, {}, { type: 'bar' })).toEqual([]);
         });
 
         test('of the marks of a panel its own bars tell', () => {
@@ -315,10 +319,11 @@ describe('the dims of the channels (review of 5.0)', () => {
         const t = translate({ marks: { type: 'point', x: 'year', y: 'value' } });
         expect(t.dims).toEqual({ x: { column: 'year', hover: {} }, y: { column: 'value', hover: {} } });
         expect(t.marks[0].props).toMatchObject({ cx: '@x:scaled:center', cy: '@y:scaled:center' });
-        // another column on the axis of x without a dim x: its own scale
+        // the ends of a range without a dim x: the dim x of the column of the end, both on its scale
         const r = translate({ dims: { y: 'v' }, marks: { type: 'rule', y: 'v', x0: 'lo', x1: 'hi' } });
-        expect(r.dims.lo.scale).toBeUndefined();
-        expect(r.dims.hi.scale).toBeUndefined();
+        expect(r.dims.x.column).toBe('hi');
+        expect(r.dims.lo.scale).toEqual({ of: 'x' });
+        expect(r.dims.hi.scale).toEqual({ of: 'x' });
         expect(translate({ dims: { x: 'year', y: 'v' }, marks: { type: 'rule', y: 'v', x1: 'lo' } }).dims.lo.scale).toEqual({ of: 'x' });
     });
     test('the implicit dims of the channels, their paths and columns', () => {

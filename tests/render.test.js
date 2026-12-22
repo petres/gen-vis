@@ -1890,11 +1890,12 @@ describe('fixed bugs', () => {
         expect(names).toEqual(['b', 'a', 'n', 'm']);
     });
 
-    test('stacks of a continuous scale without width are an error', async () => {
+    test('stacked bars of a continuous scale without a width: 80% of the least distance of the values', async () => {
         const def = stackDef();
         delete def.marks.width;
         const el = await mount({ def, data: stackData });
-        expect(el.querySelector('.vis-error').textContent).toBe(`marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`);
+        expect(el.querySelector('.vis-error')).toBeNull();
+        expect(el.querySelectorAll('g.vis-mark rect').length).toBeGreaterThan(0);
     });
 
     test('the hover of a band scale shows the band under the mouse', async () => {

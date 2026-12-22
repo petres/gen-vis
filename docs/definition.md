@@ -1805,21 +1805,20 @@ dim of its column. Nested attributes are merged into the defaults, e.g.
   chart of the same angle along the radius (outwards from the inner radius,
   0 and 360° are the same angle), labels of other angles are not moved.
 - `orientation`: `horizontal` or `vertical` bars, by default horizontal ones if
-  `y` is categorical and `x` is not, or if `x` is continuous (its `type`,
-  `zero`, an open `domain` or a continuous scale) and `y` is not, e.g. a
-  column of names without a type: the bars go from 0 (or `x0`) to `x`,
-  their thickness is the band of `y`. A number format or numbers of the
-  `domain` of `x` tell the same, but not beside a `width` of the bars: `"width":
-  20` with years of the format `d` on `x` are vertical bars. An `order` by another dim and the
-  parts of a scale of categories (`groups`, `padding`, `step`) make a dim
-  categorical; `reverse`
-  and `range` leave its type to the rows. The orientation follows from the
-  dims as the definition declares them, not from the types of the rows: a
-  column of names as `y` beside a column of numbers as `x`, both without a
-  type or other parts, gives vertical bars on a continuous `x`, which fail
-  for a missing `width` (`gen-vis check` warns of it); declare
-  `"type": "categorical"` of `y`, `"zero": true` of `x` or write
-  `"orientation": "horizontal"`.
+  `y` is categorical and `x` is not: as declared, or by the rows if a dim has
+  no type, e.g. a column of names on `y` beside one of numbers on `x`. The
+  bars go from 0 (or `x0`) to `x`, their thickness is the band of `y`.
+  Numbers or dates on both are vertical bars, e.g. of years on `x`,
+  horizontal ones if `x` has `"zero": true` (and `y` no type) or the bars a
+  `height` and no `width`. The labels and points beside the bars follow. An
+  `order` by another dim and the parts of a scale of categories (`groups`,
+  `padding`, `step`) make a dim categorical; `reverse` and `range` leave its
+  type to the rows.
+- `width` of bars (`height` of horizontal ones): the pixels, by default the band
+  of their category, 80% of the period of an `interval`, and of other numbers
+  and dates 80% of the least distance of the values of the facet, e.g. of a year
+  (the domain then has the space of half of it at the ends it takes from the
+  data). `dodge` splits the same width.
 - `anchor` of texts and labels: the text beside its position, after it
   (`end`, e.g. of horizontal bars, 4 pixels to the right), before it
   (`start`), above it (`top`), below it (`bottom`), on it (`center`) or at
@@ -2835,7 +2834,7 @@ horizontal bar over the range, from 0 of x, if its `x` is the horizontal
 value dim of its panel (a dim of its own, as `ycount`, not one of
 categories or of periods, not a dim named `x`) or with `"orientation":
 "horizontal"`; otherwise it is a vertical bar from `y0` to `y1` at its x
-(which needs a `width` of a continuous x, as other bars), e.g. the range of
+e.g. the range of
 a year. Such horizontal bars are neither stacked nor dodged (the check
 warns). The scale of a row (of a column) is the one of the panel of its
 dim, of its stacks and its `zero`, e.g. of stacked bars beside a line. The

@@ -1,4 +1,4 @@
-export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, attributeNames, updateDataValues, distinctValues, usedColumns, columnValues, pieTypes };
+export { absent, columnNames, oddValues, sourceRows, groupBy, inferTypes, inferType, keptRows, rowFilter, filterRows, withoutConditions, parseData, dataFormat, dataType, dataFormats, isBinary, prepareData, updateData, convert, continuous, filter, stack, categoryOrder, toDate, dateReader, parsedDate, toNumber, addDataValues, attributeNames, updateDataValues, distinctValues, usedColumns, columnValues, rowTypes };
 
 import * as d3 from "@/utils/d3";
 import { inLanguage } from "@/utils/def";
@@ -1396,14 +1396,18 @@ const inferTypes = (def, rows, columns = null, known = () => true) => {
 // of a time format, see formatType
 const typeWithout = (m, hint) => hint == 'date' ? 'date' : hint && formatType(m) != 'date' ? 'numeric' : formatType(m);
 
-// the types of the rows of the dims of the stacked arcs without one of the
-// engine's form `def` (see pieDims of utils/language.js) with their columns
-// (see typedOf of utils/compile.js), null of none: of a column of names categorical, the arcs are a rose of
-// its categories, not a pie of its values, e.g. { "x": { "column": "dir",
-// "type": "categorical" } }; none if the transforms cannot be computed,
-// e.g. of a file not loaded (the check without it)
-const pieTypes = (def, rows, files, names = {}) => {
-    const dims = pieDims(def);
+// the types of the rows of the dims without one which decide how the marks
+// of the engine's form `def` are drawn, with their columns (see typedOf of
+// utils/compile.js), null of none, e.g. { "x": { "column": "dir", "type":
+// "categorical" } }: of the angles of stacked arcs of a column of names (a rose
+// of its categories, not a pie of its values, see pieDims of utils/language.js) and of
+// the positions `open` of bars and their labels: horizontal ones of a column
+// of names on y beside one which is none on x, of numbers on both only if x has
+// the `values`, see horizontalOf there; none if the transforms cannot be
+// computed, e.g. of a file not loaded (the check without it)
+const rowTypes = (def, rows, files, names = {}, open = []) => {
+    const pies = pieDims(def);
+    const dims = [...new Set([...pies, ...open.flatMap(o => [o.x, o.y])])].filter(n => isObject(def.dims[n]));
     if (dims.length == 0 || !Array.isArray(rows) || rows.length == 0)
         return null;
     const globals = { ...def.globals, ...names };
@@ -1414,8 +1418,10 @@ const pieTypes = (def, rows, files, names = {}) => {
         return null;
     }
     // (a column template of the globals of the resolution, e.g. "{col}" of a control, see inferTypes)
-    const part = { globals, dims: Object.fromEntries(dims.map(n => [n, { column: def.dims[n].column }])) };
+    const part = { globals, dims: Object.fromEntries(dims.map(n => [n, pies.includes(n) ? { column: def.dims[n].column } : { ...def.dims[n] }])) };
     inferTypes(part, rows, columns);
-    const typed = Object.fromEntries(dims.filter(n => part.dims[n].type == 'categorical').map(n => [n, { column: def.dims[n].column, type: 'categorical' }]));
-    return Object.keys(typed).length > 0 ? typed : null;
+    const isNames = n => part.dims[n]?.type == 'categorical';
+    const flipped = open.filter(o => o.horizontal != (!isNames(o.x) && (isNames(o.y) || o.values))).map(o => o.horizontal || isNames(o.y) ? o.y : o.x);
+    const typed = [...pies.filter(isNames), ...flipped].filter(n => def.dims[n].type === undefined);
+    return typed.length > 0 ? Object.fromEntries(typed.map(n => [n, { column: def.dims[n].column, type: part.dims[n].type }])) : null;
 };

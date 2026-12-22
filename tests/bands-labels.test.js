@@ -346,3 +346,79 @@ describe('labels inside the bands of areas (place: {in}) (review of 5.2)', () =>
         expect(warnings(def({ column: 'n' }, {}, { by: undefined }))).toEqual([`marks[1].place.in: a label per group of the mark in the band of the same categories of 'areas': without one of its dims of "by" (t) one label in its first band`]);
     });
 });
+
+describe('bars of any types of their positions', () => {
+    const rects = el => [...el.querySelectorAll('g.vis-mark rect')].map(r => Object.fromEntries(['x', 'y', 'width', 'height'].map(k => [k, Number(r.getAttribute(k))])));
+    const data = 'year,name,v,g\n2018,Wien,3,a\n2019,Tirol,5,a\n2020,Graz,4,a\n2018,Wien,2,b\n2019,Tirol,1,b\n2020,Graz,6,b';
+    const one = data.split('\n').slice(0, 4).join('\n');
+    const draw = async (dims, marks, rows = one) => rects(await mount({ def: { width: 400, height: 240, margins, dims, marks }, data: rows }));
+    const horizontal = rs => rs.every(r => r.x == rs[0].x) && new Set(rs.map(r => r.width)).size == rs.length;
+
+    test('a column of names on y beside numbers on x: horizontal ones, as with its type', async () => {
+        const declared = await draw({ x: 'v', y: { column: 'name', type: 'categorical' } }, { type: 'bar' });
+        expect(horizontal(declared)).toBe(true);
+        for (const x of ['v', { column: 'v', format: '.1f' }, { column: 'v', zero: false }, { column: 'v', domain: [0, 10] }])
+            expect(horizontal(await draw({ x, y: 'name' }, { type: 'bar' })), JSON.stringify(x)).toBe(true);
+        expect(await draw({ x: 'v', y: 'name' }, { type: 'bar' })).toEqual(declared);
+        expect(errors).toEqual([]);
+    });
+
+    test('years as numbers and dates on x: vertical ones of 80% of a year, within the plot', async () => {
+        for (const x of ['year', { column: 'year', format: 'd' }, { column: 'year', type: 'numeric' }, { column: 'year', nice: true }, { column: 'year', type: 'date' }]) {
+            const rs = await draw({ x, y: 'v' }, { type: 'bar' });
+            expect(rs).toHaveLength(3);
+            const step = rs[1].x - rs[0].x;
+            expect(rs[0].width/step, JSON.stringify(x)).toBeCloseTo(0.8, 1);
+            expect(rs[0].x).toBeGreaterThanOrEqual(0);
+            expect(rs[2].x + rs[2].width).toBeLessThanOrEqual(350);
+        }
+        // of a width by hand the domain is as it was
+        const [first] = await draw({ x: 'year', y: 'v' }, { type: 'bar', width: 20 });
+        expect(first.width).toBe(20);
+        expect(first.x).toBeLessThan(10);
+    });
+
+    test('the smallest distance of uneven years, one value alone, a log scale', async () => {
+        const uneven = await draw({ x: 'year', y: 'v' }, { type: 'bar' }, 'year,v\n2000,1\n2010,2\n2011,3');
+        expect((uneven[2].x - uneven[1].x)*0.8).toBeCloseTo(uneven[0].width, 5);
+        const [single, ...none] = await draw({ x: 'year', y: 'v' }, { type: 'bar' }, 'year,v\n2000,1');
+        expect(none).toEqual([]);
+        expect(single.width).toBeCloseTo(350*0.8, 5);
+        const log = await draw({ x: { column: 'year', scale: { type: 'log' } }, y: 'v' }, { type: 'bar' }, 'year,v\n1,1\n10,2\n100,3');
+        expect(new Set(log.map(r => Math.round(r.width))).size).toBe(1);
+        expect(log[0].width).toBeGreaterThan(50);
+        expect(errors).toEqual([]);
+    });
+
+    test('dodged and stacked ones of a year, a height by hand', async () => {
+        const dodged = await draw({ x: 'year', y: 'v', g: 'g' }, { type: 'bar', by: 'g', dodge: true }, data);
+        expect(dodged).toHaveLength(6);
+        expect(dodged[3].x - dodged[0].x).toBeCloseTo(dodged[0].width, 5);
+        expect(dodged[0].width).toBeGreaterThan(30);
+        expect(new Set((await draw({ x: 'year', y: 'v', g: 'g' }, { type: 'bar', by: 'g', stack: true }, data)).map(r => Math.round(r.x))).size).toBe(3);
+        const lying = await draw({ x: 'v', y: 'year' }, { type: 'bar', height: 9 });
+        expect(horizontal(lying)).toBe(true);
+        expect(lying[0].height).toBe(9);
+    });
+
+    test('the orientation follows the columns of a control', async () => {
+        const def = { width: 400, height: 240, margins, globals: { by: 'name' }, controls: [{ type: 'radio', global: 'by', values: ['name', 'year'] }],
+            dims: { x: 'v', y: '{by}' }, marks: { type: 'bar' } };
+        expect(horizontal(rects(await mount({ def, data: one })))).toBe(true);
+    });
+});
+
+test('a range of a chart without the dim of its axis makes it, bars, areas, rules and rects are on its scale', async () => {
+    const data = 'year,lo,hi\n2020,1,3\n2021,2,5\n2022,1,4';
+    for (const type of ['bar', 'area', 'rule', 'rect'])
+        for (const dims of [{ x: 'year' }, { x: 'year', lo: 'lo', hi: 'hi' }]) {
+            const el = await mount({ def: { width: 400, height: 240, margins, dims, marks: { type, y0: 'lo', y1: 'hi' } }, data });
+            expect(el.querySelectorAll('.vis-axis-left .tick').length, type).toBeGreaterThan(2);
+            expect(el.querySelectorAll('g.vis-mark rect, g.vis-mark path, g.vis-mark line').length, type).toBeGreaterThan(0);
+        }
+    expect(errors).toEqual([]);
+    expect(validateDef({ dims: { x: 'year' }, marks: { type: 'bar', y0: 'lo', y1: 'hi' } }, [{ year: 2020, lo: 1, hi: 3 }])).toEqual([]);
+    // the columns are checked
+    expect(validateDef({ dims: { x: 'year' }, marks: { type: 'bar', y0: 'lo', y1: 'hgh' } }, [{ year: 2020, lo: 1, high: 3 }])).toEqual([
+        "marks[0].y1: no dim and no column 'hgh' in the data, did you mean 'high'?"]);
+});

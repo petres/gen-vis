@@ -1,13 +1,13 @@
 export { valueFormat, resolveUrl, clearCache, resolveParents, parentsOf, readDef, requirements, filesOf, raw, geoParts, loadGeo, load, fetchData };
 
 
-import { addDataValues, attributeNames, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, pieTypes, prepareData, sourceRows, toDate, usedColumns } from "@/utils/data";
+import { addDataValues, attributeNames, columnNames, updateDataValues, dataFormat, dataType, distinctValues, inferTypes, oddValues, parseData, rowTypes, prepareData, sourceRows, toDate, usedColumns } from "@/utils/data";
 import { timeFormat } from "@/utils/formats";
 import { applyTransforms, dateColumns, loadTransforms, madeColumns } from "@/utils/transform";
 import { applyResolved, languageOf, mergeAll, prepareDef } from "@/utils/def";
 import { fillTemplate } from "@/utils/templates";
 import { authoredPath, pieDims } from "@/utils/language";
-import { compile, implicitOf, typedOf } from "@/utils/compile";
+import { compile, implicitOf, openOf, typedOf } from "@/utils/compile";
 import { namesOf, possible } from "@/utils/resolve";
 import { applyGlobals, applyState, shownOf, snapshot, userControls } from "@/utils/state";
 import { checkLocale, getLocale, loadLocale } from "@/utils/locale";
@@ -454,7 +454,7 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
         }
     };
     // (an own copy, see compile, it is changed by prepare), again with the
-    // types of the rows (`typedOf` of `authored`, see pieTypes)
+    // types of the rows (`typedOf` of `authored`, see rowTypes)
     const build = () => engine(() => compile(authored, namesOf(authored), markTypes));
     // the check of the definition (as written) with the rows, e.g.
     // of years as dates, see load, it is loaded meanwhile
@@ -463,12 +463,12 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
     return { url, defOrg: build(), authored, validate, build };
 };
 
-// a definition as written which has arcs in a branch of its expressions
-// another value of the globals chooses (see possible of utils/resolve.js),
-// stacked arcs of a column of names are a rose, see pieTypes
-const mayArc = (written, globals) => {
+// a definition as written which has marks of a `type` in a branch of its
+// expressions another value of the globals chooses (see possible of utils/resolve.js),
+// e.g. stacked arcs of a column of names are a rose, see rowTypes
+const mayDraw = (written, globals, type) => {
     const { marks, chosen, switched, at } = possible(written, globals);
-    return marks().filter(m => chosen(m) || switched(m.type)).some(m => at(m, 'type').some(t => typeof t == 'string' && /(^|:)arc$/.test(t)));
+    return marks().filter(m => chosen(m) || switched(m.type)).some(m => at(m, 'type').some(t => typeof t == 'string' && type.test(t)));
 };
 
 // the rows of the data of the attribute or of the url of the definition,
@@ -684,11 +684,14 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     await validate(rows);
     let ready;
     try {
-        // a stacked arc of a column of names is a rose, of the types of the
-        // rows of every resolution (see typedOf), of the load translated
-        // again, of a definition which has arcs in any branch (see possible)
-        if (pieDims(defOrg).length > 0 || mayArc(authored, globals)) {
-            authored[typedOf] = (d, names) => pieTypes(d, rows, files, names);
+        // a stacked arc of a column of names is a rose, bars along one are
+        // horizontal, of the types of the rows of every resolution (see
+        // typedOf), of the load translated again, of a definition which has
+        // arcs in any branch, or bars and globals (see possible)
+        const typer = (d, names, open) => rowTypes(d, rows, files, names, open);
+        if (pieDims(defOrg).length > 0 || mayDraw(authored, globals, /(^|:)arc$/) || typer(defOrg, globals, defOrg[openOf])
+            || (Object.keys(defOrg.globals ?? {}).length > 0 && mayDraw(authored, globals, /(^|:)(bar|tick)$/))) {
+            authored[typedOf] = typer;
             defOrg = build();
         }
         const options = { symbols: symbolDefaults(chartDefaults), ranks: rankDefaults(chartDefaults), markTypes };
@@ -698,7 +701,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         const refs = columnRefs(ready.prepared, rows, ready.columns);
         if (refs.length) {
             const typed = authored[typedOf];
-            authored[typedOf] = (d, names) => ({ ...Object.fromEntries(refs.map(n => [n, { column: n }])), ...typed?.(d, names) });
+            authored[typedOf] = (d, names, open) => ({ ...Object.fromEntries(refs.map(n => [n, { column: n }])), ...typed?.(d, names, open) });
             defOrg = build();
             ready = prepare(defOrg, authored, rows, files, state, globals, options);
         }

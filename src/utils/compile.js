@@ -1,4 +1,4 @@
-export { compile, forms, implicitOf, typedOf };
+export { compile, forms, implicitOf, openOf, typedOf };
 
 import { translated, checkDims, typedDims } from '@/utils/language';
 import { normalize } from '@/utils/normalize';
@@ -20,20 +20,23 @@ import { resolve } from '@/utils/resolve';
  * see missingColumns of utils/load.js.
  */
 const implicitOf = Symbol('implicit');
+// (and the dims of the positions of marks whose orientation the rows may change, see horizontalOf of utils/language.js)
+const openOf = Symbol('open');
 // the types of dims without one which the rows decide, e.g. { "x": {
 // "column": "dir", "type": "categorical" } } of a stacked arc of a column of
 // names (see pieDims of utils/language.js): a function of the engine's form
-// of a resolution of the definition as written (see pieTypes), set by the
-// load once the rows are there, compile translates every resolution with
+// of a resolution of the definition as written (see rowTypes), set by the
+// load once the rows are there (and of bars of a column of names, see `open` of
+// translated), compile translates every resolution with
 // its types (they may differ by the globals, e.g. a column of a control)
 const typedOf = Symbol('typed');
 
 // the translation of a definition resolved with the names of its globals
 // `names` (see translated of utils/language.js), again with the types of
-// the rows of its dims (`typer(def, names)`, see typedOf, pieTypes of utils/data.js) if they decide one
+// the rows of its dims (`typer(def, names, open)`, see typedOf, rowTypes of utils/data.js) if they decide one
 const typedTranslation = (resolved, typer, names) => {
     const out = translated(resolved);
-    const typed = typer ? typer(out.def, names) : null;
+    const typed = typer ? typer(out.def, names, out.open) : null;
     return typed ? translated(typedDims(resolved, typed)) : out;
 };
 
@@ -59,10 +62,10 @@ const keyOf = names => JSON.stringify(names, function (k, v) {
  */
 const forms = (authored, names, markTypes, typer = authored[typedOf], check) => {
     const resolved = resolve(authored, names);
-    const { def: engine, implicit, readers } = typedTranslation(resolved, typer, names);
+    const { def: engine, implicit, readers, open } = typedTranslation(resolved, typer, names);
     if (check)
         checkDims(engine);
-    return { resolved, engine, implicit, readers, def: normalize(engine, { markTypes }) };
+    return { resolved, engine, implicit, readers, open, def: normalize(engine, { markTypes }) };
 };
 
 /**
@@ -95,11 +98,12 @@ const compile = (authored, names, markTypes) => {
     const entry = keptOf(authored, markTypes);
     let last = entry.last;
     if (last?.key !== key) {
-        const { def, implicit } = forms(authored, names, markTypes, undefined, true);
+        const { def, implicit, open } = forms(authored, names, markTypes, undefined, true);
         const text = JSON.stringify(def);
-        last = entry.last = { key, text, implicit: Object.freeze(implicit.map(d => Object.freeze(d))) };
+        last = entry.last = { key, text, implicit: Object.freeze(implicit.map(d => Object.freeze(d))), open: Object.freeze(open) };
     }
     const def = JSON.parse(last.text);
     def[implicitOf] = last.implicit;
+    def[openOf] = last.open;
     return def;
 };

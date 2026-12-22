@@ -866,24 +866,10 @@ describe('validateDef of the types of the rows', () => {
         expect(normalize(translate(def), { markTypes }).dims.value.type).toBe('numeric');
     });
 
-    test('bars on a continuous scale without a width: the dims of the orientation as declared', () => {
-        const rows = [{ land: 'Wien', wert: 2.1 }, { land: 'Tirol', wert: 1.2 }];
-        // y a column of names, x of numbers: vertical bars (nothing declares y categorical) on the continuous x
-        const def = { dims: { x: 'wert', y: 'land' }, marks: { type: 'bar' } };
-        expect(validateDef(def, rows)).toEqual([
-            `marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels; horizontal bars along 'x' need "orientation": "horizontal" or "type": "categorical" of the dim 'y' (the orientation follows from the dims as the definition declares them, not from the types of the data)`,
-        ]);
-        // declared: horizontal bars, no warning
-        expect(validateDef({ ...def, dims: { x: 'wert', y: { column: 'land', type: 'categorical' } } }, rows)).toEqual([]);
-        expect(validateDef({ ...def, dims: { x: { column: 'wert', zero: true }, y: 'land' } }, rows)).toEqual([]);
-        expect(validateDef({ ...def, marks: { type: 'bar', orientation: 'horizontal' } }, rows)).toEqual([]);
-        // a width, the classes of a bin, bars of categories: no warning
-        expect(validateDef({ ...def, marks: { type: 'bar', width: 8 } }, rows)).toEqual([]);
-        expect(validateDef({ dims: { x: 'land', y: 'wert' }, marks: { type: 'bar' } }, rows)).toEqual([]);
-        // two numeric dims: vertical bars on x, the general hint
-        expect(validateDef({ dims: { x: 'a', y: 'b' }, marks: { type: 'bar' } }, [{ a: 1, b: 2 }])).toEqual([
-            `marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`,
-        ]);
+    test('bars of any types of their positions have an orientation and a width', () => {
+        const rows = [{ land: 'Wien', wert: 2.1, jahr: 2020 }, { land: 'Tirol', wert: 1.2, jahr: 2021 }];
+        [['wert', 'land'], ['land', 'wert'], ['jahr', 'wert'], ['wert', { column: 'land', type: 'categorical' }], [{ column: 'wert', zero: true }, 'land']]
+            .forEach(([x, y]) => expect(validateDef({ dims: { x, y }, marks: { type: 'bar' } }, rows)).toEqual([]));
     });
 
     test('the scale of a dim of the type of its values', () => {
@@ -1220,8 +1206,7 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
     test('bars on a continuous position of the rows of an aggregate, stacked', () => {
         const stacked = def({ transform: [{ type: 'year', column: 'month', as: 'year' }, { type: 'aggregate', column: 'revenue', by: ['region', 'year'], op: 'sum', rows: true }],
             dims: { x: 'year', y: 'revenue', region: 'region' }, marks: { type: 'bar', by: 'region', stack: true } });
-        expect(validateDef(stacked, rows)).toEqual([
-            `marks[0]: the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`]);
+        expect(validateDef(stacked, rows)).toEqual([]);
     });
 
     test('a rule or a rect at a constant value outside of the values of its dim (of all rows), which is not drawn; not within the domain of the scale, of references or of other values on the scale', () => {

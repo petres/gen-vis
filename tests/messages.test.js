@@ -25,9 +25,9 @@ describe('the messages of the draw', () => {
     });
 
     test('an error of a mark type names the mark, also by its id', async () => {
-        const bars = { type: 'bar', id: 'bars', by: 'land' };
+        const bars = { type: 'bar', id: 'bars', by: 'land', x: '=literal(5)' };
         expect(await errorOf(def({ marks: [{ type: 'line' }, bars] })))
-            .toBe(`marks[1] ('bars'): the bars are vertical on a continuous scale (of the dim 'x'), they need a 'width' in pixels, e.g. "width": 8, a categorical dim of their position or an "interval" of dates`);
+            .toBe(`marks[1] ('bars'): the position of a bar is no value of the scale of a dim, e.g. "@x:scaled"`);
     });
 
     test('the errors of the load and of the scales name the parts of the definition, not the engine', async () => {
@@ -221,7 +221,6 @@ describe('what the draw refuses is an error of the check, in the same words', ()
         'an unknown coordinate system': def({ coord: 'polr' }),
         'a by which names no dim': def({ marks: { type: 'line', by: 5 } }),
         'an unknown locale': def({ locale: 'xx' }),
-        'bars without a width on a continuous scale': def({ marks: { type: 'bar' } }),
         'an expression which does not parse': def({ filter: '@year >= 2020 and' }),
         'an unknown function': def({ marks: [{ type: 'line', by: 'land' }, { type: 'label', text: "=fmt(@y, '.1f')" }] }),
     };

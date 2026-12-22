@@ -682,7 +682,7 @@ describe('bars and ticks of periods and of the scale of another dim (final revie
         expect(num(tick, 'y2') - num(tick, 'y1')).toBeGreaterThan(10);
         expect(errors).toEqual([]);
         await mount({ def: { width: 400, height: 200, dims: { x: { column: 'g', type: 'numeric' }, y: 'v' }, marks: { type: 'tick' } }, data: 'g,v\n1,2\n2,3' });
-        expect(errors).toEqual(['gen-vis inline definition: marks[0]: the rules have no length, e.g. ticks across a continuous y: a tick runs across the band of a categorical dim or the period of an "interval" of dates']);
+        expect(errors).toEqual(['gen-vis inline definition: marks[0]: the rules have no length, e.g. ticks across a continuous x: a tick runs across the band of a categorical dim or the period of an "interval" of dates']);
         errors.length = 0;
     });
 });

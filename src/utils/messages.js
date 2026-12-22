@@ -76,11 +76,8 @@ const texts = {
     locale: (tag, names) => `unknown locale ${quote(tag)}, expected one of ${quoted(names)} or a language of Intl, e.g. 'fr'`,
     facetsDim: () => `the facets need the dim of their categories, e.g. "by": "country"`,
     facetsCategories: (name, type) => `the facets are the categories of a dim, '${name}' has none${type ? ` (a ${type} dim)` : ''}, e.g. "type": "categorical"`,
-    // bars on a continuous position without a width, `other` a categorical
-    // dim of the values of vertical ones, which makes them horizontal
-    barWidth: (kind, horizontal, dim, other) => `the ${kind}s are ${horizontal ? 'horizontal' : 'vertical'} on a continuous scale${dim ? ` (of the dim '${dim}')` : ''}, they need a '${horizontal ? 'height' : 'width'}' in pixels`
-        + (other ? `; horizontal ${kind}s along '${dim}' need "orientation": "horizontal" or "type": "categorical" of the dim '${other}' (the orientation follows from the dims as the definition declares them, not from the types of the data)`
-            : `, e.g. "${horizontal ? 'height' : 'width'}": 8, a categorical dim of their position or an "interval" of dates`),
+    // arcs on a continuous angle
+    barWidth: kind => `the ${kind}s of a continuous scale need a categorical dim of their position (or a range of it)`,
     // a reference of an expression which names nothing at its place
     reference: (name, more) => `unknown reference ${quote(name)}${more}`,
     // a channel of a mark which is neither a dim nor a column

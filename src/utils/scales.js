@@ -68,10 +68,11 @@ const periodExtent = (s, v) => s(s.period.offset(v)) - s(v);
 
 // the width of a bar across the scale of its position at the value `v`
 // (`@x:band`): the band of a band scale, of a point scale its step without
-// its padding, of the period of a date (`interval`) 80% of it, 0 of other
-// scales
+// its padding, of the period of a date (`interval`) 80% of it, as of the
+// least distance of the values of bars of no width on a continuous scale
+// (`slot`, see makeScale), 0 of other scales
 const barBand = (s, v) => s.period ? 0.8*Math.abs(periodExtent(s, v))
-    : s.step ? s.bandwidth?.() || s.step()*(1 - s.padding()) : 0;
+    : s.step ? s.bandwidth?.() || s.step()*(1 - s.padding()) : 0.8*(s.slot ?? 0);
 
 // the position of the base of the values of a scale: of 0, or of the end of
 // the range nearest to it if 0 is outside the domain (e.g. a fixed one), of
@@ -344,8 +345,11 @@ const valuesOf = (name, dim, rows, stackOf, also = [], log = false, alsoStacks =
  * dims of the definition (`allDims`), e.g. dates of a scale of another dim.
  * The values of the domain are the ones of `domainRows` if given, e.g. the
  * rows of `domainIgnores` (see layout.js), with their stacks `domainStackOf`.
+ * Of the position of bars without a width (`slotted`, see slottedDims of
+ * layout.js) a continuous scale has a `slot`, the least distance of its values in
+ * pixels, and the ends of the domain have the space of half of it.
  */
-const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf, also = [], alsoStacks = [], allDims, domainRows, domainStackOf } = {}) => {
+const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf, also = [], alsoStacks = [], allDims, domainRows, domainStackOf, slotted = false } = {}) => {
     const scaleDef = dim.scale;
     const ranges = coord.ranges ?? {};
     // the end of a cyclic range is its start, e.g. of the angles of a circle
@@ -366,6 +370,12 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
         extent = [extent[0], +period.offset(extent[1])];
     else if (!period && dim.interval !== undefined && dim.type == 'date' && ['time', 'utc'].includes(scaleDef.type))
         throw fail(`dims.${name}.interval`, 'interval', dim.interval);
+    // the values of the slots of bars, of one value 1 (a day) around it
+    const slots = slotted && !period && extent && continuous(dim) ? found.values : null;
+    if (slots && !log) {
+        const half = (d3.min(slots.slice(1), (v, i) => v - slots[i]) ?? (dim.type == 'date' ? 864e5 : 1))/2;
+        extent = [extent[0] - half, +extent[1] + half];
+    }
     // the extent of the data includes the values of `include`, e.g. 0 or
     // 100, around `center` it is symmetric, e.g. of 0 of changes
     // a value of the definition as the ones of the data, e.g. a date or a category as a string
@@ -492,7 +502,7 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
         // pad), without the 2% of a position, e.g. the start of the first year
         const niceDate = dim.type == 'date' && ['time', 'utc'].includes(scaleDef.type);
         const rel = pad ? [domain[0] === null ? -pad[0] : 0, domain[last] === null ? pad[1] ?? pad[0] : 0]
-            : scaleDef.domainAbs || cyclic || period || !scaleDef.orientation || (niceDate && scaleDef.nice) ? [0, 0] : [domain[0] === null ? -0.02 : 0, domain[last] === null ? 0.02 : 0];
+            : scaleDef.domainAbs || cyclic || period || (slots && !log) || !scaleDef.orientation || (niceDate && scaleDef.nice) ? [0, 0] : [domain[0] === null ? -0.02 : 0, domain[last] === null ? 0.02 : 0];
         const domainAbs = scaleDef.domainAbs ?? [0, 0];
 
         // the ends taken from the data, `nice` rounds them
@@ -580,6 +590,8 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
     }
 
     s.domain(domain);
+    if (slots)
+        s.slot = d3.min(slots.slice(1), (v, i) => Math.abs(s(v) - s(slots[i]))) ?? Math.abs(s.range()[1] - s.range()[0]);
     // every scale has the nearest value, e.g. of the hover, also a continuous
     // one of the categories of the rows, e.g. of no type without values of
     // its column (none of the data), whose domain is empty

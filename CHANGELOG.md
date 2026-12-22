@@ -7,13 +7,22 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 
 ## Unreleased
 
+- **Bars of any positions draw.** Without a `width` bars at numbers or
+  dates (e.g. years as numbers) failed ("they need a 'width' in pixels"), dodged
+  ones were not drawn, without a message; they have 80% of the least
+  distance of the values by default now, and the axis the space for them.
+- **The rows tell the orientation** of bars, ticks and their labels where the
+  definition does not: a column of names on `y` beside numbers on `x` makes
+  horizontal bars without `"type": "categorical"`. Years or dates on `x` are
+  vertical bars also if `x` has a type or a `domain`.
+- Bars, areas, rules and rects of a range (`"y0": "lo", "y1": "hi"`) of a
+  chart without the dim `y` (or `x`) make it, as `"y": "hi"` does; they were not
+  drawn, or over the whole height.
 - Fixed, a regression of 6.0.0, also in definitions of 5: a number format or
-  numbers of the `domain` of `x` (e.g. years, `"format": "d"`) turned marks
-  horizontal beside a `y` without a type. Bars of a `width` in pixels failed
-  ("the bars are horizontal on a continuous scale"), the points and labels
-  of stacked areas and lines were stacked along `x`. Bars of a `height` in
-  pixels at a `y` of a number format failed the same way. Horizontal bars of
-  formatted values at a column of names stay, as of 6.0.0.
+  numbers of the `domain` of `x` (e.g. years, `"format": "d"`), or `"zero":
+  false` of it, changed the orientation beside a `y` without a type. Bars of
+  a `width` or a `height` in pixels failed, the points and labels of stacked
+  areas and lines were stacked along `x`.
 - The docs are eight files: `docs/usage.md` has the static export and the
   extensions (`docs/export.md` and `docs/extensions.md` are gone),
   `docs/development.md` the design, the gallery and what is open,

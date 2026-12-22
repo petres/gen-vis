@@ -87,7 +87,7 @@ const types = ['categorical', 'numeric', 'date'];
  * `continuous` (numbers or dates, the rows tell), undefined if the parts
  * tell nothing (the rows do, see inferTypes of utils/data.js);
  * `"zero": false` tells nothing. Without `numbers` neither do a format of
- * numbers and numbers of the domain, see horizontalOf of utils/language.js.
+ * numbers and numbers of the domain (see horizontalOf of utils/language.js).
  */
 const dimKind = (m, numbers = true) => {
     if (!isObject(m))

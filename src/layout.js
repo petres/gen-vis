@@ -224,6 +224,15 @@ const stepHeight = (store, rowsOf, scope) => {
     return Math.round(steps*step);
 };
 
+// the dims of the positions of bars of no width (or of one of their band,
+// e.g. of dodged bars), whose scale has slots if it is continuous, see
+// makeScale of utils/scales.js
+const slottedDims = def => new Set([def.marks ?? []].flat().filter(p => p.type == 'cartesian:bar').map(({ props = {} }) => {
+    const [at, size] = 'x1' in props && !('x' in props) ? ['y', 'height'] : ['x', 'width'];
+    const dim = refNames(props[at]).map(refDim).find(n => Object.hasOwn(def.dims, n));
+    return dim !== undefined && (props[size] === undefined || refNames(props[size]).includes(`${dim}:band`)) ? def.dims[dim].scale?.of ?? dim : undefined;
+}));
+
 // the rows and the positions of the stacks of the stacked dim: the ones
 // of the positions (`axis.h`) or of `stackBy` of the dim, e.g. the
 // start of the class of a bin (`lo`) of a histogram whose x are the values
@@ -415,6 +424,7 @@ const layoutGeometry = (store, parts, env, scope) => {
     const width = env.width;
     const def = parts.def;
     const { rows, stackOrder, stackOf, isStacked, stacks, entries, domains, axis } = parts;
+    const slotted = slottedDims(def);
 
     // the rows of the domain of a scale with `domainIgnores`, of the rows of
     // a facet (`key`, of a panel the one of its rows, `group`) or of all rows (undefined), null of other scales
@@ -551,7 +561,7 @@ const layoutGeometry = (store, parts, env, scope) => {
             try {
                 return makeScale(name, own ? store.panels.dimOf(store, name, own.panel) : store.dim(name), rows, { dims: z.dims, coord: store.coord, scope: z.facetScope, allDims: def.dims,
                     stackOf: of?.[name]?.stackOf ?? null, also: also(name), alsoStacks: also(name).map(n => of?.[n]?.stackOf).filter(Boolean),
-                    domainRows: domain?.rows, domainStackOf: domain?.stackOf });
+                    domainRows: domain?.rows, domainStackOf: domain?.stackOf, slotted: slotted.has(name) });
             } catch (error) {
                 throw withPath(error, `dims.${name}.scale`);
             }

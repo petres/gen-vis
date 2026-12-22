@@ -369,9 +369,12 @@ const templatedTexts = (value, globals) => typeof value == 'string' ? (value.sta
  * the radius of circles (0 of the scale, see translate), `coord` is the
  * coordinate system, a mark of a panel has its `path` and the dims of the
  * panel (`vAxis` and `hAxis`, the dims of its channels of y and x, see panelFacets),
- * `beside` are the marks as written of the same panel (or of the top level).
+ * `beside` are the marks as written of the same panel (or of the top level),
+ * `open` collects the dims of the positions of the marks whose orientation
+ * the types of the rows may change, see horizontalOf.
  */
-const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y', hAxis = 'x', beside = []) => {
+const sizeOf = (raw, size) => raw[size] ?? raw.props?.[size];
+const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y', hAxis = 'x', beside = [], open = []) => {
     if (isObject(raw) && typeof raw.type != 'string')
         throw new Error(`${path}.type: expected a mark type, e.g. "line" or "bar"${raw.type === undefined ? '' : `, not ${JSON.stringify(raw.type)}`}`
             + (raw.type === null ? ` (null of a child removes the mark of its id of a parent, there is none)` : ''));
@@ -396,6 +399,16 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     const kind = kindOf(type);
     const cartesian = coord == 'cartesian';
     const ch = (name, axis) => channelOf({ ...p, ...props }, name, dims, axis, implicit, cartesian, vAxis, hAxis);
+    // the ends of a range of a chart without the dim of their axis (of columns
+    // or of dims without a scale of their own) make it, as `y` of a column does,
+    // e.g. y of "y0": "lo", "y1": "hi", both are on its scale
+    if (cartesian)
+        [['x', hAxis], ['y', vAxis]].forEach(([c, axis]) => {
+            const v = [raw[`${c}1`], raw[`${c}0`]].find(e => typeof e == 'string' && !/^[@=]/.test(e));
+            const own = Object.hasOwn(dims, v ?? '') ? dims[v] : { column: v };
+            if (v !== undefined && raw[c] === undefined && !Object.hasOwn(dims, axis) && isObject(own) && own.scale === undefined && !own.axis)
+                dims[axis] = { ...own };
+        });
     // the dims of the positions the mark uses, e.g. of the hover by default
     ['x', 'y', 'x0', 'x1', 'x2', 'y0', 'y1', 'y2'].forEach(n => {
         const c = raw[n] !== undefined || n == 'x' || n == 'y' ? ch(n, n == 'x2' ? 'x' : n == 'y2' ? 'y' : undefined) : undefined;
@@ -436,27 +449,33 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             bands.add(c.dim);
     });
     // the bars of the positions are horizontal ones, see `orientation`: of a
-    // categorical y and an x which is not, or of a y which is not continuous
-    // (e.g. a column of names, its type follows from the rows) and an x
-    // which is, e.g. of `"zero": true`; not of an x of an `interval` (its
-    // periods are the bands of vertical bars, e.g. months, y a column of
-    // numbers of no type)
+    // categorical y and an x which is not, or of an x which is continuous by
+    // its parts, e.g. of `"zero": true`, and a y which is not; not of an x of
+    // an `interval` (its periods are the bands of vertical bars, e.g. months, y
+    // a column of numbers of no type). A number format or numbers of the domain
+    // do not tell (`numbers` of dimKind), e.g. of years on x, only beside bars
+    // of a `height` by hand. A y without a kind is `open`: a column of names
+    // makes them horizontal, one of numbers vertical, see rowTypes of utils/data.js
     // (a dim of the scale of another one, e.g. the column of the target of a
     // tick beside bars, `"scale": { "of": "x" }`, is of that one)
-    const ofDim = (d, depth = 0) => {
-        const m = d && Object.hasOwn(dims, d) ? dims[d] : undefined;
-        return depth < 8 && typeof m?.scale?.of == 'string' && m.scale.of != d ? ofDim(m.scale.of, depth + 1) ?? m : m;
+    const ownerOf = (d, depth = 0) => {
+        const of = d && Object.hasOwn(dims, d) ? dims[d]?.scale?.of : undefined;
+        return depth < 8 && typeof of == 'string' && Object.hasOwn(dims, of) ? ownerOf(of, depth + 1) : d;
     };
-    // (a number format or numbers of the domain of x are the ones of its values
-    // only beside bars, or ticks, of the thickness of the bands, not of a
-    // `width` by hand, which are vertical, e.g. at years of the format "d", and
-    // not of lines, areas and points; the ones of y not beside bars of a `height`)
-    const bars = beside.filter(b => isObject(b) && b.orientation != 'vertical' && (b.type == 'tick' || typeOf(b.type, coord) == 'cartesian:bar'))
-        .map(b => ({ ...b.props, ...b }));
-    const banding = bars.some(b => b.width === undefined && b.x0 === undefined && b.x1 === undefined);
-    const tall = bars.some(b => b.width === undefined && b.height !== undefined);
-    const horizontalOf = (x, y) => orient == 'horizontal' || (orient === undefined && y && ((centered(y.dim) && !(x && centered(x.dim)))
-        || (x && isContinuous(ofDim(x.dim), banding) && ofDim(x.dim)?.interval === undefined && !isContinuous(ofDim(y.dim), !tall) && !centered(x.dim))));
+    const ofDim = d => d && Object.hasOwn(dims, d) ? dims[ownerOf(d)] : undefined;
+    const tall = beside.some(b => isObject(b) && typeOf(b.type, coord) == 'cartesian:bar' && sizeOf(b, 'height') !== undefined && sizeOf(b, 'width') === undefined);
+    const horizontalOf = (x, y) => {
+        if (orient !== undefined || !y)
+            return orient == 'horizontal';
+        const [mx, my] = [ofDim(x?.dim), ofDim(y.dim)];
+        if (centered(y.dim) || centered(x?.dim))
+            return !centered(x?.dim);
+        const horizontal = isContinuous(mx, tall) && mx.interval === undefined && !isContinuous(my, !tall);
+        // (`values`: x is the one of the values, also if y has numbers)
+        if (mx && my && mx.interval === undefined)
+            open.push({ x: ownerOf(x.dim), y: ownerOf(y.dim), horizontal, values: tall || (mx.zero ?? mx.scale?.zero) === true });
+        return horizontal;
+    };
     // the dims of positions which are bands by the other one, see banded
     const bands = new Set();
     // a dim whose type follows from the rows, e.g. a column of names: the
@@ -1236,10 +1255,11 @@ const translated = raw => {
             delete d.fromData;
     });
     const stacks = [];
+    const open = [];
     const bases = new Set();
     const globals = new Map([...Object.keys(isObject(def.globals) ? def.globals : {}).map(g => [g, false]),
         ...(Array.isArray(def.controls) ? def.controls.map(c => c?.global).filter(g => typeof g == 'string').map(g => [g, true]) : [])]);
-    const marks = rawMarks.map((m, i) => mark(m, i, dims, coord, stacks, used, implicit, bases, globals, undefined, undefined, undefined, rawMarks));
+    const marks = rawMarks.map((m, i) => mark(m, i, dims, coord, stacks, used, implicit, bases, globals, undefined, undefined, undefined, rawMarks, open));
     // the marks of the panels after the ones of the top level, with their
     // panel and their path, the dims of their bases per panel
     const panelBases = panelList.map(() => new Set());
@@ -1261,7 +1281,7 @@ const translated = raw => {
         listOf(p.marks).forEach((m, j) => {
             // (a single mark, not a list, is the one of `marks`, as of the top level)
             const path = Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`;
-            marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v, h, listOf(p.marks)), panel: k, path });
+            marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v, h, listOf(p.marks), open), panel: k, path });
         });
         return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, width: p.width, filter: p.filter, v, h, row: rows[k], col: cols[k],
             zero: [], path: `panels[${i}]`, geo: p.geo, frame: p.frame };
@@ -1357,7 +1377,7 @@ const translated = raw => {
         out.stacks = stackTable;
     if (facets !== undefined)
         out.facets = facets;
-    return { def: out, implicit, readers: readersOf(stacks), legends };
+    return { def: out, implicit, readers: readersOf(stacks), legends, open };
 };
 
 // the conditions of a filter which all hold: the parts of an `and`, the
