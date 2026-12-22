@@ -160,6 +160,11 @@ const unclass = (node, name) => {
         node.removeAttribute('class');
 };
 
+// a node of `parent` before another one (null: after all), with its
+// transitions going on where the browser can (`moveBefore`): a node taken
+// out and put in again jumps to the props of the highlight
+const move = (parent, node, next) => parent.moveBefore ? parent.moveBefore(node, next) : parent.insertBefore(node, next);
+
 // the elements in `node` per row, in their order (the index is built once
 // per draw, at the first highlight, not per change of the hover)
 const rowIndex = node => {
@@ -176,7 +181,7 @@ const rowIndex = node => {
  * The highlight of the elements of a facet, see above: `markDefs` are the
  * marks of the definition, `nodeOf(mark)` the element of a mark, `inner`
  * the element of the marks of the facet (it gets `vis-highlighting`).
- * Returns `highlight(dataEntry, now)`: the elements of the categories of
+ * Returns `highlight(dataEntry)`: the elements of the categories of
  * the row `dataEntry` (values of the dims of the marks' `by`) are
  * highlighted, null ends it; the groups of the marks are found once, at the
  * first highlight. A highlight of the same elements changes nothing.
@@ -244,19 +249,43 @@ const highlighter = (markDefs, nodeOf, inner) => {
     // before, so a move of the pointer does not move the elements
     const raise = list => {
         const byParent = new Map();
+        list.forEach(({ parentNode: p }) => orders.has(p) || orders.set(p, [...p.childNodes]));
         list.forEach(node => byParent.set(node.parentNode, [...(byParent.get(node.parentNode) ?? []), node]));
         byParent.forEach((nodes, parent) => {
             if (!nodes.every((node, i) => node.nextSibling === (nodes[i + 1] ?? null)))
-                nodes.forEach(node => parent.appendChild(node));
+                nodes.forEach(node => {
+                    raised.add(node);
+                    move(parent, node, null);
+                });
         });
     };
+    // the raised groups back in their places at the end of the highlight,
+    // from the last one, so the next one of each is in its place; of a
+    // browser without `moveBefore` they stay: a move ends their transitions
+    const lower = () => {
+        orders.forEach((nodes, parent) => {
+            if (!parent.moveBefore)
+                return;
+            nodes = nodes.filter(n => n.parentNode === parent);
+            nodes.reduceRight((next, node) => {
+                if (raised.has(node) && node.nextSibling !== next)
+                    move(parent, node, next);
+                return node;
+            }, null);
+        });
+        orders.clear();
+        raised.clear();
+    };
 
+    // the groups raised and the nodes of their parents before, see lower
+    const raised = new Set();
+    const orders = new Map();
     // the elements and the groups marked
     let marked = new Set();
     let groups = new Set();
     let active = false;
 
-    return (dataEntry, now = false) => {
+    return dataEntry => {
         const next = selection(dataEntry);
         const targets = new Set(next.targets);
         const nextGroups = new Set(next.groups.filter(g => !targets.has(g)));
@@ -286,9 +315,9 @@ const highlighter = (markDefs, nodeOf, inner) => {
         }
         marked = targets;
         groups = nextGroups;
-        if (now)
-            next.groups.forEach(node => node.parentNode.appendChild(node));
-        else
+        if (active)
             raise(next.groups);
+        else
+            lower();
     };
 };

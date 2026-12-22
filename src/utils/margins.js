@@ -1,4 +1,4 @@
-export { autoMargins, textBoxes };
+export { autoMargins, textBoxes, ticksOf, widerMargins };
 
 import * as d3 from '@/utils/d3';
 import { axisLabels } from '@/coords/ticks';
@@ -226,6 +226,24 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             }
         });
     return margins;
+};
+
+// the labels of the ticks of the axes of continuous scales of the facets, a
+// text, to compare the ones of two sizes (the ones of categories are the same)
+const ticksOf = (store, facets) => JSON.stringify(facets.map(f => (f.axes ?? []).filter(n => f.scales[n]?.ticks && store.dim(n).axis).map(n => {
+    const { values, format } = axisLabels({ ...f, store, rows: f.rows ?? [] }, n);
+    return values.map(v => String(format(v)));
+})));
+
+// the margins `a` with the wider sides of `b` (of the margins of panels in
+// columns also of its rows and columns, see margins of utils/panels.js),
+// null if none is wider
+const widerMargins = (a, b) => {
+    let wider = false;
+    const most = (x, y) => Array.isArray(x) ? x.map((v, i) => most(v, y[i])) : typeof x == 'object' && x ? Object.fromEntries(Object.keys(x).map(k => [k, most(x[k], y[k])]))
+        : (y > x && (wider = true), Math.max(x, y));
+    const margins = most(a, b);
+    return wider ? margins : null;
 };
 
 // the length of an attribute of a text in pixels, e.g. dy of "0.35em"

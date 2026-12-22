@@ -410,7 +410,7 @@ describe('the panels after a review', () => {
             expect(warnings({ panels: [a, { ...b, marks: { type: 'bar', y: '@volume' } }] }))
                 .toEqual([expect.stringMatching(/^panels\[1\]\.marks\.y: .* name the dim, "y": "volume"$/)]);
             expect(warnings({ panels: [a, b], facets: { by: 'country', cols: 2, minWidth: 200 } })).toEqual([
-                expect.stringMatching(/^facets\.cols: the columns of the panels are the categories/), expect.stringMatching(/^facets\.minWidth: the columns of the panels/)]);
+                expect.stringMatching(/^facets\.cols: a grid of panels has its columns/), expect.stringMatching(/^facets\.minWidth: a grid of panels has its columns/)]);
             expect(warnings({ dims: { ...dims(), y: { column: 'country', scale: { type: 'band', step: 20 } } }, panels: [a, b] }))
                 .toEqual([expect.stringMatching(/^dims\.y\.scale\.step: the heights of the panels/)]);
             expect(warnings({ panels: [a, b], facets: { scales: { volume: 'col', price: 'shared', x: 'shared' } } })).toEqual([
@@ -695,12 +695,41 @@ describe('panels in rows and columns', () => {
             expect(warnings({ panels: [{ ...a, width: 2 }, { ...b, row: 0, col: 1 }] })).toEqual([]);
         });
 
-        test('col with facets.by, two panels in a cell, other weights of a row or a column', async () => {
-            expect(warnings({ panels: [a, { ...b, row: 0, col: 1 }], facets: { by: 'country' } }))
-                .toEqual([expect.stringMatching(/^panels\[1\]\.col: panels in columns and facets of a dim \(facets\.by\) do not combine/)]);
-            // (drawn without the columns of the dim, of all rows)
-            const { view: v } = await view({ ...pricesAndVolumes(), panels: [a, { ...b, row: 0, col: 1 }], facets: { by: 'country' } }, wide, 600);
-            expect(v.facets.map(f => [f.panel.id, f.rows.length])).toEqual([['price', 8], ['volume', 8]]);
+        test('panels in columns with facets.by: the categories are the rows, each of all rows of the panels', async () => {
+            const columns = (more = {}) => ({ ...pricesAndVolumes({ margins: undefined }), panels: [a, { ...b, row: 0, col: 1 }], facets: { by: 'country' }, ...more });
+            expect(warnings(columns())).toEqual([]);
+            const { view: v } = await view(columns(), wide, 600);
+            const keys = f => [f.cell.row, f.cell.col, f.cell.rowIndex, f.cell.colIndex, f.cell.rowName, f.titled];
+            expect(v.facets.map(keys)).toEqual([['AT', 'price', 0, 0, 'AT', true], ['AT', 'volume', 0, 1, 'AT', true],
+                ['DE', 'price', 1, 0, 'DE', false], ['DE', 'volume', 1, 1, 'DE', false]]);
+            // the rows of the category, a vertical scale per category, x of the column, plots of the same height
+            expect(v.facets.map(f => [...new Set(f.rows.map(r => r.country))])).toEqual([['AT'], ['AT'], ['DE'], ['DE']]);
+            expect(new Set(v.facets.map(f => f.innerHeight)).size).toBe(1);
+            expect(v.facets[0].scales.x).toBe(v.facets[2].scales.x);
+            expect(v.facets[0].scales.price).not.toBe(v.facets[2].scales.price);
+            expect([v.facets[0].outer.bottom, v.facets[2].outer.bottom]).toEqual([false, true]);
+            // a shared vertical scale is the one of the row of the panels in all categories
+            const { view: s } = await view(columns({ facets: { by: 'country', scales: 'shared' } }), wide, 600);
+            expect(s.facets[0].scales.price).toBe(s.facets[2].scales.price);
+            // two rows of panels per category, the name once
+            const { view: t } = await view(columns({ panels: [a, { ...b, row: 1, col: 1 }] }), wide, 600);
+            expect(t.facets.map(f => [f.cell.row, f.cell.part, f.cell.rowIndex, f.cell.rowName, f.empty])).toEqual([
+                ['AT', 0, 0, 'AT', false], ['AT', 0, 0, 'AT', true], ['AT', 1, 1, '', true], ['AT', 1, 1, '', false],
+                ['DE', 0, 2, 'DE', false], ['DE', 0, 2, 'DE', true], ['DE', 1, 3, '', true], ['DE', 1, 3, '', false]]);
+            const el = await mount({ def: columns(), data: wide });
+            expect([...el.querySelectorAll('.vis-facet-row-title')].map(e => e.textContent)).toEqual(['AT', 'DE']);
+            expect([...el.querySelectorAll('.vis-facet-title')].map(e => e.textContent)).toEqual([a.title, b.title]);
+            expect(warnings(columns({ facets: { by: { rows: 'country' } } }))).toEqual([]);
+            expect(warnings(columns({ facets: { by: { cols: 'country' } } }))).toEqual([expect.stringMatching(/^facets\.by\.cols: the panels are the columns of the grid/)]);
+        });
+
+        test('a shared x of panels in columns is the one of each column, of its width', async () => {
+            const { view: v } = await view({ ...pricesAndVolumes({ width: 600, margins: undefined }), panels: [{ ...a, width: 3 }, { ...b, row: 0, col: 1 }], facets: { scales: 'shared' } }, wide, 600);
+            v.facets.forEach(f => expect(Math.max(...f.scales.x.range())).toBeCloseTo(f.innerWidth, 0));
+            expect(v.facets[0].innerWidth).toBeGreaterThan(2*v.facets[1].innerWidth);
+        });
+
+        test('two panels in a cell, other weights of a row or a column', async () => {
             expect(warnings({ panels: [a, { ...b, row: 0 }] })).toEqual(["panels[1]: the cell of row 0 and column 0 is the one of panels[0], the panel is not drawn"]);
             expect(warnings({ panels: [{ ...a, height: 2 }, { ...b, row: 0, col: 1, height: 1 }] }))
                 .toEqual([expect.stringMatching(/^panels\[1\]\.height: the height of the row is the one of panels\[0\], 2/)]);

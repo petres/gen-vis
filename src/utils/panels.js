@@ -30,39 +30,43 @@ const indexes = n => [...Array(n).keys()];
  * its id, `cell.rowName` its title), the categories of the dim of the
  * columns (`columns`) its columns; of panels in columns (`col`) their
  * columns, a panel has its title above it (`name`, `titled`) and a cell
- * without a panel is empty. A cell has the rows of its column (`groups` by
+ * without a panel is empty; the categories of a dim of the facets (`blocks`)
+ * are the rows then, each of all rows of the panels (`cell.part` is the one
+ * of the panel, its `row` the category, its `col` the id of the panel). A cell has the rows of its column (`groups` by
  * their key, also its `group`, e.g. of their domains) of the `filter` of
  * its panel. Of cartesian charts and maps: the panels of a map are maps of
  * its geometry, each with its title above it (as in columns) and all rows
  * of its `filter`, a cell knows the rows of the panels with a `frame`
  * (`cell.frames`, their index and rows, see frames of coords/geo-map.js).
  */
-const cells = (store, groups, columns, panels, scope) => {
+const cells = (store, groups, columns, blocks, panels, scope) => {
     const coord = store.def.coord ?? 'cartesian';
     if (coord != 'cartesian' && coord != 'geo')
         throw new Error(`panels: the panels are plots of a cartesian chart or maps, not of the coordinate system '${coord}'`);
     const shape = shapeOf(panels);
     const many = shape.cols > 1 || coord == 'geo';
-    // (of panels in columns all rows, also of a dim of columns, the check warns)
+    // (of panels in columns all rows, without a dim of the facets)
     const list = many ? indexes(shape.cols).map(() => ({})) : columns;
     const all = many ? [...groups.values()].flat() : null;
-    const out = indexes(shape.rows).flatMap(ri => list.map((c, ci) => {
+    const out = (many && blocks || [null]).flatMap((b, bi) => indexes(shape.rows).flatMap(ri => list.map((c, ci) => {
         // (the first panel of a cell, the check warns of others)
         const k = panels.findIndex(p => shape.at(p)[0] == ri && (!many || shape.at(p)[1] == ci));
         const p = panels[k];
-        const group = JSON.stringify(['', c.key ?? '']);
-        const cell = { row: p?.id, col: many ? ci : c.key, rowName: many ? undefined : p?.title, colName: c.name, rowIndex: ri, colIndex: ci, rows: shape.rows, cols: list.length, panel: p ? k : undefined };
-        return !p ? { key: JSON.stringify([ri, ci]), rows: [], empty: true, cell } : {
-            key: JSON.stringify([ri, many ? ci : c.key ?? '']),
+        const group = JSON.stringify([b?.key ?? '', c.key ?? '']);
+        const cell = { row: b ? b.key : p?.id, col: b ? p?.id : many ? ci : c.key, rowName: b ? (ri == 0 ? b.name : '') : many ? undefined : p?.title, colName: c.name,
+            rowIndex: bi*shape.rows + ri, colIndex: ci, rows: (b ? blocks.length : 1)*shape.rows, cols: list.length, part: ri, panel: p ? k : undefined };
+        const id = b ? [b.key, ri] : [ri];
+        return !p ? { key: JSON.stringify([...id, ci]), rows: [], empty: true, cell } : {
+            key: JSON.stringify([...id, many ? ci : c.key ?? '']),
             group,
             panel: p,
             name: many ? p.title : c.name,
-            titled: many && p.title !== undefined && p.title !== null && p.title !== '',
-            rows: filterRows(all ?? groups.get(group) ?? [], p.filter, store.def.dims, scope, { columns: store.columns, path: `${p.path}.filter`, unknown: unknownOf(store) }),
+            titled: many && bi == 0 && p.title !== undefined && p.title !== null && p.title !== '',
+            rows: filterRows((b ? null : all) ?? groups.get(group) ?? [], p.filter, store.def.dims, scope, { columns: store.columns, path: `${p.path}.filter`, unknown: unknownOf(store) }),
             empty: false,
             cell,
         };
-    }));
+    })));
     if (coord == 'geo') {
         const framed = out.filter(e => e.panel?.frame);
         out.forEach(e => e.cell.frames = framed.filter(o => o !== e).map(o => ({ panel: o.cell.panel, rows: o.rows })));
@@ -103,16 +107,21 @@ const stacks = (store, entries, scope, stackOrder) => store.def.facets.panels.ma
 });
 
 // the panels share the horizontal scales in their column (`shared` of
-// `facets.scales`, all facets, or `col`), their vertical ones are their own
+// `facets.scales`, all facets, or `col`; of panels in columns, which have
+// widths of their own, always `col`), their vertical ones are their own
 // (of their heights): a scale of all facets is one of the row (the panel
 // in all columns), one of a column one per cell (the check warns of both);
-// of panels in columns the vertical scales are the ones of their row
-const sharing = (dims, shared, panels) => {
+// of panels in columns the vertical scales are the ones of their row, of
+// rows of the categories of a dim (`blocks`) a shared one the one of the
+// row of the panels in all categories (`part`)
+const sharing = (dims, shared, panels, blocks) => {
     const many = shapeOf(panels).cols > 1;
     Object.keys(dims).forEach(n => {
         const o = dims[n].scale?.orientation;
-        if (o == 'horizontal' && shared[n] != 'all')
+        if (o == 'horizontal' && (many || shared[n] != 'all'))
             shared[n] = 'col';
+        else if (o == 'vertical' && blocks && shared[n] == 'all')
+            shared[n] = 'part';
         else if (o == 'vertical' && (shared[n] == 'all' || (many && shared[n] === undefined)))
             shared[n] = 'row';
         else if (o == 'vertical' && shared[n] == 'col')
@@ -158,7 +167,10 @@ const foreign = (store, ctx) => {
  * `width` (the width of the facets less the margins of every column split
  * by the weights `width`), else the one of the grid; the margins of a cell
  * are the ones of its row (top, bottom) and its column (left, right) of
- * panels in columns (`rows` and `cols` of `margins`, see margins).
+ * panels in columns (`rows` and `cols` of `margins`, see margins). Of rows
+ * of the categories of a dim each category has the height of the
+ * definition, the plots of a row of the panels the same height in all of
+ * them (of the largest margins).
  */
 const sizes = (store, scope, margins, width, sizing) => {
     const panels = store.def.facets.panels;
@@ -176,10 +188,12 @@ const sizes = (store, scope, margins, width, sizing) => {
         const free = Math.max(0, total - edges.reduce((a, b) => a + b, 0));
         return ws.map((w, i) => [free*w/sum, edges[i]]);
     };
+    // (the rows of the grid, more than the ones of the panels of rows of categories)
+    const edge = r => of(r, 0).top + of(r, 0).bottom;
     const heights = split(sizeOf(store, evaluate(store.def.height, scope), 'height', defaultHeight), weights('height', 0, shape.rows),
-        indexes(shape.rows).map(r => of(r, 0).top + of(r, 0).bottom)).map(([h, m]) => Math.round(h) + m);
+        indexes(shape.rows).map(r => Math.max(...indexes(many && margins.rows ? margins.rows.length/shape.rows : 1).map(b => edge(b*shape.rows + r))))).map(([h]) => Math.round(h));
     const widths = many ? split(width, weights('width', 1, shape.cols), indexes(shape.cols).map(c => of(0, c).left + of(0, c).right)).map(([w, m]) => w + m) : [];
-    return cell => sizing(heights[cell.rowIndex], widths[cell.colIndex], of(cell.rowIndex, cell.colIndex));
+    return cell => sizing(heights[cell.part] + edge(cell.rowIndex), widths[cell.colIndex], of(cell.rowIndex, cell.colIndex));
 };
 
 /**
@@ -197,14 +211,14 @@ const margins = (store, facets, given, texts, stepped) => {
     const hidden = (f, n) => {
         const i = store.dim(n).axis;
         const across = ['left', 'right'].includes(i?.position) ? 'row' : 'col';
-        return ['all', across].includes(f.sharing[n]) && f.outer[i?.position] === false && (!i.title || store.def.facets.axisTitles == 'outer');
+        return ['all', across, across == 'row' && 'part'].includes(f.sharing[n]) && f.outer[i?.position] === false && (!i.title || store.def.facets.axisTitles == 'outer');
     };
     const drawn = facets.filter(f => !f.empty).map(f => ({ ...f, axes: f.axes.filter(n => !hidden(f, n)) }));
     const of = (key, n, sides) => indexes(n).map(i => {
         const m = autoMargins(store, drawn.filter(f => f.cell[key] == i), given, texts, stepped);
         return Object.fromEntries(sides.map(k => [k, m[k]]));
     });
-    return { ...autoMargins(store, drawn, given, texts, stepped), rows: of('rowIndex', shape.rows, ['top', 'bottom']), cols: of('colIndex', shape.cols, ['left', 'right']) };
+    return { ...autoMargins(store, drawn, given, texts, stepped), rows: of('rowIndex', facets[0].cell.rows, ['top', 'bottom']), cols: of('colIndex', shape.cols, ['left', 'right']) };
 };
 
 // the dim of a panel, with the `zero` of the bars of the panel, e.g. of y of

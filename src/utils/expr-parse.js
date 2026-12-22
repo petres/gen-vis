@@ -176,14 +176,18 @@ const tokenize = (text, start, fail) => {
  * The expression (the JSON form of expr.js) of its text, e.g. { "+": ["@a",
  * 1] } of "@a + 1" or "=@a + 1", "@a" of "@a". An error names the text and
  * the position (from 0) of the problem, e.g. `expression "@a +": unexpected
- * end at 4`.
+ * end at 4`. With a list `problems` the ones after which the rest can be
+ * read, e.g. an unknown function, are added to it (their messages), not
+ * thrown, so the check names all of them.
  */
-const parseExpression = text => {
+const parseExpression = (text, problems = null) => {
     if (typeof text != 'string')
         throw new Error(`expression ${JSON.stringify(text)}: no text`);
+    const messageOf = (message, pos) => `expression ${JSON.stringify(text)}: ${message} at ${pos}`;
     const fail = (message, pos) => {
-        throw new Error(`expression ${JSON.stringify(text)}: ${message} at ${pos}`);
+        throw new Error(messageOf(message, pos));
     };
+    const problem = problems ? (message, pos) => problems.push(messageOf(message, pos)) : fail;
     const tokens = tokenize(text, text.startsWith('=') ? 1 : 0, fail);
     let i = 0;
     let depth = 0;
@@ -309,14 +313,14 @@ const parseExpression = text => {
     const call = (t, raw) => {
         const name = t.value;
         if (!callable.has(name))
-            fail(`unknown function "${name}"`, t.pos);
+            problem(`unknown function "${name}"`, t.pos);
         next();
         // the argument of literal is data, the first one of var a name
         const args = items(')', index => ternary(raw || name == 'literal' || (name == 'var' && index == 0)));
         if (name != 'literal')
             return { [name]: args };
         if (args.length != 1)
-            fail('expected one argument of literal', t.pos);
+            problem('expected one argument of literal', t.pos);
         return { literal: args[0] };
     };
     // the key of an object: a word, a number (as its text, e.g. "1" of 1.0)

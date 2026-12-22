@@ -415,7 +415,7 @@ more). A done item leaves this list and gets its line in the CHANGELOG.
   Architecture); S10 a canvas for many marks (drawing and the browser's
   layout are 66–76 % of the warm mount of 5,000 bars and 20,000 points;
   large, a feature). Z11: the Inter fonts stay in the package.
-- The first load is 112.7 kB gzip, the target was ≤ 108 kB: the checks of
+- The first load is 113.7 kB gzip, the target was ≤ 108 kB: the checks of
   E1 and the shared messages cost about 0.9 kB of it.
 
 **Architecture:**
@@ -452,7 +452,6 @@ and runs the marks of texts once more per layout (`textBoxes`).
 - The text of `label` is larger than the labels of the ticks.
 - A dim of `type: "date"` with a band scale is an error; a band per date
   works only as categories (medium, a design question).
-- The check reports only the first error of an expression.
 - Implementations outside this package (the Python and R packages of WIFO,
   if they parse the string syntax themselves) need the chains of mixed
   comparisons: the cases are in `spec/expressions/syntax.json`.
@@ -460,7 +459,6 @@ and runs the marks of texts once more per layout (`textBoxes`).
 **Panels** (`definition.md`, "Panels"; option A of the study of 2026-12-13,
 panels as a direction of the grid of the facets):
 
-- panels in columns together with `facets.by`, e.g. a marginal plot per country;
 - a hover of a panel which is not of its value dim, the ruler of a hover of
   points or of the crossing of the pointer;
 - stacked horizontal bars over a range (`stack` of bars of `y0`, `y1`);

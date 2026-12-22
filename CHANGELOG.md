@@ -18,11 +18,31 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 - Bars, areas, rules and rects of a range (`"y0": "lo", "y1": "hi"`) of a
   chart without the dim `y` (or `x`) make it, as `"y": "hi"` does; they were not
   drawn, or over the whole height.
+- **Panels in columns with `facets.by`**: the categories are the rows, e.g.
+  the series of every country and its distribution beside it
+  ([Panels](docs/definition.md#panels-in-rows-and-columns)); the dim was
+  ignored.
+- **The check names all mistakes in expressions**, also several of one, and
+  checks the rest of the definition; it stopped at the first one. It also
+  names a format of numbers of a column of names and a range (`y0`, `y1`) of a
+  stacked mark, which the stack replaces.
+- Fixed: the labels of an axis were cut if the ticks of the final size had
+  more digits than the ones the automatic margins were measured of (e.g.
+  0.05 instead of 0.1).
+- Fixed: `highlight.transition` of the elements which move to the front (e.g.
+  all lines but the last one) jumped instead of fading in; after the
+  highlight they are in their order again (in browsers with `moveBefore`).
+- Fixed: plots beside a legend kept their width when a control changed the
+  texts of the legend; the entries of a legend whose side depends on the
+  width moved at their first highlight.
+- Fixed: a format of numbers made "NaN" of names, they stay as they are now;
+  `"scales": "shared"` cut panels in columns of different widths.
 - Fixed, a regression of 6.0.0, also in definitions of 5: a number format or
   numbers of the `domain` of `x` (e.g. years, `"format": "d"`), or `"zero":
   false` of it, changed the orientation beside a `y` without a type. Bars of
   a `width` or a `height` in pixels failed, the points and labels of stacked
   areas and lines were stacked along `x`.
+- The first load is 113.7 kB gzip (6.0.0: 112.7 kB).
 - The docs are eight files: `docs/usage.md` has the static export and the
   extensions (`docs/export.md` and `docs/extensions.md` are gone),
   `docs/development.md` the design, the gallery and what is open,

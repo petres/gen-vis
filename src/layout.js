@@ -3,7 +3,7 @@ export { layout, axisNames, drawnStack, stacks, facetDims, stacksOf, allStacks }
 import { categoryOrder, continuous, filter, filterRows, groupBy, keptRows, stack, withoutConditions } from "@/utils/data";
 import { evaluate, isOperator, refNames } from "@/utils/expr";
 import { isObject } from "@/utils/values";
-import { autoMargins, textBoxes } from "@/utils/margins";
+import { autoMargins, textBoxes, ticksOf, widerMargins } from "@/utils/margins";
 import { logProblems, makeScale } from "@/utils/scales";
 import { facetBy } from "@/utils/normalize";
 import { markPath, sizeOf, warnOnce, withPath } from "@/utils/warn";
@@ -137,7 +137,8 @@ const facetDim = (store, part, d) => {
  * categories, also of the combinations without rows (`empty`, a box of
  * the size of a facet), each with its `cell`: the keys, the names and the
  * indexes of its row and column. Without categories with rows none. The
- * rows of a grid of panels are the panels, see cells of utils/panels.js.
+ * rows or the columns of a grid of panels are the panels, see cells of
+ * utils/panels.js.
  */
 const gridEntries = (store, rows, grid, scope) => {
     const groups = new Map(groupBy(rows, facetDims(store.def)).map(g => [facetKey(store.def, g.group), g.entries]));
@@ -150,7 +151,7 @@ const gridEntries = (store, rows, grid, scope) => {
     };
     const colKeys = keysOf('cols', grid.cols);
     if (grid.panels)
-        return store.panels.cells(store, groups, colKeys, grid.panels, scope);
+        return store.panels.cells(store, groups, colKeys, grid.rows && keysOf('rows', grid.rows), grid.panels, scope);
     const rowKeys = keysOf('rows', grid.rows);
     return rowKeys.flatMap((r, ri) => colKeys.map((c, ci) => {
         const key = JSON.stringify([r.key ?? '', c.key ?? '']);
@@ -485,14 +486,15 @@ const layoutGeometry = (store, parts, env, scope) => {
     // (of panels, see utils/panels.js)
     const panels = grid?.panels;
     if (panels)
-        store.panels.sharing(def.dims, sharing, panels);
+        store.panels.sharing(def.dims, sharing, panels, grid.rows);
+    // the index of the cells which share a scale of a row or a column of a
+    // grid, of a row of the panels in all categories (`part`, see utils/panels.js)
+    const lineOf = { row: 'rowIndex', col: 'colIndex', part: 'part' };
     // the facets of the scale of a dim of a facet of a grid shared by its
     // row or its column, the facet alone otherwise
     const partOf = (n, f) => {
-        if (!f.cell || !['row', 'col'].includes(sharing[n]))
-            return [f];
-        const index = e => sharing[n] == 'row' ? e.cell.rowIndex : e.cell.colIndex;
-        return entries.filter(e => index(e) === index(f));
+        const index = lineOf[sharing[n]];
+        return f.cell && index ? entries.filter(e => e.cell[index] === f.cell[index]) : [f];
     };
     // the rows of the domain of the scale of the facets, e.g. of a row
     const domainOfAll = (n, part) => {
@@ -579,7 +581,7 @@ const layoutGeometry = (store, parts, env, scope) => {
         // of the rows of the domains of its facets, e.g. of `domainIgnores`, of
         // panels the one of the panel of the dim (see owner of utils/panels.js)
         const partScale = (n, f, z, own) => {
-            const id = `${n} ${sharing[n]} ${sharing[n] == 'row' ? f.cell.rowIndex : f.cell.colIndex}`;
+            const id = `${n} ${sharing[n]} ${f.cell[lineOf[sharing[n]]]}`;
             if (!partScales.has(id)) {
                 const part = partOf(n, f);
                 const of = sizes ? store.panels.owner(part, n, sizes, parts.panels) : { z, own };
@@ -605,7 +607,7 @@ const layoutGeometry = (store, parts, env, scope) => {
             const scales = {
                 ...common,
                 ...Object.fromEntries(scaled.filter(n => !Object.hasOwn(common, n))
-                    .map(n => [n, f.cell && ['row', 'col'].includes(sharing[n]) ? partScale(n, f, z, own) : scaleOf(n, f.rows, f.group ?? f.key, undefined, z, own)])),
+                    .map(n => [n, f.cell && lineOf[sharing[n]] ? partScale(n, f, z, own) : scaleOf(n, f.rows, f.group ?? f.key, undefined, z, own)])),
             };
             borrowed.filter(n => Object.hasOwn(scales, def.dims[n].scale.of)).forEach(n => scales[n] = scales[def.dims[n].scale.of]);
             return {
@@ -641,8 +643,16 @@ const layoutGeometry = (store, parts, env, scope) => {
     // provisional margins, then the facets are built again with them (of
     // panels in columns per row and column, see utils/panels.js)
     let built = build(auto ? Object.fromEntries(Object.entries(given).map(([k, v]) => [k, v === 'auto' ? 30 : v])) : given);
-    if (auto)
-        built = build((panels ? store.panels.margins : autoMargins)(store, built.facets, given, f => textBoxes(store, f), stepped !== undefined));
+    if (auto) {
+        const measured = () => (panels ? store.panels.margins : autoMargins)(store, built.facets, given, f => textBoxes(store, f), stepped !== undefined);
+        const [margins, ticks] = [measured(), ticksOf(store, built.facets)];
+        built = build(margins);
+        // the ticks of the size of these margins can be other ones, e.g. of
+        // steps of 0.05 instead of 0.1: their labels are measured again
+        const more = ticksOf(store, built.facets) != ticks && widerMargins(margins, measured());
+        if (more)
+            built = build(more);
+    }
     const { size, facets } = built;
 
     return {

@@ -234,6 +234,25 @@ const createVis = (app, failed = null) => {
         legends[key].legends.update(names, view);
     };
 
+    // the plots take the width legends beside them leave: other texts of
+    // them, e.g. of a control in the name of a dim, may need another one,
+    // known before the plots are drawn (measured only of other texts)
+    let sideTexts = null;
+    const fitSides = () => {
+        const texts = [parts.left, parts.right].map(e => e?.textContent ?? '').join('\n');
+        const before = sideTexts;
+        sideTexts = texts;
+        if (before === null || before === texts || beforeWidth || !view || !env || table)
+            return;
+        const { width } = plotsWidth();
+        if (!width || width == env.width)
+            return;
+        measure();
+        const wasQueued = queued;
+        update(view.facets.some(f => f.transition > 0), true);
+        queued = wasQueued;
+    };
+
     // the facets in their container, new ones in a new one
     const drawFacets = container => {
         if (facetsIn !== container) {
@@ -347,7 +366,7 @@ const createVis = (app, failed = null) => {
         const wantBody = shown && (sides || Boolean(view));
         if (body && (!wantBody || bodyKind !== bodySides)) {
             body.remove();
-            body = plots = parts.left = parts.right = null;
+            body = plots = parts.left = parts.right = sideTexts = null;
         }
         if (wantBody && !body) {
             bodyKind = bodySides;
@@ -374,6 +393,7 @@ const createVis = (app, failed = null) => {
                 drawLegends('left', place(body, parts.left, plots), at.left);
             if (parts.right)
                 drawLegends('right', place(body, parts.right, null), at.right);
+            fitSides();
         }
         if (parts.bottom)
             drawLegends('bottom', parts.bottom, at.bottom);

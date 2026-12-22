@@ -300,7 +300,7 @@ export interface GenVisDefinition {
      */
     marks?: Mark[] | `=${string}` | `@${string}` | Mark;
     /**
-     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).
+     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; with facets of a dim (`facets.by`) its categories are the columns, of panels in columns the rows; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).
      */
     panels?: Panel[];
     facets?: Facets;

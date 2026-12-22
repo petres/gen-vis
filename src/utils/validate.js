@@ -1778,6 +1778,17 @@ const checkUnseen = ctx => {
                 warn(`dims.${n}.domain`, `${outside.length} value${outside.length > 1 ? 's' : ''} of the column '${column}' ${outside.length > 1 ? 'are' : 'is'} outside of the domain ${JSON.stringify([lo, hi])}, e.g. ${outside[0]}: `
                     + `their marks are drawn beyond the plot area, over the axes; "clip": true of a mark cuts them at its edge, a wider domain (or null of an end) shows them`);
         });
+    // a format of numbers of names, it leaves them as they are (see format of store.js)
+    if (known)
+        Object.entries(dims).filter(([, m]) => m.type == 'categorical').forEach(([n, m]) => {
+            const column = columnOf(ctx, m);
+            const d = authored?.dims?.[n];
+            const formats = !isObject(d) ? [] : [['format', d.format], ...['axis', 'hover', 'legend'].map(k => [`${k}.format`, d[k]?.format])]
+                .filter(([, f]) => typeof f == 'string' && numberSpecifier.test(f));
+            const values = formats.length == 0 || column === undefined ? [] : columnValuesOf(ctx, column).filter(v => !missing(v) && !absent(v));
+            if (values.length > 0 && !values.some(isNumberText))
+                formats.forEach(([k, f]) => warn(`dims.${n}.${k}`, `'${f}' is a format of numbers, the values of the column '${column}' are names, e.g. '${values[0]}': they stay as they are`));
+        });
     // a position of numbers with a legend: the legend makes its values categories
     Object.entries(dims).filter(([n, m]) => m.scale?.orientation !== undefined && authored?.dims?.[n]?.legend && authored.dims[n].type === undefined && known)
         .forEach(([n, m]) => {
@@ -2193,14 +2204,13 @@ const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks
 /**
  * The warnings of the panels (as written, `resolved`, the dims `normalized`):
  * ids of two panels, a height of no weight above 0, rows of a grid of
- * facets (the panels are the rows), another coordinate system than
+ * facets (the panels are the rows, of panels in columns the columns), another coordinate system than
  * cartesian or geo, of a panel (`coord`), the `geo` and the `frame` of a
  * panel of no map, a frame of the section of the chart (the fit of the chart), a map with `facets.by`, a `facet` of a mark of a panel (it is drawn in
  * its panel only), a `y` of an expression (the value dim is the one of a
  * dim), a vertical scale shared by columns or all facets (one per panel),
  * the options of facets and dims the panels ignore (`facets.cols`,
- * `minWidth`, the `step` of a vertical band scale), panels in columns with
- * facets of a dim (`col` and `facets.by`), two panels in one cell, other
+ * `minWidth`, the `step` of a vertical band scale), two panels in one cell, other
  * weights of a row (`height`) or a column (`width`) than the ones of a
  * panel before.
  */
@@ -2219,22 +2229,21 @@ const panelWarnings = (resolved, normalized) => {
         Object.entries(facets.scales).filter(([n, v]) => vertical(n) && ['shared', 'col'].includes(v)).forEach(([n, v]) =>
             out.push([`facets.scales.${n}`, `${shared}: '${v}' is ${v == 'shared' ? `a scale of the row ("row")` : 'a scale per cell'}`]));
     ['cols', 'minWidth'].filter(k => facets[k] !== undefined).forEach(k =>
-        out.push([`facets.${k}`, `the columns of the panels are the categories of the dim of the facets ("by": "<dim>"), ${k} is ignored`]));
+        out.push([`facets.${k}`, `a grid of panels has its columns, the panels ("col") or the categories of the dim of the facets ("by": "<dim>"), ${k} is ignored`]));
     Object.entries(dims).filter(([n, m]) => vertical(n) && m.scale.step !== undefined).forEach(([n]) =>
         out.push([`dims.${n}.scale.step`, `the heights of the panels are the shares of the height of the chart ("height" of the panels), the step is ignored`]));
     const coord = resolved.coord ?? 'cartesian';
     if (coord != 'cartesian' && coord != 'geo')
         out.push(['panels', `the panels are plots of a cartesian chart or maps, not of the coordinate system '${coord}'; facets of a dim are plots of the same marks`]);
-    if (isObject(resolved.facets?.by) && resolved.facets.by.rows !== undefined)
-        out.push(['facets.by.rows', `the panels are the rows of the grid, its columns are the categories of a dim, e.g. "by": "${resolved.facets.by.cols ?? resolved.facets.by.rows}"`]);
     const ids = panels.map((p, i) => isObject(p) && p.id !== undefined ? p.id : `panel-${i}`);
     const cellOf = (p, i) => [Number.isInteger(p.row) ? p.row : i, Number.isInteger(p.col) ? p.col : 0];
-    // (of more than one column, the panels of column 0 are the ones of a dim's facets)
-    const c = panels.findIndex((p, i) => isObject(p) && cellOf(p, i)[1] != cellOf(isObject(panels[0]) ? panels[0] : {}, 0)[1]);
+    // (the panels in columns: the categories of the facets are the rows)
+    const many = panels.some((p, i) => isObject(p) && cellOf(p, i)[1] != cellOf(isObject(panels[0]) ? panels[0] : {}, 0)[1]);
+    const other = many ? 'cols' : 'rows';
     if (coord == 'geo' && facets.by !== undefined)
         out.push(['facets.by', `the panels of a map and facets of a dim (facets.by) do not combine: the panels are the cells of the grid, facets.by is ignored`]);
-    else if (c >= 0 && facets.by !== undefined)
-        out.push([`panels[${c}].col`, `panels in columns and facets of a dim (facets.by) do not combine: the columns of the grid are the ones of the panels (with more than one, facets.by is ignored) or the categories of the dim`]);
+    else if (isObject(facets.by) && facets.by[other] !== undefined)
+        out.push([`facets.by.${other}`, `the panels are the ${many ? 'columns' : 'rows'} of the grid, its ${many ? 'rows' : 'columns'} are the categories of a dim, e.g. "by": "${facets.by.cols ?? facets.by.rows}"`]);
     panels.forEach((p, i) => {
         if (!isObject(p))
             return;
@@ -2283,11 +2292,16 @@ const panelWarnings = (resolved, normalized) => {
 };
 
 // the stack and the dodge of horizontal bars over a range of y (`y0` to
-// `y1` to an `x`, see the bars of utils/language.js), they have none
+// `y1` to an `x`, see the bars of utils/language.js), they have none; a range
+// of the values of a stacked mark, e.g. "y0": "lo", "y1": "hi", is none: the
+// stack has the ends of its own
 const rangeBarWarnings = (resolved, engine) => [engine.marks ?? []].flat().flatMap((m, i) => {
     const path = m?.path ?? `marks[${i}]`;
     const raw = (path.match(/[^.[\]]+/g) ?? []).reduce((o, k) => o?.[k], { ...resolved, marks: listOf(resolved.marks) });
     const at = isObject(raw) ? raw : undefined;
+    const ends = at && m?.stack ? ['x', 'y'].find(c => at[`${c}0`] !== undefined && at[`${c}1`] !== undefined && (m.props?.d ?? m.props)?.[`${c}0`] === `@${m.stack.dim}:start:scaled`) : undefined;
+    if (ends)
+        return [[`${path}.stack`, `the stack puts the values of '${m.stack.dim}' on each other, the range (${ends}0 to ${ends}1) is ignored: leave out the stack to draw the ranges, or ${ends}0 and ${ends}1`]];
     if (m?.type != 'cartesian:bar' || !at || at.y !== undefined || at.x === undefined || m.props?.x1 === undefined || m.props?.y0 === undefined || m.props?.y1 === undefined)
         return [];
     return ['stack', 'dodge'].filter(k => at[k] !== undefined && at[k] !== false).map(k =>
@@ -2426,6 +2440,38 @@ const withFindings = list => Object.defineProperty(list.map(([text]) => text), '
     }),
 });
 
+// the definition without the expression of an error of the parse (`path`,
+// see parsed of utils/language.js), so the rest is checked: a copy without
+// the key of the expression, of one in a list the key of the list, with the
+// path of the key (`cut`), null if the path is none of the definition
+const withoutExpression = (def, path) => {
+    const keys = path.match(/[^.[\]]+/g) ?? [];
+    const copy = v => Array.isArray(v) ? [...v] : { ...v };
+    const root = copy(def);
+    let at = root, found = null, cut = '';
+    for (const k of keys) {
+        if (!isObject(at) && !Array.isArray(at) || !Object.hasOwn(at, k))
+            return null;
+        cut = Array.isArray(at) ? `${cut}[${k}]` : cut ? `${cut}.${k}` : k;
+        if (!Array.isArray(at))
+            found = { at, k, cut };
+        if (k !== keys.at(-1) || at[k] !== null && typeof at[k] == 'object')
+            at = at[k] = copy(at[k]);
+    }
+    delete found?.at[found.k];
+    return found && { def: root, cut: found.cut };
+};
+// all problems of the text of an expression, the messages of the parse
+const expressionProblems = text => {
+    const problems = [];
+    try {
+        parseExpression(text, problems);
+    } catch (error) {
+        problems.push(error.message);
+    }
+    return problems;
+};
+
 const checkAs6 = (raw, rows) => {
     const authored = isObject(raw) ? raw : {};
     const controls = Array.isArray(authored.controls) ? authored.controls : [];
@@ -2438,7 +2484,16 @@ const checkAs6 = (raw, rows) => {
     try {
         ({ warnings: own, resolved } = checkResolved(authored, namesOf(authored, globals), rows));
     } catch (error) {
-        return [refused(error)];
+        const { path, text } = error.expression ?? {};
+        const rest = path && withoutExpression(authored, path);
+        if (!rest)
+            return [refused(error)];
+        // all problems of the expression and the findings of the rest, not
+        // the ones of the parts around the expression, which lack it
+        const place = refused({ message: `${path}: ` })[0];
+        const around = refused({ message: rest.cut })[0];
+        return [...expressionProblems(text).map(m => [`${place}${m}`, 'error']),
+            ...checkAs6(rest.def, rows).filter(([w, severity]) => severity == 'error' || !(p => p.startsWith(around) || around.startsWith(`${p}.`) || around.startsWith(`${p}[`))(w.split(': ')[0]))];
     }
     // the schema of the definition as written, with the expressions of the
     // globals resolved (their values are checked), a warning of the schema

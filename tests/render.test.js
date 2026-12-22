@@ -6,9 +6,10 @@ import { mergeAll } from '@/utils/def';
 import { createStore } from '@/store';
 import { itemOf } from '@/utils/dom';
 import { rowOf } from '@/utils/draw';
-import { errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, highlighted, highlightCss, until, move as moveTo } from './dom.js';
+import { errors, useDom, rendered, mount, mountVis, pointer, hover, nextTick, html, highlighted, highlightCss, idle, until, move as moveTo } from './dom.js';
 import { lineDef, lineData, stackDef, stackData, pointDef, tinyCsv, tinyLineDef } from './helpers/fixtures.js';
 import { layout } from '@/layout';
+import { textFont, textWidth } from '@/utils/measure';
 import { validateDef } from '@/utils/validate.js';
 import { withoutConditions } from '@/utils/data.js';
 
@@ -2887,6 +2888,38 @@ describe('texts of expressions of other names than globals (review of 5.0)', () 
         expect(el.querySelector('.vis-message')).toBeNull();
         expect(errors).toEqual([]);
     });
+    test('plots beside a legend take the width it leaves again when a control changes its texts', async () => {
+        const rect = Element.prototype.getBoundingClientRect;
+        onTestFinished(() => { Element.prototype.getBoundingClientRect = rect; });
+        const legendWidth = e => e.textContent.length*10;
+        Element.prototype.getBoundingClientRect = function () {
+            const width = this.matches('.vis-legends') ? legendWidth(this)
+                : this.matches('.vis-plots') ? 800 - 10 - legendWidth(this.parentNode.querySelector('.vis-legends')) : 800;
+            return { ...rect.call(this), width, right: width };
+        };
+        const { vis } = await mountVis({ def: { ...base, globals: { name: 'ab' },
+            controls: [{ type: 'radio', global: 'name', values: [{ value: 'ab' }, { value: 'abcdefghij' }] }],
+            dims: { ...base.dims, c: { column: 'year', type: 'categorical', name: '{name}', legend: { position: 'right' } } },
+            marks: { type: 'point', fill: 'c' } }, data });
+        const width = () => Number(vis.el.querySelector('.vis-svg').getAttribute('width'));
+        const before = width();
+        expect(before).toBe(790 - legendWidth(vis.el.querySelector('.vis-legends-right')));
+        vis.update({ state: { globals: { name: 'abcdefghij' } } });
+        await idle();
+        expect(vis.el.querySelector('.vis-legend-title').textContent).toBe('abcdefghij');
+        expect(width()).toBe(before - 80);
+    });
+    test('the names of the entries of a legend have the width of their bold names from the first draw, also at a side of the width', async () => {
+        const style = document.head.appendChild(document.createElement('style'));
+        style.textContent = 'body { font: 12px Arial; }';
+        onTestFinished(() => style.remove());
+        for (const position of ['top', 'right', "=steps(@totalWidth, {0: 'bottom', 900: 'right'})", "=steps(@totalWidth, {0: 'right', 700: 'bottom'})", "=steps(@totalWidth, {0: 'bottom', 700: 'left'})"]) {
+            const el = await mount({ def: { ...base, dims: { ...base.dims, c: { column: 'year', type: 'categorical', legend: { position } } }, marks: { type: 'point', fill: 'c' } }, data });
+            const names = [...el.querySelectorAll('.vis-legend-entry > span')];
+            expect(names).toHaveLength(2);
+            expect(names.map(n => n.style.minWidth), position).toEqual(names.map(() => expect.stringMatching(/^\d+px$/)));
+        }
+    });
     test('of html (the source) the texts of the names are text, the ones of the expression html', async () => {
         const el = await mount({ def: { ...base, source: "=cat('<b>', @who, '</b>')" }, data, globals: { who: '<i>x</i>' } });
         const footer = el.querySelector('.vis-footer');
@@ -3337,5 +3370,49 @@ describe('a content security policy of styles (review of 5.2)', () => {
         // and the one of the highlights of the chart
         expect(document.querySelector('.vis > style').nonce).toBe('abc');
         expect(errors).toEqual([]);
+    });
+});
+
+describe('the order of the elements of a highlight', () => {
+    const data = 'x,y,g\n1,1,a\n2,2,a\n1,2,b\n2,3,b\n1,3,c\n2,1,c';
+    const def = { dims: { x: 'x', y: 'y', g: { column: 'g', type: 'categorical' } }, marks: { type: 'line', by: 'g', 'stroke-width': 1, highlight: { 'stroke-width': 3 } } };
+    const orderOf = el => [...el.querySelectorAll('.vis-mark [data-group-g]')].map(e => e.dataset.groupG).join('');
+    test('the highlighted group is in front, after the highlight all are in their places again', async () => {
+        // (jsdom has no moveBefore: the move which keeps the transitions)
+        const moves = [];
+        Element.prototype.moveBefore = function (node, next) { moves.push(node.dataset.groupG); this.insertBefore(node, next); };
+        onTestFinished(() => { delete Element.prototype.moveBefore; });
+        const { vis } = await mountVis({ def, data });
+        const order = async highlight => { vis.update({ highlight }); await idle(); return orderOf(vis.el); };
+        expect(orderOf(vis.el)).toBe('abc');
+        expect(await order({ g: 'a' })).toBe('bca');
+        expect(await order({ g: 'b' })).toBe('cab');
+        expect(await order(null)).toBe('abc');
+        expect(await order({ g: 'c' })).toBe('abc');
+        expect(await order(null)).toBe('abc');
+        // only the highlighted groups move
+        expect(moves).toEqual(['a', 'b', 'b', 'a']);
+    });
+});
+
+describe('the labels of the axes (review after 6.0.0)', () => {
+    test('the automatic margins have room for the ticks of the final size, e.g. steps of 0.05 instead of 0.1', async () => {
+        const rows = [[2018, 'a', 0.402], [2018, 'b', 0.553], [2019, 'a', 0.44], [2019, 'c', 0.327], [2020, 'b', 0.63], [2023, 'a', 0.591], [2023, 'b', 0.326]];
+        const def = { width: 480, dims: { x: { column: 'year', axis: { ticks: 5 } }, y: 'share', g: 'g' }, marks: [{ type: 'line', by: 'g' }] };
+        const shown = [];
+        for (let height = 220; height <= 300; height += 4) {
+            const { vis } = await mountVis({ def: { ...def, height }, data: rows.map(([year, g, share]) => ({ year, g, share })) });
+            const [f] = vis.store.loaded && layout(vis.store, vis.store.env).facets;
+            const texts = [...vis.el.querySelectorAll('.vis-axis-left .tick text')].map(t => t.textContent);
+            shown.push(texts.length);
+            expect(f.margins.left, `${height}: ${texts}`).toBeGreaterThanOrEqual(Math.max(...texts.map(t => textWidth(t, textFont({}, 12, f.env?.fontFamily)))) + 7);
+        }
+        expect(new Set(shown).size).toBeGreaterThan(1);
+    });
+    test('a format of numbers leaves names as they are, also in the texts of marks', async () => {
+        const el = await mount({ def: { dims: { x: { column: 'name', format: '.1f' }, y: 'v' }, marks: [{ type: 'bar' }, { type: 'text', text: '@x:formatted' }] },
+            data: 'name,v\nWien,1\nGraz,2' });
+        expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(['Wien', 'Graz']);
+        expect([...el.querySelectorAll('.vis-mark text')].map(t => t.textContent)).toEqual(['Wien', 'Graz']);
     });
 });

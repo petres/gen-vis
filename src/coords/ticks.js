@@ -461,7 +461,7 @@ const axisLabels = (ctx, n) => {
     // the labels of a scale of the row (or the column) of a grid, or of
     // all facets, only at the outer facets, e.g. of y at the left column
     const across = ['left', 'right'].includes(i.position) ? 'row' : 'col';
-    const hidden = Boolean(ctx.cell && ['all', across].includes(ctx.sharing?.[n]) && ctx.outer?.[i.position] === false);
+    const hidden = Boolean(ctx.cell && ['all', across, across == 'row' && 'part'].includes(ctx.sharing?.[n]) && ctx.outer?.[i.position] === false);
     const defaults = axisDefaultsOf(store, n);
     return {
         values,

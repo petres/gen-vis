@@ -103,7 +103,8 @@ const parsed = (text, path) => {
         // a reference with a template, e.g. "@{smooth}", is one of the engine
         if (isReference(text))
             return text;
-        throw new Error(`${path}: ${error.message}`);
+        // (its place and its text, see withoutExpression of utils/validate.js)
+        throw Object.assign(new Error(`${path}: ${error.message}`), { expression: { path, text } });
     }
 };
 
@@ -1074,16 +1075,18 @@ const labelOf = label => {
  * The panels of a definition (`panels`) as the engine reads them: the rows
  * of a grid of facets (`facets.panels`, see facetBy of utils/normalize.js),
  * the dim of the facets (a text) its columns (`by.rows` are none, the panels
- * are the rows), the titles of the axes only at the outer facets by
+ * are the rows), of panels in columns (`many`) its rows (`by.cols` are none),
+ * the titles of the axes only at the outer facets by
  * default. A panel has its `id`, `title`, `height` (a weight), `filter`,
  * of a map its `geo` (its own `fit` and `projection`) and `frame` (see
  * coords/geo-map.js), its value dim `v` (see valueDim) and the dims of `zero` of its own; its
  * marks are the ones of the top level with the index of their panel (`panel`)
  * and their `path`.
  */
-const panelFacets = f => {
-    const by = isObject(f?.by) ? f.by.cols : f?.by;
-    return { ...(isObject(f) ? f : {}), by: typeof by == 'string' ? { cols: by } : {}, axisTitles: f?.axisTitles ?? panelAxisTitles };
+const panelFacets = (f, many) => {
+    const side = many ? 'rows' : 'cols';
+    const by = isObject(f?.by) ? f.by[side] : f?.by;
+    return { ...(isObject(f) ? f : {}), by: typeof by == 'string' ? { [side]: by } : {}, axisTitles: f?.axisTitles ?? panelAxisTitles };
 };
 
 // the value dim of the marks of a panel of the channel `c` (y or x): the
@@ -1198,9 +1201,10 @@ const translated = raw => {
     // the dims of the facets have the categories of the data (the `by` of a
     // mark groups rows of any type, e.g. of a year, it makes no categories)
     // the panels are the rows of a grid of facets, of the dim of the facets its
-    // columns, see panelFacets
+    // columns, of panels in columns (not of maps) its rows, see panelFacets
     const panelList = Array.isArray(def.panels) ? def.panels.map((p, i) => [p, i]).filter(([p]) => isObject(p)) : [];
-    const facets = panelList.length > 0 ? panelFacets(facetsOf(def.facets)) : facetsOf(def.facets);
+    const cols = panelList.map(([p]) => Number.isInteger(p.col) ? p.col : 0);
+    const facets = panelList.length > 0 ? panelFacets(facetsOf(def.facets), def.coord !== 'geo' && cols.some(c => c != cols[0])) : facetsOf(def.facets);
     const rawMarks = def.marks === undefined ? [] : [def.marks].flat();
     const listOf = v => v === undefined || v === null ? [] : [v].flat();
     const allMarks = [...rawMarks, ...panelList.flatMap(([p]) => listOf(p.marks))];
@@ -1269,7 +1273,6 @@ const translated = raw => {
     // the first one of their marks (see valueDim), y and x by default (no
     // `h`, the horizontal dim of the chart)
     const rows = panelList.map(([p, i]) => Number.isInteger(p.row) ? p.row : i);
-    const cols = panelList.map(([p]) => Number.isInteger(p.col) ? p.col : 0);
     const owned = panelList.map(([p]) => ['y', 'x'].map(c => valueDim(listOf(p.marks), dims, c)));
     // (a horizontal dim of their own only of panels in more than one column,
     // the one of the chart else, as of 5.2; a panel without a dim of its own

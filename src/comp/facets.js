@@ -110,7 +110,7 @@ const createFacets = (vis, parent) => {
             const cell = grid ? f.cell : null;
             const row = cell ? rowOf(cell) : null;
             const header = cell => {
-                const key = `row ${headers.vertical ? 'v' : 'h'} ${cell.row}`;
+                const key = `row ${headers.vertical ? 'v' : 'h'} ${cell.row}${cell.part ? ` ${cell.part}` : ''}`;
                 into.set(key, row);
                 return extra(key, () => headers.vertical ? create('svg') : el('div'));
             };

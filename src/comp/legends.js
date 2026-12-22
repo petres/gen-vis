@@ -31,6 +31,9 @@ const createLegends = (vis, parent) => {
                 legend = kind == 'marks' ? createMarkLegend(vis)
                     : kind == 'entries' ? createLegend(vis, name) : store.colorLegend(vis, name);
                 legend.kind = kind;
+                // in the page before its entries are drawn: they measure
+                // their names in its font, see createLegend
+                parent.append(legend.el);
             }
             legend.update(kind == 'entries' ? view?.inData[name] : view?.colors[name]);
             next.set(name, legend);

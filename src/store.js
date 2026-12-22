@@ -153,8 +153,10 @@ class Store {
             return this.locale.time[type == 'utc' ? 'utcFormat' : 'format'](format);
         // an invalid format of numbers names its dim, e.g. "%,.0f" of a time
         // format and a number format
+        // (a name stays as it is, e.g. of an axis of categories, no "NaN")
         try {
-            return this.locale.number.format(format);
+            const f = this.locale.number.format(format);
+            return v => typeof v == 'string' && Number.isNaN(Number(v)) ? v : f(v);
         } catch (error) {
             throw fail(m ? `dims.${name}.format` : 'format', 'numberFormat', format, error.message);
         }

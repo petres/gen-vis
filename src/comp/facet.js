@@ -256,7 +256,7 @@ const createFacet = (vis, initial, ruler = null) => {
     const draw = () => {
         // the elements are the ones without a highlight, also the one of
         // the page, at once, a transition would replace the new values
-        highlight?.(null, true);
+        highlight?.(null);
         // the position of the marks of the new facet already, e.g. of the
         // hover of the draw before at its pointer in the center of a polar
         // plot of a new width

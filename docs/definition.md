@@ -2789,7 +2789,8 @@ one exception: a vertical scale is one of its panel (of its height), `"row"`
 the one of the panel in all columns, `"shared"` is `"row"` and `"col"` one per
 cell (the check warns of both). `facets.by` with `rows`, `facets.cols`,
 `minWidth` and the `step` of a vertical band scale do not apply (the check
-warns). Panels are of cartesian charts and of maps (see [panels of
+warns). Of [panels in columns](#panels-in-rows-and-columns) the categories
+are the rows. Panels are of cartesian charts and of maps (see [panels of
 maps](#panels-of-maps); the check warns of another `coord`, the chart is not
 drawn).
 
@@ -2851,9 +2852,32 @@ column, the one of y (e.g. of the horizontal bars) through the row.
 Panels side by side sharing y, e.g. a line of monthly rates and bars of the
 last month: `{"width": 2, ...}` and `{"row": 0, "col": 1, "filter": {"x":
 "2026-10-01"}, "marks": {"type": "bar", "x": "country", "y": "rate"}}`
-(`data/panels/latest.json`). Panels in more than one column and
-`facets.by` do not combine (the check warns, the columns are the ones of the
-panels). The marks
+(`data/panels/latest.json`).
+
+With `facets.by` the categories of the dim are the rows of panels in more
+than one column, e.g. the series of every country and its distribution beside
+it:
+
+```json
+{
+    "height": 130,
+    "facets": { "by": "country", "scales": "shared", "rowHeaders": "left" },
+    "transform": { "type": "bin", "column": "rate", "step": 1, "start": "lo", "end": "hi", "as": "n", "by": "country" },
+    "dims": { "x": "date", "y": "rate" },
+    "panels": [
+        { "title": "Monatlich", "width": 3, "marks": { "type": "line" } },
+        { "title": "Verteilung", "row": 0, "col": 1, "marks": { "type": "bar", "y0": "lo", "y1": "hi", "x": "n" } }
+    ]
+}
+```
+
+Each category has all rows of the panels and the `height` of the chart; its
+name is the header of its (first) row, `@facet:row` its key and `@facet:col`
+the id of the panel, the titles of the panels are above the first category.
+The panels of a column share x, also of all categories (`"scales":
+"shared"` too: the columns have widths of their own); the vertical scales are
+the ones of each category, `"shared"` one of a row of the panels in all
+categories. `facets.by.cols` does not apply (the check warns). The marks
 of the top level are drawn in every panel, also in the ones
 of another x or y: a line at a date belongs into the panels of the dates.
 

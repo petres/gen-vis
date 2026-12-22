@@ -1,11 +1,11 @@
 {
     "firstLoad": {
-        "gzip": 113.2,
-        "brotli": 99.6,
+        "gzip": 113.7,
+        "brotli": 100,
         "files": 1
     },
     "parts": {
-        "validate": 50.2,
+        "validate": 50.5,
         "parquet": 18.3,
         "geo-map": 17.5,
         "colors": 8.1,
@@ -16,7 +16,7 @@
         "more": 4.5,
         "v5": 8.2,
         "export": 3,
-        "panels": 2.4,
+        "panels": 2.5,
         "facet-hover": 7,
         "export.js": 2.4,
         "color-legend": 2.3,

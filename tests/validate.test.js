@@ -1535,3 +1535,40 @@ describe('a fixed domain neither clips nor warned (E11 of review-6.0, ease ch05)
         expect(validateDef(def({ column: 'share', domain: [0, 2] }), rows)).toEqual([]);
     });
 });
+
+describe('more mistakes the check names (review after 6.0.0)', () => {
+    const rows = [{ name: 'Wien', v: 1, lo: 0, hi: 2, g: 'a' }, { name: 'Graz', v: 2, lo: 1, hi: 3, g: 'b' }];
+    const dims = { x: 'name', y: 'v', g: 'g' };
+    test('all problems of the expressions, also of one, and the findings of the rest', () => {
+        const def = { dims, filter: '@v > ', marks: [
+            { type: 'point', r: '=roundd(@v) + sqrtt(@lo) + max(1, 2)' },
+            { type: 'point', fill: '=match(@g, {a: @blu}, @gre)' },
+            { type: 'text', text: "=cat(@name ' x', @v" }] };
+        const own = structuredClone(def);
+        const found = validateDef(def, rows);
+        expect(found).toEqual([
+            'filter: expression "@v > ": unexpected end at 5',
+            'marks[0].r: expression "=roundd(@v) + sqrtt(@lo) + max(1, 2)": unknown function "roundd" at 1',
+            'marks[0].r: expression "=roundd(@v) + sqrtt(@lo) + max(1, 2)": unknown function "sqrtt" at 14',
+            expect.stringMatching(/^marks\[2\]\.text: expression .* at \d+$/),
+            expect.stringMatching(/^marks\[1\]\.fill: .*unknown reference 'blu'/),
+            expect.stringMatching(/^marks\[1\]\.fill: .*unknown reference 'gre'/)]);
+        expect(found.findings.map(f => f.severity)).toEqual(['error', 'error', 'error', 'error', 'warning', 'warning']);
+        expect(def).toEqual(own);
+        // in a list and in a mark of no list
+        expect(validateDef({ dims, marks: { type: 'point', r: { if: ['=@v >', 3, 4] }, strokewidth: 2 } }, rows)).toEqual([
+            'marks[0].r.if[0]: expression "=@v >": unexpected end at 5', expect.stringMatching(/^marks\[0\]\.strokewidth: unknown key/)]);
+    });
+    test('a format of numbers of a column of names', () => {
+        const formatted = x => validateDef({ dims: { ...dims, x: { column: 'name', ...x } }, marks: { type: 'bar' } }, rows);
+        expect(formatted({ axis: { format: '.1f' } })).toEqual(["dims.x.axis.format: '.1f' is a format of numbers, the values of the column 'name' are names, e.g. 'Wien': they stay as they are"]);
+        expect(formatted({})).toEqual([]);
+        expect(validateDef({ dims: { x: { column: 'v', type: 'categorical', format: '.1f' }, y: 'hi' }, marks: { type: 'bar' } }, rows)).toEqual([]);
+    });
+    test('the range of a stacked mark, not the classes of a histogram', () => {
+        const bars = m => validateDef({ dims, marks: { type: 'bar', by: 'g', fill: 'g', ...m } }, rows);
+        expect(bars({ y0: 'lo', y1: 'hi', stack: true })).toEqual([expect.stringMatching(/^marks\[0\]\.stack: the stack puts the values of 'y' on each other, the range \(y0 to y1\) is ignored/)]);
+        expect(bars({ y0: 'lo', y1: 'hi' })).toEqual([]);
+        expect(bars({ x0: 'lo', x1: 'hi', y: 'y', stack: true })).toEqual([]);
+    });
+});
