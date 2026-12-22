@@ -368,9 +368,10 @@ const templatedTexts = (value, globals) => typeof value == 'string' ? (value.sta
  * `bases` the value dims of bars and areas from their base and the dims of
  * the radius of circles (0 of the scale, see translate), `coord` is the
  * coordinate system, a mark of a panel has its `path` and the dims of the
- * panel (`vAxis` and `hAxis`, the dims of its channels of y and x, see panelFacets).
+ * panel (`vAxis` and `hAxis`, the dims of its channels of y and x, see panelFacets),
+ * `beside` are the marks as written of the same panel (or of the top level).
  */
-const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y', hAxis = 'x') => {
+const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], bases = new Set(), globals = new Map(), path = `marks[${i}]`, vAxis = 'y', hAxis = 'x', beside = []) => {
     if (isObject(raw) && typeof raw.type != 'string')
         throw new Error(`${path}.type: expected a mark type, e.g. "line" or "bar"${raw.type === undefined ? '' : `, not ${JSON.stringify(raw.type)}`}`
             + (raw.type === null ? ` (null of a child removes the mark of its id of a parent, there is none)` : ''));
@@ -446,8 +447,16 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
         const m = d && Object.hasOwn(dims, d) ? dims[d] : undefined;
         return depth < 8 && typeof m?.scale?.of == 'string' && m.scale.of != d ? ofDim(m.scale.of, depth + 1) ?? m : m;
     };
+    // (a number format or numbers of the domain of x are the ones of its values
+    // only beside bars, or ticks, of the thickness of the bands, not of a
+    // `width` by hand, which are vertical, e.g. at years of the format "d", and
+    // not of lines, areas and points; the ones of y not beside bars of a `height`)
+    const bars = beside.filter(b => isObject(b) && b.orientation != 'vertical' && (b.type == 'tick' || typeOf(b.type, coord) == 'cartesian:bar'))
+        .map(b => ({ ...b.props, ...b }));
+    const banding = bars.some(b => b.width === undefined && b.x0 === undefined && b.x1 === undefined);
+    const tall = bars.some(b => b.width === undefined && b.height !== undefined);
     const horizontalOf = (x, y) => orient == 'horizontal' || (orient === undefined && y && ((centered(y.dim) && !(x && centered(x.dim)))
-        || (x && isContinuous(ofDim(x.dim)) && ofDim(x.dim)?.interval === undefined && !isContinuous(ofDim(y.dim)) && !centered(x.dim))));
+        || (x && isContinuous(ofDim(x.dim), banding) && ofDim(x.dim)?.interval === undefined && !isContinuous(ofDim(y.dim), !tall) && !centered(x.dim))));
     // the dims of positions which are bands by the other one, see banded
     const bands = new Set();
     // a dim whose type follows from the rows, e.g. a column of names: the
@@ -1230,7 +1239,7 @@ const translated = raw => {
     const bases = new Set();
     const globals = new Map([...Object.keys(isObject(def.globals) ? def.globals : {}).map(g => [g, false]),
         ...(Array.isArray(def.controls) ? def.controls.map(c => c?.global).filter(g => typeof g == 'string').map(g => [g, true]) : [])]);
-    const marks = rawMarks.map((m, i) => mark(m, i, dims, coord, stacks, used, implicit, bases, globals));
+    const marks = rawMarks.map((m, i) => mark(m, i, dims, coord, stacks, used, implicit, bases, globals, undefined, undefined, undefined, rawMarks));
     // the marks of the panels after the ones of the top level, with their
     // panel and their path, the dims of their bases per panel
     const panelBases = panelList.map(() => new Set());
@@ -1252,7 +1261,7 @@ const translated = raw => {
         listOf(p.marks).forEach((m, j) => {
             // (a single mark, not a list, is the one of `marks`, as of the top level)
             const path = Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`;
-            marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v, h), panel: k, path });
+            marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v, h, listOf(p.marks)), panel: k, path });
         });
         return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, width: p.width, filter: p.filter, v, h, row: rows[k], col: cols[k],
             zero: [], path: `panels[${i}]`, geo: p.geo, frame: p.frame };

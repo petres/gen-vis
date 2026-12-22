@@ -114,6 +114,51 @@ describe('the language of 5.0', () => {
         expect([polar.y, polar.props.d.innerRadius]).toEqual([{ zero: true }, '@y:scaled:0']);
     });
 
+    // a regression of 6.0.0: years of the format "d" beside a y without a type were
+    // the values of horizontal bars
+    describe('a number format or numbers of the domain of x', () => {
+        const props = (x, y, ...marks) => translate({ dims: { x: { column: 'a', ...x }, y: { column: 'b', ...y }, g: 'g' }, marks }).marks.map(m => m.props);
+        const numbers = [{ format: 'd' }, { axis: { format: 'd' } }, { domain: [2019, 2023] }];
+
+        test('bars of a width by hand are vertical, with their labels', () => {
+            numbers.forEach(x => {
+                expect(props(x, {}, { type: 'bar', width: 20 })[0]).toMatchObject({ x: '@x:scaled', y1: '@y:scaled', width: 20 });
+                expect(props(x, {}, { type: 'bar', props: { width: 20 } })[0]).toMatchObject({ x: '@x:scaled', y1: '@y:scaled' });
+                // the labels at the ends of the segments, also before the bars
+                const stack = { by: 'g', stack: true };
+                expect(props(x, {}, { type: 'text', text: '@y', ...stack }, { type: 'bar', width: 20, ...stack })[0].y).toBe('@y:end:scaled');
+                // the workaround of 6.0.0
+                expect(props(x, {}, { type: 'text', text: '@y', ...stack }, { type: 'bar', width: 20, orientation: 'vertical', ...stack })[0].y).toBe('@y:end:scaled');
+            });
+        });
+
+        test('points and labels of stacked areas and lines are stacked along y', () => {
+            const stack = { by: 'g', stack: true };
+            numbers.forEach(x => {
+                const [, text, point] = props(x, {}, { type: 'area', ...stack }, { type: 'text', text: '@y', ...stack }, { type: 'point', ...stack });
+                expect(text.y).toBe('@y:end:scaled');
+                expect(point.cy).toBe('@y:end:scaled');
+            });
+        });
+
+        test('bars of a height by hand are horizontal at a y of numbers', () => {
+            numbers.forEach(y => expect(props({ zero: true }, y, { type: 'bar', height: 9 })[0]).toMatchObject({ y: '@y:scaled', x1: '@x:scaled', height: 9 }));
+        });
+
+        test('bars and ticks of the thickness of the bands are horizontal, with their labels', () => {
+            numbers.forEach(x => {
+                expect(props(x, {}, { type: 'bar' })[0]).toMatchObject({ y: '@y:scaled', x1: '@x:scaled' });
+                expect(props(x, {}, { type: 'tick' })[0].x).toBe('@x:scaled');
+                expect(props(x, {}, { type: 'bar', by: 'g', stack: true }, { type: 'text', text: '@x', by: 'g', stack: true })[1].x).toBe('@x:end:scaled');
+            });
+        });
+
+        test('of the marks of a panel its own bars tell', () => {
+            const def = translate({ dims: { x: { column: 'a', format: 'd' }, y: 'b', z: 'c' }, panels: [{ marks: [{ type: 'bar', y: 'b', width: 20 }] }, { marks: [{ type: 'line', y: 'z' }] }] });
+            expect(def.marks[0].props).toMatchObject({ x: '@x:scaled', width: 20 });
+        });
+    });
+
     test('horizontal bars, labels, controls and an expression filter', () => {
         const def = translate({
             globals: { year: '2022' },

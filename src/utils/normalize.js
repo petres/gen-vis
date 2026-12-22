@@ -86,9 +86,10 @@ const types = ['categorical', 'numeric', 'date'];
  * `nice`, `pad`, `center`, a non-number `include` or `"zero": true`
  * `continuous` (numbers or dates, the rows tell), undefined if the parts
  * tell nothing (the rows do, see inferTypes of utils/data.js);
- * `"zero": false` tells nothing.
+ * `"zero": false` tells nothing. Without `numbers` neither do a format of
+ * numbers and numbers of the domain, see horizontalOf of utils/language.js.
  */
-const dimKind = m => {
+const dimKind = (m, numbers = true) => {
     if (!isObject(m))
         return undefined;
     if (m.type !== undefined)
@@ -100,8 +101,8 @@ const dimKind = m => {
         return 'date';
     if (typeof scale.type == 'string')
         return 'numeric';
-    if (formatsOf(m).some(f => !timeFormat.test(f) && numberSpecifier.test(f))
-        || [m.domain, scale.domain, m.include, scale.include].some(v => [v].flat().some(e => typeof e == 'number')))
+    if (numbers && (formatsOf(m).some(f => !timeFormat.test(f) && numberSpecifier.test(f))
+        || [m.domain, scale.domain, m.include, scale.include].some(v => [v].flat().some(e => typeof e == 'number'))))
         return 'numeric';
     if (m.interval !== undefined || typeof m.nice == 'string' || typeof scale.nice == 'string')
         return 'date';
@@ -119,7 +120,7 @@ const dimKind = m => {
  * tell which.
  */
 const isCategorical = m => dimKind(m) == 'categorical';
-const isContinuous = m => ['numeric', 'date', 'continuous'].includes(dimKind(m));
+const isContinuous = (m, numbers) => ['numeric', 'date', 'continuous'].includes(dimKind(m, numbers));
 
 // a type of a scale of logarithms, which has no 0 (not a symlog one)
 const isLogType = type => typeof type == 'string' && /log$/i.test(type) && !/symlog$/i.test(type);

@@ -7,6 +7,13 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 
 ## Unreleased
 
+- Fixed, a regression of 6.0.0, also in definitions of 5: a number format or
+  numbers of the `domain` of `x` (e.g. years, `"format": "d"`) turned marks
+  horizontal beside a `y` without a type. Bars of a `width` in pixels failed
+  ("the bars are horizontal on a continuous scale"), the points and labels
+  of stacked areas and lines were stacked along `x`. Bars of a `height` in
+  pixels at a `y` of a number format failed the same way. Horizontal bars of
+  formatted values at a column of names stay, as of 6.0.0.
 - The docs are eight files: `docs/usage.md` has the static export and the
   extensions (`docs/export.md` and `docs/extensions.md` are gone),
   `docs/development.md` the design, the gallery and what is open,

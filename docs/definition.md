@@ -1808,7 +1808,9 @@ dim of its column. Nested attributes are merged into the defaults, e.g.
   `y` is categorical and `x` is not, or if `x` is continuous (its `type`,
   `zero`, an open `domain` or a continuous scale) and `y` is not, e.g. a
   column of names without a type: the bars go from 0 (or `x0`) to `x`,
-  their thickness is the band of `y`. An `order` by another dim and the
+  their thickness is the band of `y`. A number format or numbers of the
+  `domain` of `x` tell the same, but not beside a `width` of the bars: `"width":
+  20` with years of the format `d` on `x` are vertical bars. An `order` by another dim and the
   parts of a scale of categories (`groups`, `padding`, `step`) make a dim
   categorical; `reverse`
   and `range` leave its type to the rows. The orientation follows from the
