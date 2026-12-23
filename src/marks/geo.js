@@ -91,7 +91,7 @@ const positioned = (type, x, y, labels = false) => ({
             const props = { ...around, ...own };
             let p;
             if ('lon' in v && 'lat' in v) {
-                p = ctx.store.coord.visiblePoint(ctx.projection, [lon, lat]);
+                p = ctx.coord.visiblePoint(ctx.projection, [lon, lat]);
             } else {
                 const f = featureOf(ctx, row);
                 join.add(row, f);
@@ -100,7 +100,7 @@ const positioned = (type, x, y, labels = false) => ({
                 const shown = f && ctx.path(f) !== null;
                 // the room around the pole of the area also of a label at the
                 // centroid, of `fit`
-                const place = shown && (atPole || (labels && mark.fit)) ? ctx.store.coord.labelPlace(ctx, f) : null;
+                const place = shown && (atPole || (labels && mark.fit)) ? ctx.coord.labelPlace(ctx, f) : null;
                 p = place && atPole ? [place.x, place.y] : shown && ctx.path.centroid(f);
                 if (place)
                     places.set(row, place);
@@ -115,7 +115,7 @@ const positioned = (type, x, y, labels = false) => ({
             return layer;
         // the labels which fit into their area and do not overlap, see
         // fitLabels of coords/geo-map.js
-        const dropped = ctx.store.coord.fitLabels(layer.groups.flatMap(g => g.items), mark, x, y, v => places.get(v[rowOf]), ctx);
+        const dropped = ctx.coord.fitLabels(layer.groups.flatMap(g => g.items), mark, x, y, v => places.get(v[rowOf]), ctx);
         return without(layer, v => dropped.has(v));
     },
 });

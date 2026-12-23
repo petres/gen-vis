@@ -5,7 +5,9 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
-## Unreleased
+## 6.1.0
+
+Definitions of 6.0 draw as before, but for the fixes below.
 
 - **Bars of any positions draw.** Without a `width` bars at numbers or
   dates (e.g. years as numbers) failed ("they need a 'width' in pixels"), dodged
@@ -18,10 +20,17 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 - Bars, areas, rules and rects of a range (`"y0": "lo", "y1": "hi"`) of a
   chart without the dim `y` (or `x`) make it, as `"y": "hi"` does; they were not
   drawn, or over the whole height.
+- **A map beside a plot**: a panel can have a `coord` of its own, e.g. the
+  regions on a map and their values as bars beside it; the hover of one
+  highlights the row in the other ([A map beside a
+  plot](docs/definition.md#a-map-beside-a-plot)).
 - **Panels in columns with `facets.by`**: the categories are the rows, e.g.
   the series of every country and its distribution beside it
-  ([Panels](docs/definition.md#panels-in-rows-and-columns)); the dim was
-  ignored.
+  ([Panels](docs/definition.md#panels-in-rows-and-columns)), also of
+  maps; the dim was ignored.
+- **Horizontal bars over a range are stacked** (`y0`, `y1`, `x` and `stack`),
+  e.g. a histogram of groups right of a scatter plot; the stack was
+  ignored. The hover of such bars without panels has their classes.
 - **The check names all mistakes in expressions**, also several of one, and
   checks the rest of the definition; it stopped at the first one. It also
   names a format of numbers of a column of names and a range (`y0`, `y1`) of a
@@ -29,6 +38,7 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 - Fixed: the labels of an axis were cut if the ticks of the final size had
   more digits than the ones the automatic margins were measured of (e.g.
   0.05 instead of 0.1).
+- Fixed: a label of an axis of a panel wider than half of its column was cut.
 - Fixed: `highlight.transition` of the elements which move to the front (e.g.
   all lines but the last one) jumped instead of fading in; after the
   highlight they are in their order again (in browsers with `moveBefore`).
@@ -42,7 +52,7 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   false` of it, changed the orientation beside a `y` without a type. Bars of
   a `width` or a `height` in pixels failed, the points and labels of stacked
   areas and lines were stacked along `x`.
-- The first load is 113.7 kB gzip (6.0.0: 112.7 kB).
+- The first load is 114.1 kB gzip (6.0.0: 112.7 kB).
 - The docs are eight files: `docs/usage.md` has the static export and the
   extensions (`docs/export.md` and `docs/extensions.md` are gone),
   `docs/development.md` the design, the gallery and what is open,

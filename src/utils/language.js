@@ -6,7 +6,7 @@ import { evaluate, isOperator, refNames } from '@/utils/expr';
 import { categoryKeys, hasCategories, isCategorical, isContinuous, isLogType } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template } from '@/utils/templates';
-import { coordOf, kindOf, markAliases, typeOf } from '@/marks/names';
+import { coordOf, dimsCoord, kindOf, markAliases, panelCoord, typeOf } from '@/marks/names';
 import { panelAxisTitles } from '@/schema/defaults';
 import { channelsOf, isPixelName, isStackField, refDim, refOf, refParts } from '@/utils/channels';
 import { fail } from '@/utils/messages';
@@ -665,8 +665,14 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
                 && (orient == 'horizontal' || (orient === undefined && x.dim == hAxis && hAxis != 'x' && !centered(x.dim) && !ofDim(x.dim)?.interval))) {
                 props.y0 = y0.value;
                 props.y1 = y1.value;
-                props.x1 = x.value;
-                props.x0 = based(x) ?? ref(x.dim, 'scaled:0');
+                if (stack) {
+                    stacked(x.dim, y0.dim, stack);
+                    props.x0 = ref(x.dim, 'start:scaled');
+                    props.x1 = ref(x.dim, 'end:scaled');
+                } else {
+                    props.x1 = x.value;
+                    props.x0 = based(x) ?? ref(x.dim, 'scaled:0');
+                }
             } else if (ranged && !horizontal) {
                 props.x0 = x0.value;
                 props.x1 = x1.value;
@@ -1024,16 +1030,17 @@ const usesColor = (m, coord) => {
  * because marks draw their groups in the colors of their categories, see
  * translate: a `by` of a mark in the colors of its categories or a fill or
  * a stroke naming the dim, of a dim of only a column (no scale, categories,
- * fromData or type of its own, no position).
+ * fromData or type of its own, no position). `coord` is the coordinate
+ * system of the dims, `coordAt(mark)` the one of a mark, e.g. of a panel.
  */
-const colorDims = (dims, rawMarks, coord = 'cartesian') => {
+const colorDims = (dims, rawMarks, coord, coordAt) => {
     const positionNames = coord == 'polar' ? ['x', 'y', 'angle', 'radius'] : coord == 'geo' ? [] : ['x', 'y'];
     const plain = n => typeof n == 'string' && Object.hasOwn(dims, n) && isObject(dims[n]) && !positionNames.includes(n)
         && dims[n].scale === undefined && (dims[n].type === undefined || dims[n].type == 'categorical') && dims[n].fromData === undefined
         && !isObject(dims[n].categories) && !categoryParts.some(k => dims[n][k] !== undefined);
     const names = rawMarks.filter(isObject).flatMap(m => {
         const named = ['fill', 'stroke'].map(k => m[k]).filter(plain);
-        return (usesColor(m, coord) ? [...[m.by ?? []].flat(), ...named] : named).filter(plain);
+        return (usesColor(m, coordAt(m)) ? [...[m.by ?? []].flat(), ...named] : named).filter(plain);
     });
     return [...new Set(names)];
 };
@@ -1047,11 +1054,11 @@ const colorDims = (dims, rawMarks, coord = 'cartesian') => {
  * stroke, of its categories or of its scale of colors. `colored` are the
  * dims of colorDims, `dims` the ones the engine reads.
  */
-const legendsOf = (dims, own, rawMarks, coord, colored) => {
+const legendsOf = (dims, own, rawMarks, coordAt, colored) => {
     const named = new Set(colored);
     const dimOf = n => typeof n == 'string' && Object.hasOwn(dims, n) && isObject(dims[n]);
     rawMarks.filter(isObject).forEach(m => {
-        if (usesColor(m, coord))
+        if (usesColor(m, coordAt(m)))
             [m.by ?? []].flat().filter(n => dimOf(n) && hasCategories(dims[n])).forEach(n => named.add(n));
         ['fill', 'stroke'].map(k => m[k]).filter(dimOf).forEach(n => named.add(n));
     });
@@ -1078,7 +1085,7 @@ const labelOf = label => {
  * are the rows), of panels in columns (`many`) its rows (`by.cols` are none),
  * the titles of the axes only at the outer facets by
  * default. A panel has its `id`, `title`, `height` (a weight), `filter`,
- * of a map its `geo` (its own `fit` and `projection`) and `frame` (see
+ * its `coord` (the one of the chart without one), of a map its `geo` (its own `fit` and `projection`) and `frame` (see
  * coords/geo-map.js), its value dim `v` (see valueDim) and the dims of `zero` of its own; its
  * marks are the ones of the top level with the index of their panel (`panel`)
  * and their `path`.
@@ -1204,10 +1211,13 @@ const translated = raw => {
     // columns, of panels in columns (not of maps) its rows, see panelFacets
     const panelList = Array.isArray(def.panels) ? def.panels.map((p, i) => [p, i]).filter(([p]) => isObject(p)) : [];
     const cols = panelList.map(([p]) => Number.isInteger(p.col) ? p.col : 0);
-    const facets = panelList.length > 0 ? panelFacets(facetsOf(def.facets), def.coord !== 'geo' && cols.some(c => c != cols[0])) : facetsOf(def.facets);
+    const facets = panelList.length > 0 ? panelFacets(facetsOf(def.facets), panelList.some(([p]) => panelCoord(def, p) == 'geo') || cols.some(c => c != cols[0])) : facetsOf(def.facets);
     const rawMarks = def.marks === undefined ? [] : [def.marks].flat();
     const listOf = v => v === undefined || v === null ? [] : [v].flat();
     const allMarks = [...rawMarks, ...panelList.flatMap(([p]) => listOf(p.marks))];
+    // the marks of a panel are the ones of its coordinate system, e.g. of a map beside a plot
+    const ofPanel = new Map(panelList.flatMap(([p]) => listOf(p.marks).map(m => [m, panelCoord(out, p)])));
+    const coordAt = m => ofPanel.get(m) ?? coord;
     // a column where a dim is expected (E4): the `by` of a mark, a key of a
     // filter object (of the definition and of a mark) and a column of the
     // hover which names no dim is the dim of its column, as the column of a
@@ -1243,11 +1253,11 @@ const translated = raw => {
     // the categories of the data, in the order of the rows, so the groups
     // have their colors, e.g. a line per country; `"fromData": false` keeps
     // a dim without, e.g. a line per id in one color
-    const colored = colorDims(dims, allMarks, coord);
+    const colored = colorDims(dims, allMarks, dimsCoord(out, panelList.map(([p]) => p)), coordAt);
     colored.forEach(n => dims[n].fromData = 'rows');
     // the legends by default, of the categories of the data as one written
     // (see dim), of a dim of a scale the one of its colors
-    const legends = legendsOf(dims, def.dims, allMarks, coord, colored);
+    const legends = legendsOf(dims, def.dims, allMarks, coordAt, colored);
     legends.forEach(n => {
         const m = dims[n];
         m.legend = {};
@@ -1273,21 +1283,23 @@ const translated = raw => {
     // the first one of their marks (see valueDim), y and x by default (no
     // `h`, the horizontal dim of the chart)
     const rows = panelList.map(([p, i]) => Number.isInteger(p.row) ? p.row : i);
-    const owned = panelList.map(([p]) => ['y', 'x'].map(c => valueDim(listOf(p.marks), dims, c)));
+    // (a map has none)
+    const maps = panelList.map(([p]) => panelCoord(out, p) == 'geo');
+    const owned = panelList.map(([p], k) => ['y', 'x'].map(c => maps[k] ? undefined : valueDim(listOf(p.marks), dims, c)));
     // (a horizontal dim of their own only of panels in more than one column,
     // the one of the chart else, as of 5.2; a panel without a dim of its own
     // takes the one of its row or column only without the dim y or x)
     const grid = cols.some(c => c != cols[0]);
     const shared = (k, at, c) => owned[k][c] ?? (dims[c ? 'x' : 'y'] ? undefined : owned.find((o, j) => at[j] == at[k] && o[c])?.[c]);
     const panels = panelList.map(([p, i], k) => {
-        const v = shared(k, rows, 0) ?? 'y', h = grid ? shared(k, cols, 1) : undefined;
+        const [v, h] = maps[k] ? [] : [shared(k, rows, 0) ?? 'y', grid ? shared(k, cols, 1) : undefined];
         listOf(p.marks).forEach((m, j) => {
             // (a single mark, not a list, is the one of `marks`, as of the top level)
             const path = Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`;
-            marks.push({ ...mark(m, marks.length, dims, coord, stacks, used, implicit, panelBases[k], globals, path, v, h, listOf(p.marks), open), panel: k, path });
+            marks.push({ ...mark(m, marks.length, dims, coordAt(m), stacks, used, implicit, panelBases[k], globals, path, v, h, listOf(p.marks), open), panel: k, path });
         });
         return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, width: p.width, filter: p.filter, v, h, row: rows[k], col: cols[k],
-            zero: [], path: `panels[${i}]`, geo: p.geo, frame: p.frame };
+            zero: [], path: `panels[${i}]`, coord: p.coord, geo: p.geo, frame: p.frame };
     });
     if (panels.length > 0) {
         facets.panels = panels;

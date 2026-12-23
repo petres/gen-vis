@@ -56,13 +56,13 @@ const publicType = type => ({ ...type, marks: (groups, mark, ctx) => type.marks(
 
 // a coordinate system of a page (experimental): its functions of a facet get
 // the context above, `prepare(ctx)` returns what it adds to the context (e.g.
-// the projection of a map), `names(store)` gets the store above, the module
+// the projection of a map), `names(store, marks)` gets the store above, the module
 // of `load()` is one of its own as well
 const withContext = f => typeof f == 'function' ? (ctx, ...rest) => f(publicContext(ctx), ...rest) : f;
 const publicCoord = coord => ({
     ...coord,
     ...Object.fromEntries(['prepare', 'axes', 'raise'].map(k => [k, withContext(coord[k])])),
-    names: coord.names && (store => coord.names(publicStore(store))),
+    names: coord.names && ((store, marks) => coord.names(publicStore(store), marks)),
     hover: coord.hover && Object.fromEntries(Object.entries(coord.hover).map(([k, f]) => [k, withContext(f)])),
     load: coord.load && (() => coord.load().then(m => publicCoord(m.default ?? m))),
 });

@@ -461,14 +461,12 @@ panels as a direction of the grid of the facets):
 
 - a hover of a panel which is not of its value dim, the ruler of a hover of
   points or of the crossing of the pointer;
-- stacked horizontal bars over a range (`stack` of bars of `y0`, `y1`);
 - titles of panels in columns which are not above them, a title of a row of
   several panels;
 - the marks of the top level only in the panels of their dims;
-- mixed coordinate systems (a map beside a cartesian plot, a `coord` per
-  panel; today two charts side by side);
-- maps: a geometry of a panel of its own, panels of a map with `facets.by`,
-  the frame as the visible area of the zoom and a line to the zoom;
+- a polar chart as a panel (its x and y are other positions than the ones of
+  the plots beside it, the dims have one scale each);
+- maps: a geometry of a panel of its own, the frame as the visible area of the zoom and a line to the zoom;
 - the stacks of `domainIgnores` per panel; a vertical scale shared by panels
   is one per panel.
 

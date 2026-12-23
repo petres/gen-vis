@@ -3,7 +3,7 @@ export { normalize, resolveType, scaleDef, scaleTypeOf, defaultScaleType, catego
 import { isObject } from '@/utils/values';
 import { numberSpecifier, timeFormat } from '@/utils/formats';
 import { isOperator, refNames } from '@/utils/expr';
-import { coordOf, kindOf, ofCoord } from '@/marks/names';
+import { coordOf, dimsCoord, kindOf, ofCoord, panelCoord } from '@/marks/names';
 
 /**
  * The normalization of the form the engine reads (of a definition of 5.0
@@ -316,11 +316,11 @@ const normalize = (raw, { markTypes = {} } = {}) => {
     // no hover: null as false, which the preparation keeps
     if (def.hover === null)
         def.hover = false;
-    const coord = def.coord ?? 'cartesian';
+    const panels = Array.isArray(def.facets?.panels) ? def.facets.panels : undefined;
     if (def.marks !== undefined)
-        def.marks = def.marks.map(p => normalizeMark(p, coord, markTypes));
+        def.marks = def.marks.map(p => normalizeMark(p, panelCoord(def, panels?.[p.panel]), markTypes));
     const used = categoryNames(def);
     if (def.dims !== undefined)
-        def.dims = normalizeDims(def.dims, coord, def.marks, used);
+        def.dims = normalizeDims(def.dims, dimsCoord(def, panels), def.marks, used);
     return def;
 };

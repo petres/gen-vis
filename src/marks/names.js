@@ -1,4 +1,4 @@
-export { coordOf, kindOf, ofCoord, markAliases, typeOf };
+export { coordOf, kindOf, ofCoord, markAliases, typeOf, panelCoord, dimsCoord };
 
 // the parts of the name of a mark type: its coordinate system (`svg` of the
 // elements of every one) and its kind, e.g.
@@ -43,4 +43,14 @@ const typeOf = (type, coord) => {
     if (type == 'circle')
         return `svg:${type}`;
     return type;
+};
+
+// the coordinate system of a panel (its `coord`), of none or without one the
+// one of the definition, e.g. of a map beside a plot
+const panelCoord = (def, panel) => panel?.coord ?? def.coord ?? 'cartesian';
+// the one of the dims of a definition with the panels `panels`: the axes of
+// x and y are the ones of the plots beside maps
+const dimsCoord = (def, panels) => {
+    const names = (panels ?? []).map(p => panelCoord(def, p));
+    return names.length > 0 ? names.find(n => n != 'geo') ?? 'geo' : panelCoord(def);
 };

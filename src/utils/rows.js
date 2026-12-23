@@ -9,6 +9,7 @@ import { barBand, centerOf, periodExtent } from "@/utils/scales";
 import { ofScale, refParts, scaledNumber } from "@/utils/channels";
 import { compareCategories } from "@/utils/values";
 import { facetBy } from "@/utils/normalize";
+import { panelCoord } from "@/marks/names";
 import { markPath, warnOnce } from "@/utils/warn";
 import { highlightVars } from "@/utils/highlight";
 import { replaceRow } from "@/utils/draw";
@@ -155,6 +156,10 @@ const inCell = (def, cell, r) => {
 const inFacet = (def, part, facet) => {
     // a part of a panel only in it, see translate of utils/language.js
     if (part.panel !== undefined && part.panel !== facet.cell?.panel)
+        return false;
+    // (a mark of the top level only in the panels of the coordinate system of
+    // the chart, e.g. not in a map beside its plots)
+    if (part.panel === undefined && facet.panel && panelCoord(def, facet.panel) != panelCoord(def))
         return false;
     if (part.facet === undefined)
         return true;

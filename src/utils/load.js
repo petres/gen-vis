@@ -315,7 +315,7 @@ const requirements = (engine, written = engine, globals = null) => {
     return {
         colors: some([...of(dims, 'scale', 'interpolator'), ...of(dims, 'scale', 'scheme'), ...of(dims, 'scheme')], s => !ownScheme(s)),
         more: some(of(dims, 'scale', 'type'), t => later(scales, scaleNames, t)) || some(of(marks, 'curve'), c => later(curves, curveNames, c)),
-        coords: [...new Set([...engine ? [engine.coord ?? undefined] : [], ...at(written, 'coord').filter(c => Object.hasOwn(coords, c))])],
+        coords: [...new Set([...engine ? [engine.coord ?? undefined] : [], ...[...at(written, 'coord'), ...at(written, 'panels', '[]', 'coord')].filter(c => Object.hasOwn(coords, c))])],
         geo: at(written, 'geo', 'data').some(Boolean),
         transforms: at(written, 'transform').some(Boolean),
         colorLegend: Boolean(engine && dimsOf(engine).some(m => m.legend && !hasCategories(m))) || colorLegends(branches, written, marks),

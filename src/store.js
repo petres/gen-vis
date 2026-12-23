@@ -11,6 +11,7 @@ import { namesOf } from "@/utils/resolve";
 import { inferTypes } from "@/utils/data";
 import { escapeHtml } from "@/utils/values";
 import { markTypes } from "@/marks";
+import { panelCoord } from "@/marks/names";
 import { applyGlobals, applyState, copyOf, diffState, shownIn, shownOf, snapshot, userControls, withShown } from "@/utils/state";
 import { getLocale } from "@/utils/locale";
 import { evaluate, formatter, isOperator, refNames } from "@/utils/expr";
@@ -181,6 +182,11 @@ class Store {
         return this.namesCache.names;
     }
     namesCache = null;
+
+    // the coordinate system of a panel (see `coord` of panels), of none the one of the chart
+    coordOf(panel) {
+        return panel?.coord === undefined ? this.coord : this.coords.get(panelCoord(this.def, panel));
+    }
 
     // a text of the definition with the values of the globals, e.g. "{base} = 100"
     text(t) { return fillText(this.textOf(t), this.names) }

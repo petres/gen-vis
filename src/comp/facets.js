@@ -30,7 +30,7 @@ const createFacets = (vis, parent) => {
         if (pending)
             pending = { from, at };
         else
-            shown.forEach(e => e !== from && e.facet && (!at || store.panels.ruled(from.f, e.f, at)) && e.facet.rule(at));
+            shown.forEach(e => e !== from && e.facet?.rule(at && store.panels.ruled(store, from.f, e.f, at)));
     };
 
     const remove = entry => {
@@ -145,7 +145,7 @@ const createFacets = (vis, parent) => {
                 // the category of the facet, e.g. its color, and the globals
                 const props = cell ? titleProps(f, grid.cols, cell.col) : titleProps(f);
                 patch(entry.title, {
-                    class: (store.coord.centered ? 'vis-facet-title vis-facet-title-center' : 'vis-facet-title') + (cell ? ' vis-facet-col-title' : ''),
+                    class: (f.coord.centered ? 'vis-facet-title vis-facet-title-center' : 'vis-facet-title') + (cell ? ' vis-facet-col-title' : ''),
                     style: { ...props, '--gen-vis-margin-left': `${f.margins.left}px`, '--gen-vis-margin-right': `${f.margins.right}px` },
                 });
                 setText(entry.title, store.text(f.name));

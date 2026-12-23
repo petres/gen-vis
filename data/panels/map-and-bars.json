@@ -1,0 +1,32 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "districts.csv",
+    "title": "Tertiäre Abschlüsse: Neubau 48 %, Simmering 13 %",
+    "subtitle": "Anteil der Personen ab 15 Jahren mit tertiärem Abschluss, Wiener Gemeindebezirke, 2024, in %",
+    "source": "Q: Statistik Austria, Abgestimmte Erwerbsstatistik 2024 (CC BY 4.0); Grenzen: Statistik Austria",
+    "height": 420,
+    "locale": { "base": "de" },
+    "geo": {
+        "data": "../geo/austria-districts-wien.json",
+        "object": "districts",
+        "join": "district",
+        "name": "NAME",
+        "fit": "data",
+        "projection": { "type": "conicConformal", "parallels": [46, 49] }
+    },
+    "filter": { "land": "Wien" },
+    "hover": { "columns": ["share"] },
+    "dims": {
+        "land": "land",
+        "district": { "column": "district", "type": "categorical" },
+        "y": { "column": "name", "type": "categorical", "order": { "by": "share", "descending": true } },
+        "share": { "column": "share", "name": "Tertiärer Abschluss", "format": ",.1f", "ticks": 4, "grid": true },
+        "color": { "column": "share", "domain": [10, 50], "scale": { "type": "sequential", "interpolator": "YlGnBu" }, "legend": false }
+    },
+    "panels": [
+        { "id": "map", "coord": "geo", "width": 3,
+          "marks": { "type": "region", "by": "district", "fill": "color", "stroke": "white", "highlight": { "stroke": "#222", "stroke-width": 1.5 } } },
+        { "id": "bars", "row": 0, "col": 1, "width": 2,
+          "marks": { "type": "bar", "by": "district", "x": "share", "fill": "color", "highlight": { "stroke": "#222", "stroke-width": 1.5 } } }
+    ]
+}

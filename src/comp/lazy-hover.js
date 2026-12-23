@@ -24,7 +24,7 @@ const loadHover = () => loading ??= lazy.hover().then(m => loaded = m, error => 
 // area (with `"area": "facet"` also over the margins), without it the facet
 // has no hover; `keyboard`: the hover can be moved by the keyboard
 const hoverDom = (ctx, store, marker, facet, o) => {
-    const coord = store.coord;
+    const coord = ctx.coord;
     // the hover needs the dims of the positions and of the values,
     // of a coordinate system with `values` of the hover only the ones
     // of the values, e.g. of a pie without rings, all rows are one position

@@ -6,6 +6,8 @@
 
 import { lazy } from '@/utils/lazy';
 import { continuous } from '@/utils/data';
+import { refNames } from '@/utils/expr';
+import { refDim } from '@/utils/channels';
 import { markTypes } from '@/marks';
 
 // the dim of the regions, its values are the keys of the features
@@ -23,11 +25,15 @@ export default {
     axis: {},
     positions: [],
     dims: (width, height) => ({ width, height }),
-    // the regions, the values of the hover are the first numeric dim with a hover
-    names(store) {
+    // the regions, the values of the hover are the first numeric dim with a
+    // hover, of a panel (its `marks`) the first one its marks use, else
+    // one no marks of other panels use, else e.g. the one of the plot beside it
+    names(store, marks) {
         const h = joinOf(store);
-        const v = store.dimNamesWithKey('hover')
-            .find(n => n != h && continuous(store.dim(n)));
+        const all = store.dimNamesWithKey('hover').filter(n => n != h && continuous(store.dim(n)));
+        const uses = list => new Set(list.flatMap(p => refNames(p.props ?? {}).map(refDim)));
+        const own = uses(marks ?? []), others = uses(marks ? store.def.marks.filter(p => !marks.includes(p)) : []);
+        const v = all.find(n => own.has(n)) ?? all.find(n => !others.has(n)) ?? all[0];
         return { ...(h ? { h } : {}), ...(v ? { v } : {}) };
     },
     axes: () => {},

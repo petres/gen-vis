@@ -1884,6 +1884,10 @@ export interface Panel {
      */
     width?: number | `=${string}` | `@${string}`;
     /**
+     * The coordinate system of the panel, the one of the chart by default, e.g. "geo" of a map (of the geo of the chart) beside a plot; the marks of the top level are drawn in the panels of the one of the chart.
+     */
+    coord?: 'cartesian' | 'geo';
+    /**
      * A mark or a list of marks drawn only in this panel; the vertical value dim of the panel is the dim of y of its first mark with one, of a panel of its row or y, the horizontal one the dim of x of one, of a panel of its column or x; the marks without y or x are on them too.
      */
     marks?: Mark[] | Mark;

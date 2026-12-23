@@ -6,7 +6,7 @@ import { scales as moreScales } from "@/utils/more";
 import { checkLocale, getLocale, localeNames } from "@/utils/locale";
 import { fillTemplate, globalOf, templateKeys, templateRefs } from "@/utils/templates";
 import { markTypes, shortNames } from "@/marks";
-import { coordOf, kindOf } from "@/marks/names";
+import { coordOf, dimsCoord, kindOf, panelCoord } from "@/marks/names";
 import { coords } from "@/coords";
 import { projectionNames } from "@/coords/geo.js";
 import { applyTransforms, dateColumns, madeColumns } from "@/utils/transform";
@@ -865,7 +865,7 @@ const checkGaps = ({ dims, warn }, p, path) => {
 
 // the marks: their types, categories, data and props
 const checkMarks = ctx => {
-    const { def, dims, names, warn, coord, coordName, refuse, error } = ctx;
+    const { def, dims, names, warn, refuse, error } = ctx;
     const types = Object.keys(markTypes);
     const markList = [].concat(def.marks ?? []);
     if (markList.length == 0)
@@ -878,6 +878,8 @@ const checkMarks = ctx => {
     });
     ctx.marks.forEach(([i, p]) => {
         const path = `marks[${i}]`;
+        // (the coordinate system of the panel of the mark, e.g. of a map beside a plot)
+        const coordName = panelCoord(def, def.facets?.panels?.[p.panel]);
         // a type without the prefix of the coordinate system is one which normalize did not find
         const short = typeof p.type == 'string' && coordOf(p.type) === undefined ? shortNames(coordName) : null;
         if (short || !types.includes(p.type))
@@ -1004,8 +1006,8 @@ const checkPathProps = ({ dims, warn, written }, i, path, props, by, known) => {
 };
 
 // the geometry of a map
-const checkGeo =({ def, dims, warn, coordName }) => {
-    if (coordName != 'geo')
+const checkGeo = ({ def, dims, warn }) => {
+    if (!(def.facets?.panels ?? [undefined]).some(p => panelCoord(def, p) == 'geo'))
         return;
     if (typeof def.geo?.data != 'string' && !isObject(def.geo?.data))
         warn('geo.data', `a map needs its geometry, GeoJSON or TopoJSON or their url`);
@@ -1821,9 +1823,10 @@ const context = (def, warn, rows, columns = null) => {
     const controls = objects([...(def.controls ?? []).entries()], i => `controls[${i}]`, 'a control');
 
     // the coordinate systems known at the time of the check, also registered ones
-    const coordName = def.coord ?? 'cartesian';
-    if (!Object.hasOwn(coords, coordName))
-        warn('coord', say('coord', coordName, Object.keys(coords)), 'coord', 'error');
+    // (of the dims, of a map beside a plot the one of the plot)
+    if (!Object.hasOwn(coords, panelCoord(def)))
+        warn('coord', say('coord', def.coord, Object.keys(coords)), 'coord', 'error');
+    const coordName = dimsCoord(def, def.facets?.panels);
     const coord = coords[coordName] ?? coords.cartesian;
 
     // the names of the references, see docs/definition.md "Expressions" > "Names": everywhere the globals
@@ -2134,10 +2137,11 @@ const wishHint = (k, value, element, paint, dims, columns) => {
  */
 const markKeyWarnings = (resolved, columns = null) => {
     const dims = isObject(resolved.dims) ? resolved.dims : {};
-    const coord = typeof resolved.coord == 'string' ? resolved.coord : 'cartesian';
-    return markList(resolved).flatMap(([m, path]) => {
+    return markList(resolved).flatMap(([m, path, panel]) => {
         if (!isObject(m) || typeof m.type != 'string')
             return [];
+        const of = panelCoord(resolved, panel);
+        const coord = typeof of == 'string' ? of : 'cartesian';
         const written = typeOf(m.type, coord);
         const type = Object.hasOwn(markTypes, written) ? written : resolveType(m.type, coord, markTypes);
         // (of an unknown type, whose message is an error, the keys of no type, e.g. typos)
@@ -2196,17 +2200,17 @@ const markKeyWarnings = (resolved, columns = null) => {
     });
 };
 
-// the marks of a definition as written with their paths, also the ones of its panels
+// the marks of a definition as written with their paths, also the ones of its panels (with their panel)
 const listOf = v => Array.isArray(v) ? v : isObject(v) ? [v] : [];
 const markList = resolved => [...listOf(resolved.marks).map((m, i) => [m, `marks[${i}]`]),
-    ...listOf(resolved.panels).flatMap((p, i) => isObject(p) ? listOf(p.marks).map((m, j) => [m, Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`]) : [])];
+    ...listOf(resolved.panels).flatMap((p, i) => isObject(p) ? listOf(p.marks).map((m, j) => [m, Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`, p]) : [])];
 
 /**
  * The warnings of the panels (as written, `resolved`, the dims `normalized`):
  * ids of two panels, a height of no weight above 0, rows of a grid of
  * facets (the panels are the rows, of panels in columns the columns), another coordinate system than
- * cartesian or geo, of a panel (`coord`), the `geo` and the `frame` of a
- * panel of no map, a frame of the section of the chart (the fit of the chart), a map with `facets.by`, a `facet` of a mark of a panel (it is drawn in
+ * cartesian or geo, the `geo` and the `frame` of a panel of no map, marks of
+ * the top level no panel draws, a frame of the section of the chart (the fit of the chart), a `facet` of a mark of a panel (it is drawn in
  * its panel only), a `y` of an expression (the value dim is the one of a
  * dim), a vertical scale shared by columns or all facets (one per panel),
  * the options of facets and dims the panels ignore (`facets.cols`,
@@ -2232,17 +2236,20 @@ const panelWarnings = (resolved, normalized) => {
         out.push([`facets.${k}`, `a grid of panels has its columns, the panels ("col") or the categories of the dim of the facets ("by": "<dim>"), ${k} is ignored`]));
     Object.entries(dims).filter(([n, m]) => vertical(n) && m.scale.step !== undefined).forEach(([n]) =>
         out.push([`dims.${n}.scale.step`, `the heights of the panels are the shares of the height of the chart ("height" of the panels), the step is ignored`]));
-    const coord = resolved.coord ?? 'cartesian';
-    if (coord != 'cartesian' && coord != 'geo')
+    const coord = panelCoord(resolved);
+    const plot = c => c == 'cartesian' || c == 'geo';
+    const coordsOf = panels.filter(isObject).map(p => panelCoord(resolved, p));
+    // (the coord of a panel itself is one of the schema)
+    if (!plot(coord) && coordsOf.includes(coord))
         out.push(['panels', `the panels are plots of a cartesian chart or maps, not of the coordinate system '${coord}'; facets of a dim are plots of the same marks`]);
+    if (listOf(resolved.marks).length > 0 && plot(coord) && !coordsOf.includes(coord))
+        out.push(['marks', `the marks of the top level are drawn in the panels of the coordinate system of the chart ('${coord}'), no panel has it: they are marks of the panels`]);
     const ids = panels.map((p, i) => isObject(p) && p.id !== undefined ? p.id : `panel-${i}`);
     const cellOf = (p, i) => [Number.isInteger(p.row) ? p.row : i, Number.isInteger(p.col) ? p.col : 0];
-    // (the panels in columns: the categories of the facets are the rows)
-    const many = panels.some((p, i) => isObject(p) && cellOf(p, i)[1] != cellOf(isObject(panels[0]) ? panels[0] : {}, 0)[1]);
+    // (the panels in columns and maps: the categories of the facets are the rows)
+    const many = coordsOf.includes('geo') || panels.some((p, i) => isObject(p) && cellOf(p, i)[1] != cellOf(isObject(panels[0]) ? panels[0] : {}, 0)[1]);
     const other = many ? 'cols' : 'rows';
-    if (coord == 'geo' && facets.by !== undefined)
-        out.push(['facets.by', `the panels of a map and facets of a dim (facets.by) do not combine: the panels are the cells of the grid, facets.by is ignored`]);
-    else if (isObject(facets.by) && facets.by[other] !== undefined)
+    if (isObject(facets.by) && facets.by[other] !== undefined)
         out.push([`facets.by.${other}`, `the panels are the ${many ? 'columns' : 'rows'} of the grid, its ${many ? 'rows' : 'columns'} are the categories of a dim, e.g. "by": "${facets.by.cols ?? facets.by.rows}"`]);
     panels.forEach((p, i) => {
         if (!isObject(p))
@@ -2251,14 +2258,13 @@ const panelWarnings = (resolved, normalized) => {
             out.push([`panels[${i}].id`, `the id '${ids[i]}' is the one of panels[${ids.indexOf(ids[i])}]`]);
         // the panels of a map: maps of its geometry, a fit and a frame of
         // maps only, a frame of a panel of all features is the whole map
-        if (p.coord !== undefined && p.coord !== coord)
-            out.push([`panels[${i}].coord`, `the panels have the coordinate system of the chart ('${coord}'), a map beside a cartesian plot is not available: two charts side by side`]);
-        ['geo', 'frame'].filter(k => p[k] !== undefined && coord != 'geo').forEach(k =>
+        const isMap = panelCoord(resolved, p) == 'geo';
+        ['geo', 'frame'].filter(k => p[k] !== undefined && !isMap).forEach(k =>
             out.push([`panels[${i}].${k}`, `the ${k} of a panel is one of maps ("coord": "geo"), it is ignored`]));
         // (the fit of the chart, "all" by default; "data" of the rows of a filter of the panel is a section of its own)
         const chartFit = JSON.stringify(resolved.geo?.fit ?? 'all');
         const fit = isObject(p.geo) && p.geo.fit !== undefined ? JSON.stringify(p.geo.fit) : chartFit;
-        if (coord == 'geo' && (p.frame === true || isObject(p.frame)) && fit == chartFit && !(fit == '"data"' && p.filter !== undefined))
+        if (isMap && (p.frame === true || isObject(p.frame)) && fit == chartFit && !(fit == '"data"' && p.filter !== undefined))
             out.push([`panels[${i}].frame`, `the panel shows the section of the chart (its fit ${chartFit}), its frame is the whole map: a zoom has a fit of its own, e.g. "geo": { "fit": "data" } and a filter of the panel`]);
         if (typeof p.height == 'number' && !(p.height > 0))
             out.push([`panels[${i}].height`, `expected a weight above 0, the share of the panel of the height, e.g. 2 of a panel twice as high as one of 1`]);
@@ -2291,8 +2297,8 @@ const panelWarnings = (resolved, normalized) => {
     return out;
 };
 
-// the stack and the dodge of horizontal bars over a range of y (`y0` to
-// `y1` to an `x`, see the bars of utils/language.js), they have none; a range
+// the dodge of horizontal bars over a range of y (`y0` to `y1` to an `x`,
+// see the bars of utils/language.js), they have none; a range
 // of the values of a stacked mark, e.g. "y0": "lo", "y1": "hi", is none: the
 // stack has the ends of its own
 const rangeBarWarnings = (resolved, engine) => [engine.marks ?? []].flat().flatMap((m, i) => {
@@ -2304,8 +2310,8 @@ const rangeBarWarnings = (resolved, engine) => [engine.marks ?? []].flat().flatM
         return [[`${path}.stack`, `the stack puts the values of '${m.stack.dim}' on each other, the range (${ends}0 to ${ends}1) is ignored: leave out the stack to draw the ranges, or ${ends}0 and ${ends}1`]];
     if (m?.type != 'cartesian:bar' || !at || at.y !== undefined || at.x === undefined || m.props?.x1 === undefined || m.props?.y0 === undefined || m.props?.y1 === undefined)
         return [];
-    return ['stack', 'dodge'].filter(k => at[k] !== undefined && at[k] !== false).map(k =>
-        [`${path}.${k}`, `the bars over a range of y (y0 to y1) to an x are horizontal ones of their own, the ${k} is ignored`]);
+    return at.dodge === undefined || at.dodge === false ? []
+        : [[`${path}.dodge`, 'the bars over a range of y (y0 to y1) to an x are horizontal ones of their own, the dodge is ignored (a stack puts them on each other)']];
 });
 
 // the CSS color of a name, e.g. "rgb(255, 215, 0)" of gold, undefined of

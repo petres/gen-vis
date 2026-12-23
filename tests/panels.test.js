@@ -467,6 +467,42 @@ describe('panels in rows and columns', () => {
         expect(translate({ marks: { type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orientation: 'vertical', width: 4 } }).marks[0].props.x1).toBeUndefined();
     });
 
+    test('horizontal bars over a range are stacked, a stack per class, in a panel and alone', async () => {
+        const grouped = points.split('\n').map((l, i) => i == 0 ? `${l},g` : `${l},${i % 3 ? 'a' : 'b'}`).join('\n');
+        const transform = [
+            { type: 'bin', column: 'px', step: 20, by: 'g', start: 'xlo', end: 'xhi', as: 'xn' },
+            { type: 'bin', column: 'py', step: 20, by: 'g', start: 'ylo', end: 'yhi', as: 'yn' },
+        ];
+        const def = marginal({ transform, panels: marginal().panels.map(p => p.id == 'main' ? p : { ...p, marks: { ...p.marks, by: 'g', stack: true } }) });
+        const mark = translate(def).marks[2];
+        expect(mark.props).toEqual({ y0: '@ylo:scaled', y1: '@yhi:scaled', x0: '@yn:start:scaled', x1: '@yn:end:scaled' });
+        expect(mark.stack).toEqual({ dim: 'yn', by: 'ylo' });
+        expect(validateDef(def)).toEqual([]);
+        const { view: v } = await view(def, grouped, 600);
+        const [top, , , right] = v.facets;
+        // the classes with their ends, as the ones of the histogram of x
+        expect(right.axis).toEqual({ h: 'ylo', v: 'yn', end: 'yhi' });
+        expect(top.axis).toEqual({ h: 'xlo', v: 'xn', end: 'xhi' });
+        // the segments of a class on each other, the domain up to the longest stack
+        const classes = Map.groupBy(right.rows.filter(r => r.yn !== null && r.yn !== undefined), r => r.ylo);
+        const totals = [...classes.values()].map(rows => {
+            const ends = rows.map(r => right.stackOf(r)).sort((a, b) => a[0] - b[0]);
+            ends.forEach(([start], i) => expect(start).toBe(i ? ends[i - 1][1] : 0));
+            return ends.at(-1)[1];
+        });
+        expect(totals.reduce((a, b) => a + b)).toBe(12);
+        expect(right.scales.yn.domain()[1]).toBeGreaterThanOrEqual(Math.max(...totals));
+        const el = await mount({ def, data: grouped });
+        const bars = [...svgs(el).at(-1).querySelectorAll('g.vis-mark rect')];
+        expect(bars.some(b => +b.getAttribute('x') > 0)).toBe(true);
+
+        // alone, with its orientation: the classes are the positions of the hover, stacked or not
+        for (const stack of [undefined, true]) {
+            const alone = await view({ height: 200, transform: transform[1], marks: { type: 'bar', y0: 'ylo', y1: 'yhi', x: 'yn', by: 'g', stack, orientation: 'horizontal' } }, grouped);
+            expect(alone.view.facets[0].axis).toEqual({ h: 'ylo', v: 'x', end: 'yhi' });
+        }
+    });
+
     test('the cells of the grid: a row per row, a column per column, the cell without a panel empty, the sizes of the weights', async () => {
         const { view: v } = await view(marginal(), points, 600);
         expect(v.facets.map(f => [f.key, f.empty, f.cell.rowIndex, f.cell.colIndex, f.cell.panel, f.panel?.id])).toEqual([
@@ -680,11 +716,10 @@ describe('panels in rows and columns', () => {
         const warnings = def => validateDef({ dims: dims(), ...def });
         const [a, b] = pricesAndVolumes().panels;
 
-        test('col 0 of all panels with facets.by, a width not above 0, the stack of horizontal bars over a range', () => {
+        test('col 0 of all panels with facets.by, a width not above 0, the dodge of horizontal bars over a range', () => {
             expect(warnings({ panels: [{ ...a, col: 0 }, { ...b, col: 0 }], facets: { by: 'country' } })).toEqual([]);
             expect(warnings({ panels: [a, { ...b, width: 0 }] })).toEqual([expect.stringMatching(/^panels\[1\]\.width: expected a weight above 0/)]);
-            expect(validateDef(marginal({ panels: marginal().panels.map((p, i) => i == 2 ? { ...p, marks: { ...p.marks, stack: true } } : p) })))
-                .toEqual([expect.stringMatching(/^panels\[2\]\.marks\.stack: the bars over a range of y/)]);
+            expect(validateDef(marginal({ panels: marginal().panels.map((p, i) => i == 2 ? { ...p, marks: { ...p.marks, stack: true } } : p) }))).toEqual([]);
             expect(validateDef({ dims: { y: { column: 'lo' }, c: { column: 'c' } },
                 marks: [{ type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orientation: 'horizontal', by: 'c', dodge: true }] }))
                 .toEqual([expect.stringMatching(/^marks\[0\]\.dodge: the bars over a range of y/)]);

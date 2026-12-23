@@ -6,7 +6,7 @@ import { highlighter } from "@/utils/highlight";
 import { drawAxis } from "@/utils/axis";
 import { create, interruptAll, setAttr } from "@/utils/dom";
 import { markTypes, shortNames } from "@/marks";
-import { coordOf, kindOf } from "@/marks/names";
+import { coordOf, kindOf, panelCoord } from "@/marks/names";
 import { labelsOf } from "@/marks/labels";
 import { markPath, warnOnce, withPath } from "@/utils/warn";
 import { fail } from "@/utils/messages";
@@ -49,7 +49,7 @@ const createFacet = (vis, initial, ruler = null) => {
     let ctx = null;
     let highlight = null;
     // the origin of the marks and axes in the inner area, e.g. its center
-    const origin = () => store.coord.origin?.(facet.innerWidth, facet.innerHeight) ?? [0, 0];
+    const origin = () => facet.coord.origin?.(facet.innerWidth, facet.innerHeight) ?? [0, 0];
     const innerTransform = () => { const o = origin(); return `translate(${facet.margins.left + o[0]} ${facet.margins.top + o[1]})` };
     // the name of the chart for screen readers, the title and the facet,
     // without a title the subtitle or the localized name of a chart
@@ -206,7 +206,7 @@ const createFacet = (vis, initial, ruler = null) => {
     const drawMarks = marks => {
         marks.forEach(mark => {
             const path = markPath(store.def, mark);
-            const coord = store.def.coord ?? 'cartesian';
+            const coord = panelCoord(store.def, facet.panel);
             if (!Object.hasOwn(markTypes, mark.type))
                 throw unknownType(`${path}.type`, mark.type, coord);
             const type = markTypes[mark.type];
@@ -276,6 +276,8 @@ const createFacet = (vis, initial, ruler = null) => {
         const marks = store.def.marks.filter(p => inFacet(store.def, p, facet));
         ctx = {
             store,
+            // the coordinate system of the facet, of a panel its own, see coordOf of store.js
+            coord: facet.coord,
             marks,
             // the id of the facet on the page, e.g. of the ids of elements
             uid,
@@ -318,11 +320,11 @@ const createFacet = (vis, initial, ruler = null) => {
         };
         const drawnGroups = new Map();
 
-        Object.assign(ctx, store.coord.prepare?.(ctx));
+        Object.assign(ctx, facet.coord.prepare?.(ctx));
         // the elements of the draw before move with the transition of the view, see utils/draw.js
         withMotion(facet.transition ?? 0, () => {
             drawMarks(marks.filter(p => p.layer == 'below'));
-            drawParts(store.coord.axes(ctx));
+            drawParts(facet.coord.axes(ctx));
             drawMarks(marks.filter(p => p.layer != 'below' && p.layer != 'above'));
             drawMarks(marks.filter(p => p.layer == 'above'));
         });
@@ -337,7 +339,7 @@ const createFacet = (vis, initial, ruler = null) => {
             g.setAttribute("class", "vis-mark-labels");
             drawLayer(g, { items: labels });
         }
-        store.coord.raise?.(ctx);
+        facet.coord.raise?.(ctx);
 
         // the clip of the plot area without a mark with `clip`
         if (!marks.some(p => p.clip))

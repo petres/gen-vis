@@ -2790,9 +2790,9 @@ the one of the panel in all columns, `"shared"` is `"row"` and `"col"` one per
 cell (the check warns of both). `facets.by` with `rows`, `facets.cols`,
 `minWidth` and the `step` of a vertical band scale do not apply (the check
 warns). Of [panels in columns](#panels-in-rows-and-columns) the categories
-are the rows. Panels are of cartesian charts and of maps (see [panels of
-maps](#panels-of-maps); the check warns of another `coord`, the chart is not
-drawn).
+are the rows. Panels are plots of a cartesian chart and maps, also beside each
+other (`coord` of a panel, see [panels of maps](#panels-of-maps)), not polar
+charts (the check warns, the chart is not drawn).
 
 ### Panels in rows and columns
 
@@ -2836,8 +2836,9 @@ value dim of its panel (a dim of its own, as `ycount`, not one of
 categories or of periods, not a dim named `x`) or with `"orientation":
 "horizontal"`; otherwise it is a vertical bar from `y0` to `y1` at its x
 e.g. the range of
-a year. Such horizontal bars are neither stacked nor dodged (the check
-warns). The scale of a row (of a column) is the one of the panel of its
+a year. With `stack` the bars of a class are on each other, e.g. a
+histogram of two groups (`"by": "group", "stack": true` and the same `by` of
+the `bin`); they are not dodged (the check warns). The scale of a row (of a column) is the one of the panel of its
 dim, of its stacks and its `zero`, e.g. of stacked bars beside a line. The
 labels of a shared axis are at the outer panels only (x below the bottom
 row, y left of the first column, as of a grid of facets); an axis only one
@@ -2923,7 +2924,7 @@ its own fit, e.g. the districts of Austria and Vienna zoomed in beside them
   world) have no frame there (a warning of the console).
 - The marks of a panel are drawn in it only, e.g. the names of the districts
   of the zoom (`{ "type": "text", "by": "district", "text": "@name", "fit":
-  true }`), the ones of the top level in every panel. The rows of a panel
+  true }`), the ones of the top level in every map. The rows of a panel
   are the ones of its `filter`: a region of no row is not drawn (a `base`
   mark of the top level draws the features around it).
 - The titles of the panels are above them, also of maps below each other
@@ -2931,9 +2932,45 @@ its own fit, e.g. the districts of Austria and Vienna zoomed in beside them
 - One scale of colors and one legend of the rows of all panels, a hover per
   panel (of the region under the pointer), the hovered region is highlighted
   in the other panels too.
-- Not available: a map beside a cartesian plot (a `coord` of a panel, the
-  check warns), panels of a map and `facets.by` (the check warns, the
-  facets are ignored) and a geometry of a panel of its own.
+- With `facets.by` the categories of the dim are the rows, each of all panels,
+  as of [panels in columns](#panels-in-rows-and-columns), e.g. the maps of
+  every year; also of maps below each other.
+- Not available: a geometry of a panel of its own.
+
+#### A map beside a plot
+
+A panel has the coordinate system of the chart, or its own with `coord`, `"geo"`
+or `"cartesian"`, e.g. the districts of Vienna on the map and their values as
+sorted bars beside it (`data/panels/map-and-bars.json`):
+
+```json
+{
+    "geo": { "data": "../geo/austria-districts-wien.json", "object": "districts", "join": "district", "name": "NAME", "fit": "data" },
+    "filter": { "land": "Wien" },
+    "hover": { "columns": ["share"] },
+    "dims": { "land": "land", "district": { "column": "district", "type": "categorical" },
+              "y": { "column": "name", "type": "categorical", "order": { "by": "share", "descending": true } },
+              "share": "share",
+              "color": { "column": "share", "scale": { "type": "sequential", "interpolator": "YlGnBu" }, "legend": false } },
+    "panels": [
+        { "coord": "geo", "width": 3, "marks": { "type": "region", "by": "district", "fill": "color", "highlight": { "stroke": "#222" } } },
+        { "row": 0, "col": 1, "width": 2, "marks": { "type": "bar", "by": "district", "x": "share", "fill": "color", "highlight": { "stroke": "#222" } } }
+    ]
+}
+```
+
+- `geo` of the chart is the geometry of all its maps. The axes and the scales
+  of x and y are the ones of the plots, a map has none; the colors, the
+  legends and the rows (of the `filter` of a panel) are as of all panels.
+- The marks of the top level are drawn in the panels of the `coord` of the
+  chart only (the check warns if there is none).
+- The hover of a map highlights the marks of its row in the plots, the one of
+  a plot (also of points) the region in the maps: the marks need a
+  `highlight` and the dim of the regions in their `by`, or no `by` and the same
+  rows. The hover of a panel shows the dims of its marks and the ones of no
+  mark, the one of a map without a number of its own the first of the hover,
+  e.g. `share` of the bars above.
+- The titles of the panels are above them, also of a map above a plot.
 
 ## `filter`
 

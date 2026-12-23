@@ -151,6 +151,9 @@ export default [
     { id: 'panels-map', group: 'maps', name: 'A map with a zoom beside it', file: 'panels/districts-map.json',
         description: 'Two panels of a map: the districts of Austria and Vienna zoomed in beside them (its rows of a filter, the fit of its own to their features), a frame of the zoom on the map of Austria, one scale of colors and one legend; the labels of the districts in the zoom only, a hover per panel, the hovered district highlighted in both.',
         features: ['panels: geo.fit, frame, filter, width', 'region', 'mesh', 'text: fit, overlap'] },
+    { id: 'panels-map-bars', group: 'maps', name: 'A map beside bars', file: 'panels/map-and-bars.json',
+        description: 'Two panels of their own coordinate systems: the map of the districts of Vienna, beside it their values as sorted bars in the same colors; a district under the pointer is highlighted in both, on the map and in the bars.',
+        features: ['panels: coord, col, width', 'region', 'bar', 'dims: order by', 'highlight'] },
 
     // panels and facets
     { id: 'panels', group: 'panels', name: 'Levels above growth rates in panels', file: 'recipes/panels.json',

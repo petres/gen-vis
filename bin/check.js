@@ -86,8 +86,8 @@ const enumAt = (schema, segments) => [...new Set(nodesAt(schema, segments).flatM
 
 // the sides of the margins a definition sets to a number: they are not
 // measured, see the notes of check
-// (not of a map: it has no axes, its margins are space around the map)
-const handMargins = def => (def?.coord?.type ?? def?.coord) == 'geo' ? []
+// (not of maps only: they have no axes, their margins are space around the map)
+const handMargins = def => (Array.isArray(def?.panels) && def.panels.length ? def.panels : [undefined]).every(p => (p?.coord ?? def?.coord?.type ?? def?.coord) == 'geo') ? []
     : Object.entries(isObject(def?.margins) ? def.margins : {}).filter(([, v]) => typeof v == 'number');
 
 // the errors of ajv as warnings [path, message]: one per path, the types of

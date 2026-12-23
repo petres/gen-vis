@@ -7,6 +7,7 @@ import { markExtent } from '@/utils/axis';
 import { directOf, elementOf, rowOf } from '@/utils/draw';
 import { inFacet, markGroups, markRows } from '@/utils/rows';
 import { markTypes } from '@/marks';
+import { panelCoord } from '@/marks/names';
 import { propDim } from '@/marks/elements';
 import { labelSize, labelsOf } from '@/marks/labels';
 import { axisTitleGap } from '@/schema/defaults';
@@ -36,7 +37,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
     const sides = ['top', 'right', 'bottom', 'left'];
     const need = Object.fromEntries(sides.map(k => [k, 0]));
     const more = (side, v) => need[side] = Math.max(need[side], v);
-    const hasAxes = (store.coord?.positions ?? []).length > 0;
+    const hasAxes = facets.some(f => ((f.coord ?? store.coord)?.positions ?? []).length > 0);
     // the texts along the width of the plot area, see below
     const spans = [];
     // the texts of polar charts around the center of the circle, see below
@@ -87,7 +88,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
         // "axis"}`, see labelsAtLine of coords/cartesian.js) take the room
         // between the line and the edge of the plot area (`free`), unless
         // some of them are at the edge (of bars on both sides of the line)
-        const line = i.labels?.at == 'axis' && texts.length > 0 ? store.coord?.labelsAtLine?.(markContext(store, f), n) : null;
+        const line = i.labels?.at == 'axis' && texts.length > 0 ? (f.coord ?? store.coord)?.labelsAtLine?.(markContext(store, f), n) : null;
         const free = line && !(line.edge && values.some(line.edge))
             ? Math.max(0, Math.abs(({ bottom: f.innerHeight, right: f.innerWidth }[pos] ?? 0) - line.cross)) : 0;
         const room = extent => Math.max(0, marks + padding + extent - free) + title;
@@ -193,7 +194,7 @@ const autoMargins = (store, facets, given, texts = () => [], stepped = false) =>
             last = m;
             Object.assign(need, base);
             around.forEach(({ f, radius, at, left, right, top, bottom }) => {
-                const q = Math.max(0, store.coord.dims(Math.max(0, f.width - m.left - m.right), Math.max(0, f.height - m.top - m.bottom)).radius ?? radius);
+                const q = Math.max(0, (f.coord ?? store.coord).dims(Math.max(0, f.width - m.left - m.right), Math.max(0, f.height - m.top - m.bottom)).radius ?? radius);
                 const [dx, dy] = radius > 0 ? [at[0]*(q/radius - 1), at[1]*(q/radius - 1)] : [0, 0];
                 more('left', -(left + dx) - q + 2);
                 more('right', right + dx - q + 2);
@@ -282,7 +283,7 @@ const markContext = (store, f) => {
 const textBoxes = (store, f) => {
     const family = f.env?.fontFamily;
     // of cartesian and polar charts (maps have no margins)
-    const coord = store.def.coord ?? 'cartesian';
+    const coord = panelCoord(store.def, f.panel);
     if (coord != 'cartesian' && coord != 'polar')
         return [];
     const type = coord == 'polar' ? 'polar:text' : 'svg:text';

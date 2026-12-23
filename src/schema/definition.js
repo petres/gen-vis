@@ -477,6 +477,7 @@ const definitions = {
         col: integer('The column of the panel, from 0 at the left; 0 by default, a cell without a panel is empty.', { minimum: 0 }),
         height: ofGlobals({ type: 'number', exclusiveMinimum: 0 }, 'The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1.'),
         width: ofGlobals({ type: 'number', exclusiveMinimum: 0 }, 'The share of the column of the panel of the width of the plots, a weight; 1 by default, as height.'),
+        coord: choice(['cartesian', 'geo'], 'The coordinate system of the panel, the one of the chart by default, e.g. "geo" of a map (of the geo of the chart) beside a plot; the marks of the top level are drawn in the panels of the one of the chart.'),
         marks: cases([[isArray, array(ref('mark'))]], ref('mark'), 'A mark or a list of marks drawn only in this panel; the vertical value dim of the panel is the dim of y of its first mark with one, of a panel of its row or y, the horizontal one the dim of x of one, of a panel of its column or x; the marks without y or x are on them too.'),
         filter: conditions('The rows of the panel, an expression of the row or the values of dims, see filter of the definition; all rows by default.'),
         geo: object({
