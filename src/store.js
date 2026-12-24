@@ -50,6 +50,8 @@ class Store {
     geoModule = null;
     // the placement of labels inside of bands, loaded for them, see marks/inside.js
     inside = null;
+    // the marks of many elements on a canvas, loaded for them, see marks/canvas.js
+    canvas = null;
     // the layout of panels, loaded for them, see utils/panels.js
     panels = null;
     geometries = null;

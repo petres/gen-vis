@@ -5,6 +5,17 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
+## Unreleased
+
+- **Charts of many marks draw two to three times as fast**: 2,000 or more points, bars
+  or cells of a mark in a facet are drawn on a canvas instead of an element
+  each (20,000 points −72 %, 5,000 bars −55 %, a new width, a control or
+  a legend about −50 %). The pictures, the styles of the page, the hover, the
+  highlight and the images (SVG, PNG) are the same; `"canvas": false` of a mark
+  keeps its elements, e.g. for a script of the page which looks for them or a
+  `transition` ([marks](docs/definition.md#marks)). The first load is 0.3 kB
+  bigger, the canvas is a part of 2.9 kB of the charts which need it.
+
 ## 6.1.0
 
 Definitions of 6.0 draw as before, but for the fixes below.

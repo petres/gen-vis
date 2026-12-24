@@ -20,6 +20,7 @@ import { hasCategories } from "@/utils/normalize";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { isExpressionText } from "@/utils/expr-parse";
 import { markTypes as builtInTypes } from "@/marks";
+import { manyMarks } from "@/marks/keys";
 import { symbolDefaults, withMarkDefaults, rankDefaults } from "@/utils/defaults";
 import { say } from "@/utils/messages";
 
@@ -471,6 +472,12 @@ const mayDraw = (written, globals, type) => {
     return marks().filter(m => chosen(m) || switched(m.type)).some(m => at(m, 'type').some(t => typeof t == 'string' && type.test(t)));
 };
 
+// whether a mark of the definition can be on a canvas (see marks/canvas.js):
+// `canvas` of a mark, or many rows of elements, not of lines and areas
+const shapes = /(^|:)(bar|point|circle|rect|cell)$/;
+const onCanvas = (def, written, globals, rows) => [def.marks ?? []].flat().some(m => m?.canvas === true || (rows?.length >= manyMarks && shapes.test(m?.type)))
+    || (rows?.length >= manyMarks && mayDraw(written, globals, shapes));
+
 // the rows of the data of the attribute or of the url of the definition,
 // the format by default the one of the extension of its url, parquet is
 // read in the columns which are used
@@ -668,11 +675,15 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     let defOrg = resolved.defOrg;
     let loaded;
     try {
+        const partsLoad = loadParts(requirements(defOrg, authored, globals));
+        const rowsLoad = loadRows(defOrg, authored, url, data);
         loaded = await Promise.all([
-            loadParts(requirements(defOrg, authored, globals)),
-            loadRows(defOrg, authored, url, data),
+            partsLoad,
+            rowsLoad,
             loadFiles(authored, url, globals),
             loadGeometries(authored, url, globals),
+            // of many rows the marks on a canvas, without it they have elements
+            rowsLoad.then(rows => onCanvas(defOrg, authored, globals, rows) ? lazy.canvas().catch(() => null) : null),
         ]);
     } catch (error) {
         // the warnings of the check also if a part could not be loaded,
@@ -680,7 +691,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         await validate();
         throw error;
     }
-    const [{ coords, geo: geoModule, colorLegend, inside, panels }, rows, files, geometries] = loaded;
+    const [{ coords, geo: geoModule, colorLegend, inside, panels }, rows, files, geometries, canvas] = loaded;
     await validate(rows);
     let ready;
     try {
@@ -727,6 +738,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         geoModule: geoModule ?? null,
         inside: inside ?? null,
         panels: panels ?? null,
+        canvas,
         geometries,
         geo: loadGeo(geometries, geoModule, prepared),
         files,

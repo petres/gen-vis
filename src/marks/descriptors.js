@@ -17,7 +17,7 @@ import { kindOf } from './names.js';
 // the options of every mark and its style channels (see marks/keys.js);
 // `props` are the other attributes of svg of its elements
 // `legend` the name of its entry in the legend of the marks (comp/legend.js)
-const generalOptions = ['type', 'id', 'by', 'filter', 'data', 'dataFormat', 'select', 'order', 'layer', 'before', 'facet', 'once', 'clip', 'highlight', 'others', 'legend'];
+const generalOptions = ['type', 'id', 'by', 'filter', 'data', 'dataFormat', 'select', 'order', 'layer', 'before', 'facet', 'once', 'clip', 'canvas', 'highlight', 'others', 'legend'];
 const generalKeys = [...generalOptions, ...styleChannels, 'props'];
 
 const xy = ['x', 'y'];

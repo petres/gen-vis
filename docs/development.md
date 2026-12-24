@@ -381,10 +381,21 @@ the width 4 %, garbage collection 7 % (measured for 5.0). Against 5.4.0, 6.0
 is 11 % faster warm, 16 % in the hover and 42 % on a warm line of 50,000
 dates (the table is in the CHANGELOG).
 
+**Many marks**: 2,000 circles or rects of a mark or more are drawn on a canvas in
+a `foreignObject` in the group of the mark (`src/marks/canvas.js`), of the same
+layer as the elements. Its styles are computed by the browser: a group keeps a
+hidden element per kind of styles (a probe) with values nobody writes; where the
+computed style has another one, a stylesheet, a variable or the highlight set it,
+else every item has its own. Against 6.1.0: 5,000 bars mount 55 % faster warm and 26 %
+cold, 20,000 points 72 % and 40 %, their redraws 47–57 %. A path per group instead was
+as fast to build, but it takes 80 ms to paint at every move of the hover (5,000
+bars) and overlapping points of an opacity are another picture. Checked against
+the elements in Chromium (`tests/canvas.test.js`), Firefox and WebKit.
+
 **The first load** of the browser module is 112.7 kB gzip / 99.0 kB brotli
 in one request (5.4.0: 117.7 / 103.6 in two); about a quarter is d3 (vendored
 in `src/vendor/d3/`). What few charts need is a part loaded for them
-(`src/utils/lazy.js`: the hover, maps, polar charts, parquet, the check, the
+(`src/utils/lazy.js`: the hover, the canvas of many marks, maps, polar charts, parquet, the check, the
 transforms, the colors of d3, the legend of a scale of colors, rare scales
 and curves, panels, the table and the exports, the reader of files of 5). A
 part waits for no file but the base (`atOnce` and `inlineRuntime` of
@@ -412,10 +423,8 @@ more). A done item leaves this list and gets its line in the CHANGELOG.
 - D16, second half: the ticks of a color legend through `coords/ticks.js`
   (medium).
 - S5 data in columns and Z14 definitions compiled ahead (both under
-  Architecture); S10 a canvas for many marks (drawing and the browser's
-  layout are 66–76 % of the warm mount of 5,000 bars and 20,000 points;
-  large, a feature). Z11: the Inter fonts stay in the package.
-- The first load is 113.7 kB gzip, the target was ≤ 108 kB: the checks of
+  Architecture). Z11: the Inter fonts stay in the package.
+- The first load is 114.3 kB gzip, the target was ≤ 108 kB: the checks of
   E1 and the shared messages cost about 0.9 kB of it.
 
 **Architecture:**

@@ -2,6 +2,7 @@
 // each, its name and its module, a dynamic import, so the build puts it
 // into a file of its own (a chunk, see vite.config.js): the check of the
 // definitions, the computation of the transforms, the labels inside bands,
+// the marks of many elements on a canvas,
 // the locales of Intl, the legend of a scale of colors, the colors of d3, the
 // rare scales and curves, the parts of maps, the polar plots, the parquet
 // reader, the files of a chart (its SVG, its PNG, its CSV), the table of the
@@ -16,6 +17,7 @@ export const lazy = {
     validate: () => import('@/utils/validate.js'),
     transform: () => import('@/utils/transform-types.js'),
     inside: () => import('@/marks/inside.js'),
+    canvas: () => import('@/marks/canvas.js'),
     intl: () => import('@/utils/locale-intl.js'),
     colorLegend: () => import('@/comp/color-legend.js'),
     colors: () => import('@/utils/colors.js'),

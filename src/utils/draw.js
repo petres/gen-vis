@@ -1,4 +1,4 @@
-export { curves, setProps, setAttrs, groupAttrs, groupAttribute, groupKey, rowOf, keyOf, elementOf, directOf, childrenOf, shapeOf, replaceRow, drawLayer, motion, withMotion, reducedMotion, dataAttribute, fitText };
+export { curves, setProps, setAttrs, groupAttrs, groupAttribute, groupKey, rowOf, keyOf, elementOf, directOf, childrenOf, shapeOf, replaceRow, painted, drawLayer, motion, withMotion, reducedMotion, dataAttribute, fitText };
 
 import * as d3 from "@/utils/d3";
 import { animate, create, interrupt, itemOf, join, scriptAttr, setAttr, targetOf } from "@/utils/dom";
@@ -235,6 +235,10 @@ const directOf = Symbol('direct');
 // builds the attribute of the ones between, see setProps
 const shapeOf = Symbol('shape');
 const childrenOf = Symbol('children');
+
+// the painter of the group of a mark whose elements are drawn on a canvas,
+// see marks/canvas.js
+const painted = Symbol('painted');
 
 // the key of a group of a mark, the keys of its categories, so an element
 // of a group is the one of the same group of the draw before

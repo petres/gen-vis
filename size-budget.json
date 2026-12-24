@@ -1,11 +1,11 @@
 {
     "firstLoad": {
-        "gzip": 114.2,
-        "brotli": 100.4,
+        "gzip": 114.4,
+        "brotli": 100.6,
         "files": 1
     },
     "parts": {
-        "validate": 50.7,
+        "validate": 50.8,
         "parquet": 18.3,
         "geo-map": 17.5,
         "colors": 8.1,
@@ -13,6 +13,7 @@
         "polar-plot": 6.7,
         "export-svg": 5.4,
         "inside": 3.1,
+        "canvas": 3,
         "more": 4.5,
         "v5": 8.2,
         "export": 3,
@@ -29,7 +30,7 @@
     },
     "otherPart": 3,
     "package": {
-        "packed": 510,
-        "unpacked": 1330
+        "packed": 514,
+        "unpacked": 1338
     }
 }

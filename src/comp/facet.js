@@ -46,6 +46,8 @@ const createFacet = (vis, initial, ruler = null) => {
     let cursor = null;
     // the layers of the marks of a draw, e.g. for their labels, see labelsOf of marks/labels.js
     let layers = new Map();
+    // the painters of the marks on a canvas
+    let painters = [];
     let ctx = null;
     let highlight = null;
     // the origin of the marks and axes in the inner area, e.g. its center
@@ -239,6 +241,10 @@ const createFacet = (vis, initial, ruler = null) => {
                 throw withPath(error, markPath(store.def, mark, true));
             }
             layers.set(mark, layer);
+            // many circles or rects are drawn on a canvas, see marks/canvas.js
+            const painter = store.canvas?.paintMark(parent, layer, mark, type, facet, origin(), vis.still);
+            if (painter)
+                return painters.push(painter);
             // the arrowheads of "marker-end": "arrow", see utils/arrows.js
             drawLayer(parent, arrowheads(layer, svg, uid));
         });
@@ -250,6 +256,7 @@ const createFacet = (vis, initial, ruler = null) => {
     const highlightEntry = dataEntry => {
         const entry = dataEntry ?? store.highlighted ?? null;
         highlight?.(entry);
+        painters.forEach(p => p.highlight(entry));
         vis.markLegends?.(entry);
     };
 
@@ -266,6 +273,7 @@ const createFacet = (vis, initial, ruler = null) => {
         [...inner.children].filter(c => c !== marker && !keptNodes.has(c)).forEach(c => c.remove());
         used = new Set();
         layers = new Map();
+        painters = [];
         cursor = marker;
 
         // the context of the mark types and the coordinate system, see

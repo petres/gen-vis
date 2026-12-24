@@ -637,6 +637,15 @@ opacities and fonts, not for positions, e.g. `x`. Of all attributes: of
 marks, axes (`labels`, `line`, `tickMarks`), legends and the
 highlight (`highlight` and `others` of marks).
 
+A mark of many elements is drawn on a canvas (see `canvas` of
+[marks](definition.md#marks)): the styles of the page of `circle` and `rect`
+apply to it as well (`fill`, `stroke`, `stroke-width`, `stroke-dasharray`, the
+opacities, `visibility` and `r`), as one style per group (`g.vis-group`), not
+the ones of a single element (e.g. `:hover` or `:nth-child`). It is drawn again
+when an attribute of an element around the chart changes, e.g. the class of a dark
+mode, or the color scheme of the system; another change of the styles, e.g. a
+stylesheet added later, shows with the next draw.
+
 ## Static export
 
 The static export makes images of a chart for documents: `exportSvg` is

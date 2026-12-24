@@ -1633,7 +1633,7 @@ are, e.g. `"width": "=@hi:scaled - @lo:scaled"`.
 
 The keys of a mark are the ones of its type, a closed set: the keys of
 every mark (`type`, `id`, `by`, `filter`, `data`, `dataFormat`, `select`,
-`order`, `layer`, `before`, `facet`, `once`, `clip`, `highlight`, `others`,
+`order`, `layer`, `before`, `facet`, `once`, `clip`, `canvas`, `highlight`, `others`,
 `props`), its style channels (`fill`, `stroke`, `opacity`, `stroke-width`,
 `fill-opacity`, `stroke-opacity`, `stroke-dasharray`) and the channels and
 options of its type:
@@ -2132,6 +2132,15 @@ them (from 0), e.g. the counts of the categories at the top right:
   at the end of the domain or half of a point, so labels and points
   usually stay without one. The clip is a `<clipPath>` of the facet
   (`clipPath.vis-clip`), the images of the export have it.
+- `canvas`: a mark with 2,000 or more points, bars or cells in a facet is
+  drawn on a canvas, not as an element each, which is two to three times as
+  fast. The picture, the styles of the page, the hover, the legend and the
+  highlight are the same, but its elements do not move with a `transition`
+  and a script of the page does not find them; `false` keeps the elements,
+  `true` takes the canvas for fewer ones too, e.g. of many facets. A mark
+  whose elements have other attributes than a place, a size and a color, a
+  width of the stroke or an opacity (e.g. a `class`, a gradient or a
+  `stroke-dasharray`) always has elements, as have the images (SVG, PNG).
 - `halo` (texts): a halo behind the texts in the color of
   `--gen-vis-halo-color`, `true` (3 pixels) or its width in pixels, e.g.
   labels on areas, the attributes of the mark replace its `stroke`,

@@ -61,7 +61,7 @@ const createFiles = ({ store, outer, propsOf, errorOf, copyOf }) => {
         const screen = props.imageWidth == 'screen' ? outer.querySelector('.vis')?.getBoundingClientRect().width : null;
         const width = screen || Number((props.imageWidth != 'screen' && props.imageWidth) || pixelsOf(def.width) || exporting.defaultWidth);
         const mount = (holder, done, fixedWidth) => {
-            const shown = copyOf(holder, { ...copy, onRendered: done.resolve, onError: done.reject }, { fixedWidth });
+            const shown = copyOf(holder, { ...copy, onRendered: done.resolve, onError: done.reject }, { fixedWidth, still: true });
             shown.el.classList.add(...classes);
             return shown;
         };

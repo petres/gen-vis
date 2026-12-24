@@ -131,7 +131,7 @@ const createVis = (app, failed = null) => {
         });
     };
 
-    const vis = { store, slots, emit: app.emit, guard, highlight, markLegends, changeSelected: () => changeSelected() };
+    const vis = { store, slots, still: app.still, emit: app.emit, guard, highlight, markLegends, changeSelected: () => changeSelected() };
 
     // the rows, facets and scales of the store, `animated` of a change of
     // the user or the state, the elements move with the transition of

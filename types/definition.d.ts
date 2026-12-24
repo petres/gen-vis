@@ -1272,7 +1272,7 @@ export type Mark =
 /**
  * The keys of every mark: its options, its style and props.
  */
-export type MarkGeneralKeys = 'type' | 'id' | 'by' | 'filter' | 'data' | 'dataFormat' | 'select' | 'order' | 'layer' | 'before' | 'facet' | 'once' | 'clip' | 'highlight' | 'others' | 'legend' | 'fill' | 'stroke' | 'opacity' | 'stroke-width' | 'fill-opacity' | 'stroke-opacity' | 'stroke-dasharray' | 'props';
+export type MarkGeneralKeys = 'type' | 'id' | 'by' | 'filter' | 'data' | 'dataFormat' | 'select' | 'order' | 'layer' | 'before' | 'facet' | 'once' | 'clip' | 'canvas' | 'highlight' | 'others' | 'legend' | 'fill' | 'stroke' | 'opacity' | 'stroke-width' | 'fill-opacity' | 'stroke-opacity' | 'stroke-dasharray' | 'props';
 export interface MarkKeys {
     /**
      * The type of the mark, line, area, bar, rule, rect, tick, point, label, text or cell of cartesian charts, arc and rule of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ.
@@ -1640,6 +1640,10 @@ export interface MarkKeys {
      * Clips the elements of the mark to the plot area, e.g. the lines and bars of values outside of a fixed `domain`, which are drawn over the axes and the margins otherwise; also the half of a stroke or a point at its edge.
      */
     clip?: boolean;
+    /**
+     * Draws the circles or rects of the mark (points, bars, cells) on a canvas instead of an element each: by default from 2,000 in a facet on, true always, false never, e.g. of a page which looks for the elements. The picture, the styles, the hover and the highlight are the same; images (SVG, PNG) have the elements.
+     */
+    canvas?: boolean;
     /**
      * Texts (also of maps): a halo behind the texts in the color of --gen-vis-halo-color, true (3 pixels) or its width, the stroke attributes of the mark replace its stroke.
      */

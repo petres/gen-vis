@@ -213,7 +213,7 @@ const genVisExport = async (options = {}) => {
             // (gen-vis export checks the files itself, a page of a server is local)
             check: false,
             onRendered: done.resolve, onError: done.reject,
-        }, { fixedWidth });
+        }, { fixedWidth, still: true });
         shown.el.classList.add(...classes);
         return shown;
     };

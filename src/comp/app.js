@@ -97,7 +97,7 @@ const events = { onRendered: 'rendered', onError: 'error', onHover: 'hover', onS
  * A visualisation in `element` (in a new element `.vis-outer` at its end,
  * with `{ root: true }` the element is the one of the visualisation), see
  * docs/usage.md. `props` are the props of docs/usage.md "Props", `slots` and the
- * listeners of the events (e.g. `onSelect`); `fixedWidth` is the width of
+ * listeners of the events (e.g. `onSelect`); `still` is true of an image and `fixedWidth` the width of
  * the chart of an image, see staticCopy of utils/export.js. Returns the visualisation:
  * `update(props)` changes props (together in a microtask, a new
  * definition or new data is loaded again, a new state, globals and
@@ -107,7 +107,7 @@ const events = { onRendered: 'rendered', onError: 'error', onHover: 'hover', onS
  * `copyPng`, `image`, `exportSvg`, `exportCsv`), `showTable(on)`, `setHighlight(entry)`, `state` (the
  * changes of the user) and `el`, its element.
  */
-const createGenVis = (element, given = {}, { root = false, fixedWidth = null } = {}) => {
+const createGenVis = (element, given = {}, { root = false, fixedWidth = null, still = false } = {}) => {
     const props = { ...defaults };
     const bus = emitter();
     const store = createStore();
@@ -282,6 +282,8 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null } =
         // the width of an image (see staticCopy of utils/export.js), else the
         // one of the definition or of the page
         fixedWidth,
+        // the chart of an image has an element per row, see marks/canvas.js
+        still,
         props: () => props,
         slots: () => props.slots,
         emit,

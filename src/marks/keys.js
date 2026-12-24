@@ -5,16 +5,20 @@
 // of the mark. These are the groups the engine reads (the first load); the
 // keys of each mark type are the ones of its descriptor
 // (marks/descriptors.js, of the check, the schema and the types).
-export { markOptions, positionChannels, colorChannels, sizeChannels, styleChannels, channelKeys, ownKeys, registerKeys };
+export { markOptions, positionChannels, colorChannels, sizeChannels, styleChannels, channelKeys, ownKeys, registerKeys, manyMarks };
 
 import { kindOf } from './names.js';
+
+// the elements of a mark in a facet from which on they are drawn on a
+// canvas by default, see marks/canvas.js
+const manyMarks = 2000;
 
 // the options of a mark: no attributes of its elements (`label`: the label
 // of each element, e.g. of a rule or a rect, see labelOf of
 // utils/language.js; `legend`: the name of the entry of the mark in the
 // legend of the marks, see comp/legend.js)
 const markOptions = ['type', 'id', 'by', 'filter', 'curve', 'stack', 'dodge', 'spread', 'orientation', 'select', 'layer', 'facet', 'data', 'dataFormat',
-    'once', 'place', 'halo', 'ends', 'gaps', 'fit', 'overlap', 'object', 'borders', 'highlight', 'others', 'anchor', 'before', 'order', 'clip',
+    'once', 'place', 'halo', 'ends', 'gaps', 'fit', 'overlap', 'object', 'borders', 'highlight', 'others', 'anchor', 'before', 'order', 'clip', 'canvas',
     'label', 'legend'];
 
 // the channels of the positions and the axis of each: a value of a channel

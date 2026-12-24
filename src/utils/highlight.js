@@ -1,7 +1,7 @@
 export { highlighter, highlightStyle, highlightVars, symbolVars };
 
 import { itemOf } from '@/utils/dom';
-import { groupAttribute, rowOf } from '@/utils/draw';
+import { groupAttribute, painted, rowOf } from '@/utils/draw';
 import { evaluate, refNames } from '@/utils/expr';
 import { refDim } from '@/utils/channels';
 import { styleChannels } from '@/marks/keys';
@@ -212,6 +212,9 @@ const highlighter = (markDefs, nodeOf, inner) => {
     const targetsOf = (mark, group, dataEntry) => {
         if (mark.highlight?.mode != 'row')
             return [group.node];
+        // (a row on a canvas is highlighted there, see marks/canvas.js)
+        if (group.node.parentNode?.[painted]?.has(dataEntry))
+            return [];
         const rows = [...group.node.querySelectorAll('*')].filter(node => node[itemOf]?.[rowOf] === dataEntry);
         return rows.length > 0 ? rows : [group.node];
     };
