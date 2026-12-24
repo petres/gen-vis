@@ -386,7 +386,9 @@ a `foreignObject` in the group of the mark (`src/marks/canvas.js`), of the same
 layer as the elements. Its styles are computed by the browser: a group keeps a
 hidden element per kind of styles (a probe) with values nobody writes; where the
 computed style has another one, a stylesheet, a variable or the highlight set it,
-else every item has its own. Against 6.1.0: 5,000 bars mount 55 % faster warm and 26 %
+else every item has its own. What a canvas can not draw as the elements (`drawn` of
+`stylesOf`, `refused`) has elements, also later, e.g. of a stylesheet of the
+highlight. Against 6.1.0: 5,000 bars mount 55 % faster warm and 26 %
 cold, 20,000 points 72 % and 40 %, their redraws 47–57 %. A path per group instead was
 as fast to build, but it takes 80 ms to paint at every move of the hover (5,000
 bars) and overlapping points of an opacity are another picture. Checked against

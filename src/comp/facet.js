@@ -48,6 +48,9 @@ const createFacet = (vis, initial, ruler = null) => {
     let layers = new Map();
     // the painters of the marks on a canvas
     let painters = [];
+    // the entry of the highlight shown
+    let shown = null;
+    let destroyed = false;
     let ctx = null;
     let highlight = null;
     // the origin of the marks and axes in the inner area, e.g. its center
@@ -242,7 +245,7 @@ const createFacet = (vis, initial, ruler = null) => {
             }
             layers.set(mark, layer);
             // many circles or rects are drawn on a canvas, see marks/canvas.js
-            const painter = store.canvas?.paintMark(parent, layer, mark, type, facet, origin(), vis.still);
+            const painter = store.canvas?.paintMark(parent, layer, mark, type, facet, origin(), vis.still, redraw);
             if (painter)
                 return painters.push(painter);
             // the arrowheads of "marker-end": "arrow", see utils/arrows.js
@@ -255,9 +258,31 @@ const createFacet = (vis, initial, ruler = null) => {
     // the one of the page, see the prop highlight of app.js
     const highlightEntry = dataEntry => {
         const entry = dataEntry ?? store.highlighted ?? null;
+        shown = dataEntry;
         highlight?.(entry);
         painters.forEach(p => p.highlight(entry));
         vis.markLegends?.(entry);
+    };
+
+    // a draw of the same facet again, of a mark which a canvas does not draw
+    // any more, with the highlight of now (not within the one which asks for
+    // it, but `now` before the page is printed), see marks/canvas.js
+    let asked = false;
+    const redraw = now => {
+        if (asked && !now)
+            return;
+        asked = true;
+        const run = () => vis.guard(() => {
+            asked = false;
+            if (destroyed)
+                return;
+            const entry = shown;
+            facet.transition = 0;
+            draw();
+            render();
+            highlightEntry(entry);
+        });
+        now ? run() : queueMicrotask(run);
     };
 
     const draw = () => {
@@ -355,6 +380,7 @@ const createFacet = (vis, initial, ruler = null) => {
         // the elements of the draw before which are not drawn again
         kept.forEach((node, k) => {
             if (!used.has(k)) {
+                store.canvas?.release(node);
                 node.remove();
                 kept.delete(k);
             }
@@ -407,6 +433,8 @@ const createFacet = (vis, initial, ruler = null) => {
         // not set the attributes of removed elements: the ones of the marks and
         // of the axes (see utils/dom.js), a hover shown ends (`hover` null)
         destroy() {
+            destroyed = true;
+            kept.forEach(node => store.canvas?.release(node));
             hover.end();
             interruptAll(inner);
             document.removeEventListener("pointerdown", hideOnPointerOutside, true);

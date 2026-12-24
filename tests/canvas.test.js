@@ -17,6 +17,9 @@ const html = `<!doctype html><style>
     body { margin: 10px }
     .dark { --point: orange }
     .thin .vis-mark-circle circle { fill-opacity: 0.3 }
+    .blend .vis-mark-circle circle { mix-blend-mode: multiply }
+    .slow { transition: color 0.2s }
+    .night { color: orange }
     canvas { opacity: 0.2; max-width: 50px; border: 3px solid red !important }
 </style><script type="module">import { createGenVis } from '/esm/gen-vis.js'; window.createGenVis = createGenVis;</script><body>`;
 
@@ -29,6 +32,8 @@ const setup = () => {
     window.show = async (marks, more, canvas) => {
         window.chart?.destroy();
         document.documentElement.className = '';
+        document.documentElement.style.colorScheme = '';
+        document.body.className = '';
         const el = document.body.appendChild(document.createElement('div'));
         el.style.width = '600px';
         const def = { height: 260, data: rows, dims: { x: 'x', y: 'y', g: { column: 'g', legend: {} }, v: { column: 'v', type: 'numeric' } }, hover: { mode: 'point' }, ...more, marks: { type: 'point', ...marks, ...canvas } };
@@ -152,6 +157,59 @@ describe.skipIf(!executable)('many marks on a canvas', () => {
         await run(async () => window.chart.update({ globals: { most: 100 } }));
         await wait(300);
         expect(await run(() => window.counts())).toEqual([1, 1]);
+    }, 30000);
+
+    test('the color of the page at the end of its transition', () => both({ r: 4 }, {},
+        async () => { await run(() => { document.body.className = 'slow'; document.body.classList.add('night'); }); await wait(500); }), 30000);
+
+    test('values a canvas does not know: opacities beyond 1, colors of the color scheme', async () => {
+        await both({ by: 'g', r: 6, 'fill-opacity': '=@v/3' }, { dims: { x: 'x', y: 'y', g: 'g', v: 'v' } });
+        await both({ r: 5, fill: 'light-dark(red, blue)' }, {}, () => run(() => { document.documentElement.style.colorScheme = 'dark'; }));
+    }, 30000);
+
+    test('elements of what a canvas draws in another way, also of the page later', async () => {
+        const canvases = async (marks, more = {}) => {
+            await run((...args) => window.show(...args), marks, more);
+            return (await run(() => window.counts()))[0];
+        };
+        expect(await canvases({ r: 4, stroke: 'black', 'stroke-width': '1%' })).toBe(0);
+        expect(await canvases({ r: 4, highlight: { fill: 'url(#a)' } })).toBe(0);
+        expect(await canvases({ r: 4, stroke: 'rgba(0, 0, 0, 0.3)', opacity: 0.5 })).toBe(0);
+        expect(await canvases({ r: 4, stroke: '#000', opacity: 0.5 })).toBe(1);
+        await run(() => { document.documentElement.className = 'blend'; });
+        await wait(200);
+        expect(await run(() => window.counts())).toEqual([0, 2400]);
+    }, 30000);
+
+    test('outside of the page, put back into it and printed', async () => {
+        await run((...args) => window.show(...args), { r: 4 }, { width: 600 });
+        const counts = () => run(() => window.counts());
+        const color = () => run(() => {
+            const c = document.querySelector('.vis-mark canvas');
+            const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+            for (let i = 0; i < data.length; i += 4)
+                if (data[i + 3] == 255)
+                    return [...data.slice(i, i + 3)];
+        });
+        expect(await color()).toEqual([0, 0, 0]);
+        await run(async () => {
+            const host = window.chart.el.parentNode;
+            host.remove();
+            document.body.className = 'night';
+            await new Promise(resolve => setTimeout(resolve, 200));
+            document.body.append(host);
+        });
+        await wait(300);
+        expect(await color()).toEqual([255, 165, 0]);
+        await run(() => dispatchEvent(new Event('beforeprint')));
+        expect(await counts()).toEqual([0, 2400]);
+        await run(() => dispatchEvent(new Event('afterprint')));
+        expect(await counts()).toEqual([1, 1]);
+        // the canvas takes no events from the elements around it
+        expect(await run(() => {
+            const { x, y, width, height } = document.querySelector('.vis-axis text').getBoundingClientRect();
+            return document.elementFromPoint(x + width/2, y + height/2).tagName;
+        })).toBe('text');
     }, 30000);
 
     test('an image has the elements', async () => {

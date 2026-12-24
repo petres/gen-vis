@@ -13,8 +13,8 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   a legend about −50 %). The pictures, the styles of the page, the hover, the
   highlight and the images (SVG, PNG) are the same; `"canvas": false` of a mark
   keeps its elements, e.g. for a script of the page which looks for them or a
-  `transition` ([marks](docs/definition.md#marks)). The first load is 0.3 kB
-  bigger, the canvas is a part of 2.9 kB of the charts which need it.
+  `transition` ([marks](docs/definition.md#marks)). The first load is 0.4 kB
+  bigger, the canvas is a part of 3.7 kB of the charts which need it.
 
 ## 6.1.0
 

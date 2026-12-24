@@ -2138,9 +2138,11 @@ them (from 0), e.g. the counts of the categories at the top right:
   highlight are the same, but its elements do not move with a `transition`
   and a script of the page does not find them; `false` keeps the elements,
   `true` takes the canvas for fewer ones too, e.g. of many facets. A mark
-  whose elements have other attributes than a place, a size and a color, a
-  width of the stroke or an opacity (e.g. a `class`, a gradient or a
-  `stroke-dasharray`) always has elements, as have the images (SVG, PNG).
+  always has elements if a canvas can not draw it the same way: with other
+  attributes than a place, a size, a color, a width of the stroke or an
+  opacity (e.g. a `class`, a gradient or a `stroke-dasharray`), a stroke which is
+  not opaque under an `opacity`, or points of maps. The images (SVG, PNG) and
+  the printed page have elements too.
 - `halo` (texts): a halo behind the texts in the color of
   `--gen-vis-halo-color`, `true` (3 pixels) or its width in pixels, e.g.
   labels on areas, the attributes of the mark replace its `stroke`,

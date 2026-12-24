@@ -641,9 +641,11 @@ A mark of many elements is drawn on a canvas (see `canvas` of
 [marks](definition.md#marks)): the styles of the page of `circle` and `rect`
 apply to it as well (`fill`, `stroke`, `stroke-width`, `stroke-dasharray`, the
 opacities, `visibility` and `r`), as one style per group (`g.vis-group`), not
-the ones of a single element (e.g. `:hover` or `:nth-child`). It is drawn again
+the ones of a single element (e.g. `:hover` or `:nth-child`). With styles which a
+canvas does not draw the same way (e.g. a gradient, a `mix-blend-mode` or an
+`opacity` of a group) the mark has elements. It is drawn again
 when an attribute of an element around the chart changes, e.g. the class of a dark
-mode, or the color scheme of the system; another change of the styles, e.g. a
+mode, at the end of a transition of them, or the color scheme of the system; another change of the styles, e.g. a
 stylesheet added later, shows with the next draw.
 
 ## Static export

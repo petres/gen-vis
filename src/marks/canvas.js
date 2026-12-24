@@ -8,7 +8,7 @@
 // the browser computes what stylesheets, css variables and the classes of
 // the highlight make of them. An image (an SVG or a PNG) has the elements,
 // see `still` of comp/app.js.
-export { paintMark };
+export { paintMark, release };
 
 import { drawLayer, groupKey, keyOf, painted, rowOf } from '@/utils/draw';
 import { itemOf } from '@/utils/dom';
@@ -32,16 +32,20 @@ const changing = new Set([...names, 'r', 'visibility', 'stroke-dasharray']);
 // (the radius of a circle is a property of css too, e.g. of a highlight)
 const radius = 1.125;
 
-// a color the canvas draws as the browser does an attribute, by its text
+// a color of numbers, which the canvas draws as the browser an attribute; the
+// other ones are computed by the browser, of a probe: names (some are the
+// ones of the color scheme, e.g. CanvasText), light-dark() and variables
 const literals = new Map();
 const literalColor = v => {
     if (!literals.has(v)) {
         if (literals.size > 5000)
             literals.clear();
-        literals.set(v, v == 'none' || (!/var\(|url\(|current|inherit|initial|unset|revert|context/i.test(v) && Boolean(globalThis.CSS?.supports?.('color', v))));
+        literals.set(v, /^(#|(rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\()/i.test(v) && !/var\(|from|current/i.test(v) && Boolean(globalThis.CSS?.supports?.('color', v)));
     }
     return literals.get(v);
 };
+// a color without an alpha, as far as its text tells
+const opaque = v => /^(#(\w{3}|\w{6})|(rgb|hsl)\([^/,]*(,[^/,]*,[^/,]*)?\))$/i.test(v);
 const isNumber = v => typeof v == 'number' ? Number.isFinite(v) : typeof v == 'string' && v.trim() !== '' && Number.isFinite(+v);
 
 /**
@@ -61,6 +65,9 @@ const kindsOf = (items, element) => {
         for (const k of place)
             if (!isNumber(item[k]))
                 return null;
+        // (an invalid width is the one of an element without)
+        if (item['stroke-width'] < 0)
+            return null;
         let signature = '';
         for (const k of names) {
             const v = item[k];
@@ -78,6 +85,9 @@ const kindsOf = (items, element) => {
             kind.items.push(item);
         else
             kinds.set(signature, { items: [item], first: item, signature });
+        const own = kinds.get(signature);
+        own.faint ||= item.opacity < 1;
+        own.sheer ||= item['stroke-opacity'] < 1 || (typeof item.stroke == 'string' && literalColor(item.stroke) && !opaque(item.stroke));
         // (many kinds are as many elements)
         if (kinds.size > 50)
             return null;
@@ -89,14 +99,21 @@ const kindsOf = (items, element) => {
 const probeOf = ({ first, signature }, element) => {
     const values = signature.split('|');
     return {
-        [keyOf]: signature, display: 'none', ...(element == 'circle' ? { r: radius } : {}),
+        [keyOf]: signature, ...(element == 'circle' ? { r: radius } : {}),
         ...Object.fromEntries(names.map((k, i) => [k, values[i] === '~' ? styles[k][0] : first[k] ?? null])),
     };
 };
 
+// a computed style of an element which is drawn right on what is below it
+const plain = cs => (cs.mixBlendMode || 'normal') == 'normal' && (cs.filter || 'none') == 'none' && (cs.clipPath || 'none') == 'none'
+    && (cs.transform || 'none') == 'none';
+
 // the styles of a kind of now: the ones of all its items, undefined of the
-// ones every item has its own value of; `marked` as the highlighted row
-const stylesOf = (probe, element, marked) => {
+// ones every item has its own value of; `marked` as the highlighted row;
+// `drawn` is false of what the canvas would draw in another way: gradients,
+// lengths of percentages, blend modes, filters, and an opacity of a fill and
+// a stroke which is not opaque itself (they are one picture, see drawShape)
+const stylesOf = (probe, element, marked, kind) => {
     if (marked)
         probe.classList.add('vis-highlight');
     const cs = getComputedStyle(probe);
@@ -110,7 +127,12 @@ const stylesOf = (probe, element, marked) => {
     const r = element == 'circle' ? parseFloat(cs.r) : NaN;
     result.r = Number.isFinite(r) && r != radius ? r : undefined;
     result.dash = cs.strokeDasharray && cs.strokeDasharray != 'none' ? cs.strokeDasharray.split(/[\s,]+/).map(parseFloat) : null;
-    result.hidden = cs.visibility == 'hidden' || cs.visibility == 'collapse';
+    result.hidden = cs.visibility == 'hidden' || cs.visibility == 'collapse' || cs.display == 'none';
+    const lined = !none(cs.stroke) && result['stroke-width'] !== 0 && result['stroke-opacity'] !== 0;
+    const sheer = kind.sheer || (result.stroke !== undefined && !opaque(result.stroke)) || result['stroke-opacity'] < 1 || Boolean(result.dash);
+    const faint = result.opacity === undefined ? kind.faint : result.opacity < 1;
+    result.drawn = result.hidden || (plain(cs) && ![cs.fill, cs.stroke].some(v => v?.includes('url(')) && ![cs.r, cs.strokeWidth].some(v => v?.includes('%'))
+        && !(faint && lined && sheer && !none(cs.fill) && result['fill-opacity'] !== 0));
     if (marked) {
         probe.classList.remove('vis-highlight');
         if (!probe.classList.length)
@@ -121,20 +143,24 @@ const stylesOf = (probe, element, marked) => {
 
 const none = v => v === undefined || v === null || v === 'none' || v === 'transparent';
 const number = (v, otherwise) => v === undefined || v === null ? otherwise : +v;
+// (a canvas ignores an alpha beyond them)
+const share = v => Math.max(0, Math.min(1, number(v, 1)));
 
 // an item on the canvas in its styles `s` (see stylesOf), first its fill,
 // then its stroke; with an `opacity` they are one picture, as of an element:
-// the fill ends where the stroke begins, so it does not shine through
-const drawShape = (c, item, s, circle, alpha) => {
+// the fill ends where the stroke begins, so it does not shine through (a bit
+// below it, `pixel` is one of the canvas: two smooth edges side by side are
+// lighter than what they cover)
+const drawShape = (c, item, s, circle, pixel) => {
     if (s.hidden)
         return;
     const fill = s.fill ?? item.fill, stroke = s.stroke ?? item.stroke;
-    const opacity = alpha*number(s.opacity ?? item.opacity, 1);
-    const fillAlpha = opacity*number(s['fill-opacity'] ?? item['fill-opacity'], 1);
+    const opacity = share(s.opacity ?? item.opacity);
+    const fillAlpha = opacity*share(s['fill-opacity'] ?? item['fill-opacity']);
     const width = number(s['stroke-width'] ?? item['stroke-width'], 1);
-    const strokeOpacity = number(s['stroke-opacity'] ?? item['stroke-opacity'], 1);
-    const lined = !none(stroke) && width > 0 && strokeOpacity > 0;
-    const inset = lined && opacity < 1 && strokeOpacity >= 1 && !s.dash ? width/2 : 0;
+    const strokeOpacity = share(s['stroke-opacity'] ?? item['stroke-opacity']);
+    const lined = !none(stroke) && width > 0 && opacity*strokeOpacity > 0;
+    const inset = lined && opacity < 1 && strokeOpacity >= 1 && !s.dash ? Math.max(0, width/2 - opacity*pixel/4) : 0;
     if (circle) {
         const x = +item.cx, y = +item.cy, r = number(s.r, +item.r);
         if (!(r > 0))
@@ -180,10 +206,12 @@ const most = 16e6;
 /**
  * The canvas of a mark in its group `parent`, in the size of the svg of the
  * facet (`box`: its `width` and `height` and the origin `x`, `y` of the
- * marks in it), the first child, below the groups of the probes.
+ * marks in it), after the groups of the probes, which are not displayed.
+ * `redraw()` draws the facet again, of a mark which is not one of a canvas
+ * any more (`refused`).
  */
-const createPainter = (parent, mark) => {
-    const holder = parent.insertBefore(document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject'), parent.firstChild);
+const createPainter = (parent, redraw) => {
+    const holder = parent.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject'));
     const canvas = holder.appendChild(document.createElement('canvas'));
     const c = canvas.getContext?.('2d');
     if (!c) {
@@ -192,28 +220,40 @@ const createPainter = (parent, mark) => {
     }
     // the elements of the canvas have no styles of the page, e.g. of the
     // others of a highlight (which are the ones of the probes)
-    const place = (node, css) => node.style.cssText = Object.entries({ all: 'initial', display: 'block', ...css }).map(([k, v]) => `${k}: ${v} !important`).join('; ');
-    const single = mark.highlightProps?.length > 0 && (mark.by.length == 0 || mark.highlight?.mode == 'row');
-    let element, box, rows, last = null, entry = null;
+    const place = (node, css) => node.style.cssText = Object.entries({ all: 'initial', display: 'block', visibility: 'inherit', 'pointer-events': 'none', ...css }).map(([k, v]) => `${k}: ${v} !important`).join('; ');
+    let element, box, rows, single, last = null, entry = null;
 
     // the groups of now in the order they are drawn, the highlighted ones
     // are the last ones (see raise of utils/highlight.js), and their styles
     const read = () => [...parent.children].filter(g => g[itemOf]?.kinds).map(node => {
         const cs = getComputedStyle(node);
         const group = node[itemOf];
-        const alpha = cs.display == 'none' ? 0 : number(cs.opacity || undefined, 1);
         const own = entry && group.rows.has(entry) ? entry : null;
         const probes = [...node.children].filter(p => group.kinds.has(p[itemOf]?.[keyOf]));
-        return { group, alpha, own, styles: probes.map(p => [p[itemOf][keyOf], stylesOf(p, element), own && stylesOf(p, element, true)]) };
+        const of = (p, marked) => stylesOf(p, element, marked, group.kinds.get(p[itemOf][keyOf]));
+        return { group, own, drawn: plain(cs) && share(cs.opacity || 1) == 1, styles: probes.map(p => [p[itemOf][keyOf], of(p, false), own && of(p, true)]) };
     });
 
+    // the pixels of the canvas per pixel of the chart, more of one which is
+    // scaled by the page, e.g. of slides
+    const density = () => {
+        const scale = parent.ownerSVGElement.getBoundingClientRect().width/box.width;
+        const own = globalThis.devicePixelRatio || 1;
+        const fits = Math.sqrt(most/(box.width*box.height));
+        return fits < Math.min(1, own) ? 0 : Math.min(fits, own*Math.max(1, Number.isFinite(scale) ? Math.round(scale*100)/100 : 1));
+    };
+
+    // false if the canvas can not draw the mark as its elements, the picture
+    // is the one before then
     const paint = () => {
-        const ratio = Math.min(globalThis.devicePixelRatio || 1, Math.sqrt(most/(box.width*box.height)));
+        const ratio = density();
         const groups = read();
+        if (!(ratio > 0) || printing || groups.some(g => !g.drawn || g.styles.some(([, s, marked]) => !s.drawn || (marked && !marked.drawn))))
+            return false;
         // the same picture is not drawn again, e.g. of a class of the page
-        const state = JSON.stringify([ratio, groups.map(g => [g.alpha, g.own && [...g.group.rows].indexOf(g.own), groupKey(g.group), g.styles])]);
+        const state = JSON.stringify([ratio, groups.map(g => [g.own && [...g.group.rows].indexOf(g.own), groupKey(g.group), g.styles])]);
         if (state === last)
-            return;
+            return true;
         last = state;
         const [w, h] = [Math.ceil(box.width*ratio), Math.ceil(box.height*ratio)];
         if (canvas.width != w || canvas.height != h) {
@@ -224,28 +264,42 @@ const createPainter = (parent, mark) => {
             c.clearRect(0, 0, w, h);
         }
         c.setTransform(ratio, 0, 0, ratio, box.x*ratio, box.y*ratio);
-        place(holder, { x: `${-box.x}px`, y: `${-box.y}px`, width: `${w/ratio}px`, height: `${h/ratio}px`, 'pointer-events': 'none' });
+        place(holder, { x: `${-box.x}px`, y: `${-box.y}px`, width: `${w/ratio}px`, height: `${h/ratio}px` });
         place(canvas, { width: `${w/ratio}px`, height: `${h/ratio}px` });
-        groups.forEach(({ group, alpha, own, styles: all }) => {
-            if (!(alpha > 0))
-                return;
+        groups.forEach(({ group, own, styles: all }) => {
             const of = new Map(all.map(([signature, s, marked]) => [signature, [s, marked]]));
             group.shapes.forEach((item, i) => {
                 const [s, marked] = of.get(group.kindOf[i]);
-                drawShape(c, item, own && item[rowOf] === own ? marked : s, element == 'circle', alpha);
+                drawShape(c, item, own && item[rowOf] === own ? marked : s, element == 'circle', 1/ratio);
             });
         });
+        return true;
     };
 
+    // the picture lost, e.g. of a phone, is drawn again
+    canvas.addEventListener('contextrestored', () => { last = null; again(); });
+
     const painter = {
+        parent,
         canvas,
-        paint,
-        // the groups of a draw, see paintLayer
+        redraw,
+        paint() {
+            if (paint())
+                return;
+            parent[refused] = true;
+            redraw();
+        },
+        // the groups of a draw, see paintLayer, false if it has elements
         update(next) {
             ({ element, box } = next);
+            // (the mark of this draw, of another value of a global another one)
+            const { by, highlight, highlightProps } = next.mark;
+            single = highlightProps?.length > 0 && (by.length == 0 || highlight?.mode == 'row');
             rows = new Set(next.groups.flatMap(g => [...g.rows]));
             last = entry = null;
-            paint();
+            // (after the groups, also after new ones)
+            parent.appendChild(holder);
+            return paint();
         },
         // whether a row is drawn here, its highlight is the one of the row
         // (see utils/highlight.js)
@@ -253,18 +307,34 @@ const createPainter = (parent, mark) => {
         // the picture of the highlight of a row, after its classes are set
         highlight(row) {
             entry = single && row && rows.has(row) ? row : null;
-            paint();
+            painter.paint();
         },
     };
     return painter;
 };
 
+// the group of a mark whose elements a canvas could not draw any more, e.g.
+// of the highlight of a stylesheet, it keeps its elements
+const refused = Symbol('refused');
+// a page which is printed has elements, sharp on paper and of its styles
+let printing = false;
+let waiting = [];
+const print = on => () => {
+    printing = on;
+    const all = on ? [...live].map(p => p.redraw) : waiting;
+    waiting = on ? all : [];
+    new Set(all).forEach(redraw => redraw(true));
+};
+
 // the canvases are drawn again when what the browser makes of their styles
 // may be another: another density of pixels (a zoom, another screen), the
-// colors of the system, an attribute of an element around the chart, e.g. the
-// class of a dark mode of the page or of a card
+// colors of the system, an attribute of an element around the chart (e.g. the
+// class of a dark mode of the page or of a card), the end of a transition
+// or an animation of them, or a chart which is shown again or put back into
+// the page (its canvas has a size again)
 const live = new Set();
 let observer = null;
+let sizes = null;
 let asked = false;
 const again = () => {
     if (asked)
@@ -272,29 +342,48 @@ const again = () => {
     asked = true;
     requestAnimationFrame(() => {
         asked = false;
-        live.forEach(p => p.canvas.isConnected ? p.paint() : live.delete(p));
+        [...live].filter(p => p.canvas.isConnected).forEach(p => {
+            around(p.parent);
+            p.paint();
+        });
     });
 };
-const watch = parent => {
-    // (an element observed again is observed once)
-    const around = () => {
-        for (let node = parent.closest('.vis'); node; node = node.parentElement ?? node.getRootNode().host)
-            observer.observe(node, { attributes: true });
-    };
-    if (observer)
-        return around();
-    observer = new MutationObserver(again);
-    around();
-    const density = () => globalThis.matchMedia?.(`(resolution: ${devicePixelRatio}dppx)`).addEventListener?.('change', () => { again(); density(); }, { once: true });
-    density();
-    globalThis.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', again);
+const ends = ['transitionend', 'transitioncancel', 'animationend'];
+// (an element observed again is observed once, a listener added again too)
+const around = parent => {
+    for (let node = parent.closest('.vis'); node; node = node.parentElement ?? node.getRootNode().host)
+        observer.observe(node, { attributes: true });
+    for (let root = parent.getRootNode(); root; root = root.host?.getRootNode())
+        ends.forEach(type => root.addEventListener(type, again, true));
+};
+const watch = painter => {
+    if (!observer) {
+        observer = new MutationObserver(again);
+        sizes = typeof ResizeObserver == 'function' ? new ResizeObserver(again) : null;
+        const density = () => globalThis.matchMedia?.(`(resolution: ${devicePixelRatio}dppx)`).addEventListener?.('change', () => { again(); density(); }, { once: true });
+        density();
+        globalThis.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', again);
+        addEventListener('beforeprint', print(true));
+        addEventListener('afterprint', print(false));
+    }
+    live.add(painter);
+    around(painter.parent);
+    sizes?.observe(painter.canvas);
+};
+
+// the canvas of a group which is removed is drawn no more
+const release = parent => {
+    if (!parent[painted])
+        return;
+    live.delete(parent[painted]);
+    sizes?.unobserve(parent[painted].canvas);
 };
 
 // the elements of a mark are the ones of drawLayer again
 const unpaint = parent => {
     if (!parent[painted])
         return;
-    live.delete(parent[painted]);
+    release(parent);
     parent[painted] = undefined;
     [...parent.children].forEach(node => node.remove());
 };
@@ -303,13 +392,14 @@ const unpaint = parent => {
  * Draws the layer of a mark on a canvas in its group `parent` (see
  * createPainter), if it has at least `least` items which a canvas draws
  * as their elements: circles and rects of a place and styles, also of its
- * highlight. Returns the
- * painter, null if the layer is not drawn, it has elements then.
+ * highlight. Returns the painter, null if the layer is not drawn, it has
+ * elements then, also in an element outside of the page, which has no styles.
  */
-const paintLayer = (parent, layer, mark, box, least) => {
+const paintLayer = (parent, layer, mark, box, least, redraw) => {
     const { element, groups } = layer ?? {};
-    if (!Object.hasOwn(places, element ?? '') || !groups || layer.class || layer.fit || !(box.width > 0 && box.height > 0)
+    if (printing || parent[refused] || !parent.isConnected || !Object.hasOwn(places, element ?? '') || !groups || layer.class || layer.fit || !(box.width > 0 && box.height > 0)
         || [...mark.highlightProps ?? [], ...mark.othersProps ?? []].some(k => !changing.has(k))
+        || [mark.highlight, mark.others].some(props => Object.values(props ?? {}).some(v => typeof v == 'string' && /url\(|%/.test(v)))
         || groups.reduce((n, g) => n + g.items.length, 0) < least)
         return null;
     const all = groups.map(g => kindsOf(g.items, element));
@@ -318,7 +408,7 @@ const paintLayer = (parent, layer, mark, box, least) => {
     let painter = parent[painted];
     if (!painter) {
         [...parent.children].forEach(node => node.remove());
-        painter = createPainter(parent, mark);
+        painter = createPainter(parent, redraw);
         if (!painter)
             return null;
         parent[painted] = painter;
@@ -335,9 +425,11 @@ const paintLayer = (parent, layer, mark, box, least) => {
         };
     });
     drawLayer(parent, { element, key: item => item[keyOf], groups: drawn });
-    painter.update({ element, box, groups: drawn });
-    live.add(painter);
-    watch(parent);
+    // (hidden as a group: the style of a probe tells whether it is)
+    [...parent.children].forEach(node => node !== painter.canvas.parentNode && node.setAttribute('display', 'none'));
+    if (!painter.update({ element, box, mark, groups: drawn }))
+        return null;
+    watch(painter);
     return painter;
 };
 
@@ -345,12 +437,13 @@ const paintLayer = (parent, layer, mark, box, least) => {
  * Draws the layer of a mark of a facet (its sizes, `origin` the one of its
  * marks) on a canvas if it has many items (or of `"canvas": true`), see
  * paintLayer, not of `"canvas": false`, of an image (`still`) and of a type
- * which draws its elements anew. Returns the painter (`highlight(row)`),
+ * which draws its elements anew; `redraw(now)` draws the facet again, at the
+ * end of the task or `now`. Returns the painter (`highlight(row)`),
  * null if the elements are to be drawn, of a canvas before it is empty then.
  */
-const paintMark = (parent, layer, mark, type, { width, height, margins }, [x, y], still) => {
+const paintMark = (parent, layer, mark, type, { width, height, margins }, [x, y], still, redraw) => {
     const painter = type.update && mark.canvas !== false && !still
-        ? paintLayer(parent, layer, mark, { width, height, x: margins.left + x, y: margins.top + y }, mark.canvas ? 1 : manyMarks) : null;
+        ? paintLayer(parent, layer, mark, { width, height, x: margins.left + x, y: margins.top + y }, mark.canvas ? 1 : manyMarks, redraw) : null;
     if (!painter)
         unpaint(parent);
     return painter;

@@ -1,7 +1,7 @@
 {
     "firstLoad": {
-        "gzip": 114.4,
-        "brotli": 100.6,
+        "gzip": 114.6,
+        "brotli": 100.8,
         "files": 1
     },
     "parts": {
@@ -13,7 +13,7 @@
         "polar-plot": 6.7,
         "export-svg": 5.4,
         "inside": 3.1,
-        "canvas": 3,
+        "canvas": 3.8,
         "more": 4.5,
         "v5": 8.2,
         "export": 3,
@@ -30,7 +30,7 @@
     },
     "otherPart": 3,
     "package": {
-        "packed": 514,
-        "unpacked": 1338
+        "packed": 516,
+        "unpacked": 1342
     }
 }
