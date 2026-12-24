@@ -388,8 +388,8 @@ hidden element per kind of styles (a probe) with values nobody writes; where the
 computed style has another one, a stylesheet, a variable or the highlight set it,
 else every item has its own. What a canvas can not draw as the elements (`drawn` of
 `stylesOf`, `refused`) has elements, also later, e.g. of a stylesheet of the
-highlight. Against 6.1.0: 5,000 bars mount 55 % faster warm and 26 %
-cold, 20,000 points 72 % and 40 %, their redraws 47–57 %. A path per group instead was
+highlight. Against 6.1.0: 5,000 bars mount 57 % faster warm and 22 %
+cold, 20,000 points 72 % and 43 %, their redraws 45–56 %. A path per group instead was
 as fast to build, but it takes 80 ms to paint at every move of the hover (5,000
 bars) and overlapping points of an opacity are another picture. Checked against
 the elements in Chromium (`tests/canvas.test.js`), Firefox and WebKit.
@@ -424,9 +424,14 @@ more). A done item leaves this list and gets its line in the CHANGELOG.
   mark types (small).
 - D16, second half: the ticks of a color legend through `coords/ticks.js`
   (medium).
+- S5, measured again 2026-12-24 (one profile per case, after the canvas): reading, types, dates and the
+  rows of the dims are 34 % of the first mount of 50,000 dates from CSV (13 % of it
+  the types of the columns), 37 % from parquet (21 % reading), 15 % of 20,000 points, and 2–10 % of a warm
+  mount. So columns pay only for the first draw of very large files; the
+  types of the columns and the parquet reader are smaller steps to most of it.
 - S5 data in columns and Z14 definitions compiled ahead (both under
   Architecture). Z11: the Inter fonts stay in the package.
-- The first load is 114.3 kB gzip, the target was ≤ 108 kB: the checks of
+- The first load is 114.5 kB gzip, the target was ≤ 108 kB: the checks of
   E1 and the shared messages cost about 0.9 kB of it.
 
 **Architecture:**
