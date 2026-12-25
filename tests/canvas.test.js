@@ -82,6 +82,14 @@ describe.skipIf(!executable)('many marks on a canvas', () => {
         await browser.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` }, session);
         await loaded;
         await run(setup);
+        // the first chart of the page loads the font of the charts and is
+        // drawn again with it, the pictures are the ones after it
+        await run(async () => {
+            await window.show({ by: 'g', r: 4 });
+            await Promise.all([...document.fonts].map(f => f.load()));
+            await document.fonts.ready;
+        });
+        await wait(250);
     }, 200000);
     afterAll(async () => {
         await browser?.close();
