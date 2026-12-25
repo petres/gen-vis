@@ -11,7 +11,7 @@
 
         <div class="example-body">
             <div class="stage" :class="example.theme">
-                <GenVis :def="def" table download csv svg/>
+                <GenVis :def="def" table download csv svg lazy/>
             </div>
 
             <div class="panel">

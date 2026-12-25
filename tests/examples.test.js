@@ -5,7 +5,9 @@
 // (changes of the code which change the charts are seen in its diff, `vitest
 // -u` takes intended changes), the hover shows rows, the highlight of a move
 // is the one of the last position, all entries hidden and no data draw no
-// error. The PNG of the examples in a browser: png.test.js.
+// error. The PNG of the examples in a browser: png.test.js. The large ones
+// (data/large/) are only checked here, jsdom has no canvas and would draw tens
+// of thousands of elements: large.test.js draws them in a browser.
 import { describe, test, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { validateDef } from '@/utils/validate';
@@ -90,13 +92,20 @@ const check = async (url, org) => {
     expect(() => prepareDef(normalize(def, { markTypes }))).not.toThrow();
 };
 
+// the definitions of many rows, drawn in large.test.js
+const isLarge = url => url.startsWith('/data/large/');
+const all = exampleDefs.map(({ path, def }) => [`/data/${path}`, def]);
+
 describe('the example definitions', () => {
     test('are found', () => {
+        expect(all.filter(([url]) => isLarge(url)).length).toBeGreaterThan(0);
         expect(examples.length).toBeGreaterThan(10);
         expect(examples.filter(d => highlights.test(d)).length).toBeGreaterThan(4);
     });
 
-    test.each(exampleDefs.map(({ path, def }) => [`/data/${path}`, def]))('%s', async (url, org) => {
+    test.each(all.filter(([url]) => isLarge(url)))('%s (check)', check, 60000);
+
+    test.each(all.filter(([url]) => !isLarge(url)))('%s', async (url, org) => {
         await check(url, org);
 
         // (its prepared definitions are values, frozen: nothing changes them, D10)

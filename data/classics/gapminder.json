@@ -1,0 +1,27 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "gapminder.csv",
+    "title": "In 1952 people lived less than 50 years on average in 82 of 142 countries, in 2007 in 19",
+    "subtitle": "life expectancy and GDP per person (log scale) of the countries, circle area: population; move the year",
+    "source": "Gapminder.org, CC BY 4.0, via the R package gapminder; after Hans Rosling",
+    "height": 440,
+    "transition": 500,
+    "globals": {"year": "2007"},
+    "controls": [{"type": "slider", "global": "year", "name": "Year", "values": {"column": "year"}, "inImage": false}],
+    "filter": {"year": "@globals.year"},
+    "dims": {
+        "x": {"column": "gdpPercap", "name": "GDP per person", "format": "$,.0f", "domain": [220, 130000], "grid": true, "scale": {"type": "log"},
+            "axis": {"values": [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000], "format": "$~s", "title": {"name": "GDP per person, inflation-adjusted international dollars"}}},
+        "y": {"column": "lifeExp", "name": "Life expectancy", "format": ".1f", "domain": [22, 87], "grid": true, "axis": {"values": [30, 40, 50, 60, 70, 80], "format": "d", "title": {"name": "Life expectancy, years"}}},
+        "pop": {"column": "pop", "name": "Population", "format": ",.0f", "domain": [0, 1320000000], "hover": {}, "scale": {"type": "sqrt", "range": [0, 38]}},
+        "continent": {"column": "continent", "legend": {}, "categories": {"Asia": "#C3423F", "Europe": "#E0A400", "Africa": "#1E4F77", "Americas": "#1F9E8E", "Oceania": "#8E6BBF"}},
+        "country": {"column": "country", "fromData": false, "legend": false},
+        "year": "year"
+    },
+    "hover": {"mode": "point", "title": "{country}", "columns": ["x", "y", "pop"]},
+    "marks": [
+        {"type": "text", "once": true, "x": "=@innerWidth / 2", "y": "=@innerHeight / 2", "text": "@globals.year", "font-size": "=@innerWidth * 0.26", "font-weight": 700, "fill": "var(--gen-vis-band-color, #E9EBEE)", "layer": "below", "props": {"text-anchor": "middle", "dominant-baseline": "central"}},
+        {"type": "point", "by": ["country", "continent"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1, "others": {"opacity": 0.25}},
+        {"type": "label", "filter": "=match(@country, {China: true, India: true, Indonesia: true, Brazil: true, Nigeria: true, Japan: true, 'United States': true}, false)", "text": "@country", "anchor": "center", "font-size": 11, "halo": true}
+    ]
+}

@@ -1,0 +1,32 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "data/earthquakes.parquet",
+    "title": "Earthquakes draw the plates of the earth",
+    "subtitle": "46,460 earthquakes of magnitude 5 or more, 2000 to 2025: size by magnitude, color by depth",
+    "source": "Source: U.S. Geological Survey (ANSS catalog) · Coastline: Natural Earth",
+    "height": "=@totalWidth * 0.52",
+    "globals": {"least": "5"},
+    "controls": [
+        {"type": "radio", "global": "least", "name": "Magnitude", "values": [
+            {"value": "5", "name": "5 or more"}, {"value": "6", "name": "6 or more"}, {"value": "7", "name": "7 or more"}, {"value": "8", "name": "8 or more"}
+        ], "inImage": false}
+    ],
+    "filter": "@mag >= @globals.least",
+    "dims": {
+        "x": {"column": "lon", "domain": [-30, 330], "axis": false, "hover": false},
+        "y": {"column": "lat", "domain": [-72, 86], "axis": false},
+        "mag": {"column": "mag", "name": "Magnitude", "format": ".1f", "domain": [5, 9.1], "hover": {}},
+        "depth": {
+            "column": "depth", "name": "Depth, km", "format": ",.0f", "domain": [35, 70, 300],
+            "scale": {"type": "threshold", "range": ["#FDCA40", "#F9844A", "#E0457B", "#6E8BFF"]}
+        },
+        "date": {"column": "date", "name": "Date", "format": "%-d %B %Y", "hover": {}},
+        "region": {"column": "region", "legend": false}
+    },
+    "hover": {"mode": "point", "title": "{region}", "columns": ["date", "mag", "depth"], "value": false},
+    "marks": [
+        {"type": "line", "data": "data/coast.csv", "by": "id", "order": "rows", "stroke": "var(--coast, #64748B)", "stroke-width": 0.75, "layer": "below"},
+        {"type": "point", "r": "=(0.8 + (@mag - 5) * (@mag - 5)) * min(1, 0.3 + @totalWidth / 900)", "fill": "depth", "fill-opacity": 0.6},
+        {"type": "label", "filter": "@mag >= 9", "text": "=cat(format(@date, '%Y'), ', magnitude ', format(@mag, '.1f'))", "anchor": "end", "dx": 18, "font-size": 11, "font-weight": 600, "halo": true}
+    ]
+}

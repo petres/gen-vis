@@ -1,0 +1,32 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "minard.csv",
+    "title": "422,000 men marched on Moscow, 10,000 came back",
+    "subtitle": "Napoleon's army in Russia 1812: the width of the band is the number of men, below it the temperature of the retreat in °C",
+    "source": "after Charles Joseph Minard, Carte figurative (1869); data: R package HistData",
+    "height": 430,
+    "dims": {
+        "x": {"column": "lon", "domain": [23.3, 38.2], "axis": false, "hover": {"cell": false}},
+        "lon_to": {"column": "lon_to", "scale": {"of": "x"}},
+        "y": {"column": "lat", "domain": [53.6, 56.2], "axis": {"position": "right", "values": [], "tickMarks": false, "line": {"props": {"stroke": "none"}}}},
+        "lat_to": {"column": "lat_to", "scale": {"of": "y"}},
+        "celsius": {"column": "celsius", "name": "Temperature, °C", "format": ".0f", "domain": [-42, 4], "grid": true, "axis": {"position": "right", "values": [0, -10, -20, -30, -40]}},
+        "day": "day",
+        "men": {"column": "men", "name": "Men", "format": ",.0f", "zero": true, "scale": {"type": "linear", "range": [1, 58]}, "hover": {}},
+        "direction": {"column": "direction", "legend": {}, "categories": {"advance": {"name": "to Moscow", "color": "#DDBE94"}, "retreat": {"name": "the way back", "color": "#1F2328"}}}
+    },
+    "hover": {"mode": "point", "columns": ["men", "direction"], "value": false},
+    "panels": [
+        {"height": 3, "marks": [
+            {"type": "svg:line", "filter": "@men != null", "by": "direction", "x1": "x", "y1": "y", "x2": "lon_to", "y2": "lat_to", "stroke": "@color", "stroke-width": "men", "props": {"stroke-linecap": "round"}},
+            {"type": "point", "data": "minard-cities.csv", "y": "y", "r": 1.5, "fill": "#6B727B"},
+            {"type": "label", "data": "minard-cities.csv", "text": "@city", "anchor": "top", "font-size": 10.5, "halo": true},
+            {"type": "text", "data": [{"x": 24.6, "y": 55.32, "n": "340,000"}, {"x": 32.6, "y": 55.12, "n": "145,000"}, {"x": 37.1, "y": 55.95, "n": "100,000"}, {"x": 33.6, "y": 54.55, "n": "37,000"}, {"x": 24.6, "y": 54.05, "n": "10,000"}], "text": "@n", "font-size": 12, "font-weight": 600, "fill": "#C3423F", "props": {"text-anchor": "middle"}}
+        ]},
+        {"height": 1, "marks": [
+            {"type": "line", "y": "celsius", "filter": "@celsius != null", "stroke": "#1E4F77", "stroke-width": 2},
+            {"type": "point", "y": "celsius", "r": 3, "fill": "#1E4F77"},
+            {"type": "label", "y": "celsius", "filter": "@celsius != null", "text": "@day", "anchor": "bottom", "font-size": 10.5, "halo": true}
+        ]}
+    ]
+}

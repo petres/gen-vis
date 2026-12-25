@@ -1,0 +1,21 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "vienna-days.parquet",
+    "title": "Three days a year averaged 25 °C or more in Vienna in 1961–1990, now it is nineteen",
+    "subtitle": "daily mean temperature at Hohe Warte in °C, every day from 1872 to 2025: a row is a year, a cell a day",
+    "source": "GeoSphere Austria (klima-v2-1d), CC BY 4.0",
+    "height": 560,
+    "transform": [
+        {"type": "format", "column": "date", "format": "%Y", "as": "year"},
+        {"type": "format", "column": "date", "format": "%m-%d", "as": "day"}
+    ],
+    "dims": {
+        "x": {"column": "day", "type": "categorical", "order": "ascending", "axis": {"tickMarks": false, "values": ["01-15", "02-15", "03-15", "04-15", "05-15", "06-15", "07-15", "08-15", "09-15", "10-15", "11-15", "12-15"],
+            "labels": {"props": {"text": "=match(@x, {'01-15': 'Jan', '02-15': 'Feb', '03-15': 'Mar', '04-15': 'Apr', '05-15': 'May', '06-15': 'Jun', '07-15': 'Jul', '08-15': 'Aug', '09-15': 'Sep', '10-15': 'Oct', '11-15': 'Nov', '12-15': 'Dec'})"}}}},
+        "y": {"column": "year", "type": "categorical", "order": "ascending", "axis": {"tickMarks": false, "values": ["1880", "1900", "1920", "1940", "1960", "1980", "2000", "2020"]}},
+        "mean": {"column": "mean", "name": "Mean of the day, °C", "format": ".1f", "domain": [-15, 8, 31], "reverse": true, "scale": {"type": "diverging", "interpolator": "RdYlBu"}, "legend": {"format": "d", "values": [-15, -5, 5, 15, 25]}},
+        "date": {"column": "date", "format": "%-d %B %Y", "hover": {"cell": false}}
+    },
+    "hover": {"mode": "point", "title": "{date}", "columns": ["mean"], "value": false},
+    "marks": {"type": "cell", "fill": "mean", "stroke": "mean", "stroke-width": 0.6}
+}

@@ -45,6 +45,8 @@ describe('the examples of the page', () => {
     test.each(examples)('%s is valid and drawn', async (file, def) => {
         expect(validate(def) ? [] : validate.errors).toEqual([]);
         expect(validateDef(def)).toEqual([]);
+        if (file == 'earthquakes.json') // drawn in a browser, see large.test.js
+            return;
         const el = await mount(file.startsWith('charts/') ? { def, data: chartData } : { def });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);
@@ -131,7 +133,8 @@ describe('the gallery of the page', () => {
         }
     });
 
-    test.each(gallery.map(e => [e.id, e.file]))('%s is valid and drawn', async (id, file) => {
+    // (the large ones in a browser, see large.test.js)
+    test.each(gallery.filter(e => e.group != 'large').map(e => [e.id, e.file]))('%s is valid and drawn', async (id, file) => {
         const el = await mount({ defFile: `/data/${file}` });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);

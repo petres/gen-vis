@@ -83,6 +83,9 @@ export default {
                 return [e.file, await response.text()];
             }));
             this.texts = Object.fromEntries(entries);
+            // the entry of the link to the page, the browser looked for it before it was there
+            await this.$nextTick();
+            document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
         } catch (e) {
             this.error = `The definitions could not be loaded: ${e.message}`;
         }

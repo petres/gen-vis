@@ -1,0 +1,31 @@
+/* A night map: a dark sea, a faint coast, the light is the data */
+.theme-night {
+    background: radial-gradient(120% 90% at 50% 40%, #14203A 0%, #0A0F1E 70%);
+    padding: 24px 24px 14px;
+    border-radius: 16px;
+}
+
+.theme-night .vis {
+    --coast: #47587A;
+    --gen-vis-background: #0F182D;
+    --gen-vis-text-color: #F8FAFC;
+    --gen-vis-halo-color: #0A0F1E;
+    --gen-vis-muted-color: #8C9BB8;
+    --gen-vis-axis-label-color: #8C9BB8;
+    --gen-vis-marker-color: #F8FAFC;
+    --gen-vis-hover-background: #0A0F1EF2;
+    --gen-vis-hover-border-color: #33415E;
+    --gen-vis-button-color: #5D6E92;
+    --gen-vis-button-hover-color: #F8FAFC;
+    --gen-vis-focus-color: #FDCA40;
+    color: #C6D0E4;
+}
+
+.theme-night .vis-title { font-size: 25px; font-weight: 650; letter-spacing: -0.015em; color: #F8FAFC; }
+.theme-night .vis-subtitle { font-size: 13px; }
+
+/* the radio buttons as underlined words */
+.theme-night .vis-control-title { font-weight: 500; color: #8C9BB8; }
+.theme-night .vis-radio input { accent-color: #FDCA40; }
+
+.theme-night .vis-footer span { font-size: 11px; color: #8C9BB8; }

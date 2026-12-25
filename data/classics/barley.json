@@ -1,0 +1,17 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "barley.csv",
+    "title": "Were the years of Morris swapped?",
+    "subtitle": "yield of ten varieties of barley in bushels per acre: on average 1931 beats 1932 at every site but one",
+    "source": "Immer, Hayes and Powers (1934); after William S. Cleveland, Visualizing Data (1993), and the trellis charts of S",
+    "height": 200,
+    "dims": {
+        "x": {"column": "yield", "name": "Yield", "format": ".1f", "domain": [10, 72], "grid": true, "axis": {"values": [20, 40, 60], "format": "d"}},
+        "y": {"column": "variety", "type": "categorical", "grid": true, "axis": {"tickMarks": false},
+            "categories": {"Trebi": {}, "Wisconsin No. 38": {}, "No. 457": {}, "Glabron": {}, "Peatland": {}, "Velvet": {}, "No. 475": {}, "Manchuria": {}, "No. 462": {}, "Svansota": {}}},
+        "year": {"column": "year", "type": "categorical", "legend": {}, "categories": {"1931": "#1E4F77", "1932": "#C3423F"}},
+        "site": {"column": "site", "categories": {"Waseca": {}, "Crookston": {}, "University Farm": {}, "Duluth": {}, "Grand Rapids": {}, "Morris": {"name": "Morris, reversed"}}}
+    },
+    "facets": {"by": "site", "cols": "=steps(@totalWidth, {0: 1, 460: 2, 700: 3})", "scales": "shared"},
+    "marks": {"type": "point", "by": "year", "r": 4, "fill-opacity": 0.85, "stroke": "white", "stroke-width": 1, "others": {"opacity": 0.25}}
+}

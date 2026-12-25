@@ -1,0 +1,23 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "stars.parquet",
+    "title": "67,000 stars, and most of them are on one line",
+    "subtitle": "color and brightness of the stars within 815 light years of the sun in the HYG catalogue: hot and blue to the left, bright at the top",
+    "source": "HYG database (Hipparcos, Yale, Gliese), David Nash, CC BY-SA 4.0; after the diagrams of Hertzsprung (1911) and Russell (1913)",
+    "height": 560,
+    "dims": {
+        "x": {"column": "ci", "name": "Color index B−V", "format": ".2f", "domain": [-0.35, 2.1], "axis": {"format": ".1f", "title": {"name": "Color index B−V"}}},
+        "y": {"column": "mag", "name": "Absolute magnitude", "format": ".1f", "domain": [-8, 17], "reverse": true, "axis": {"format": "d", "title": {"name": "Absolute magnitude (smaller is brighter)"}}},
+        "color": {"column": "ci", "legend": false, "domain": [-0.3, 0, 0.3, 0.6, 0.9, 1.3, 1.8], "scale": {"type": "linear", "range": ["#9BB2FF", "#C4D2FF", "#F3F2FF", "#FFEFD6", "#FFD9A0", "#FFB56C", "#FF7B45"]}},
+        "name": {"column": "name", "fromData": false, "legend": false},
+        "dist": {"column": "dist", "name": "Distance, parsecs", "format": ",.0f"}
+    },
+    "hover": {"mode": "point", "title": "{name}", "columns": ["x", "y", "dist"]},
+    "marks": [
+        {"type": "rect", "layer": "below", "x0": -0.35, "x1": 2.1, "fill": "#0B1020"},
+        {"type": "point", "clip": true, "r": 0.9, "fill": "color", "fill-opacity": 0.55},
+        {"type": "point", "filter": "=match(@name, {'Sol': true, 'Sirius': true, 'Vega': true, 'Arcturus': true, 'Aldebaran': true, 'Antares': true, 'Betelgeuse': true, 'Polaris': true, 'Spica': true, 'Proxima Centauri': true}, false)", "r": 3.5, "fill": "color", "stroke": "white", "stroke-width": 1},
+        {"type": "label", "filter": "=match(@name, {'Sol': true, 'Sirius': true, 'Vega': true, 'Arcturus': true, 'Aldebaran': true, 'Antares': true, 'Betelgeuse': true, 'Polaris': true, 'Spica': true, 'Proxima Centauri': true}, false)", "text": "=match(@name, {Sol: 'Sun'}, @name)", "dx": "=@x > 1.7 and @y > 0 ? -8 : 8", "dy": 4, "props": {"text-anchor": "=@x > 1.7 and @y > 0 ? 'end' : 'start'"}, "font-size": 11, "font-weight": 600, "fill": "white", "halo": true, "stroke": "#0B1020"},
+        {"type": "text", "data": [{"x": 0.42, "y": 7.8, "note": "MAIN SEQUENCE"}, {"x": 1.55, "y": 3, "note": "GIANTS"}, {"x": 0.3, "y": 15.6, "note": "WHITE DWARFS"}], "text": "@note", "font-size": 11, "fill": "#8FA3C8", "props": {"letter-spacing": 2}}
+    ]
+}

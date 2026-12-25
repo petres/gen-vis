@@ -1,0 +1,27 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "unemployment.csv",
+    "title": "The crisis more than doubled the unemployed",
+    "subtitle": "unemployed people in the United States by industry in thousands, 2000 to February 2010, stacked around the middle",
+    "source": "U.S. Bureau of Labor Statistics; data: Vega datasets, after the streamgraph of Vega-Lite",
+    "height": 420,
+    "transform": [
+        {"type": "aggregate", "column": "unemployed", "by": "month", "op": "sum", "as": "total"},
+        {"type": "cumulative", "column": "unemployed", "by": "month", "order": "industry", "as": "end"},
+        {"type": "calc", "as": "hi", "expr": "=@end - @total / 2"},
+        {"type": "calc", "as": "lo", "expr": "=@hi - @unemployed"}
+    ],
+    "dims": {
+        "x": {"column": "month", "type": "date", "format": "%B %Y", "pad": 0, "axis": {"format": "%Y"}, "grid": true},
+        "y": {"column": "hi", "name": "Unemployed", "format": ",.0f", "axis": false},
+        "lo": {"column": "lo"},
+        "unemployed": {"column": "unemployed", "name": "Unemployed, thousands", "format": ",.0f"},
+        "industry": {"column": "industry", "legend": {"position": "=steps(@totalWidth, {0: 'top', 560: 'right'})"}, "categories": {
+            "Agriculture": "#8AA36B", "Business services": "#2F73B8", "Construction": "#E0A400", "Education and Health": "#7FB7D6", "Finance": "#1F9E8E", "Government": "#6C7FA8", "Information": "#B7A2D6", "Leisure and hospitality": "#8E6BBF", "Manufacturing": "#C3423F", "Mining and Extraction": "#9A8F80", "Other": "#B8BDC4", "Self-employed": "#D8C48A", "Transportation and Utilities": "#5BA79B", "Wholesale and Retail Trade": "#E08A5B"}}
+    },
+    "hover": {"position": "pointer", "columns": ["industry", "unemployed"], "value": false},
+    "marks": [
+        {"type": "area", "id": "industries", "by": "industry", "y0": "lo", "y1": "y", "curve": "monotoneX", "stroke": "white", "stroke-width": 0.5, "others": {"fill-opacity": 0.35}},
+        {"type": "label", "by": "industry", "place": {"in": "industries"}, "text": "@name", "font-size": 11, "fill": "white", "font-weight": 600}
+    ]
+}

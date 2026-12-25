@@ -93,7 +93,7 @@ createApp(App).use(GenVis).mount('#app');
             <section id="standalone" class="usage">
                 <h2>Without a bundler</h2>
                 <p>
-                    The browser module includes d3 and no framework. A page loads about 90 kB (gzipped) of
+                    The browser module includes d3 and no framework. A page loads about 115 kB (gzipped) of
                     it at first and the parts which not every chart needs, e.g. the ones of maps or of
                     parquet files, when a chart needs them. The page below is this file, it loads the module
                     of this build instead of the CDN.
@@ -124,15 +124,16 @@ createApp(App).use(GenVis).mount('#app');
 <pre class="demo-code"><code>npx gen-vis export def.json chart.svg chart.png chart.pdf --width 16cm --font-size 8pt --dpi 300</code></pre>
                 <p>
                     The export page of the CLI is a page of its own, so wrappers in other languages, e.g.
-                    Python or R, drive the same, see the <a :href="`${docs}/export.md`">static export</a>.
+                    Python or R, drive the same, see the <a :href="`${docs}/usage.md#static-export`">static export</a>.
                 </p>
             </section>
 
             <section id="comparison" class="usage">
                 <h2>Compared with other libraries</h2>
                 <p>
-                    gen-vis is small: a few kinds of marks which are combined in layers and facets, in SVG.
-                    For many kinds of charts (e.g. sankey, treemaps, 3D), very large data (canvas, WebGL),
+                    gen-vis is small: a few kinds of marks which are combined in layers and facets, in SVG, many
+                    points, bars or cells on a canvas.
+                    For many kinds of charts (e.g. sankey, treemaps, 3D), very large data (hundreds of thousands of points, WebGL),
                     the statistics of a grammar of graphics or a large community, the libraries beside it
                     are the better choice. Where it fits: charts of a page or a dashboard which are files, with their
                     controls, the data as it is and a Vue application or none.
@@ -160,8 +161,8 @@ createApp(App).use(GenVis).mount('#app');
         <footer class="footer">
             <p>
                 gen-vis {{ version }} · MIT licence · Data: spritpreisrechner.at, Eurostat,
-                Statistik Austria, ERA5 (Copernicus Climate Change Service), ENTSO-E · Boundaries
-                © EuroGeographics
+                Statistik Austria, ERA5 (Copernicus Climate Change Service), ENTSO-E, U.S. Geological Survey · Boundaries
+                © EuroGeographics, Natural Earth
             </p>
         </footer>
     </div>

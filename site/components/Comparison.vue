@@ -72,7 +72,7 @@ const rows = [
     },
     {
         label: 'Rendering',
-        cells: ['SVG', 'SVG or canvas', 'canvas or SVG', 'SVG, WebGL', 'SVG', 'canvas', 'SVG'],
+        cells: ['SVG, many marks on a canvas', 'SVG or canvas', 'canvas or SVG', 'SVG, WebGL', 'SVG', 'canvas', 'SVG'],
     },
     {
         label: 'Keyboard and screen readers',

@@ -1,0 +1,123 @@
+// The numbers in the titles, subtitles and labels of the gallery's famous
+// charts, its large ones and the earthquakes of the home page are the ones of
+// their data files, so a title does not outlive a change of its data.
+import { describe, test, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { parseData, dataFormat } from '@/utils/data';
+import { root } from './helpers/fixtures.js';
+
+const rows = async file => {
+    const format = dataFormat(file);
+    return parseData(readFileSync(`${root}/${file}`, ...(format == 'parquet' ? [] : ['utf8'])), format);
+};
+const text = file => {
+    const { title, subtitle } = JSON.parse(readFileSync(`${root}/${file}`, 'utf8'));
+    return `${title}\n${subtitle}`;
+};
+const sum = (list, of) => list.reduce((total, row) => total + Number(of(row)), 0);
+const mean = (list, of) => sum(list, of)/list.length;
+const thousands = n => n.toLocaleString('en-US');
+const year = date => new Date(date).getUTCFullYear();
+
+describe('the numbers of the famous charts', () => {
+    test('nightingale: disease killed eight times as many as wounds', async () => {
+        const data = await rows('data/classics/nightingale.csv');
+        const deaths = cause => sum(data.filter(r => r.cause == cause), r => r.deaths);
+        expect(data.length).toBe(72);
+        expect([deaths('disease'), deaths('wounds')]).toEqual([14476, 1758]);
+        expect(Math.round(deaths('disease')/deaths('wounds'))).toBe(8);
+        expect(text('data/classics/nightingale.json')).toContain('eight times');
+    });
+
+    test('minard: 422,000 men and 10,000', async () => {
+        const data = await rows('data/classics/minard.csv');
+        // the three groups at the start of the way there and the end of the way back
+        const men = (direction, pick) => sum(['1', '2', '3'], corps => pick(data.filter(r => r.direction == direction && r.corps == corps).map(r => Number(r.men))));
+        const there = men('advance', list => Math.max(...list));
+        expect(there).toBe(422000);
+        expect(text('data/classics/minard.json')).toContain(`${thousands(there)} men marched on Moscow, 10,000 came back`);
+        const back = data.filter(r => r.direction == 'retreat' && Number(r.men) <= 6000);
+        expect(back.some(r => r.men == 4000) && back.some(r => r.men == 6000)).toBe(true);
+    });
+
+    test('gapminder: the countries below 50 years', async () => {
+        const data = await rows('data/classics/gapminder.csv');
+        const below = y => data.filter(r => r.year == y && r.lifeExp < 50).length;
+        const countries = data.filter(r => r.year == 1952).length;
+        expect(text('data/classics/gapminder.json')).toContain('In 1952 people');
+        expect(text('data/classics/gapminder.json')).toContain(`in ${below(1952)} of ${countries} countries, in 2007 in ${below(2007)}`);
+    });
+
+    test('weather: nine records of the heat in 2025', async () => {
+        const data = await rows('data/classics/weather.csv');
+        expect(data.length).toBe(365);
+        expect(data.filter(r => Number(r.high) > Number(r.record_high)).length).toBe(9);
+        expect(text('data/classics/weather.json')).toContain('nine heat records');
+    });
+
+    test('measles: the rates after the vaccine of 1963', async () => {
+        const data = (await rows('data/classics/measles.csv')).filter(r => r.rate != null && r.rate !== '');
+        const rate = (from, to) => mean(data.filter(r => r.year >= from && r.year <= to), r => r.rate);
+        expect(rate(1968, 1972)).toBeLessThan(rate(1958, 1962)/8);
+    });
+
+    test('barley: 1931 is the better year everywhere but in Morris', async () => {
+        const data = await rows('data/classics/barley.csv');
+        const better = [...new Set(data.map(r => r.site))].filter(site => {
+            const of = y => mean(data.filter(r => r.site == site && r.year == y), r => r.yield);
+            return of(1932) > of(1931);
+        });
+        expect(better).toEqual(['Morris']);
+    });
+
+    test('anscombe: the same statistics', async () => {
+        const data = await rows('data/classics/anscombe.csv');
+        for (const set of ['I', 'II', 'III', 'IV']) {
+            const list = data.filter(r => r.set == set).map(r => [Number(r.x), Number(r.y)]);
+            const [mx, my] = [0, 1].map(i => mean(list, r => r[i]));
+            const [sxx, syy, sxy] = [[0, 0], [1, 1], [0, 1]].map(([a, b]) => sum(list, r => (r[a] - [mx, my][a])*(r[b] - [mx, my][b])));
+            expect([list.length, mx, my.toFixed(1), (sxy/Math.sqrt(sxx*syy)).toFixed(2), (sxy/sxx).toFixed(1)], set).toEqual([11, 9, '7.5', '0.82', '0.5']);
+        }
+    });
+
+    test('driving: both the miles and the price turn back', async () => {
+        const data = await rows('data/classics/driving.csv');
+        expect([data[0].year, data.at(-1).year].map(Number)).toEqual([1956, 2010]);
+        const miles = data.map(r => Number(r.miles));
+        expect(miles.at(-1)).toBeLessThan(Math.max(...miles));
+    });
+
+    test('streamgraph: more than twice the unemployed', async () => {
+        const data = await rows('data/classics/unemployment.csv');
+        const total = month => sum(data.filter(r => (r.month instanceof Date ? r.month.toISOString() : String(r.month)).startsWith(month)), r => r.unemployed);
+        expect(total('2007-10')).toBe(6110);
+        expect(total('2010-01')).toBe(15125);
+    });
+});
+
+describe('the numbers of the examples of many rows', () => {
+    test('stars', async () => {
+        const data = await rows('data/large/stars.parquet');
+        expect(data.length).toBe(67047);
+        expect(text('data/large/stars.json')).toContain('67,000 stars');
+        // 250 parsecs in light years
+        expect(data.every(r => r.dist <= 250)).toBe(true);
+        expect(text('data/large/stars.json')).toContain(`${Math.round(250*3.2616)} light years`);
+    });
+
+    test('vienna: the days of 25 °C or more, the summers of the ridgeline', async () => {
+        const data = await rows('data/large/vienna-days.parquet');
+        expect(data.length).toBe(56248);
+        const perYear = (from, to) => data.filter(r => r.mean >= 25 && year(r.date) >= from && year(r.date) <= to).length/(to - from + 1);
+        expect(perYear(1961, 1990)).toBeCloseTo(3.17, 2);
+        expect(perYear(2016, 2025)).toBeCloseTo(19.2, 2);
+        const summer = (from, to) => mean(data.filter(r => r.max != null && [5, 6, 7].includes(new Date(r.date).getUTCMonth()) && year(r.date) >= from && year(r.date) <= to), r => r.max);
+        expect(summer(2010, 2019)).toBeGreaterThan(summer(1960, 1969) + 2);
+    });
+
+    test('earthquakes', async () => {
+        const data = await rows('site/public/data/earthquakes.parquet');
+        expect([5, 6, 7, 8].map(least => data.filter(r => r.mag >= least).length)).toEqual([46460, 3877, 387, 28]);
+        expect(text('site/examples/earthquakes.json')).toContain(`${thousands(data.length)} earthquakes`);
+    });
+});

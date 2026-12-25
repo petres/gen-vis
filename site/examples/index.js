@@ -18,6 +18,8 @@ import mixDef from './mix.json?raw';
 import mixCss from './mix.css?raw';
 import warmerDef from './warmer.json?raw';
 import warmerCss from './warmer.css?raw';
+import earthquakesDef from './earthquakes.json?raw';
+import earthquakesCss from './earthquakes.css?raw';
 
 export default [
     {
@@ -29,6 +31,16 @@ export default [
         features: ['line', 'text with select and dodge', 'rect, rule and text at values', 'scale: include', 'highlight, others', 'locale'],
         def: fuelDef,
         css: fuelCss,
+    },
+    {
+        id: 'many',
+        name: '46,460 points',
+        look: 'Night map',
+        theme: 'theme-night',
+        description: 'Every earthquake of magnitude 5 or more since 2000 as a point of its own, from a parquet file of half a megabyte. A mark of many points is drawn on a canvas by itself, the definition is the one of a small scatter plot: the hover finds every earthquake, the radio buttons filter them, the images stay sharp.',
+        features: ['point on a canvas', 'data: parquet', 'scale: threshold', 'controls: radio', 'filter of a global', 'line of a second file', 'hover: point'],
+        def: earthquakesDef,
+        css: earthquakesCss,
     },
     {
         id: 'bars',

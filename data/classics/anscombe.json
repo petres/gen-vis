@@ -1,0 +1,21 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "anscombe.csv",
+    "title": "Four data sets with the same statistics",
+    "subtitle": "the means, the variances, the correlation (0.82) and the regression line are the same, only a chart shows the difference",
+    "source": "Francis J. Anscombe, Graphs in Statistical Analysis (1973)",
+    "height": 200,
+    "transform": {"type": "regression", "column": "y", "x": "x", "by": "set", "as": "fit"},
+    "dims": {
+        "x": {"column": "x", "format": ".0f", "domain": [2, 20], "grid": true, "axis": {"values": [5, 10, 15, 20]}},
+        "y": {"column": "y", "format": ".2f", "domain": [2, 14], "grid": true, "axis": {"values": [4, 8, 12], "format": "d"}},
+        "fit": {"column": "fit", "name": "Regression", "format": ".2f"},
+        "set": "set"
+    },
+    "facets": {"by": "set", "cols": "=steps(@totalWidth, {0: 2, 800: 4})", "scales": "shared"},
+    "hover": {"mode": "point"},
+    "marks": [
+        {"type": "line", "y": "fit", "stroke": "#C3423F", "stroke-width": 2},
+        {"type": "point", "r": 4.5, "fill": "#1E4F77", "fill-opacity": 0.85, "stroke": "white", "stroke-width": 1}
+    ]
+}

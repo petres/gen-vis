@@ -1,0 +1,31 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "../large/vienna-days.parquet",
+    "title": "The summers of Vienna slide to the right",
+    "subtitle": "daily maximum temperature of June, July and August by decade: the share of the days per °C, computed from 56,000 days in the browser",
+    "source": "GeoSphere Austria (klima-v2-1d, Wien Hohe Warte), CC BY 4.0",
+    "height": 520,
+    "transform": [
+        {"type": "format", "column": "date", "format": "%m", "as": "month"},
+        {"type": "filter", "expr": "@month == '06' or @month == '07' or @month == '08'"},
+        {"type": "format", "column": "date", "format": "%Y", "as": "year"},
+        {"type": "calc", "as": "decade", "expr": "=round(@year / 10 - 0.45) * 10"},
+        {"type": "bin", "column": "max", "edges": [{"from": 7, "to": 41, "step": 1}], "by": "decade", "normalize": "share", "as": "share", "replace": true},
+        {"type": "window", "column": "share", "by": "decade", "order": "start", "op": "mean", "size": 3, "align": "center", "as": "smooth"},
+        {"type": "calc", "as": "mid", "expr": "=@start + 0.5"},
+        {"type": "calc", "as": "base", "expr": "=-@decade"},
+        {"type": "calc", "as": "top", "expr": "=@base + 300 * @smooth"}
+    ],
+    "dims": {
+        "x": {"column": "mid", "name": "Daily maximum", "format": ".0f", "domain": [6, 42], "grid": true, "axis": {"title": {"name": "Daily maximum temperature, °C"}}},
+        "y": {"column": "top", "axis": {"values": [-1870, -1890, -1910, -1930, -1950, -1970, -1990, -2010], "tickMarks": false, "labels": {"props": {"text": "=cat(-@y, 's')"}}}},
+        "base": {"column": "base"},
+        "smooth": {"column": "smooth", "name": "Share of the summer days", "format": ".1%"},
+        "decade": {"column": "decade", "type": "categorical", "order": "ascending", "legend": false, "common": {"color": "#9DB4C8"}, "categories": {"1990": "#E3A59F", "2000": "#D87F78", "2010": "#CC5C57", "2020": "#C3423F"}}
+    },
+    "hover": {"mode": "point", "title": "{decade}s, {x} °C", "columns": ["smooth"], "value": false},
+    "marks": [
+        {"type": "area", "by": "decade", "y0": "base", "y1": "y", "curve": "basis", "fill-opacity": 0.85},
+        {"type": "line", "by": "decade", "curve": "basis", "stroke": "white", "stroke-width": 1.5}
+    ]
+}

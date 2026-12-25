@@ -20,6 +20,18 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   with less work, days like `2024-06-01` are read without regular expressions
   and the short texts of parquet without the decoder of the browser. The
   values and the types are the same.
+- **`format(...)` in the expression of a `calc` or a `filter`** of the
+  transforms formats, in the locale of the definition; it gave the value as it was,
+  without a message.
+- **The title and the rows of a hover can name any dim**, e.g. `"title": "{city}"`
+  with `"columns": ["x", "y"]`: a dim which was no column of the hover stayed as
+  `{city}`. A row without the value has an empty text (and no line of a title)
+  instead of the braces. With a title of its own the hover of a point has the horizontal value
+  as a cell, unless the title has it.
+- The check does not warn of a `by` of a mark with a file of its own (`"data": "coast.csv"`),
+  whose columns it does not know.
+- The gallery has famous charts rebuilt (Nightingale, Minard, Rosling, Tufte, ...) and charts of
+  50,000 and more rows, the home page a map of 46,460 earthquakes.
 
 ## 6.1.0
 

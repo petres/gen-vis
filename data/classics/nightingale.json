@@ -1,0 +1,22 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "nightingale.csv",
+    "title": "Disease killed eight times as many British soldiers as wounds",
+    "subtitle": "deaths in the British army in the east during the Crimean War per 1,000 men and year; the area of a wedge is its value, as in Florence Nightingale's diagram of 1858",
+    "source": "Florence Nightingale, Notes on Matters Affecting the Health of the British Army (1858); data: R package HistData",
+    "height": 400,
+    "coord": "polar",
+    "dims": {
+        "x": {"column": "month", "type": "categorical", "scale": {"padding": 0}, "legend": false,
+            "categories": {"Apr": {}, "May": {}, "Jun": {}, "Jul": {}, "Aug": {}, "Sep": {}, "Oct": {}, "Nov": {}, "Dec": {}, "Jan": {}, "Feb": {}, "Mar": {}},
+            "axis": {"line": {"props": {"stroke": "none"}}, "tickMarks": false}},
+        "y": {"column": "rate", "name": "Deaths per 1,000 men and year", "format": ",.0f", "zero": true, "grid": true, "scale": {"type": "sqrt"}, "axis": {"values": [100, 400, 1000]}},
+        "cause": {"column": "cause", "legend": {}, "categories": {
+            "disease": {"name": "preventable disease", "color": "#8FB3C9"},
+            "wounds": {"name": "wounds", "color": "#C3423F"},
+            "other": {"name": "all other causes", "color": "#3B3F46"}}},
+        "year": "year"
+    },
+    "facets": {"by": "year", "cols": "=steps(@totalWidth, {0: 1, 600: 2})", "scales": "shared"},
+    "marks": {"type": "arc", "by": ["cause", "x"], "stroke": "white", "stroke-width": 0.75, "fill-opacity": 0.9, "highlight": {"fill-opacity": 1}, "others": {"fill-opacity": 0.35}}
+}

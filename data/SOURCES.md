@@ -2,7 +2,7 @@
 
 The data of the examples in `data/recipes/`, `data/panels/`, `data/stats/`,
 `data/axis/`, `data/basics/`, `data/facets/`, `data/climate/`,
-`data/districts/` and `data/eu/` are real data, retrieved in
+`data/districts/`, `data/eu/`, `data/classics/` and `data/large/` are real data, retrieved in
 December 2026. Each entry names the
 dataset, the filter of the query and what was computed of it; the source line
 of the definition names the dataset too.
@@ -119,3 +119,36 @@ the FPÖ is first in 53 districts, the ÖVP in 37, the SPÖ in 26 (19 of Vienna,
 Innsbruck, St. Pölten and Steyr, the districts Eisenstadt-Umgebung and Mattersburg). The mean share of the
 ÖVP is 36.6 % in the 629 municipalities of fewer than 1,000 people entitled to vote and 21.6 % in the 70
 of 10,000 or more, the one of the FPÖ 31.5 % and 25.5 %, of the SPÖ 15.3 % and 24.8 %.
+
+## data/classics/
+
+Famous charts and examples of other libraries, rebuilt; retrieved on 25 December 2026. The numbers of the titles
+are checked against the files by `tests/gallery-numbers.test.js`.
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `nightingale.csv` | nightingale | Florence Nightingale, Notes on Matters Affecting the Health of the British Army (1858); R package HistData, `Nightingale` | a row per month and cause, the deaths per 1,000 men and year as given. April 1854 to March 1856: 14,476 deaths by disease, 1,758 by wounds |
+| `minard.csv`, `minard-cities.csv` | minard | Charles Joseph Minard, Carte figurative (1869); HistData, `Minard.troops`, `Minard.temp`, `Minard.cities` | a row per part of the way (from, to, men; the men of three segments of the retreat by the numbers of the map), the temperatures from °Réaumur to °C (× 1.25) as rows of the same file; without the cities Moiodexno, Tarantino, Bobr and Mojaisk, whose names overlap |
+| `gapminder.csv` | gapminder | [Gapminder.org](https://www.gapminder.org), CC BY 4.0; R package gapminder (Jennifer Bryan) | 142 countries, every five years 1952–2007, rounded, the largest countries first |
+| `weather.csv` | weather | GeoSphere Austria `klima-v2-1d` (daily values), station 105 (Wien Hohe Warte), `tlmin`, `tlmax` | the days of 2025; the normal range: the mean of 1991–2020 per date, smoothed over 15 days; the records: per date 1872–2024 |
+| `measles.csv` | measles | [Project Tycho](https://www.tycho.pitt.edu), CC BY 4.0; R package dslabs, `us_contagious_diseases` | cases per 100,000 people and year, scaled to 52 weeks by the weeks with a report, empty with fewer than ten of them |
+| `driving.csv` | driving | Hannah Fairfield, Driving Shifts Into Reverse, The New York Times, 2 May 2010; [vega-datasets](https://github.com/vega/vega-datasets) | as given, `side` only of the years with a label |
+| `anscombe.csv` | anscombe | F. J. Anscombe, Graphs in Statistical Analysis (1973); vega-datasets | as given |
+| `barley.csv` | barley | Immer, Hayes and Powers, Statistical Determination of Barley Varietal Adaption (1934); vega-datasets | as given |
+| `unemployment.csv` | streamgraph | U.S. Bureau of Labor Statistics (public domain); vega-datasets, `unemployment-across-industries` | as given, in thousands, January 2000 to February 2010 |
+
+The ridgeline plot reads `large/vienna-days.parquet`.
+
+## data/large/
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `stars.parquet` | stars | [HYG database](https://github.com/astronexus/HYG-Database) 4.1 (David Nash), **CC BY-SA 4.0**: a chart of these rows has to name it, a copy of the file stays under the same licence | the 67,047 stars within 250 parsecs with a color index of −0.4 to 2.1: color index, absolute magnitude, distance in parsecs, the proper name if there is one |
+| `vienna-days.parquet` | vienna-days, ridgeline | GeoSphere Austria `klima-v2-1d`, station 105 (Wien Hohe Warte), `tl_mittel`, `tlmax` | all 56,248 days 1872–2025. Days with a mean of 25 °C or more: 3.2 per year in 1961–1990, 19.2 in 2016–2025 |
+
+## The example of many points of the home page
+
+`site/public/data/`: `earthquakes.parquet` are the 46,460 earthquakes of magnitude 5 or more of 2000 to 2025 of the
+[ANSS catalog](https://earthquake.usgs.gov/earthquakes/search/) of the U.S. Geological Survey (public domain), the
+longitudes shifted to −30° to 330°, so the Pacific is in one piece; `coast.csv` is the coastline 1:110m of
+[Natural Earth](https://www.naturalearthdata.com) (public domain), shifted and cut in the same way.

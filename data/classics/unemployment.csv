@@ -1,0 +1,1709 @@
+industry,month,unemployed
+Government,2000-01,430
+Government,2000-02,409
+Government,2000-03,311
+Government,2000-04,269
+Government,2000-05,370
+Government,2000-06,603
+Government,2000-07,545
+Government,2000-08,583
+Government,2000-09,408
+Government,2000-10,391
+Government,2000-11,384
+Government,2000-12,365
+Government,2001-01,463
+Government,2001-02,298
+Government,2001-03,355
+Government,2001-04,369
+Government,2001-05,361
+Government,2001-06,525
+Government,2001-07,548
+Government,2001-08,540
+Government,2001-09,438
+Government,2001-10,429
+Government,2001-11,420
+Government,2001-12,419
+Government,2002-01,486
+Government,2002-02,508
+Government,2002-03,477
+Government,2002-04,447
+Government,2002-05,484
+Government,2002-06,561
+Government,2002-07,645
+Government,2002-08,596
+Government,2002-09,530
+Government,2002-10,499
+Government,2002-11,468
+Government,2002-12,446
+Government,2003-01,571
+Government,2003-02,483
+Government,2003-03,526
+Government,2003-04,440
+Government,2003-05,478
+Government,2003-06,704
+Government,2003-07,749
+Government,2003-08,745
+Government,2003-09,556
+Government,2003-10,500
+Government,2003-11,542
+Government,2003-12,516
+Government,2004-01,511
+Government,2004-02,490
+Government,2004-03,530
+Government,2004-04,433
+Government,2004-05,468
+Government,2004-06,580
+Government,2004-07,741
+Government,2004-08,676
+Government,2004-09,568
+Government,2004-10,561
+Government,2004-11,514
+Government,2004-12,499
+Government,2005-01,555
+Government,2005-02,472
+Government,2005-03,468
+Government,2005-04,478
+Government,2005-05,453
+Government,2005-06,681
+Government,2005-07,683
+Government,2005-08,664
+Government,2005-09,568
+Government,2005-10,502
+Government,2005-11,494
+Government,2005-12,393
+Government,2006-01,457
+Government,2006-02,472
+Government,2006-03,461
+Government,2006-04,414
+Government,2006-05,429
+Government,2006-06,578
+Government,2006-07,659
+Government,2006-08,595
+Government,2006-09,396
+Government,2006-10,424
+Government,2006-11,400
+Government,2006-12,395
+Government,2007-01,476
+Government,2007-02,405
+Government,2007-03,419
+Government,2007-04,408
+Government,2007-05,428
+Government,2007-06,572
+Government,2007-07,704
+Government,2007-08,695
+Government,2007-09,525
+Government,2007-10,492
+Government,2007-11,482
+Government,2007-12,451
+Government,2008-01,471
+Government,2008-02,372
+Government,2008-03,425
+Government,2008-04,373
+Government,2008-05,461
+Government,2008-06,654
+Government,2008-07,770
+Government,2008-08,721
+Government,2008-09,573
+Government,2008-10,552
+Government,2008-11,527
+Government,2008-12,511
+Government,2009-01,652
+Government,2009-02,563
+Government,2009-03,598
+Government,2009-04,575
+Government,2009-05,702
+Government,2009-06,991
+Government,2009-07,1129
+Government,2009-08,1118
+Government,2009-09,928
+Government,2009-10,785
+Government,2009-11,748
+Government,2009-12,797
+Government,2010-01,948
+Government,2010-02,880
+Mining and Extraction,2000-01,19
+Mining and Extraction,2000-02,25
+Mining and Extraction,2000-03,17
+Mining and Extraction,2000-04,20
+Mining and Extraction,2000-05,27
+Mining and Extraction,2000-06,13
+Mining and Extraction,2000-07,16
+Mining and Extraction,2000-08,23
+Mining and Extraction,2000-09,25
+Mining and Extraction,2000-10,39
+Mining and Extraction,2000-11,11
+Mining and Extraction,2000-12,20
+Mining and Extraction,2001-01,11
+Mining and Extraction,2001-02,27
+Mining and Extraction,2001-03,14
+Mining and Extraction,2001-04,24
+Mining and Extraction,2001-05,34
+Mining and Extraction,2001-06,26
+Mining and Extraction,2001-07,17
+Mining and Extraction,2001-08,18
+Mining and Extraction,2001-09,23
+Mining and Extraction,2001-10,32
+Mining and Extraction,2001-11,20
+Mining and Extraction,2001-12,27
+Mining and Extraction,2002-01,33
+Mining and Extraction,2002-02,35
+Mining and Extraction,2002-03,28
+Mining and Extraction,2002-04,33
+Mining and Extraction,2002-05,25
+Mining and Extraction,2002-06,35
+Mining and Extraction,2002-07,19
+Mining and Extraction,2002-08,32
+Mining and Extraction,2002-09,42
+Mining and Extraction,2002-10,36
+Mining and Extraction,2002-11,32
+Mining and Extraction,2002-12,45
+Mining and Extraction,2003-01,54
+Mining and Extraction,2003-02,41
+Mining and Extraction,2003-03,46
+Mining and Extraction,2003-04,41
+Mining and Extraction,2003-05,40
+Mining and Extraction,2003-06,36
+Mining and Extraction,2003-07,43
+Mining and Extraction,2003-08,20
+Mining and Extraction,2003-09,25
+Mining and Extraction,2003-10,31
+Mining and Extraction,2003-11,34
+Mining and Extraction,2003-12,32
+Mining and Extraction,2004-01,31
+Mining and Extraction,2004-02,24
+Mining and Extraction,2004-03,22
+Mining and Extraction,2004-04,34
+Mining and Extraction,2004-05,22
+Mining and Extraction,2004-06,27
+Mining and Extraction,2004-07,28
+Mining and Extraction,2004-08,10
+Mining and Extraction,2004-09,8
+Mining and Extraction,2004-10,15
+Mining and Extraction,2004-11,20
+Mining and Extraction,2004-12,16
+Mining and Extraction,2005-01,29
+Mining and Extraction,2005-02,25
+Mining and Extraction,2005-03,32
+Mining and Extraction,2005-04,19
+Mining and Extraction,2005-05,16
+Mining and Extraction,2005-06,25
+Mining and Extraction,2005-07,22
+Mining and Extraction,2005-08,12
+Mining and Extraction,2005-09,12
+Mining and Extraction,2005-10,2
+Mining and Extraction,2005-11,18
+Mining and Extraction,2005-12,23
+Mining and Extraction,2006-01,26
+Mining and Extraction,2006-02,25
+Mining and Extraction,2006-03,14
+Mining and Extraction,2006-04,17
+Mining and Extraction,2006-05,20
+Mining and Extraction,2006-06,31
+Mining and Extraction,2006-07,25
+Mining and Extraction,2006-08,32
+Mining and Extraction,2006-09,14
+Mining and Extraction,2006-10,15
+Mining and Extraction,2006-11,22
+Mining and Extraction,2006-12,25
+Mining and Extraction,2007-01,35
+Mining and Extraction,2007-02,33
+Mining and Extraction,2007-03,24
+Mining and Extraction,2007-04,17
+Mining and Extraction,2007-05,22
+Mining and Extraction,2007-06,33
+Mining and Extraction,2007-07,33
+Mining and Extraction,2007-08,33
+Mining and Extraction,2007-09,25
+Mining and Extraction,2007-10,9
+Mining and Extraction,2007-11,16
+Mining and Extraction,2007-12,24
+Mining and Extraction,2008-01,28
+Mining and Extraction,2008-02,16
+Mining and Extraction,2008-03,28
+Mining and Extraction,2008-04,28
+Mining and Extraction,2008-05,28
+Mining and Extraction,2008-06,28
+Mining and Extraction,2008-07,13
+Mining and Extraction,2008-08,17
+Mining and Extraction,2008-09,25
+Mining and Extraction,2008-10,15
+Mining and Extraction,2008-11,32
+Mining and Extraction,2008-12,46
+Mining and Extraction,2009-01,59
+Mining and Extraction,2009-02,63
+Mining and Extraction,2009-03,105
+Mining and Extraction,2009-04,125
+Mining and Extraction,2009-05,98
+Mining and Extraction,2009-06,100
+Mining and Extraction,2009-07,95
+Mining and Extraction,2009-08,93
+Mining and Extraction,2009-09,76
+Mining and Extraction,2009-10,84
+Mining and Extraction,2009-11,96
+Mining and Extraction,2009-12,89
+Mining and Extraction,2010-01,68
+Mining and Extraction,2010-02,79
+Construction,2000-01,745
+Construction,2000-02,812
+Construction,2000-03,669
+Construction,2000-04,447
+Construction,2000-05,397
+Construction,2000-06,389
+Construction,2000-07,384
+Construction,2000-08,446
+Construction,2000-09,386
+Construction,2000-10,417
+Construction,2000-11,482
+Construction,2000-12,580
+Construction,2001-01,836
+Construction,2001-02,826
+Construction,2001-03,683
+Construction,2001-04,596
+Construction,2001-05,478
+Construction,2001-06,443
+Construction,2001-07,447
+Construction,2001-08,522
+Construction,2001-09,489
+Construction,2001-10,535
+Construction,2001-11,670
+Construction,2001-12,785
+Construction,2002-01,1211
+Construction,2002-02,1060
+Construction,2002-03,1009
+Construction,2002-04,855
+Construction,2002-05,626
+Construction,2002-06,593
+Construction,2002-07,594
+Construction,2002-08,654
+Construction,2002-09,615
+Construction,2002-10,680
+Construction,2002-11,758
+Construction,2002-12,941
+Construction,2003-01,1196
+Construction,2003-02,1173
+Construction,2003-03,987
+Construction,2003-04,772
+Construction,2003-05,715
+Construction,2003-06,710
+Construction,2003-07,677
+Construction,2003-08,650
+Construction,2003-09,681
+Construction,2003-10,651
+Construction,2003-11,690
+Construction,2003-12,813
+Construction,2004-01,994
+Construction,2004-02,1039
+Construction,2004-03,1011
+Construction,2004-04,849
+Construction,2004-05,665
+Construction,2004-06,668
+Construction,2004-07,610
+Construction,2004-08,563
+Construction,2004-09,629
+Construction,2004-10,635
+Construction,2004-11,695
+Construction,2004-12,870
+Construction,2005-01,1079
+Construction,2005-02,1150
+Construction,2005-03,961
+Construction,2005-04,693
+Construction,2005-05,567
+Construction,2005-06,559
+Construction,2005-07,509
+Construction,2005-08,561
+Construction,2005-09,572
+Construction,2005-10,519
+Construction,2005-11,564
+Construction,2005-12,813
+Construction,2006-01,868
+Construction,2006-02,836
+Construction,2006-03,820
+Construction,2006-04,674
+Construction,2006-05,647
+Construction,2006-06,569
+Construction,2006-07,633
+Construction,2006-08,618
+Construction,2006-09,586
+Construction,2006-10,456
+Construction,2006-11,618
+Construction,2006-12,725
+Construction,2007-01,922
+Construction,2007-02,1086
+Construction,2007-03,924
+Construction,2007-04,853
+Construction,2007-05,676
+Construction,2007-06,600
+Construction,2007-07,617
+Construction,2007-08,558
+Construction,2007-09,596
+Construction,2007-10,641
+Construction,2007-11,645
+Construction,2007-12,968
+Construction,2008-01,1099
+Construction,2008-02,1118
+Construction,2008-03,1170
+Construction,2008-04,1057
+Construction,2008-05,809
+Construction,2008-06,785
+Construction,2008-07,783
+Construction,2008-08,814
+Construction,2008-09,970
+Construction,2008-10,1078
+Construction,2008-11,1237
+Construction,2008-12,1438
+Construction,2009-01,1744
+Construction,2009-02,2025
+Construction,2009-03,1979
+Construction,2009-04,1737
+Construction,2009-05,1768
+Construction,2009-06,1601
+Construction,2009-07,1687
+Construction,2009-08,1542
+Construction,2009-09,1594
+Construction,2009-10,1744
+Construction,2009-11,1780
+Construction,2009-12,2044
+Construction,2010-01,2194
+Construction,2010-02,2440
+Manufacturing,2000-01,734
+Manufacturing,2000-02,694
+Manufacturing,2000-03,739
+Manufacturing,2000-04,736
+Manufacturing,2000-05,685
+Manufacturing,2000-06,621
+Manufacturing,2000-07,708
+Manufacturing,2000-08,685
+Manufacturing,2000-09,667
+Manufacturing,2000-10,693
+Manufacturing,2000-11,672
+Manufacturing,2000-12,653
+Manufacturing,2001-01,911
+Manufacturing,2001-02,902
+Manufacturing,2001-03,954
+Manufacturing,2001-04,855
+Manufacturing,2001-05,903
+Manufacturing,2001-06,956
+Manufacturing,2001-07,1054
+Manufacturing,2001-08,1023
+Manufacturing,2001-09,996
+Manufacturing,2001-10,1065
+Manufacturing,2001-11,1108
+Manufacturing,2001-12,1172
+Manufacturing,2002-01,1377
+Manufacturing,2002-02,1296
+Manufacturing,2002-03,1367
+Manufacturing,2002-04,1322
+Manufacturing,2002-05,1194
+Manufacturing,2002-06,1187
+Manufacturing,2002-07,1185
+Manufacturing,2002-08,1108
+Manufacturing,2002-09,1076
+Manufacturing,2002-10,1046
+Manufacturing,2002-11,1115
+Manufacturing,2002-12,1188
+Manufacturing,2003-01,1302
+Manufacturing,2003-02,1229
+Manufacturing,2003-03,1222
+Manufacturing,2003-04,1199
+Manufacturing,2003-05,1150
+Manufacturing,2003-06,1232
+Manufacturing,2003-07,1193
+Manufacturing,2003-08,1186
+Manufacturing,2003-09,1175
+Manufacturing,2003-10,1041
+Manufacturing,2003-11,1034
+Manufacturing,2003-12,1025
+Manufacturing,2004-01,1110
+Manufacturing,2004-02,1094
+Manufacturing,2004-03,1083
+Manufacturing,2004-04,1004
+Manufacturing,2004-05,966
+Manufacturing,2004-06,957
+Manufacturing,2004-07,1019
+Manufacturing,2004-08,840
+Manufacturing,2004-09,852
+Manufacturing,2004-10,884
+Manufacturing,2004-11,905
+Manufacturing,2004-12,872
+Manufacturing,2005-01,889
+Manufacturing,2005-02,889
+Manufacturing,2005-03,879
+Manufacturing,2005-04,793
+Manufacturing,2005-05,743
+Manufacturing,2005-06,743
+Manufacturing,2005-07,883
+Manufacturing,2005-08,767
+Manufacturing,2005-09,775
+Manufacturing,2005-10,800
+Manufacturing,2005-11,823
+Manufacturing,2005-12,757
+Manufacturing,2006-01,778
+Manufacturing,2006-02,821
+Manufacturing,2006-03,701
+Manufacturing,2006-04,745
+Manufacturing,2006-05,680
+Manufacturing,2006-06,635
+Manufacturing,2006-07,736
+Manufacturing,2006-08,680
+Manufacturing,2006-09,632
+Manufacturing,2006-10,618
+Manufacturing,2006-11,702
+Manufacturing,2006-12,660
+Manufacturing,2007-01,752
+Manufacturing,2007-02,774
+Manufacturing,2007-03,742
+Manufacturing,2007-04,749
+Manufacturing,2007-05,651
+Manufacturing,2007-06,653
+Manufacturing,2007-07,621
+Manufacturing,2007-08,596
+Manufacturing,2007-09,673
+Manufacturing,2007-10,729
+Manufacturing,2007-11,762
+Manufacturing,2007-12,772
+Manufacturing,2008-01,837
+Manufacturing,2008-02,820
+Manufacturing,2008-03,831
+Manufacturing,2008-04,796
+Manufacturing,2008-05,879
+Manufacturing,2008-06,862
+Manufacturing,2008-07,908
+Manufacturing,2008-08,960
+Manufacturing,2008-09,984
+Manufacturing,2008-10,1007
+Manufacturing,2008-11,1144
+Manufacturing,2008-12,1315
+Manufacturing,2009-01,1711
+Manufacturing,2009-02,1822
+Manufacturing,2009-03,1912
+Manufacturing,2009-04,1968
+Manufacturing,2009-05,2010
+Manufacturing,2009-06,2010
+Manufacturing,2009-07,1988
+Manufacturing,2009-08,1866
+Manufacturing,2009-09,1876
+Manufacturing,2009-10,1884
+Manufacturing,2009-11,1882
+Manufacturing,2009-12,1747
+Manufacturing,2010-01,1918
+Manufacturing,2010-02,1814
+Wholesale and Retail Trade,2000-01,1000
+Wholesale and Retail Trade,2000-02,1023
+Wholesale and Retail Trade,2000-03,983
+Wholesale and Retail Trade,2000-04,793
+Wholesale and Retail Trade,2000-05,821
+Wholesale and Retail Trade,2000-06,837
+Wholesale and Retail Trade,2000-07,792
+Wholesale and Retail Trade,2000-08,853
+Wholesale and Retail Trade,2000-09,791
+Wholesale and Retail Trade,2000-10,739
+Wholesale and Retail Trade,2000-11,701
+Wholesale and Retail Trade,2000-12,715
+Wholesale and Retail Trade,2001-01,908
+Wholesale and Retail Trade,2001-02,990
+Wholesale and Retail Trade,2001-03,1037
+Wholesale and Retail Trade,2001-04,820
+Wholesale and Retail Trade,2001-05,875
+Wholesale and Retail Trade,2001-06,955
+Wholesale and Retail Trade,2001-07,833
+Wholesale and Retail Trade,2001-08,928
+Wholesale and Retail Trade,2001-09,936
+Wholesale and Retail Trade,2001-10,941
+Wholesale and Retail Trade,2001-11,1046
+Wholesale and Retail Trade,2001-12,1074
+Wholesale and Retail Trade,2002-01,1212
+Wholesale and Retail Trade,2002-02,1264
+Wholesale and Retail Trade,2002-03,1269
+Wholesale and Retail Trade,2002-04,1222
+Wholesale and Retail Trade,2002-05,1138
+Wholesale and Retail Trade,2002-06,1240
+Wholesale and Retail Trade,2002-07,1132
+Wholesale and Retail Trade,2002-08,1170
+Wholesale and Retail Trade,2002-09,1171
+Wholesale and Retail Trade,2002-10,1212
+Wholesale and Retail Trade,2002-11,1242
+Wholesale and Retail Trade,2002-12,1150
+Wholesale and Retail Trade,2003-01,1342
+Wholesale and Retail Trade,2003-02,1238
+Wholesale and Retail Trade,2003-03,1179
+Wholesale and Retail Trade,2003-04,1201
+Wholesale and Retail Trade,2003-05,1247
+Wholesale and Retail Trade,2003-06,1434
+Wholesale and Retail Trade,2003-07,1387
+Wholesale and Retail Trade,2003-08,1161
+Wholesale and Retail Trade,2003-09,1229
+Wholesale and Retail Trade,2003-10,1189
+Wholesale and Retail Trade,2003-11,1156
+Wholesale and Retail Trade,2003-12,1081
+Wholesale and Retail Trade,2004-01,1389
+Wholesale and Retail Trade,2004-02,1369
+Wholesale and Retail Trade,2004-03,1386
+Wholesale and Retail Trade,2004-04,1248
+Wholesale and Retail Trade,2004-05,1183
+Wholesale and Retail Trade,2004-06,1182
+Wholesale and Retail Trade,2004-07,1163
+Wholesale and Retail Trade,2004-08,1079
+Wholesale and Retail Trade,2004-09,1127
+Wholesale and Retail Trade,2004-10,1138
+Wholesale and Retail Trade,2004-11,1045
+Wholesale and Retail Trade,2004-12,1058
+Wholesale and Retail Trade,2005-01,1302
+Wholesale and Retail Trade,2005-02,1301
+Wholesale and Retail Trade,2005-03,1173
+Wholesale and Retail Trade,2005-04,1131
+Wholesale and Retail Trade,2005-05,1145
+Wholesale and Retail Trade,2005-06,1197
+Wholesale and Retail Trade,2005-07,1194
+Wholesale and Retail Trade,2005-08,1130
+Wholesale and Retail Trade,2005-09,1038
+Wholesale and Retail Trade,2005-10,1050
+Wholesale and Retail Trade,2005-11,1013
+Wholesale and Retail Trade,2005-12,968
+Wholesale and Retail Trade,2006-01,1203
+Wholesale and Retail Trade,2006-02,1141
+Wholesale and Retail Trade,2006-03,1022
+Wholesale and Retail Trade,2006-04,972
+Wholesale and Retail Trade,2006-05,1025
+Wholesale and Retail Trade,2006-06,1085
+Wholesale and Retail Trade,2006-07,1083
+Wholesale and Retail Trade,2006-08,977
+Wholesale and Retail Trade,2006-09,1008
+Wholesale and Retail Trade,2006-10,972
+Wholesale and Retail Trade,2006-11,1018
+Wholesale and Retail Trade,2006-12,965
+Wholesale and Retail Trade,2007-01,1166
+Wholesale and Retail Trade,2007-02,1045
+Wholesale and Retail Trade,2007-03,896
+Wholesale and Retail Trade,2007-04,872
+Wholesale and Retail Trade,2007-05,795
+Wholesale and Retail Trade,2007-06,979
+Wholesale and Retail Trade,2007-07,1089
+Wholesale and Retail Trade,2007-08,1028
+Wholesale and Retail Trade,2007-09,1027
+Wholesale and Retail Trade,2007-10,907
+Wholesale and Retail Trade,2007-11,893
+Wholesale and Retail Trade,2007-12,1009
+Wholesale and Retail Trade,2008-01,1120
+Wholesale and Retail Trade,2008-02,1007
+Wholesale and Retail Trade,2008-03,992
+Wholesale and Retail Trade,2008-04,919
+Wholesale and Retail Trade,2008-05,1049
+Wholesale and Retail Trade,2008-06,1160
+Wholesale and Retail Trade,2008-07,1329
+Wholesale and Retail Trade,2008-08,1366
+Wholesale and Retail Trade,2008-09,1277
+Wholesale and Retail Trade,2008-10,1313
+Wholesale and Retail Trade,2008-11,1397
+Wholesale and Retail Trade,2008-12,1535
+Wholesale and Retail Trade,2009-01,1794
+Wholesale and Retail Trade,2009-02,1847
+Wholesale and Retail Trade,2009-03,1852
+Wholesale and Retail Trade,2009-04,1833
+Wholesale and Retail Trade,2009-05,1835
+Wholesale and Retail Trade,2009-06,1863
+Wholesale and Retail Trade,2009-07,1854
+Wholesale and Retail Trade,2009-08,1794
+Wholesale and Retail Trade,2009-09,1809
+Wholesale and Retail Trade,2009-10,1919
+Wholesale and Retail Trade,2009-11,1879
+Wholesale and Retail Trade,2009-12,1851
+Wholesale and Retail Trade,2010-01,2154
+Wholesale and Retail Trade,2010-02,2071
+Transportation and Utilities,2000-01,236
+Transportation and Utilities,2000-02,223
+Transportation and Utilities,2000-03,192
+Transportation and Utilities,2000-04,191
+Transportation and Utilities,2000-05,190
+Transportation and Utilities,2000-06,183
+Transportation and Utilities,2000-07,228
+Transportation and Utilities,2000-08,198
+Transportation and Utilities,2000-09,231
+Transportation and Utilities,2000-10,153
+Transportation and Utilities,2000-11,129
+Transportation and Utilities,2000-12,168
+Transportation and Utilities,2001-01,194
+Transportation and Utilities,2001-02,189
+Transportation and Utilities,2001-03,193
+Transportation and Utilities,2001-04,232
+Transportation and Utilities,2001-05,178
+Transportation and Utilities,2001-06,242
+Transportation and Utilities,2001-07,236
+Transportation and Utilities,2001-08,226
+Transportation and Utilities,2001-09,214
+Transportation and Utilities,2001-10,321
+Transportation and Utilities,2001-11,302
+Transportation and Utilities,2001-12,310
+Transportation and Utilities,2002-01,368
+Transportation and Utilities,2002-02,331
+Transportation and Utilities,2002-03,313
+Transportation and Utilities,2002-04,280
+Transportation and Utilities,2002-05,257
+Transportation and Utilities,2002-06,274
+Transportation and Utilities,2002-07,270
+Transportation and Utilities,2002-08,221
+Transportation and Utilities,2002-09,235
+Transportation and Utilities,2002-10,262
+Transportation and Utilities,2002-11,233
+Transportation and Utilities,2002-12,243
+Transportation and Utilities,2003-01,331
+Transportation and Utilities,2003-02,316
+Transportation and Utilities,2003-03,319
+Transportation and Utilities,2003-04,274
+Transportation and Utilities,2003-05,260
+Transportation and Utilities,2003-06,300
+Transportation and Utilities,2003-07,289
+Transportation and Utilities,2003-08,255
+Transportation and Utilities,2003-09,255
+Transportation and Utilities,2003-10,260
+Transportation and Utilities,2003-11,275
+Transportation and Utilities,2003-12,267
+Transportation and Utilities,2004-01,243
+Transportation and Utilities,2004-02,291
+Transportation and Utilities,2004-03,284
+Transportation and Utilities,2004-04,239
+Transportation and Utilities,2004-05,230
+Transportation and Utilities,2004-06,227
+Transportation and Utilities,2004-07,231
+Transportation and Utilities,2004-08,236
+Transportation and Utilities,2004-09,208
+Transportation and Utilities,2004-10,219
+Transportation and Utilities,2004-11,217
+Transportation and Utilities,2004-12,204
+Transportation and Utilities,2005-01,276
+Transportation and Utilities,2005-02,245
+Transportation and Utilities,2005-03,267
+Transportation and Utilities,2005-04,257
+Transportation and Utilities,2005-05,223
+Transportation and Utilities,2005-06,247
+Transportation and Utilities,2005-07,222
+Transportation and Utilities,2005-08,187
+Transportation and Utilities,2005-09,211
+Transportation and Utilities,2005-10,251
+Transportation and Utilities,2005-11,199
+Transportation and Utilities,2005-12,202
+Transportation and Utilities,2006-01,287
+Transportation and Utilities,2006-02,260
+Transportation and Utilities,2006-03,263
+Transportation and Utilities,2006-04,272
+Transportation and Utilities,2006-05,226
+Transportation and Utilities,2006-06,225
+Transportation and Utilities,2006-07,237
+Transportation and Utilities,2006-08,217
+Transportation and Utilities,2006-09,183
+Transportation and Utilities,2006-10,206
+Transportation and Utilities,2006-11,183
+Transportation and Utilities,2006-12,190
+Transportation and Utilities,2007-01,248
+Transportation and Utilities,2007-02,251
+Transportation and Utilities,2007-03,249
+Transportation and Utilities,2007-04,188
+Transportation and Utilities,2007-05,216
+Transportation and Utilities,2007-06,242
+Transportation and Utilities,2007-07,309
+Transportation and Utilities,2007-08,205
+Transportation and Utilities,2007-09,224
+Transportation and Utilities,2007-10,218
+Transportation and Utilities,2007-11,242
+Transportation and Utilities,2007-12,210
+Transportation and Utilities,2008-01,271
+Transportation and Utilities,2008-02,289
+Transportation and Utilities,2008-03,267
+Transportation and Utilities,2008-04,245
+Transportation and Utilities,2008-05,269
+Transportation and Utilities,2008-06,329
+Transportation and Utilities,2008-07,359
+Transportation and Utilities,2008-08,309
+Transportation and Utilities,2008-09,337
+Transportation and Utilities,2008-10,316
+Transportation and Utilities,2008-11,331
+Transportation and Utilities,2008-12,421
+Transportation and Utilities,2009-01,522
+Transportation and Utilities,2009-02,563
+Transportation and Utilities,2009-03,558
+Transportation and Utilities,2009-04,541
+Transportation and Utilities,2009-05,506
+Transportation and Utilities,2009-06,499
+Transportation and Utilities,2009-07,511
+Transportation and Utilities,2009-08,547
+Transportation and Utilities,2009-09,538
+Transportation and Utilities,2009-10,480
+Transportation and Utilities,2009-11,493
+Transportation and Utilities,2009-12,539
+Transportation and Utilities,2010-01,657
+Transportation and Utilities,2010-02,591
+Information,2000-01,125
+Information,2000-02,112
+Information,2000-03,140
+Information,2000-04,95
+Information,2000-05,131
+Information,2000-06,102
+Information,2000-07,144
+Information,2000-08,143
+Information,2000-09,130
+Information,2000-10,96
+Information,2000-11,117
+Information,2000-12,151
+Information,2001-01,161
+Information,2001-02,109
+Information,2001-03,148
+Information,2001-04,148
+Information,2001-05,164
+Information,2001-06,163
+Information,2001-07,206
+Information,2001-08,210
+Information,2001-09,219
+Information,2001-10,233
+Information,2001-11,241
+Information,2001-12,275
+Information,2002-01,263
+Information,2002-02,279
+Information,2002-03,266
+Information,2002-04,257
+Information,2002-05,260
+Information,2002-06,255
+Information,2002-07,264
+Information,2002-08,270
+Information,2002-09,231
+Information,2002-10,211
+Information,2002-11,220
+Information,2002-12,255
+Information,2003-01,243
+Information,2003-02,321
+Information,2003-03,267
+Information,2003-04,268
+Information,2003-05,251
+Information,2003-06,239
+Information,2003-07,224
+Information,2003-08,224
+Information,2003-09,248
+Information,2003-10,182
+Information,2003-11,257
+Information,2003-12,224
+Information,2004-01,236
+Information,2004-02,194
+Information,2004-03,216
+Information,2004-04,168
+Information,2004-05,190
+Information,2004-06,172
+Information,2004-07,174
+Information,2004-08,191
+Information,2004-09,178
+Information,2004-10,185
+Information,2004-11,187
+Information,2004-12,173
+Information,2005-01,168
+Information,2005-02,204
+Information,2005-03,177
+Information,2005-04,178
+Information,2005-05,145
+Information,2005-06,160
+Information,2005-07,142
+Information,2005-08,156
+Information,2005-09,168
+Information,2005-10,162
+Information,2005-11,172
+Information,2005-12,128
+Information,2006-01,105
+Information,2006-02,119
+Information,2006-03,116
+Information,2006-04,132
+Information,2006-05,158
+Information,2006-06,114
+Information,2006-07,103
+Information,2006-08,132
+Information,2006-09,170
+Information,2006-10,116
+Information,2006-11,137
+Information,2006-12,108
+Information,2007-01,143
+Information,2007-02,139
+Information,2007-03,109
+Information,2007-04,77
+Information,2007-05,110
+Information,2007-06,114
+Information,2007-07,112
+Information,2007-08,140
+Information,2007-09,124
+Information,2007-10,120
+Information,2007-11,132
+Information,2007-12,125
+Information,2008-01,169
+Information,2008-02,193
+Information,2008-03,155
+Information,2008-04,143
+Information,2008-05,170
+Information,2008-06,157
+Information,2008-07,141
+Information,2008-08,144
+Information,2008-09,166
+Information,2008-10,168
+Information,2008-11,173
+Information,2008-12,219
+Information,2009-01,232
+Information,2009-02,224
+Information,2009-03,252
+Information,2009-04,320
+Information,2009-05,303
+Information,2009-06,347
+Information,2009-07,373
+Information,2009-08,358
+Information,2009-09,362
+Information,2009-10,261
+Information,2009-11,243
+Information,2009-12,256
+Information,2010-01,313
+Information,2010-02,300
+Finance,2000-01,228
+Finance,2000-02,240
+Finance,2000-03,226
+Finance,2000-04,197
+Finance,2000-05,195
+Finance,2000-06,216
+Finance,2000-07,190
+Finance,2000-08,213
+Finance,2000-09,187
+Finance,2000-10,224
+Finance,2000-11,184
+Finance,2000-12,200
+Finance,2001-01,232
+Finance,2001-02,235
+Finance,2001-03,211
+Finance,2001-04,232
+Finance,2001-05,191
+Finance,2001-06,249
+Finance,2001-07,289
+Finance,2001-08,256
+Finance,2001-09,268
+Finance,2001-10,281
+Finance,2001-11,320
+Finance,2001-12,258
+Finance,2002-01,267
+Finance,2002-02,318
+Finance,2002-03,287
+Finance,2002-04,292
+Finance,2002-05,340
+Finance,2002-06,373
+Finance,2002-07,345
+Finance,2002-08,343
+Finance,2002-09,299
+Finance,2002-10,312
+Finance,2002-11,337
+Finance,2002-12,322
+Finance,2003-01,327
+Finance,2003-02,310
+Finance,2003-03,357
+Finance,2003-04,323
+Finance,2003-05,320
+Finance,2003-06,358
+Finance,2003-07,284
+Finance,2003-08,342
+Finance,2003-09,305
+Finance,2003-10,303
+Finance,2003-11,311
+Finance,2003-12,283
+Finance,2004-01,403
+Finance,2004-02,363
+Finance,2004-03,343
+Finance,2004-04,312
+Finance,2004-05,302
+Finance,2004-06,335
+Finance,2004-07,307
+Finance,2004-08,312
+Finance,2004-09,374
+Finance,2004-10,358
+Finance,2004-11,290
+Finance,2004-12,290
+Finance,2005-01,252
+Finance,2005-02,301
+Finance,2005-03,261
+Finance,2005-04,255
+Finance,2005-05,288
+Finance,2005-06,307
+Finance,2005-07,309
+Finance,2005-08,300
+Finance,2005-09,260
+Finance,2005-10,255
+Finance,2005-11,268
+Finance,2005-12,204
+Finance,2006-01,233
+Finance,2006-02,268
+Finance,2006-03,298
+Finance,2006-04,293
+Finance,2006-05,289
+Finance,2006-06,299
+Finance,2006-07,329
+Finance,2006-08,263
+Finance,2006-09,235
+Finance,2006-10,211
+Finance,2006-11,229
+Finance,2006-12,227
+Finance,2007-01,233
+Finance,2007-02,295
+Finance,2007-03,252
+Finance,2007-04,231
+Finance,2007-05,281
+Finance,2007-06,303
+Finance,2007-07,307
+Finance,2007-08,371
+Finance,2007-09,316
+Finance,2007-10,307
+Finance,2007-11,261
+Finance,2007-12,315
+Finance,2008-01,285
+Finance,2008-02,323
+Finance,2008-03,323
+Finance,2008-04,324
+Finance,2008-05,361
+Finance,2008-06,337
+Finance,2008-07,350
+Finance,2008-08,409
+Finance,2008-09,380
+Finance,2008-10,434
+Finance,2008-11,494
+Finance,2008-12,540
+Finance,2009-01,571
+Finance,2009-02,637
+Finance,2009-03,639
+Finance,2009-04,561
+Finance,2009-05,536
+Finance,2009-06,513
+Finance,2009-07,570
+Finance,2009-08,566
+Finance,2009-09,657
+Finance,2009-10,646
+Finance,2009-11,619
+Finance,2009-12,665
+Finance,2010-01,623
+Finance,2010-02,708
+Business services,2000-01,655
+Business services,2000-02,587
+Business services,2000-03,623
+Business services,2000-04,517
+Business services,2000-05,561
+Business services,2000-06,545
+Business services,2000-07,636
+Business services,2000-08,584
+Business services,2000-09,559
+Business services,2000-10,504
+Business services,2000-11,547
+Business services,2000-12,564
+Business services,2001-01,734
+Business services,2001-02,724
+Business services,2001-03,652
+Business services,2001-04,655
+Business services,2001-05,652
+Business services,2001-06,694
+Business services,2001-07,731
+Business services,2001-08,790
+Business services,2001-09,810
+Business services,2001-10,910
+Business services,2001-11,946
+Business services,2001-12,921
+Business services,2002-01,1120
+Business services,2002-02,973
+Business services,2002-03,964
+Business services,2002-04,951
+Business services,2002-05,983
+Business services,2002-06,1079
+Business services,2002-07,1075
+Business services,2002-08,926
+Business services,2002-09,1007
+Business services,2002-10,962
+Business services,2002-11,1029
+Business services,2002-12,1038
+Business services,2003-01,1112
+Business services,2003-02,1140
+Business services,2003-03,1190
+Business services,2003-04,1076
+Business services,2003-05,1105
+Business services,2003-06,1092
+Business services,2003-07,1021
+Business services,2003-08,881
+Business services,2003-09,975
+Business services,2003-10,1014
+Business services,2003-11,948
+Business services,2003-12,948
+Business services,2004-01,1070
+Business services,2004-02,964
+Business services,2004-03,999
+Business services,2004-04,752
+Business services,2004-05,819
+Business services,2004-06,814
+Business services,2004-07,790
+Business services,2004-08,845
+Business services,2004-09,750
+Business services,2004-10,781
+Business services,2004-11,872
+Business services,2004-12,875
+Business services,2005-01,958
+Business services,2005-02,916
+Business services,2005-03,807
+Business services,2005-04,714
+Business services,2005-05,730
+Business services,2005-06,743
+Business services,2005-07,804
+Business services,2005-08,728
+Business services,2005-09,862
+Business services,2005-10,748
+Business services,2005-11,711
+Business services,2005-12,788
+Business services,2006-01,825
+Business services,2006-02,841
+Business services,2006-03,824
+Business services,2006-04,644
+Business services,2006-05,695
+Business services,2006-06,753
+Business services,2006-07,735
+Business services,2006-08,681
+Business services,2006-09,736
+Business services,2006-10,768
+Business services,2006-11,658
+Business services,2006-12,791
+Business services,2007-01,885
+Business services,2007-02,825
+Business services,2007-03,775
+Business services,2007-04,689
+Business services,2007-05,743
+Business services,2007-06,722
+Business services,2007-07,743
+Business services,2007-08,683
+Business services,2007-09,655
+Business services,2007-10,675
+Business services,2007-11,679
+Business services,2007-12,803
+Business services,2008-01,893
+Business services,2008-02,866
+Business services,2008-03,876
+Business services,2008-04,736
+Business services,2008-05,829
+Business services,2008-06,890
+Business services,2008-07,866
+Business services,2008-08,961
+Business services,2008-09,951
+Business services,2008-10,1052
+Business services,2008-11,992
+Business services,2008-12,1147
+Business services,2009-01,1445
+Business services,2009-02,1512
+Business services,2009-03,1597
+Business services,2009-04,1448
+Business services,2009-05,1514
+Business services,2009-06,1580
+Business services,2009-07,1531
+Business services,2009-08,1560
+Business services,2009-09,1596
+Business services,2009-10,1488
+Business services,2009-11,1514
+Business services,2009-12,1486
+Business services,2010-01,1614
+Business services,2010-02,1740
+Education and Health,2000-01,353
+Education and Health,2000-02,349
+Education and Health,2000-03,381
+Education and Health,2000-04,329
+Education and Health,2000-05,423
+Education and Health,2000-06,452
+Education and Health,2000-07,478
+Education and Health,2000-08,450
+Education and Health,2000-09,398
+Education and Health,2000-10,339
+Education and Health,2000-11,351
+Education and Health,2000-12,293
+Education and Health,2001-01,428
+Education and Health,2001-02,423
+Education and Health,2001-03,456
+Education and Health,2001-04,341
+Education and Health,2001-05,390
+Education and Health,2001-06,476
+Education and Health,2001-07,513
+Education and Health,2001-08,595
+Education and Health,2001-09,455
+Education and Health,2001-10,486
+Education and Health,2001-11,516
+Education and Health,2001-12,483
+Education and Health,2002-01,586
+Education and Health,2002-02,590
+Education and Health,2002-03,540
+Education and Health,2002-04,493
+Education and Health,2002-05,533
+Education and Health,2002-06,638
+Education and Health,2002-07,671
+Education and Health,2002-08,660
+Education and Health,2002-09,562
+Education and Health,2002-10,517
+Education and Health,2002-11,493
+Education and Health,2002-12,558
+Education and Health,2003-01,559
+Education and Health,2003-02,576
+Education and Health,2003-03,518
+Education and Health,2003-04,611
+Education and Health,2003-05,618
+Education and Health,2003-06,769
+Education and Health,2003-07,697
+Education and Health,2003-08,760
+Education and Health,2003-09,649
+Education and Health,2003-10,639
+Education and Health,2003-11,662
+Education and Health,2003-12,620
+Education and Health,2004-01,662
+Education and Health,2004-02,608
+Education and Health,2004-03,584
+Education and Health,2004-04,589
+Education and Health,2004-05,570
+Education and Health,2004-06,769
+Education and Health,2004-07,725
+Education and Health,2004-08,647
+Education and Health,2004-09,593
+Education and Health,2004-10,526
+Education and Health,2004-11,570
+Education and Health,2004-12,562
+Education and Health,2005-01,613
+Education and Health,2005-02,619
+Education and Health,2005-03,614
+Education and Health,2005-04,591
+Education and Health,2005-05,648
+Education and Health,2005-06,667
+Education and Health,2005-07,635
+Education and Health,2005-08,644
+Education and Health,2005-09,658
+Education and Health,2005-10,628
+Education and Health,2005-11,677
+Education and Health,2005-12,529
+Education and Health,2006-01,593
+Education and Health,2006-02,528
+Education and Health,2006-03,563
+Education and Health,2006-04,558
+Education and Health,2006-05,543
+Education and Health,2006-06,617
+Education and Health,2006-07,659
+Education and Health,2006-08,611
+Education and Health,2006-09,576
+Education and Health,2006-10,531
+Education and Health,2006-11,536
+Education and Health,2006-12,502
+Education and Health,2007-01,563
+Education and Health,2007-02,489
+Education and Health,2007-03,495
+Education and Health,2007-04,555
+Education and Health,2007-05,622
+Education and Health,2007-06,653
+Education and Health,2007-07,665
+Education and Health,2007-08,648
+Education and Health,2007-09,630
+Education and Health,2007-10,534
+Education and Health,2007-11,526
+Education and Health,2007-12,521
+Education and Health,2008-01,576
+Education and Health,2008-02,562
+Education and Health,2008-03,609
+Education and Health,2008-04,551
+Education and Health,2008-05,619
+Education and Health,2008-06,669
+Education and Health,2008-07,776
+Education and Health,2008-08,844
+Education and Health,2008-09,835
+Education and Health,2008-10,797
+Education and Health,2008-11,748
+Education and Health,2008-12,791
+Education and Health,2009-01,792
+Education and Health,2009-02,847
+Education and Health,2009-03,931
+Education and Health,2009-04,964
+Education and Health,2009-05,1005
+Education and Health,2009-06,1267
+Education and Health,2009-07,1269
+Education and Health,2009-08,1239
+Education and Health,2009-09,1257
+Education and Health,2009-10,1280
+Education and Health,2009-11,1168
+Education and Health,2009-12,1183
+Education and Health,2010-01,1175
+Education and Health,2010-02,1200
+Leisure and hospitality,2000-01,782
+Leisure and hospitality,2000-02,779
+Leisure and hospitality,2000-03,789
+Leisure and hospitality,2000-04,658
+Leisure and hospitality,2000-05,675
+Leisure and hospitality,2000-06,833
+Leisure and hospitality,2000-07,786
+Leisure and hospitality,2000-08,675
+Leisure and hospitality,2000-09,636
+Leisure and hospitality,2000-10,691
+Leisure and hospitality,2000-11,694
+Leisure and hospitality,2000-12,639
+Leisure and hospitality,2001-01,806
+Leisure and hospitality,2001-02,821
+Leisure and hospitality,2001-03,817
+Leisure and hospitality,2001-04,744
+Leisure and hospitality,2001-05,731
+Leisure and hospitality,2001-06,821
+Leisure and hospitality,2001-07,813
+Leisure and hospitality,2001-08,767
+Leisure and hospitality,2001-09,900
+Leisure and hospitality,2001-10,903
+Leisure and hospitality,2001-11,935
+Leisure and hospitality,2001-12,938
+Leisure and hospitality,2002-01,947
+Leisure and hospitality,2002-02,973
+Leisure and hospitality,2002-03,976
+Leisure and hospitality,2002-04,953
+Leisure and hospitality,2002-05,1022
+Leisure and hospitality,2002-06,1034
+Leisure and hospitality,2002-07,999
+Leisure and hospitality,2002-08,884
+Leisure and hospitality,2002-09,885
+Leisure and hospitality,2002-10,956
+Leisure and hospitality,2002-11,978
+Leisure and hospitality,2002-12,922
+Leisure and hospitality,2003-01,1049
+Leisure and hospitality,2003-02,1145
+Leisure and hospitality,2003-03,1035
+Leisure and hospitality,2003-04,986
+Leisure and hospitality,2003-05,955
+Leisure and hospitality,2003-06,1048
+Leisure and hospitality,2003-07,1020
+Leisure and hospitality,2003-08,1050
+Leisure and hospitality,2003-09,978
+Leisure and hospitality,2003-10,933
+Leisure and hospitality,2003-11,990
+Leisure and hospitality,2003-12,885
+Leisure and hospitality,2004-01,1097
+Leisure and hospitality,2004-02,987
+Leisure and hospitality,2004-03,1039
+Leisure and hospitality,2004-04,925
+Leisure and hospitality,2004-05,977
+Leisure and hospitality,2004-06,1189
+Leisure and hospitality,2004-07,965
+Leisure and hospitality,2004-08,1010
+Leisure and hospitality,2004-09,854
+Leisure and hospitality,2004-10,853
+Leisure and hospitality,2004-11,916
+Leisure and hospitality,2004-12,850
+Leisure and hospitality,2005-01,993
+Leisure and hospitality,2005-02,1008
+Leisure and hospitality,2005-03,967
+Leisure and hospitality,2005-04,882
+Leisure and hospitality,2005-05,944
+Leisure and hospitality,2005-06,950
+Leisure and hospitality,2005-07,929
+Leisure and hospitality,2005-08,844
+Leisure and hospitality,2005-09,842
+Leisure and hospitality,2005-10,796
+Leisure and hospitality,2005-11,966
+Leisure and hospitality,2005-12,930
+Leisure and hospitality,2006-01,910
+Leisure and hospitality,2006-02,1040
+Leisure and hospitality,2006-03,917
+Leisure and hospitality,2006-04,882
+Leisure and hospitality,2006-05,830
+Leisure and hospitality,2006-06,942
+Leisure and hospitality,2006-07,867
+Leisure and hospitality,2006-08,855
+Leisure and hospitality,2006-09,810
+Leisure and hospitality,2006-10,795
+Leisure and hospitality,2006-11,836
+Leisure and hospitality,2006-12,701
+Leisure and hospitality,2007-01,911
+Leisure and hospitality,2007-02,879
+Leisure and hospitality,2007-03,845
+Leisure and hospitality,2007-04,822
+Leisure and hospitality,2007-05,831
+Leisure and hospitality,2007-06,917
+Leisure and hospitality,2007-07,920
+Leisure and hospitality,2007-08,877
+Leisure and hospitality,2007-09,892
+Leisure and hospitality,2007-10,911
+Leisure and hospitality,2007-11,986
+Leisure and hospitality,2007-12,961
+Leisure and hospitality,2008-01,1176
+Leisure and hospitality,2008-02,1056
+Leisure and hospitality,2008-03,944
+Leisure and hospitality,2008-04,874
+Leisure and hospitality,2008-05,1074
+Leisure and hospitality,2008-06,1154
+Leisure and hospitality,2008-07,1172
+Leisure and hospitality,2008-08,1122
+Leisure and hospitality,2008-09,1029
+Leisure and hospitality,2008-10,1126
+Leisure and hospitality,2008-11,1283
+Leisure and hospitality,2008-12,1210
+Leisure and hospitality,2009-01,1487
+Leisure and hospitality,2009-02,1477
+Leisure and hospitality,2009-03,1484
+Leisure and hospitality,2009-04,1322
+Leisure and hospitality,2009-05,1599
+Leisure and hospitality,2009-06,1688
+Leisure and hospitality,2009-07,1600
+Leisure and hospitality,2009-08,1636
+Leisure and hospitality,2009-09,1469
+Leisure and hospitality,2009-10,1604
+Leisure and hospitality,2009-11,1524
+Leisure and hospitality,2009-12,1624
+Leisure and hospitality,2010-01,1804
+Leisure and hospitality,2010-02,1597
+Other,2000-01,274
+Other,2000-02,232
+Other,2000-03,247
+Other,2000-04,240
+Other,2000-05,254
+Other,2000-06,225
+Other,2000-07,202
+Other,2000-08,187
+Other,2000-09,220
+Other,2000-10,161
+Other,2000-11,217
+Other,2000-12,167
+Other,2001-01,197
+Other,2001-02,243
+Other,2001-03,200
+Other,2001-04,220
+Other,2001-05,172
+Other,2001-06,246
+Other,2001-07,228
+Other,2001-08,241
+Other,2001-09,225
+Other,2001-10,239
+Other,2001-11,256
+Other,2001-12,277
+Other,2002-01,304
+Other,2002-02,339
+Other,2002-03,314
+Other,2002-04,268
+Other,2002-05,264
+Other,2002-06,335
+Other,2002-07,356
+Other,2002-08,353
+Other,2002-09,281
+Other,2002-10,272
+Other,2002-11,284
+Other,2002-12,241
+Other,2003-01,304
+Other,2003-02,331
+Other,2003-03,370
+Other,2003-04,331
+Other,2003-05,339
+Other,2003-06,359
+Other,2003-07,405
+Other,2003-08,373
+Other,2003-09,338
+Other,2003-10,378
+Other,2003-11,357
+Other,2003-12,278
+Other,2004-01,322
+Other,2004-02,366
+Other,2004-03,366
+Other,2004-04,347
+Other,2004-05,310
+Other,2004-06,326
+Other,2004-07,346
+Other,2004-08,341
+Other,2004-09,301
+Other,2004-10,300
+Other,2004-11,294
+Other,2004-12,276
+Other,2005-01,290
+Other,2005-02,325
+Other,2005-03,308
+Other,2005-04,306
+Other,2005-05,314
+Other,2005-06,291
+Other,2005-07,274
+Other,2005-08,306
+Other,2005-09,307
+Other,2005-10,319
+Other,2005-11,300
+Other,2005-12,269
+Other,2006-01,308
+Other,2006-02,281
+Other,2006-03,292
+Other,2006-04,266
+Other,2006-05,265
+Other,2006-06,265
+Other,2006-07,305
+Other,2006-08,341
+Other,2006-09,310
+Other,2006-10,268
+Other,2006-11,306
+Other,2006-12,306
+Other,2007-01,275
+Other,2007-02,257
+Other,2007-03,222
+Other,2007-04,224
+Other,2007-05,242
+Other,2007-06,256
+Other,2007-07,243
+Other,2007-08,239
+Other,2007-09,257
+Other,2007-10,182
+Other,2007-11,255
+Other,2007-12,235
+Other,2008-01,264
+Other,2008-02,313
+Other,2008-03,283
+Other,2008-04,251
+Other,2008-05,275
+Other,2008-06,322
+Other,2008-07,352
+Other,2008-08,412
+Other,2008-09,374
+Other,2008-10,334
+Other,2008-11,434
+Other,2008-12,367
+Other,2009-01,431
+Other,2009-02,453
+Other,2009-03,377
+Other,2009-04,403
+Other,2009-05,476
+Other,2009-06,557
+Other,2009-07,490
+Other,2009-08,528
+Other,2009-09,462
+Other,2009-10,541
+Other,2009-11,491
+Other,2009-12,513
+Other,2010-01,609
+Other,2010-02,603
+Agriculture,2000-01,154
+Agriculture,2000-02,173
+Agriculture,2000-03,152
+Agriculture,2000-04,135
+Agriculture,2000-05,73
+Agriculture,2000-06,109
+Agriculture,2000-07,77
+Agriculture,2000-08,110
+Agriculture,2000-09,124
+Agriculture,2000-10,113
+Agriculture,2000-11,192
+Agriculture,2000-12,196
+Agriculture,2001-01,188
+Agriculture,2001-02,193
+Agriculture,2001-03,267
+Agriculture,2001-04,140
+Agriculture,2001-05,109
+Agriculture,2001-06,130
+Agriculture,2001-07,113
+Agriculture,2001-08,141
+Agriculture,2001-09,101
+Agriculture,2001-10,118
+Agriculture,2001-11,145
+Agriculture,2001-12,192
+Agriculture,2002-01,195
+Agriculture,2002-02,187
+Agriculture,2002-03,269
+Agriculture,2002-04,151
+Agriculture,2002-05,89
+Agriculture,2002-06,89
+Agriculture,2002-07,114
+Agriculture,2002-08,125
+Agriculture,2002-09,92
+Agriculture,2002-10,97
+Agriculture,2002-11,137
+Agriculture,2002-12,120
+Agriculture,2003-01,159
+Agriculture,2003-02,172
+Agriculture,2003-03,161
+Agriculture,2003-04,154
+Agriculture,2003-05,133
+Agriculture,2003-06,94
+Agriculture,2003-07,113
+Agriculture,2003-08,173
+Agriculture,2003-09,98
+Agriculture,2003-10,136
+Agriculture,2003-11,148
+Agriculture,2003-12,137
+Agriculture,2004-01,184
+Agriculture,2004-02,168
+Agriculture,2004-03,153
+Agriculture,2004-04,107
+Agriculture,2004-05,99
+Agriculture,2004-06,106
+Agriculture,2004-07,140
+Agriculture,2004-08,103
+Agriculture,2004-09,88
+Agriculture,2004-10,102
+Agriculture,2004-11,131
+Agriculture,2004-12,165
+Agriculture,2005-01,153
+Agriculture,2005-02,107
+Agriculture,2005-03,139
+Agriculture,2005-04,84
+Agriculture,2005-05,66
+Agriculture,2005-06,76
+Agriculture,2005-07,69
+Agriculture,2005-08,100
+Agriculture,2005-09,127
+Agriculture,2005-10,85
+Agriculture,2005-11,118
+Agriculture,2005-12,127
+Agriculture,2006-01,140
+Agriculture,2006-02,139
+Agriculture,2006-03,117
+Agriculture,2006-04,81
+Agriculture,2006-05,79
+Agriculture,2006-06,35
+Agriculture,2006-07,55
+Agriculture,2006-08,76
+Agriculture,2006-09,78
+Agriculture,2006-10,77
+Agriculture,2006-11,125
+Agriculture,2006-12,139
+Agriculture,2007-01,128
+Agriculture,2007-02,127
+Agriculture,2007-03,123
+Agriculture,2007-04,67
+Agriculture,2007-05,64
+Agriculture,2007-06,59
+Agriculture,2007-07,40
+Agriculture,2007-08,54
+Agriculture,2007-09,53
+Agriculture,2007-10,47
+Agriculture,2007-11,80
+Agriculture,2007-12,96
+Agriculture,2008-01,113
+Agriculture,2008-02,135
+Agriculture,2008-03,175
+Agriculture,2008-04,108
+Agriculture,2008-05,94
+Agriculture,2008-06,86
+Agriculture,2008-07,125
+Agriculture,2008-08,111
+Agriculture,2008-09,84
+Agriculture,2008-10,97
+Agriculture,2008-11,119
+Agriculture,2008-12,229
+Agriculture,2009-01,245
+Agriculture,2009-02,251
+Agriculture,2009-03,241
+Agriculture,2009-04,176
+Agriculture,2009-05,136
+Agriculture,2009-06,182
+Agriculture,2009-07,180
+Agriculture,2009-08,195
+Agriculture,2009-09,150
+Agriculture,2009-10,166
+Agriculture,2009-11,180
+Agriculture,2009-12,292
+Agriculture,2010-01,318
+Agriculture,2010-02,285
+Self-employed,2000-01,239
+Self-employed,2000-02,262
+Self-employed,2000-03,213
+Self-employed,2000-04,218
+Self-employed,2000-05,206
+Self-employed,2000-06,188
+Self-employed,2000-07,222
+Self-employed,2000-08,186
+Self-employed,2000-09,213
+Self-employed,2000-10,226
+Self-employed,2000-11,273
+Self-employed,2000-12,178
+Self-employed,2001-01,194
+Self-employed,2001-02,209
+Self-employed,2001-03,181
+Self-employed,2001-04,216
+Self-employed,2001-05,206
+Self-employed,2001-06,187
+Self-employed,2001-07,191
+Self-employed,2001-08,243
+Self-employed,2001-09,256
+Self-employed,2001-10,247
+Self-employed,2001-11,234
+Self-employed,2001-12,249
+Self-employed,2002-01,263
+Self-employed,2002-02,250
+Self-employed,2002-03,217
+Self-employed,2002-04,255
+Self-employed,2002-05,264
+Self-employed,2002-06,246
+Self-employed,2002-07,249
+Self-employed,2002-08,271
+Self-employed,2002-09,266
+Self-employed,2002-10,275
+Self-employed,2002-11,297
+Self-employed,2002-12,327
+Self-employed,2003-01,324
+Self-employed,2003-02,304
+Self-employed,2003-03,279
+Self-employed,2003-04,248
+Self-employed,2003-05,271
+Self-employed,2003-06,295
+Self-employed,2003-07,270
+Self-employed,2003-08,302
+Self-employed,2003-09,287
+Self-employed,2003-10,338
+Self-employed,2003-11,308
+Self-employed,2003-12,299
+Self-employed,2004-01,302
+Self-employed,2004-02,260
+Self-employed,2004-03,260
+Self-employed,2004-04,242
+Self-employed,2004-05,287
+Self-employed,2004-06,306
+Self-employed,2004-07,291
+Self-employed,2004-08,324
+Self-employed,2004-09,362
+Self-employed,2004-10,301
+Self-employed,2004-11,353
+Self-employed,2004-12,341
+Self-employed,2005-01,346
+Self-employed,2005-02,363
+Self-employed,2005-03,312
+Self-employed,2005-04,273
+Self-employed,2005-05,299
+Self-employed,2005-06,268
+Self-employed,2005-07,282
+Self-employed,2005-08,249
+Self-employed,2005-09,282
+Self-employed,2005-10,255
+Self-employed,2005-11,319
+Self-employed,2005-12,327
+Self-employed,2006-01,341
+Self-employed,2006-02,332
+Self-employed,2006-03,300
+Self-employed,2006-04,334
+Self-employed,2006-05,251
+Self-employed,2006-06,245
+Self-employed,2006-07,291
+Self-employed,2006-08,306
+Self-employed,2006-09,299
+Self-employed,2006-10,275
+Self-employed,2006-11,257
+Self-employed,2006-12,287
+Self-employed,2007-01,376
+Self-employed,2007-02,300
+Self-employed,2007-03,311
+Self-employed,2007-04,240
+Self-employed,2007-05,276
+Self-employed,2007-06,258
+Self-employed,2007-07,324
+Self-employed,2007-08,315
+Self-employed,2007-09,304
+Self-employed,2007-10,338
+Self-employed,2007-11,336
+Self-employed,2007-12,326
+Self-employed,2008-01,338
+Self-employed,2008-02,340
+Self-employed,2008-03,346
+Self-employed,2008-04,338
+Self-employed,2008-05,366
+Self-employed,2008-06,364
+Self-employed,2008-07,345
+Self-employed,2008-08,378
+Self-employed,2008-09,414
+Self-employed,2008-10,396
+Self-employed,2008-11,411
+Self-employed,2008-12,559
+Self-employed,2009-01,659
+Self-employed,2009-02,586
+Self-employed,2009-03,625
+Self-employed,2009-04,488
+Self-employed,2009-05,530
+Self-employed,2009-06,472
+Self-employed,2009-07,552
+Self-employed,2009-08,569
+Self-employed,2009-09,636
+Self-employed,2009-10,610
+Self-employed,2009-11,592
+Self-employed,2009-12,609
+Self-employed,2010-01,730
+Self-employed,2010-02,680

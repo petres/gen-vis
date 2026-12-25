@@ -135,8 +135,9 @@ vite.
 The gallery (`site/gallery.html`, the entries in `site/gallery/index.js`)
 shows charts of real data (see `data/SOURCES.md`), each with its finding in
 the title: first the basic charts a newcomer looks for, then the advanced
-ones by kind, and a section of one topic (the Nationalratswahl 2024, of
-`data/politics/`). A new entry shows a feature which has no example yet, or
+ones by kind, a section of one topic (the Nationalratswahl 2024, of
+`data/politics/`), famous charts and examples of other libraries rebuilt
+(`data/classics/`) and charts of tens of thousands of rows (`data/large/`). A new entry shows a feature which has no example yet, or
 the same features better. Not part of the gallery: the definitions of
 `data/` which the tests bind (`bev/def.json` and its children, `immo/`,
 `sprit-nuts/`, `ecad/`) and the copies of charts of other sites (`energy/`,
@@ -164,6 +165,14 @@ a chart shows its finding before its features:
   sixteen; white gaps of 1 to 2 px between stacked areas and slices; the donut
   writes its shares; the names of the symbol map are above their circles, not
   on them.
+
+The famous charts keep what made them famous (the sand and black of Minard,
+the layers of Tufte), the rest of their look is the one of the gallery. The
+numbers of their titles are tested against the data
+(`tests/gallery-numbers.test.js`). The charts of `data/large/` and the
+earthquakes of the home page are drawn by the tests in a browser
+(`tests/large.test.js`), jsdom has no canvas and would draw tens of thousands of
+elements.
 
 The palettes of categories were checked by a script, not by eye (OKLab
 distances with simulated color vision deficiencies, a floor for normal
@@ -203,13 +212,14 @@ The features the entries show:
 | dates | interval (columns, panels, panels-prices, panels-latest), parse (columns, heatmap), date dims (arrows, band, calendar, gaps), `nice` (gaps: `"10 years"`, panels-latest: `"year"`), labels between periods (columns; curved around a circle, polar-year) |
 | axes | at (balance), top (slope, growth), fixed values and labels (calendar, heatmap, balance), titles (bubbles, trend, marginal, panels-prices), angular and radial (radar, polar-year) |
 | data | CSV (all), parquet (polar-year), rows of a mark (arrows), a lookup file (radar) |
+| famous charts | nightingale (arcs from the center, sqrt radius), minard (`svg:line` with a width of a dim, two files, panels), gapminder (slider, `transition`, `once`), weather (layers of bars, a legend of marks), measles (cell), ridgeline (six transforms), driving (`order: "rows"`), anscombe (regression per facet), barley (trellis), streamgraph (`place` in areas) |
+| many rows on a canvas | stars (points), vienna-days (cells), measles (cells) |
 | locale | en (recipes, basics), de (balance, growth, stacked-p, panels), a locale object (polar-year, groups); texts in two languages, `language` (districts) |
 | other | message (groups), class (groups), margins measured (most) |
 
 Without an example in the gallery: the polygon grid of a radar (`gridShape`,
 `bev/def-radar.json`), the `transition` of the highlight, the control
-`hidden` (a global of the page) and `once` of a mark (only in the docs and
-the tests).
+`hidden` (a global of the page) (only in the docs and the tests).
 
 ## Design
 
@@ -466,6 +476,11 @@ and runs the marks of texts once more per layout (`textBoxes`).
 
 **Language:**
 
+- Found by rebuilding famous charts (2026-12-25): `calc` has no `floor` and no
+  remainder (a decade is `round(@year / 10 - 0.45) * 10`), a stack has no
+  offset around the middle (the streamgraph computes its edges by three
+  transforms), the `anchor` of a label is no expression (its side per row is
+  `dx` and `text-anchor` by a `match`) (small each).
 - Two spellings of a text with values: an expression (`"=cat(@name, ': ', @y)"`)
   and a template (`"{name}: {y}"`).
 - The keys of "where": `position`, `at`, `anchor`, `place`, `side`, `layer`;

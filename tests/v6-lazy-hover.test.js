@@ -121,11 +121,13 @@ describe('Z2: the hover loaded after the first draw', () => {
     test('the first draw of every example is the one with the hover loaded', async () => {
         const { mount, loads, loadHover } = await fresh();
         const before = [];
-        for (const url of examples)
+        // (not the ones of tens of thousands of elements without a canvas, see large.test.js)
+        const drawn = examples.filter(url => !url.startsWith('/data/large/'));
+        for (const url of drawn)
             before.push(html((await mount(null, { defFile: url })).el));
         expect(loads).not.toHaveBeenCalled();
         await loadHover();
-        for (const [i, url] of examples.entries())
+        for (const [i, url] of drawn.entries())
             expect(html((await mount(null, { defFile: url })).el), url).toBe(before[i]);
     }, 120000);
 });

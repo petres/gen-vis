@@ -1,0 +1,18 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "measles.csv",
+    "title": "Measles almost vanished from the United States after the vaccine",
+    "subtitle": "reported cases per 100,000 people and year, adjusted for the weeks without a report; empty: no data",
+    "source": "Project Tycho, University of Pittsburgh, CC BY 4.0, via the R package dslabs; after a chart of the Wall Street Journal (2015)",
+    "height": 640,
+    "dims": {
+        "x": {"column": "year", "type": "categorical", "axis": {"values": ["1930", "1940", "1950", "1960", "1970", "1980", "1990", "2000"], "tickMarks": false}},
+        "y": {"column": "state", "type": "categorical", "order": "ascending", "axis": {"tickMarks": false, "line": {"props": {"stroke": "none"}}, "labels": {"props": {"font-size": 9.5}}}},
+        "rate": {"column": "rate", "name": "Cases per 100,000", "format": ",.0f", "domain": [0, 1500], "scale": {"type": "sequentialSqrt", "interpolator": "YlOrRd"}, "legend": {"values": [0, 100, 500, 1000, 1500]}}
+    },
+    "hover": {"mode": "point", "title": "{y} {x}", "columns": ["rate"], "value": false},
+    "marks": [
+        {"type": "cell", "fill": "rate", "filter": "@rate != null", "stroke": "white", "stroke-width": 0.5},
+        {"type": "rule", "x": "=literal('1963')", "label": {"text": "1963: vaccine", "position": "outside"}, "stroke": "#1F2328", "stroke-width": 1.5}
+    ]
+}

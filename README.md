@@ -1,6 +1,6 @@
 # gen-vis
 
-**[Examples](https://petres.github.io/gen-vis/)**: nine charts with
+**[Examples](https://petres.github.io/gen-vis/)**: ten charts with
 different looks. You can edit their definitions and CSS on the page, and
 the charts update as you type.
 
