@@ -5,7 +5,7 @@ import { isExpressionText, isReference, parseExpression } from '@/utils/expr-par
 import { evaluate, isOperator, refNames } from '@/utils/expr';
 import { categoryKeys, hasCategories, isCategorical, isContinuous, isLogType } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
-import { fieldOf, globalOf, template } from '@/utils/templates';
+import { fieldOf, globalOf, template, templateKeys } from '@/utils/templates';
 import { coordOf, dimsCoord, kindOf, markAliases, panelCoord, typeOf } from '@/marks/names';
 import { panelAxisTitles } from '@/schema/defaults';
 import { channelsOf, isPixelName, isStackField, refDim, refOf, refParts } from '@/utils/channels';
@@ -1385,6 +1385,12 @@ const translated = raw => {
     inHover.forEach(n => {
         if (Object.hasOwn(dims, n) && isObject(dims[n]) && dims[n].hover === undefined)
             dims[n].hover = {};
+    });
+    // and the ones its templates name, without a cell, e.g. {city} of the
+    // title of a point
+    [hover?.title, hover?.row].flatMap(templateKeys).map(k => k.split('.')[0]).forEach(n => {
+        if (Object.hasOwn(dims, n) && isObject(dims[n]) && dims[n].hover === undefined && !globals.has(n))
+            dims[n].hover = { cell: false };
     });
     out.dims = dims;
     out.marks = marks;

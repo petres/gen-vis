@@ -306,6 +306,35 @@ describe('the table of the hover', () => {
     });
 });
 
+describe('the names of the title of the hover', () => {
+    const hovered = async (hover, dims = {}) => {
+        const el = await mount({ def: {
+            $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', height: 200, hover: { mode: 'point', radius: 1000, ...hover },
+            dims: { x: { column: 'a', type: 'numeric' }, y: 'b', city: { column: 'city', fromData: false }, ...dims }, marks: { type: 'point' },
+        }, data: 'a,b,city\n1,1,Wien\n9,9,\n' });
+        const texts = [];
+        for (const [clientX, clientY] of [[60, 190], [780, 10]]) {
+            el.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX, clientY }));
+            await nextTick();
+            texts.push([el.querySelector('.vis-hover-title').textContent, ...[...el.querySelectorAll('.vis-hover td, .vis-hover-row')].map(e => e.textContent)].filter(t => t !== '').join('|'));
+        }
+        return texts;
+    };
+    test('a dim which is no column of the hover, a row without its value has no name', async () => {
+        expect(await hovered({ title: '{city}', columns: ['y'] })).toEqual(['Wien|1', '9']);
+        // the horizontal value beside the title, if it is one of the hover
+        expect(await hovered({ title: '{city}', columns: ['x', 'y'] })).toEqual(['Wien|x|y|1|1', 'x|y|9|9']);
+        expect(await hovered({ title: '{city}' })).toEqual(['Wien|x|y|1|1', 'x|y|9|9']);
+        expect(await hovered({ title: '{city}', row: 'at {x}, {city}', columns: ['y'] })).toEqual(['Wien|at 1, Wien', 'at 9, ']);
+    });
+    test('a title with the position has it instead of a cell', async () => {
+        expect(await hovered({ title: '{city} at {x}', columns: ['y'] })).toEqual(['Wien at 1|1', ' at 9|9']);
+    });
+    test('a hover of a dim switched off keeps the braces, as an unknown name', async () => {
+        expect((await hovered({ title: '{city}', columns: ['y'] }, { city: { column: 'city', hover: false } }))[0]).toMatch(/^\{city\}/);
+    });
+});
+
 describe('the highlight of a mark without groups', () => {
     test('the element of the row under the pointer, e.g. a bar of horizontal bars', async () => {
         const el = await mount({ def: {

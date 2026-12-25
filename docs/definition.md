@@ -2612,7 +2612,8 @@ of a scatter plot above its x and y.
   `{y}` (the formatted value) and `{y.value}` (the value), `{x}` (the
   position, also without a cell, e.g. the start of the class of a bar of a
   histogram, `"title": "{x} bis unter {hi} kg"` with a dim `hi` of the end
-  with `"hover": {"cell": false}`). Both have the
+  of the class; a dim they name is in the hover without a cell, a row
+  without its value has an empty text). Both have the
   globals, the title also the names of the nearest row (or the first one),
   e.g. the definition of a category of the position, `{definition}` of a
   dim `definition` with a hover and props, the values are text, e.g. `<` of

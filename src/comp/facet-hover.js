@@ -13,6 +13,7 @@ import { bandCenter, barBand, centerOf } from "@/utils/scales";
 import { createHover, byOrder, fitted } from "@/comp/hover";
 import { hoverDom, frameHover } from "@/comp/lazy-hover";
 import { hoverRadius } from "@/schema/defaults";
+import { templateKeys } from "@/utils/templates";
 
 /**
  * The place of a row in the hover, from the top, of the rows of its
@@ -338,6 +339,13 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the value of the position is a cell unless `"value": false`, e.g. a
         // hover of only the categories of a map or of other dims
         const valueCell = hoverOptions().value !== false;
+        // the horizontal value of a point (a scatter plot) is a cell where the
+        // title is not it: the title names the categories, or it is one of the
+        // definition without {x} (then of a dim of the hover)
+        const titleKeys = templateKeys(hoverOptions().title);
+        const ofX = names.h && store.dim(names.h).hover;
+        const pointCell = names.h && !titleKeys.includes(names.h) && ofX?.cell !== false
+            && (categories.length > 0 || Boolean(ofX && titleKeys.length > 0 && !titleKeys.includes('title')));
         // the label of a column, the name of its dim, its axis title or its name
         const labelOf = n => {
             const m = store.dim(n);
@@ -529,9 +537,9 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                 // a category), e.g. {x} of the start of the class of a bar
                 if (names.h && !Object.hasOwn(entries, names.h))
                     entries[names.h] = { value: row[names.h], name: row[names.h] === null || row[names.h] === undefined ? '' : titleOf(row[names.h]) };
-                // of a point (a scatter plot) the horizontal value is a cell, the title names the categories
-                if (pointMode && names.h && categories.length > 0) {
+                if (pointMode && names.h && categories.length > 0)
                     entries[names.h] = { value: row[names.h], name: format.h(row[names.h]) };
+                if (pointMode && pointCell) {
                     cells.push({ dim: names.h, value: true, text: entries[names.h].name, label: labelOf(names.h) });
                 }
                 if (valueCell)

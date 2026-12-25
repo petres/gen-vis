@@ -140,6 +140,22 @@ describe('transforms', () => {
         expect(usedColumns({ dims: { y: { column: 'index' } }, transform: transforms })).toEqual(['index', 'date', 'value', 'type']);
     });
 
+    test('format in a calc and a filter: numbers and dates in the locale, computed again of another locale', () => {
+        const data = [{ d: '2024-03-01', v: '1234.56' }, { d: '', v: 'x' }];
+        const calc = (of, format, locale, before) => applyTransforms(data, [{ type: 'calc', expr: { format: [of, format] }, as: 'c' }], {}, new Map(), before, null, locale);
+        expect(calc('@v', ',.1f').get('c')).toEqual(['1,234.6', 'x']);
+        expect(calc({ '/': ['@v', 10] }, '.0f').get('c')).toEqual(['123', '']);
+        expect(calc('@d', '%b %Y').get('c')).toEqual(['Mar 2024', '']);
+        const german = { decimal: ',', thousands: '.', grouping: [3], currency: ['', ''] };
+        const first = calc('@v', ',.1f');
+        expect(calc('@v', ',.1f', { number: german }, first).get('c')).toEqual(['1.234,6', 'x']);
+        expect(calc('@v', ',.1f', undefined, first)).toBe(first);
+        // a date of a dim on a UTC scale
+        const utc = applyTransforms([{ d: '2024-03-01T23:30:00Z' }], [{ type: 'calc', expr: { format: ['@d', '%d %H:%M'] }, as: 'c' }], {}, new Map([['d', { utc: true }]]));
+        expect(utc.get('c')).toEqual(['01 23:30']);
+        expect(applyTransforms(data, [{ type: 'filter', expr: { '==': [{ format: ['@v', '.0f'] }, '1235'] } }]).kept).toEqual([0]);
+    });
+
     test('calc of the values of columns combined', () => {
         const wide = [{ v: '50', base: '200' }, { v: '3', base: '0' }, { v: '', base: '1' }];
         const calc = expr => applyTransforms(wide, { type: 'calc', expr, as: 'c' }).get('c');

@@ -343,6 +343,10 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
     border-bottom: 1px solid var(--gen-vis-hover-border-color, #E3E5E8);
     white-space: nowrap;
 }
+/* e.g. of a point without a name */
+.vis-hover .vis-hover-title:empty {
+    display: none;
+}
 /* the rows of the template of the definition */
 .vis-hover .vis-hover-row {
     white-space: nowrap;

@@ -1633,11 +1633,17 @@ const checkData = ctx => {
     // the columns of the rows of the marks of their own (`data`), e.g. the
     // ends of an arrow
     const own = new Set([authored?.marks ?? []].flat().flatMap(m => isObject(m) && Array.isArray(m.data) ? m.data.flatMap(r => isObject(r) ? Object.keys(r) : []) : []));
+    // a mark (its path) of rows of a file of its own, whose columns are not known here
+    const ofFile = path => {
+        const mark = (path?.match(/^(panels\[\d+\]\.)?marks(\[\d+\])?/)?.[0].match(/[^.[\]]+/g) ?? [])
+            .reduce((o, k) => o?.[k] ?? (k == '0' ? o : undefined), authored);
+        return typeof mark?.data == 'string';
+    };
     Object.entries(dims).forEach(([n, m]) => {
         const column = typeof m.column == 'string' ? fillTemplate(m.column, raw.globals ?? {}) : undefined;
         if (column === undefined || templateKeys(column).length > 0)
             return;
-        if (!columns.has(column) && own.has(column))
+        if (!columns.has(column) && (own.has(column) || !Object.hasOwn(named, n) && ofFile(implicit.get(column))))
             return;
         if (!columns.has(column)) {
             // (also the dim of an axis of a channel of a column, e.g. "x": "yaer" without dims)

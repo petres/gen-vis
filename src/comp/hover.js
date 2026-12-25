@@ -54,8 +54,9 @@ const fitted = ([x, y], side, [w, h], [left, top, right, bottom]) => {
 const namesOf = (store, row) => {
     const names = { ...store.names };
     Object.entries(row?.entries ?? {}).forEach(([n, e]) => {
-        names[n] = e.name;
-        Object.entries(e).forEach(([k, v]) => names[`${n}.${k}`] = v);
+        // (a row without the value has an empty text, not the braces)
+        names[n] = e.name ?? '';
+        Object.entries(e).forEach(([k, v]) => names[`${n}.${k}`] = v ?? '');
     });
     return names;
 };

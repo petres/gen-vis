@@ -5,11 +5,12 @@ export { applyTransforms, transformTypes, regressionMethods, transformOps, windo
 import { quantile } from "@/vendor/d3/d3-array/index.js";
 import { absent, columnNames, dateReader, parsedDate, toDate, toNumber } from "@/utils/data";
 import { fillTemplate } from "@/utils/templates";
-import { bind, constant, refNames } from "@/utils/expr";
+import { bind, constant, formatter, refNames } from "@/utils/expr";
 import { fnv1a, inherited, missing, ownValue, truthy } from "@/utils/values";
 import { madeBy, rowColumns } from "@/utils/transform-descriptors";
 import { regressionMethods, replacesRows, transformOps, windowOps, transformMin, transformSeed, transformScale, transformOffset, transformYear, transformMethod, transformDegree } from "@/utils/transform-details";
 import { getLocale } from "@/utils/locale";
+import { timeFormat } from "@/utils/formats";
 import { fail } from "@/utils/messages";
 
 /**
@@ -804,13 +805,30 @@ const filled = (t, globals) => {
 
 // the time formats of a locale (`locale` of the definition), of the default one
 // while the locale is not resolved yet, e.g. an expression of a global
-const timeLocale = locale => {
+const formatsOf = locale => {
     try {
-        return getLocale(locale ?? undefined).time;
+        return getLocale(locale ?? undefined);
     } catch {
-        return getLocale().time;
+        return getLocale();
     }
 };
+const timeLocale = locale => formatsOf(locale).time;
+
+// the formatter of the expressions of a calc or a filter (`format`, see
+// utils/expr.js) in the locale of the chart: a number format of numbers (also
+// the texts of numbers of CSV), a time format of dates, of a column of a
+// dim on a UTC scale (`isUtc(column)`) in UTC, other values as they are
+const formatterOf = (locale, isUtc) => (format, column) => {
+    const { time, number } = formatsOf(locale);
+    const dated = timeFormat.test(format);
+    const utc = dated && isUtc(column);
+    const f = !dated ? number.format(format) : (utc ? time.utcFormat : time.format)(format);
+    return v => {
+        const value = dated ? toDate(v, utc) : toNumber(v);
+        return value === null ? String(v) : f(dated ? new Date(value) : value);
+    };
+};
+const usesFormat = expr => expr !== undefined && JSON.stringify(expr).includes('"format":');
 
 /**
  * The columns of the transforms, a Map of the names of the columns to their
@@ -849,7 +867,7 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
     // its key a part of the one of the transform, as the time formats of
     // the dims of its columns
     const keys = list.map(({ t, inUtc, refs, parses }) => JSON.stringify([t, inUtc, refs, parses,
-        ...(t.type == 'format' || parses.some(p => p !== null) ? [locale ?? null] : [])]));
+        ...(t.type == 'format' || usesFormat(t.expr) || parses.some(p => p !== null) ? [locale ?? null] : [])]));
     const steps = before?.steps ?? [];
     let first = 0;
     while (first < list.length && first < steps.length && steps[first].key === keys[first])
@@ -916,9 +934,10 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
         });
         // an expression of the row, its names are the columns of the row and
         // the globals (`globals.<name>` of no global has no value)
+        const formats = formatterOf(locale, c => inUtc || dates.get(c)?.utc);
         const expr = raw => bind(raw, name => {
             if (typeof name == 'symbol')
-                return undefined;
+                return name === formatter ? () => formats : undefined;
             const global = globalOf(name, columns, present);
             if (global !== undefined && Object.hasOwn(globals, global))
                 return constant(globals[global]);

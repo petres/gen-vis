@@ -1,6 +1,6 @@
 {
     "firstLoad": {
-        "gzip": 114.6,
+        "gzip": 114.7,
         "brotli": 100.8,
         "files": 1
     },
@@ -9,7 +9,7 @@
         "parquet": 18.4,
         "geo-map": 17.5,
         "colors": 8.1,
-        "transform-types": 7.2,
+        "transform-types": 7.3,
         "polar-plot": 6.7,
         "export-svg": 5.4,
         "inside": 3.1,
@@ -18,7 +18,7 @@
         "v5": 8.2,
         "export": 3,
         "panels": 2.6,
-        "facet-hover": 7,
+        "facet-hover": 7.1,
         "export.js": 2.4,
         "color-legend": 2.3,
         "raster": 1.5,

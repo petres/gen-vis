@@ -1335,6 +1335,15 @@ test('a dim named like a CSS color or a size of fonts: both readings of a bare v
 describe('the messages', () => {
     const base = () => ({ data: [{ a: 1, b: 2, c: 'x' }], dims: { x: 'a', y: 'b', land: 'c' }, marks: { type: 'line', by: 'land' } });
 
+    test('a `by` of a mark of a file of its own, whose columns are not known, is no unknown column', () => {
+        const file = { type: 'line', data: 'coast.csv', by: 'id' };
+        const unknown = path => expect.stringMatching(new RegExp(`^${path.replace(/[[\].]/g, '\\$&')}: no dim and no column 'id'`));
+        expect(validateDef({ ...base(), marks: [file, base().marks] }, base().data)).toEqual([]);
+        expect(validateDef({ ...base(), marks: file }, base().data)).toEqual([]);
+        expect(validateDef({ ...base(), marks: undefined, panels: [{ marks: [base().marks, file] }] }, base().data)).toEqual([]);
+        expect(validateDef({ ...base(), marks: [{ type: 'line', by: 'id' }] }, base().data)).toEqual([unknown('marks[0].by')]);
+    });
+
     test('the article of a word: an area, an ordinal scale', () => {
         expect(validateDef({ marks: { type: 'area' }, dims: { y: 'b' } })).toEqual([
             `marks[0]: an area needs a horizontal position, there is no dim 'x' and the mark has no channel 'x', nothing is drawn, e.g. "dims": { "x": "value" } or "x": "value"`,
