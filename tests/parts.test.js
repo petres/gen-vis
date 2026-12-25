@@ -285,7 +285,7 @@ describe('the hover', () => {
         // its margins of 40 and 10 and the offset
         const holder = el.querySelector('.vis-hover').parentElement;
         expect(holder.style.transform).toBe('translate(140px, 100px)');
-        expect(el.querySelector('.vis-hover').style.transform).toBe('translate(-50%, calc(-100% - 20px))');
+        expect(el.querySelector('.vis-hover').style.transform).toBe('translate(-50%, calc(-100% - 28px))');
         // it moves with the pointer within a position
         await move(el, 105, 120);
         expect(holder.style.transform).toBe('translate(145px, 120px)');

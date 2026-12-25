@@ -28,6 +28,16 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   `{city}`. A row without the value has an empty text (and no line of a title)
   instead of the braces. With a title of its own the hover of a point has the horizontal value
   as a cell, unless the title has it.
+- **Insets**: a panel with `"inset": "top-left"` (or another corner, or a place, `[0.2, 0]`) is drawn over
+  the panel before it, e.g. Vienna in the empty corner of the map of Austria,
+  `width` and `height` are its shares of it. With a `frame` an inset of a map has
+  the rectangle around itself too ([insets](docs/definition.md#insets)).
+- **The hover is further away from its position**, 28 instead of 20 pixels, and
+  beside the highlighted element, e.g. of a large circle or a region it covered.
+- **`"mode": "point"` of the hover on maps**, e.g. of symbols at `lon` and `lat`;
+  a map of symbols without a `join` had no hover. A hover of a point with a
+  `title` of its own has the names of its categories as cells, unless the title
+  names them.
 - The check does not warn of a `by` of a mark with a file of its own (`"data": "coast.csv"`),
   whose columns it does not know.
 - The gallery has famous charts rebuilt (Nightingale, Minard, Rosling, Tufte, ...) and charts of

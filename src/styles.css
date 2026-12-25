@@ -243,6 +243,11 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
     position: relative;
     display: inline-block;
 }
+/* a panel in a corner of the plot area of another one (`inset`), its place
+   is in its style */
+.vis-inset {
+    position: absolute;
+}
 /* the focus of the keyboard, e.g. to move the hover */
 .vis-facet .vis-svg:focus-visible {
     outline: 2px solid var(--gen-vis-focus-color, #4269D0);

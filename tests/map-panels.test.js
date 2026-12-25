@@ -207,6 +207,101 @@ describe('the panels of a map', () => {
 });
 
 // a map and the bars of its regions: a coord per panel
+describe('an inset of a map', () => {
+    const inset = (zoom = {}, more = {}) => zoomDef({ col: undefined, row: undefined, inset: 'top-left', width: 0.25, height: 0.5, ...zoom }, more);
+
+    test('is over the panel before it, of its shares of the plot area, in no cell of the grid', async () => {
+        const { view: v } = await view(inset());
+        expect(v.facets.map(f => [f.name, f.titled, f.width, f.height])).toEqual([['Alle', true, 400, 100], ['Zoom', true, 100, 50]]);
+        expect(v.facets[1].cell.inset.key).toBe(v.facets[0].key);
+        const el = await mount({ def: inset(), data });
+        const [all, zoom] = facetsOf(el);
+        const box = el.querySelector('.vis-inset');
+        expect([box.contains(zoom), box.parentNode.contains(all), all.contains(box)]).toEqual([true, true, true]);
+        expect(box.className).toBe('vis-inset vis-inset-top-left');
+        expect([box.style.top, box.style.left, box.style.width]).toEqual(['0px', '0px', '100px']);
+        expect(box.querySelector('.vis-facet-title').textContent).toBe('Zoom');
+        // fitted to its own features: the 4 units of the state B in 50 pixels
+        expect(Object.keys(paths(zoom)).sort()).toEqual(['31', '32', '33', '34']);
+        expect(extent(paths(zoom)['31'])).toEqual([25, 25, 50, 50]);
+        expect(errors).toEqual([]);
+    });
+
+    test('a corner on the other side, 0.4 by default', async () => {
+        const el = await mount({ def: inset({ inset: 'bottom-right', width: undefined, height: undefined }), data });
+        const box = el.querySelector('.vis-inset');
+        expect([box.style.bottom, box.style.right, box.style.top, box.style.width]).toEqual(['0px', '0px', '', '160px']);
+    });
+
+    test('a place in shares of the plot area', async () => {
+        const el = await mount({ def: inset({ inset: [0.2, 0.1] }), data });
+        const box = el.querySelector('.vis-inset');
+        expect([box.className, box.style.left, box.style.top, box.style.width]).toEqual(['vis-inset', '80px', '10px', '100px']);
+        expect(validateDef(inset({ inset: [0.2, 0.1] }))).toEqual([]);
+        expect(validateDef(inset({ inset: [20, 10] })).length).toBeGreaterThan(0);
+        expect(errors).toEqual([]);
+    });
+
+    test('its frame is around its features on the map and around itself, with room for the line', async () => {
+        const el = await mount({ def: inset({ frame: { stroke: '#C00' } }), data });
+        const [all, zoom] = facetsOf(el);
+        const frames = facet => [...facet.querySelectorAll('rect.vis-geo-frame')].filter(r => r.closest('.vis-facet') === facet);
+        expect([frames(all).length, frames(zoom).length]).toEqual([1, 1]);
+        const [frame] = frames(zoom);
+        // 50 pixels less 4 on each side: the square of 42 pixels, 3 around it
+        expect(['y', 'width', 'height'].map(k => Math.round(+frame.getAttribute(k)))).toEqual([-3, 48, 48]);
+        expect(frame.getAttribute('stroke')).toBe('#C00');
+    });
+
+    test('a map per category of facets.by, each with its inset', async () => {
+        const { view: v } = await view(inset({ filter: undefined, geo: { fit: ['31'] } }, { facets: { by: 'state' } }));
+        const insets = v.facets.filter(f => f.cell.inset);
+        expect(insets.map(f => [f.cell.inset.cell.row, f.rows.length])).toEqual([['A', 2], ['B', 4]]);
+    });
+
+    test('the check: no warnings, the first panel, a cell, a share above 1', () => {
+        const warned = def => validateDef(def).map(w => w.split(':')[0]);
+        expect(validateDef(inset({ frame: true }))).toEqual([]);
+        const first = inset();
+        first.panels.reverse();
+        expect(warned(first)).toEqual(['panels[0].inset']);
+        expect(warned(inset({ row: 0, col: 1 }))).toEqual(['panels[1].row', 'panels[1].col']);
+        expect(warned(inset({ width: 3 }))).toEqual(['panels[1].width']);
+        expect(warned(inset({ inset: 'left' }))).toContain('panels[1].inset');
+    });
+});
+
+describe('the hover of the points of a map', () => {
+    const def = (fill = '@color', hover = { mode: 'point', radius: 20 }) => ({
+        coord: 'geo', width: 400, height: 100, margins, geo: { data: regions, projection: { type: 'equirectangular' } },
+        dims: { name: 'name', lon: 'lon', lat: 'lat', size: { column: 'size', hover: {} } },
+        marks: [{ type: 'base' }, { type: 'point', by: 'name', lon: 'lon', lat: 'lat', r: 4, fill }], hover,
+    });
+    const points = 'name,lon,lat,size\nOne,2,2,7\nTwo,10,2,9';
+
+    test('the nearest one within the radius, without a join', async () => {
+        const el = await mount({ def: def(), data: points });
+        const circles = [...el.querySelectorAll('g.vis-mark circle')].map(c => [+c.getAttribute('cx'), +c.getAttribute('cy')]);
+        const area = el.querySelector('rect.vis-events');
+        const move = async (x, y) => { area.dispatchEvent(pointer('pointermove', { clientX: x, clientY: y })); await nextTick(); };
+        await move(circles[1][0] + 8, circles[1][1]);
+        // the names of its categories are the title
+        expect(el.querySelector('.vis-hover-title').textContent).toBe('Two');
+        expect(el.querySelector('.vis-hover').textContent).toContain('9');
+        await move(circles[0][0], circles[0][1] - 5);
+        expect(el.querySelector('.vis-hover').textContent).toContain('One');
+        await move((circles[0][0] + circles[1][0])/2, circles[0][1]);
+        expect(el.querySelector('.vis-hover')).toBeNull();
+        // a dim without categories is a cell, there is no title
+        const plain = await mount({ def: def('#888'), data: points });
+        plain.querySelector('rect.vis-events').dispatchEvent(pointer('pointermove', { clientX: circles[1][0], clientY: circles[1][1] }));
+        await nextTick();
+        expect(plain.querySelector('.vis-hover').textContent).toContain('Two');
+        expect(plain.querySelector('.vis-hover-title')?.textContent ?? '').toBe('');
+        expect(errors).toEqual([]);
+    });
+});
+
 describe('a map beside a plot', () => {
     const lit = f => [...f.querySelectorAll('g.vis-mark .vis-highlight')].map(g => g.getAttribute('data-group-region'));
     const mixed = (more = {}, panels = {}) => ({

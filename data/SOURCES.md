@@ -65,7 +65,7 @@ Countries of the EU are the EU-27 (2020).
 | File | Examples | Source | Transformation |
 |---|---|---|---|
 | `basics/hot-days.csv` | columns | GeoSphere Austria `klima-v2-1d`, station 105 (Wien Hohe Warte), `tlmax`, 1900–2025 (no day missing) | the days of a maximum of 30 °C or more per year; the chart computes the mean of ten years (`rolling`). 1961–1990: 9.6 hot days a year, 2016–2025: 31.3 |
-| `basics/electricity.csv` | area, log (`solar-log.json`: wind and solar from 2005, the first year of more than 1 TWh of solar, so the rounding to 0.1 TWh does not bend the log scale) | Eurostat `nrg_bal_peh`, `nrg_bal=GEP` (gross electricity production), `unit=GWH`, `geo=EU27_2020`, 1990–2025 | in TWh: coal (`C0000X0350-0370`), gas (`G3000`), nuclear (`N900H`), hydro without pumped storage (`RA100` less `RA130`), wind (`RA300`), solar (`RA410` and `RA420`); *other* is the rest of the total (bioenergy, oil, waste, geothermal, pumped storage, manufactured gases). 2025: wind and solar 855 TWh, coal and gas 752 |
+| `basics/electricity.csv` | area (TWh, or the shares of each year the chart computes), log (`solar-log.json`: wind and solar from 2005, the first year of more than 1 TWh of solar, so the rounding to 0.1 TWh does not bend the log scale) | Eurostat `nrg_bal_peh`, `nrg_bal=GEP` (gross electricity production), `unit=GWH`, `geo=EU27_2020`, 1990–2025 | in TWh: coal (`C0000X0350-0370`), gas (`G3000`), nuclear (`N900H`), hydro without pumped storage (`RA100` less `RA130`), wind (`RA300`), solar (`RA410` and `RA420`); *other* is the rest of the total (bioenergy, oil, waste, geothermal, pumped storage, manufactured gases). 2025: wind and solar 855 TWh, coal and gas 752 |
 | `basics/inflation.csv` | heatmap | Eurostat `prc_hicp_minr` (HICP, ECOICOP 2), `unit=RCH_A`, `coicop18=TOTAL`, the EU countries | the annual rate, 2021-01 to 2026-10 (as `panels/inflation.csv`) |
 | `facets/unemployment.csv` | grid | Eurostat `une_rt_a`, `unit=PC_ACT`, `age=Y15-24`, `Y25-74`, `sex=F`, `M`, ES, IT, SE, AT | 2009–2025 (the first year of all four) |
 
@@ -77,6 +77,15 @@ Countries of the EU are the EU-27 (2020).
 | `climate/vienna-months.csv` | stripes | GeoSphere Austria `klima-v2-1m` (monthly values), station 105 (Wien Hohe Warte), `tl_mittel` | the monthly mean temperature 1900–2025 (no month missing) and its difference to the mean of the same month of 1961–1990; 106 of the 120 months of 2016–2025 are warmer than it (79 of 1996–2005) |
 | `districts/population.csv` | districts | Statistik Austria OGD `OGD_bevstandjbab2002_BevStand_2016` and `_2026` (population at the beginning of the year by Gemeinde, sex and age, on the boundaries of 2025 and 2026, the same 2,114 codes) | the sum of the Gemeinden per political district (the first three digits of the code, Vienna as one district, 900), 1 January 2016 and 2026, the change in %. Austria +5.9%, Vienna +200,688 (+10.9%), 26 of 94 districts smaller |
 | `eu/rd.csv` | ranks | Eurostat `rd_e_gerdtot`, `sectperf=TOTAL`, `unit=PC_GDP`, the EU countries, 2004–2024 (2025 is provisional) | as given; the chart ranks the countries per year. Austria 5th in 2004, 2nd in 2024 (3.30%, estimated) |
+
+## data/maps/
+
+Retrieved on 25 December 2026.
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `municipalities.csv` | municipalities-map | Statistik Austria OGD `OGD_bevstandjbab2002_BevStand_2016` and `_2026` (as `districts/population.csv`) | the sum per Gemeinde of 2025/2026 (Vienna as its 23 districts, 2,114 rows), 1 January 2016 and 2026, the change in %. 705 of the 2,091 Gemeinden outside of Vienna are smaller, Austria grew from 8,700,471 to 9,215,956 (+5.9%) |
+| `power-plants.csv` | symbol-map | [Global Power Plant Database](https://datasets.wri.org/dataset/globalpowerplantdatabase) 1.3.0 of the World Resources Institute (CC BY 4.0) | the 815 power plants of 200 MW and more of Europe: coal, gas, hydro, nuclear, wind and *Other* (every other fuel, e.g. oil); names shortened (without words like "power station") and not in capitals. The database is not maintained since early 2022, some of the plants closed since, e.g. the last nuclear ones of Germany |
 
 ## Other examples of the gallery
 

@@ -1,0 +1,816 @@
+name,country,fuel,mw,lon,lat
+Zaporozhye,Ukraine,Nuclear,6000,34.586,47.512
+Bełchatów,Poland,Coal,5472,19.326,51.268
+Gravelines,France,Nuclear,5460,2.133,51.014
+Paluel,France,Nuclear,5320,0.635,49.858
+Cattenom,France,Nuclear,5200,6.217,49.416
+Ringhals,Sweden,Nuclear,3932,12.109,57.257
+Tricastin 1,France,Nuclear,3660,4.731,44.331
+Cruas,France,Nuclear,3660,4.755,44.632
+Blayais,France,Nuclear,3640,-0.693,45.256
+Chinon,France,Nuclear,3620,0.166,47.225
+Vuglegirska,Ukraine,Coal,3600,38.203,48.465
+Bugey,France,Nuclear,3580,5.271,45.797
+Dampierre,France,Nuclear,3560,2.518,47.732
+MONTALTO (Alessandro Volta),Italy,Gas,3446,11.537,42.357
+Niederaussem,Germany,Coal,3430,6.668,50.993
+Forsmark,Sweden,Nuclear,3227,18.174,60.403
+Chooz,France,Nuclear,3000,4.789,50.09
+South Ukraine,Ukraine,Nuclear,3000,31.22,47.812
+Civaux,France,Nuclear,2990,0.655,46.456
+Doel 4,Belgium,Nuclear,2910,4.26,51.325
+Rivne (Rouno),Ukraine,Nuclear,2835,25.897,51.324
+Zaporizhia,Ukraine,Coal,2825,34.625,47.509
+Janschwalde,Germany,Coal,2790,14.459,51.834
+Kozienice,Poland,Coal,2673,21.465,51.666
+St Alban,France,Nuclear,2670,4.755,45.404
+Penly,France,Nuclear,2660,1.211,49.976
+Flamanville,France,Nuclear,2660,-1.882,49.537
+Brindisi Sud,Italy,Coal,2640,18.032,40.563
+Porto Tolle,Italy,Other,2640,12.488,44.957
+Nogent,France,Nuclear,2620,3.518,48.517
+Golfech,France,Nuclear,2620,0.844,44.106
+Belleville,France,Nuclear,2620,2.875,47.51
+Oskarshamn,Sweden,Nuclear,2603,16.668,57.413
+Boxberg,Germany,Coal,2585,14.562,51.416
+Kernkraft Gundremmingen,Germany,Nuclear,2572,10.402,48.515
+Moldavskaya GRES,Moldova,Coal,2520,29.941,46.629
+Eems,Netherlands,Gas,2465,6.856,53.444
+Lukoml,Belarus,Gas,2460,29.134,54.68
+Zmiivska,Ukraine,Coal,2425,36.524,49.585
+Burshtyn,Ukraine,Coal,2334,24.666,49.21
+Porcheville,France,Other,2290,1.759,48.969
+Pembroke,United Kingdom,Gas,2180,-4.99,51.685
+Temelín,Czech Republic,Nuclear,2133,14.38,49.18
+BoA 2,Germany,Coal,2100,6.613,51.036
+Neurath,Germany,Coal,2068,6.615,51.04
+Tihange 3,Belgium,Nuclear,2054,5.275,50.534
+Dukonavy,Czech Republic,Nuclear,2040,16.148,49.085
+Cn Almaraz 1,Spain,Nuclear,2017,-5.699,39.807
+West Burton,United Kingdom,Coal,2012,-0.81,53.36
+Cottam,United Kingdom,Coal,2008,-0.782,53.304
+Gersteinwerk,Germany,Gas,2004,7.71,51.672
+Khmelnytska,Ukraine,Nuclear,2000,26.647,50.302
+Kozloduy,Bulgaria,Nuclear,2000,23.772,43.744
+Ratcliffe,United Kingdom,Coal,2000,-1.255,52.865
+Asco Gr,Spain,Nuclear,1990,0.568,41.201
+Drax,United Kingdom,Coal,1980,-0.991,53.736
+Torrevaldaliga Nord,Italy,Coal,1980,11.758,42.127
+Eggborough,United Kingdom,Coal,1960,-1.127,53.712
+GKM (Mannheim),Germany,Coal,1958,8.489,49.445
+Paksi Atomerőmű,Hungary,Nuclear,1887,18.854,46.574
+Emsland,Germany,Gas,1837,7.307,52.482
+St Laurent,France,Nuclear,1830,1.578,47.72
+Ladyzhyn,Ukraine,Coal,1800,29.22,48.706
+Trypilska,Ukraine,Coal,1800,30.747,50.134
+Weisweiler,Germany,Coal,1800,6.321,50.839
+Elektrenai (Lithuania),Lithuania,Gas,1800,24.647,54.77
+Dinorwig,United Kingdom,Hydro,1800,-4.103,53.118
+Starobeshivska,Ukraine,Coal,1775,38.006,47.8
+Rybnik,Poland,Coal,1775,18.523,50.133
+Staythorpe C,United Kingdom,Gas,1772,-0.858,53.073
+Kryvorizka,Ukraine,Coal,1764,33.658,47.543
+Olkiluoto 1,Finland,Nuclear,1760,21.443,61.237
+Fessenheim,France,Nuclear,1760,7.563,47.903
+Tent A,Serbia,Coal,1730,20.159,44.671
+Dinorwig,United Kingdom,Hydro,1728,-4.114,53.119
+Grand Maison,France,Hydro,1690,6.051,45.146
+Besos  Grupo 5,Spain,Gas,1671,2.229,41.42
+Turceni,Romania,Coal,1650,23.408,44.669
+Połaniec,Poland,Coal,1623,21.338,50.436
+Maritsa Itzok-2,Bulgaria,Coal,1602,26.134,42.254
+Hamburg-Moorburg,Germany,Coal,1600,9.949,53.489
+Eemshaven,Netherlands,Coal,1600,6.879,53.436
+Agios Dimitrios,Greece,Coal,1595,21.926,40.394
+Aberthaw B,United Kingdom,Coal,1586,-3.405,51.387
+Arcos De La Frontera Grupo 1,Spain,Gas,1585,-5.816,36.672
+Turbigo,Italy,Other,1569,8.742,45.52
+Rheinhafen-Dampfkraftwerk,Germany,Coal,1547,8.306,49.013
+Dneipro HPP 2,Ukraine,Hydro,1538,35.09,47.868
+Tavazzano,Italy,Gas,1520,9.436,45.332
+Kurakhov,Ukraine,Coal,1517,37.24,47.994
+Schwarze Pumpe,Germany,Coal,1500,14.353,51.535
+Turów,Poland,Coal,1498,14.913,50.948
+Opole,Poland,Coal,1492,17.884,50.751
+TORREVALDALIGA South,Italy,Gas,1488,11.762,42.124
+Isar-2,Germany,Nuclear,1485,12.294,48.605
+Brokdorf,Germany,Nuclear,1480,9.345,53.851
+Didcot B,United Kingdom,Gas,1470,-1.268,51.625
+Philippsburg-2,Germany,Nuclear,1468,8.436,49.253
+La Casella C.Le,Italy,Gas,1466,9.48,45.09
+Ostiglia,Italy,Gas,1457,11.137,45.06
+Kvilldal,Norway,Hydro,1444,6.585,59.512
+Emsland,Germany,Nuclear,1406,7.32,52.472
+Grain CHP,United Kingdom,Other,1404,0.711,51.444
+Neckarwestheim-2,Germany,Nuclear,1400,9.176,49.041
+Aurland5,Norway,Hydro,1398,7.302,60.863
+Gemeinschaftskraftwerk Irsching,Germany,Gas,1391,11.58,48.767
+KW Voerde,Germany,Coal,1390,6.689,51.576
+Connahs Quay,United Kingdom,Gas,1380,-3.082,53.232
+Cordemais,France,Other,1370,-1.877,47.275
+Eesti Elektrijaam,Estonia,Other,1369,27.905,59.275
+Dolna Odra,Poland,Coal,1362,14.465,53.207
+Grohnde,Germany,Nuclear,1360,9.414,52.036
+VADO Ligure,Italy,Gas,1353,8.43,44.276
+Jaworzno III,Poland,Coal,1345,19.205,50.206
+West Burton CCGT,United Kingdom,Gas,1332,-0.798,53.363
+Rovinari,Romania,Coal,1320,23.138,44.907
+Magnum,Netherlands,Gas,1311,6.855,53.45
+South Humber Bank,United Kingdom,Gas,1310,-0.145,53.601
+La Spezia,Italy,Coal,1300,9.874,44.112
+NPP Cernavoda,Romania,Nuclear,1298,28.057,44.322
+Vianden,Luxembourg,Hydro,1296,6.178,49.952
+Sines,Portugal,Coal,1296,-8.804,37.932
+Zuevskaya,Ukraine,Coal,1290,38.289,48.033
+Bieudron,Switzerland,Hydro,1285,7.251,46.186
+Piombino Termica,Italy,Other,1280,10.603,42.956
+Simmering,Austria,Gas,1272,16.433,48.182
+Tent B,Serbia,Coal,1270,20.005,44.655
+Enipower Brindisi,Italy,Gas,1260,18.003,40.629
+Kardia,Greece,Coal,1250,21.786,40.41
+Cartagena Grupo 1,Spain,Gas,1249,-0.939,37.573
+Kernkraftwerk Leibstadt,Switzerland,Nuclear,1245,8.184,47.601
+Pątnów I,Poland,Coal,1244,18.234,52.301
+VPI Immingham,United Kingdom,Other,1240,-0.24,53.637
+Termini Imerese C.Le,Italy,Gas,1235,13.751,37.968
+Ccc Sagunto  Grupo 2,Spain,Gas,1232,-0.234,39.643
+Heysham 2,United Kingdom,Nuclear,1230,-2.916,54.028
+Knapsack Natural Gas I,Germany,Gas,1230,6.842,50.862
+Aldeadavila Ii 2,Spain,Hydro,1226,-6.686,41.212
+Luhanska,Ukraine,Coal,1210,39.262,48.748
+Kiev CHP-5,Ukraine,Gas,1200,30.662,50.532
+Saltend,United Kingdom,Gas,1200,-0.243,53.735
+KW Walsum,Germany,Coal,1200,6.719,51.527
+Rossano Te,Italy,Other,1200,16.608,39.622
+Hornsea 1 - Heron & Njord,United Kingdom,Wind,1200,1.421,53.682
+Sizewell B,United Kingdom,Nuclear,1198,1.621,52.214
+Prydniprovska,Ukraine,Coal,1195,35.114,48.405
+Torness,United Kingdom,Nuclear,1185,-2.409,55.968
+Peterhead,United Kingdom,Gas,1180,-1.789,57.477
+Hartlepool,United Kingdom,Nuclear,1180,-1.18,54.634
+Ribatejo,Portugal,Gas,1176,-8.952,39.012
+Palos De La Frontera Grupo 1,Spain,Gas,1167,-6.886,37.184
+Coo,Belgium,Hydro,1164,5.862,50.385
+HPP Portile de Fier I,Romania,Hydro,1161,22.532,44.673
+Cordemais 4,France,Coal,1160,-1.878,47.276
+Łaziska,Poland,Coal,1155,18.846,50.133
+Heysham 1,United Kingdom,Nuclear,1155,-2.916,54.028
+Sermide,Italy,Gas,1151,11.252,45.026
+Staudinger,Germany,Coal,1132,8.953,50.089
+Bereza SDPP,Belarus,Gas,1130,25.193,52.454
+Tonstad,Norway,Hydro,1130,6.708,58.665
+Chivasso,Italy,Gas,1123,7.902,45.186
+Litoral De Almeria Gr 2,Spain,Coal,1120,-1.905,36.978
+Maasvlakte 3,Netherlands,Coal,1100,4.027,51.959
+Sostanj (TEŠ),Slovenia,Coal,1099,15.053,46.372
+PSW Vianden,Germany,Hydro,1096,6.178,49.952
+He Djerdap I,Serbia,Hydro,1086,22.527,44.668
+Mintia-Deva,Romania,Coal,1075,22.825,45.913
+Kozienice II,Poland,Coal,1075,21.461,51.667
+Kozienice,Poland,Coal,1075,21.548,51.583
+Entracque_Chro,Italy,Hydro,1064,7.384,44.226
+Cn Cofrentes,Spain,Nuclear,1064,-1.051,39.213
+Teruel Gr 3,Spain,Coal,1056,-0.38,40.997
+Goldisthal,Germany,Hydro,1052,11.021,50.51
+Dungeness B,United Kingdom,Nuclear,1050,0.964,50.913
+Westfalen,Germany,Coal,1049,7.97,51.68
+Vandellos Gr 2,Spain,Nuclear,1045,0.866,40.951
+Markersbach,Germany,Hydro,1045,12.88,50.519
+Maasvlakte (MV1 and MV2),Netherlands,Coal,1040,4.022,51.963
+Minsk-4 CHP CCGT,Belarus,Gas,1035,27.402,53.872
+Kernkraftwerk Gösgen,Switzerland,Nuclear,1035,7.968,47.366
+Karlshamn,Sweden,Hydro,1020,14.832,56.152
+Compostilla Ii Gr 5,Spain,Coal,1005,-6.565,42.612
+Presenzano,Italy,Hydro,1005,14.09,41.382
+Trillo,Spain,Nuclear,1003,-2.623,40.702
+Roncovalgrande,Italy,Hydro,1000,8.734,46.07
+Limmern,Switzerland,Hydro,1000,9.012,46.849
+Pocerady,Czech Republic,Coal,1000,13.678,50.428
+Flevo,Netherlands,Gas,999,5.53,52.577
+Emile Huchet,France,Coal,995,6.697,49.151
+Loviisa Y1,Finland,Nuclear,992,26.347,60.371
+Tapada do Outeiro,Portugal,Gas,990,-8.459,41.07
+Andrea Palladio (FUSINA),Italy,Coal,976,12.247,45.431
+Enipower Ravenna,Italy,Gas,972,9.509,45.512
+Cassano d’Adda,Italy,Gas,969,9.51,45.512
+Hunterston B,United Kingdom,Nuclear,965,-4.896,55.72
+Tihange 1N,Belgium,Nuclear,962,5.275,50.534
+Melnik,Czech Republic,Coal,960,14.416,50.413
+Hinkley Point B,United Kingdom,Nuclear,955,-3.133,51.208
+Jose M Oriol  Grupo 4,Spain,Hydro,953,-0.932,39.244
+Edolo,Italy,Hydro,950,10.348,46.171
+Martigues Ponteau,France,Gas,930,5.022,43.358
+Moneypoint,Ireland,Coal,915,-9.424,52.607
+Montezic,France,Hydro,910,2.641,44.734
+Wehr,Germany,Hydro,910,7.918,47.645
+Maritsa Itzok-3,Bulgaria,Coal,908,26.002,42.145
+Langage,United Kingdom,Gas,905,-4.012,50.388
+Carrington,United Kingdom,Gas,900,-2.408,53.437
+Schkopau,Germany,Coal,900,11.95,51.398
+Kruonis,Lithuania,Hydro,900,24.248,54.799
+Ct Santurce 2,Spain,Other,897,-3.054,43.34
+Plavinas HPP,Latvia,Hydro,894,25.239,56.583
+Matra,Hungary,Coal,884,20.066,47.789
+Spalding,United Kingdom,Gas,880,-0.144,52.773
+Maxima,Netherlands,Gas,880,5.53,52.577
+Bohunice,Slovakia,Nuclear,880,17.682,48.496
+Mochovce,Slovakia,Nuclear,880,18.459,48.262
+Vojany (EVO),Slovakia,Coal,880,21.978,48.554
+Abono 2,Spain,Coal,878,-5.723,43.553
+La Muela II Grupo 4,Spain,Hydro,878,-0.932,39.244
+Braunkohlekraftwerk Lippendorf,Germany,Coal,875,12.373,51.182
+Lippendorf,Germany,Coal,875,12.373,51.182
+Heyden,Germany,Coal,875,8.996,52.383
+Harspranget,Sweden,Hydro,871,19.819,66.886
+Sloe,Netherlands,Gas,870,3.693,51.448
+Vasilikos,Cyprus,Gas,868,33.29,34.729
+San Filippo Del Mela,Italy,Other,866,15.282,38.205
+Puerto De Barcelona  Grupo 2,Spain,Gas,866,2.159,41.337
+Tiszai Erőmű,Hungary,Gas,864,21.078,47.918
+Pschaira Gen,Bulgaria,Hydro,864,23.861,42.16
+Riga Tec 2,Latvia,Gas,863,24.277,56.918
+TPP CCCC Petrom Brazi,Romania,Gas,860,25.999,44.88
+Ctcc As Pontes  Grupo 5,Spain,Gas,856,-7.862,43.445
+Ctcc Soto De Ribera  Grupo 5,Spain,Gas,854,-5.878,43.316
+Villarino 4,Spain,Hydro,851,-6.308,41.267
+Severn Power,United Kingdom,Gas,850,-2.975,51.548
+Marchwood,United Kingdom,Gas,842,-1.438,50.9
+Dunamenti Erőmű,Hungary,Gas,841,18.917,47.328
+Stenungsund,Sweden,Other,840,11.844,58.086
+Počerady,Czech Republic,Gas,840,13.675,50.427
+Gissi,Italy,Gas,840,14.564,42.05
+Ctcc Castellon  Grupo 4,Spain,Gas,839,-0.001,39.959
+Trianel Natural Gaskraftwerk,Germany,Gas,838,7.929,51.674
+Pego C.C.,Portugal,Gas,837,-8.111,39.469
+Wilmersdorf,Germany,Other,828,13.308,52.482
+Centrale Di Scandale,Italy,Gas,826,17.032,39.102
+Emile Huchet,France,Gas,826,6.702,49.153
+Lares,Portugal,Gas,826,-8.775,40.124
+Franken 1,Germany,Gas,823,11.008,49.421
+Ccc Bahia De Algeciras,Spain,Gas,821,-5.39,36.183
+Chvaletice,Czech Republic,Coal,820,15.45,50.028
+Ctcc Plana Del Vent 2,Spain,Gas,819,0.869,40.96
+Sutton Bridge,United Kingdom,Gas,819,0.192,52.758
+Ctcc Escombreras,Spain,Gas,816,-0.939,37.573
+Avedoerevaerket (AvedÃ¸re),Denmark,Coal,815,12.481,55.604
+Mironovskaya,Ukraine,Coal,815,38.405,48.341
+Seabank 1,United Kingdom,Gas,812,-2.67,51.539
+Megalopolis V,Greece,Gas,811,22.108,37.418
+Rocksavage,United Kingdom,Gas,810,-2.723,53.315
+Altomonte,Italy,Gas,808,16.215,39.712
+Revin,France,Hydro,808,4.625,49.906
+Piacenza,Italy,Gas,806,9.709,45.054
+Damhead Creek,United Kingdom,Gas,805,0.601,51.425
+E.On C.Te Livorno Ferraris,Italy,Gas,804,8.193,45.237
+Escatron,Spain,Gas,804,-0.338,41.298
+Tarragona,Spain,Gas,803,1.191,41.108
+Centrale Di Turano Lodigiano - Bertonico (Lo),Italy,Gas,800,9.638,45.227
+Coryton,United Kingdom,Gas,800,0.508,51.512
+Sorgenia Puglia Centrale Di Modugno,Italy,Gas,800,16.756,41.102
+Detmarovice,Czech Republic,Coal,800,18.465,49.907
+Kosovo A,Kosovo,Coal,800,21.087,42.677
+Tusimice,Czech Republic,Coal,800,13.34,50.381
+Castejon  Grupo 2,Spain,Gas,797,-1.677,42.172
+Dk6,France,Gas,796,2.326,51.048
+Ibbenbüren-B,Germany,Coal,794,7.748,52.289
+San Roque Grupo 2,Spain,Gas,792,-5.413,36.196
+Ciclo Combinado De Castelnou,Spain,Gas,791,-0.293,41.217
+Asnaes,Denmark,Coal,787,11.081,55.662
+Ccgt Aprilia,Italy,Gas,787,12.634,41.562
+Amorebieta,Spain,Gas,786,-2.75,43.235
+Arrubal Grupo 1,Spain,Gas,785,-2.251,42.419
+Torviscosa,Italy,Gas,785,13.289,45.817
+Castellon,Spain,Gas,782,-0.001,39.959
+Campo De Gibraltar Grupo 20,Spain,Gas,781,-5.393,36.183
+Moncalieri,Italy,Gas,780,7.676,44.993
+Minsk-5 CHP CCGT,Belarus,Gas,780,27.954,53.612
+Svartisen,Norway,Hydro,780,13.914,66.728
+Frades II,Portugal,Hydro,780,-8.028,41.693
+Heilbronn,Germany,Coal,778,9.206,49.177
+Altbach,Germany,Coal,769,9.375,48.718
+Energia Molise,Italy,Gas,769,15.0,41.937
+Rizziconi,Italy,Gas,760,15.99,38.445
+Sparanise,Italy,Gas,760,14.113,41.178
+Kernkraftwerk Beznau,Switzerland,Nuclear,760,8.228,47.552
+Simeri Crichi,Italy,Gas,760,16.657,38.876
+Aceca  Grupo 4,Spain,Gas,759,-3.855,39.943
+Wilhelmshaven,Germany,Coal,757,8.146,53.566
+Levante,Italy,Gas,752,12.255,45.446
+TPP Iernut,Romania,Gas,751,24.183,46.468
+Priolo C.Le,Italy,Gas,750,15.216,37.14
+Prunerov,Czech Republic,Coal,750,13.259,50.418
+Porto Corsini,Italy,Gas,750,12.265,44.484
+Trianel Kohlekraftwerk Lünen,Germany,Coal,746,7.465,51.612
+Super Bissorte,France,Hydro,742,6.576,45.202
+Cierny Vah,Slovakia,Hydro,735,19.912,49.009
+Bahia De Algeciras I,Spain,Gas,731,-5.39,36.183
+Tuzla CHP,Bosnia and Herzegovina,Coal,730,18.606,44.522
+Malta main stage,Austria,Hydro,730,13.354,47.066
+Studstrupvaerket,Denmark,Coal,730,10.342,56.252
+Herne,Germany,Coal,729,7.188,51.551
+Lavrio,Greece,Gas,723,24.067,37.746
+Kraftwerk Bexbach,Germany,Coal,721,7.237,49.364
+Sy-Sima,Norway,Hydro,720,7.144,60.499
+Gabcikovo,Slovakia,Hydro,720,17.538,47.88
+Little Barford,United Kingdom,Gas,720,-0.269,52.205
+Bergkamen,Germany,Coal,717,7.619,51.637
+Żarnowiec,Poland,Hydro,716,18.082,54.722
+Nordjylland,Denmark,Coal,716,10.042,57.074
+Rye House,United Kingdom,Gas,715,0.009,51.763
+Dniester,Ukraine,Hydro,702,27.473,48.514
+Łagisza,Poland,Coal,700,19.141,50.35
+Medway,United Kingdom,Gas,700,0.689,51.44
+Te Kostolac B,Serbia,Coal,697,21.21,44.731
+Krsko (NEK),Slovenia,Nuclear,696,15.516,45.939
+Kwm,Germany,Coal,690,10.091,52.315
+Scholven,Germany,Coal,690,7.01,51.602
+Fljótsdalsvirkjun (Kárahnjúkar ),Iceland,Hydro,690,-15.793,64.947
+Hemweg,Netherlands,Coal,685,4.846,52.405
+Diemen 33,Netherlands,Gas,684,5.021,52.339
+Pego,Portugal,Coal,682,-8.11,39.468
+Ostrołęka B,Poland,Coal,681,21.612,53.104
+Kosovo B,Kosovo,Coal,678,21.057,42.694
+Bitola,Macedonia,Coal,675,21.483,41.058
+Saurdal,Norway,Hydro,674,6.673,59.483
+AES Galabovo,Bulgaria,Coal,670,25.908,42.157
+Kyndbyvaerket,Denmark,Other,664,11.879,55.813
+Walney 3,United Kingdom,Wind,660,-3.74,54.09
+Weiher,Germany,Coal,656,7.031,49.334
+Grosio,Italy,Hydro,655,10.265,46.286
+Dlouhé Stráně I,Czech Republic,Hydro,650,17.179,50.085
+Dniester (pumped storage),Ukraine,Hydro,648,27.473,48.514
+Ledvice,Czech Republic,Coal,640,13.78,50.576
+KW West,Germany,Coal,640,6.679,51.58
+Fiume Santo,Italy,Coal,640,8.307,40.846
+Brindisi Nord,Italy,Coal,640,17.98,40.643
+Värme,Sweden,Gas,639,18.098,59.353
+La Muela Cortes 1,Spain,Hydro,634,-0.919,39.263
+Charlottenburg,Germany,Gas,633,13.311,52.522
+Alto Lindoso,Portugal,Hydro,630,-8.203,41.869
+Sarlux,Italy,Gas,630,9.006,39.104
+Isalnita,Romania,Coal,630,23.718,44.389
+Bobov Dol,Bulgaria,Coal,630,23.034,42.286
+London Array,United Kingdom,Wind,630,1.496,51.622
+Enstedvaerket,Denmark,Coal,626,9.442,55.021
+Kremenchug,Ukraine,Hydro,625,33.253,49.075
+EC Siekierki,Poland,Coal,620,21.087,52.19
+Ptolemais,Greece,Coal,620,21.727,40.481
+La Robla Grupo 2,Spain,Coal,619,-5.634,42.792
+Te Kosovo B,Serbia,Coal,618,21.059,42.694
+Te Kosovo A,Serbia,Coal,617,21.089,42.677
+Ballylumford C,United Kingdom,Gas,616,-5.785,54.843
+Rhe Bajina Basta,Serbia,Hydro,614,19.41,43.964
+Huckingen,Germany,Gas,606,6.717,51.368
+EC PKN Orlen,Poland,Other,600,19.688,52.584
+Gemini,Netherlands,Wind,600,5.963,54.036
+Amyntaio,Greece,Coal,600,21.683,40.619
+Koman,Albania,Hydro,600,19.822,42.103
+Killingholme,United Kingdom,Gas,600,-0.256,53.654
+Slavyansk,Ukraine,Coal,600,37.766,48.872
+Megalopoli,Greece,Coal,600,22.108,37.417
+Stornorrfors,Sweden,Hydro,599,20.018,63.88
+Provence 5,France,Coal,595,5.488,43.467
+Gelderland,Netherlands,Coal,590,5.829,51.856
+Beatrice,United Kingdom,Wind,588,-2.95,58.088
+Dormagen,Germany,Gas,586,6.829,51.079
+Havre 4,France,Coal,580,0.149,49.476
+Lang Sima,Norway,Hydro,580,7.145,60.499
+Gwynt y Mor,United Kingdom,Wind,576,-3.627,53.454
+Bouchain 7,France,Gas,575,3.316,50.299
+Bathie,France,Hydro,575,6.445,45.645
+Los Barrios,Spain,Coal,570,-5.42,36.183
+Rana,Norway,Hydro,570,14.262,66.303
+Meri-Pori,Finland,Coal,565,21.407,61.632
+Son Reus 3  Turbina De Gas N 3,Spain,Other,564,2.681,39.65
+Berlin-Reuter-West,Germany,Coal,564,13.243,52.535
+Frimmersdorf,Germany,Coal,562,6.577,51.057
+Meirama Grupo 1,Spain,Coal,557,-8.411,43.168
+Narcea Grupo 3,Spain,Coal,554,-6.394,43.292
+Siersza,Poland,Coal,546,19.462,50.208
+S.Fiorano,Italy,Hydro,544,10.352,46.044
+Gomel-2 CHP,Belarus,Gas,544,30.817,52.449
+Minsk-3 CHP CCGT,Belarus,Gas,542,27.648,53.88
+Karkov CHP-5,Ukraine,Gas,540,36.107,49.972
+Ballylumford B,United Kingdom,Gas,540,-5.787,54.845
+Porąbka-Żar,Poland,Hydro,540,19.212,49.781
+Ct Escombreras 5,Spain,Other,537,-0.951,37.564
+Alcudia 1  Grupo N 1,Spain,Coal,534,3.091,39.811
+Delesto,Netherlands,Gas,530,6.954,53.318
+Aghada,Ireland,Gas,528,-8.236,51.835
+Zolling,Germany,Other,528,11.8,48.455
+Kaniv,Ukraine,Hydro,528,31.472,49.766
+Kopswerk II,Austria,Hydro,525,10.043,46.975
+Zakucac,Croatia,Hydro,522,16.703,43.458
+Isab Energy,Italy,Gas,521,15.216,37.14
+Kilroot,United Kingdom,Coal,520,-5.765,54.726
+Baglan Bay CCGT,United Kingdom,Gas,520,-3.835,51.614
+Naturkraft CCPP,Norway,Gas,520,5.513,59.275
+Novaky (ENO) Thermal CHP,Slovakia,Coal,518,18.534,48.699
+Saucelle Ii 1,Spain,Hydro,516,-6.807,41.045
+Deeside,United Kingdom,Gas,515,-3.055,53.233
+Rostock,Germany,Coal,514,12.133,54.143
+HPP Lotru,Romania,Hydro,509,23.768,45.447
+Novopolotsk,Belarus,Gas,505,28.549,55.526
+Greater Gabbard,United Kingdom,Wind,504,1.928,51.918
+Dobrotvir,Ukraine,Coal,500,24.375,50.213
+KW Silz,Austria,Hydro,500,10.968,47.27
+Fierza,Albania,Hydro,500,20.043,42.251
+Anapo C.Le,Italy,Hydro,500,15.139,37.118
+Cedillo 3,Spain,Hydro,495,-7.533,39.664
+Kraftwerk Mitte,Germany,Gas,490,8.432,49.514
+S.Giacomo,Italy,Hydro,490,13.511,42.785
+Tarbert,Ireland,Other,488,-9.363,52.589
+Ct Guardo 2,Spain,Coal,486,-4.846,42.826
+Letsi,Sweden,Hydro,486,20.38,66.502
+Vuosaari B,Finland,Gas,485,25.169,60.22
+Cheylas,France,Hydro,485,6.002,45.385
+Borssele,Netherlands,Nuclear,485,3.717,51.431
+Kotomini,Greece,Gas,485,25.49,41.065
+Waldeck 2,Germany,Hydro,480,9.047,51.167
+Cte Nuce Nord,Italy,Gas,480,15.201,37.131
+Dalešice,Czech Republic,Hydro,480,16.124,49.124
+Tokke,Norway,Hydro,480,8.035,59.448
+Poolbeg Combined Cycle,Ireland,Gas,480,-6.187,53.34
+Kaprun Limberg II,Austria,Hydro,480,12.722,47.198
+Lünen (KSBG),Germany,Coal,473,7.464,51.614
+Balti Eleketrijaam,Estonia,Other,472,28.118,59.353
+Langerlo 1,Belgium,Coal,470,5.491,50.94
+Drogenbos Tgv,Belgium,Gas,465,4.299,50.802
+Herdersbrug Steg,Belgium,Gas,465,3.211,51.263
+Pątnów II,Poland,Coal,464,18.237,52.301
+Messaure,Sweden,Hydro,463,20.336,66.686
+Dhekelia,Cyprus,Other,460,33.744,34.981
+Holen,Norway,Hydro,460,7.249,59.346
+Elsta,Netherlands,Gas,456,3.779,51.333
+EC Włocławek,Poland,Gas,453,18.959,52.707
+Amercoeur 1 R TGV,Belgium,Gas,451,4.396,50.43
+Kakanj CHP,Bosnia and Herzegovina,Coal,450,18.114,44.09
+Pouget,France,Hydro,447,2.769,44.06
+Evanger,Norway,Hydro,446,6.112,60.657
+EC Kraków 1,Poland,Coal,446,20.006,50.054
+Whitegate,Ireland,Gas,445,-8.251,51.816
+Süd GT 61,Germany,Gas,445,11.582,48.135
+Mitte,Germany,Gas,444,13.421,52.512
+Protergia,Greece,Gas,444,22.688,38.358
+Brokke,Norway,Hydro,443,7.511,59.123
+Cruachan,United Kingdom,Hydro,440,-5.115,56.394
+Nya Öresundsverket,Sweden,Gas,440,13.04,55.626
+Tyin,Norway,Hydro,440,7.832,61.31
+Cruachan,United Kingdom,Hydro,440,-5.114,56.411
+Kiev,Ukraine,Hydro,440,30.512,50.588
+San Esteban II  Grupo 1,Spain,Hydro,438,-7.653,42.414
+Korinthos,Greece,Gas,437,23.066,37.921
+Kremasta,Greece,Hydro,437,21.5,38.89
+Aghada CCGT,Ireland,Gas,435,-8.236,51.835
+Kraftwerk Mainz,Germany,Gas,434,8.238,50.026
+Heron II,Greece,Gas,432,23.33,38.279
+Lichterfelde,Germany,Gas,432,13.31,52.425
+Porjus,Sweden,Hydro,430,19.802,66.959
+Malzenice CCGT,Slovakia,Gas,430,17.698,48.43
+Cas Tresorer Tg3  Cc2,Spain,Gas,429,2.69,39.567
+Gönyűi Erőmű,Hungary,Gas,427,17.803,47.738
+Blenod 5,France,Gas,427,6.085,48.868
+Hafen,Germany,Coal,427,8.729,53.125
+Rijnmond II,Netherlands,Gas,427,4.355,51.89
+Combigolfe,France,Gas,425,4.868,43.407
+Ctcc Castejon  Grupo 1,Spain,Gas,425,-1.677,42.172
+T-power Beringen,Belgium,Gas,422,5.106,51.059
+Thisvi,Greece,Gas,421,22.95,38.236
+Genissiat,France,Hydro,420,5.813,46.053
+Great Yarmouth,United Kingdom,Gas,420,1.734,52.584
+He Bajina Basta,Serbia,Hydro,420,19.41,43.964
+Sisak,Croatia,Other,420,16.414,45.454
+Capljina,Bosnia and Herzegovina,Hydro,420,17.804,43.013
+Shoreham,United Kingdom,Gas,420,-0.231,50.829
+Aliveri,Greece,Gas,420,24.052,38.39
+Mala1 (Ctcc Malaga),Spain,Gas,416,-4.563,36.75
+Dublin Bay Power,Ireland,Gas,415,-6.205,53.34
+TPP  Braila,Romania,Gas,413,27.924,45.166
+Croix-de-Metz,France,Gas,413,5.892,48.675
+HKW Niehl 2,Germany,Gas,413,6.988,50.975
+Pont-sur-Sambre,France,Gas,412,3.865,50.231
+Seabank 2,United Kingdom,Gas,410,-2.67,51.539
+Coolkeeragh,United Kingdom,Gas,408,-7.249,55.044
+Enfield,United Kingdom,Gas,408,-0.022,51.662
+Esbjerg,Denmark,Coal,407,8.454,55.455
+Brommat,France,Hydro,406,2.684,44.768
+Marcinelle Energie (Carsid),Belgium,Gas,405,4.407,50.414
+Huntstown Phase II,Ireland,Gas,404,-6.326,53.412
+Kladno,Czech Republic,Coal,404,14.129,50.153
+Dudgeon East,United Kingdom,Wind,402,0.614,53.118
+Riga HPP,Latvia,Hydro,402,24.272,56.852
+Alpiq Csepel Erőmű,Hungary,Gas,401,19.052,47.428
+Corby,United Kingdom,Gas,401,-0.681,52.51
+Timelkam,Austria,Gas,400,13.59,48.012
+Anholt,Denmark,Wind,400,11.209,56.603
+BARD Offshore 1,Germany,Wind,400,5.98,54.36
+Candela,Italy,Gas,400,15.476,41.201
+EFDA JJET Fusion Flywheel,United Kingdom,Other,400,-1.229,51.658
+Global Tech I,Germany,Wind,400,6.367,54.509
+Centrale Di Teverola,Italy,Gas,400,14.228,41.009
+Rampion Offshore Wind Farm (Hastings Zone),United Kingdom,Wind,400,-0.18,50.64
+Cte Del Mincio,Italy,Gas,400,10.714,45.399
+Napoli L,Italy,Gas,400,14.301,40.834
+Santurce  Grupo 4,Spain,Gas,396,-3.054,43.34
+Donaustadt,Austria,Gas,395,16.463,48.2
+Timpagrande,Italy,Hydro,395,16.781,39.176
+Cottam Development Centre,United Kingdom,Gas,395,-0.786,53.305
+KW Kaunertal,Austria,Hydro,392,10.665,47.068
+Skaerbaekvaerket,Denmark,Gas,392,9.613,55.513
+Nendaz,Switzerland,Hydro,392,7.248,46.182
+Cristobal Colon,Spain,Gas,391,-6.943,37.216
+Ctcc Sabon  Grupo 3,Spain,Gas,391,-8.503,43.329
+Santa Barbara,Italy,Gas,390,11.478,43.565
+Kernkraftwerk Mühleberg,Switzerland,Nuclear,390,7.268,46.969
+Thessaloniki,Greece,Gas,390,22.885,40.687
+Kraftwerk Süd,Germany,Gas,390,8.432,49.514
+Kraftwerk Ensdorf,Germany,Coal,389,6.771,49.293
+West of Duddon Sands,United Kingdom,Wind,389,-3.462,53.985
+​Värtaverket,Sweden,Other,389,18.098,59.353
+Tynagh,Ireland,Gas,388,-8.381,53.166
+EC Żerań,Poland,Coal,386,20.994,52.294
+Esch-sur-Alzette CCGT,Luxembourg,Gas,385,5.965,49.512
+Duisburg Hamborn,Germany,Gas,385,6.728,51.491
+Serre Poncon,France,Hydro,384,6.269,44.47
+Evm,Norway,Gas,382,5.037,60.808
+Thissavros,Greece,Hydro,381,24.363,41.354
+Leini,Italy,Gas,380,7.75,45.163
+Voghera,Italy,Gas,380,8.972,45.03
+Hohenwarte,Germany,Hydro,378,11.475,50.604
+Nedre Rossaga,Norway,Hydro,378,13.782,66.052
+Tajo De La Encantada 1,Spain,Hydro,377,-4.763,36.908
+S.MASSENZA 1 (Molveno),Italy,Hydro,377,10.983,46.068
+Psbelmeken,Bulgaria,Hydro,375,23.859,42.2
+Vinje,Norway,Hydro,375,7.851,59.625
+Vřesová,Czech Republic,Gas,370,12.693,50.258
+Monteynard,France,Hydro,366,5.773,44.872
+Pietrafitta,Italy,Gas,365,12.2,42.995
+Orlík,Czech Republic,Hydro,364,14.182,49.607
+Fyns,Denmark,Coal,362,10.41,55.429
+Aguayo 3,Spain,Hydro,361,-4.0,43.095
+Opatovice,Czech Republic,Coal,360,15.793,50.126
+Agios Georgiou,Greece,Gas,360,23.61,37.954
+Vilnius TE-3 CHP,Lithuania,Gas,360,25.156,54.668
+Säckingen,Germany,Hydro,360,7.954,47.565
+Piva (Mratinje),Montenegro,Hydro,360,18.842,43.272
+Skjomen,Norway,Hydro,360,17.361,68.204
+Ffestiniog,United Kingdom,Hydro,360,-3.969,52.981
+Ringvaart Steg,Belgium,Gas,357,3.726,51.105
+Villarodin,France,Hydro,357,6.721,45.213
+Dniprodzerzhynsk,Ukraine,Hydro,357,34.541,48.548
+Mayrhofen,Austria,Hydro,355,11.85,47.158
+Rheinhafen-Dampfkraftwerk,Germany,Gas,353,8.304,49.013
+Galloper Wind Farm,United Kingdom,Wind,353,2.04,51.88
+Buschhaus,Germany,Coal,352,10.977,52.172
+Kobbelv,Norway,Hydro,352,15.99,67.623
+Maddaloni,Italy,Gas,352,14.37,41.02
+Aura,Norway,Hydro,352,8.524,62.665
+Sulcis,Italy,Coal,350,8.4,39.196
+Stalowa Wola,Poland,Coal,350,22.079,50.554
+Bremen-Farge,Germany,Coal,350,8.516,53.202
+Saint-Ghislain Steg,Belgium,Gas,350,3.825,50.472
+Clyde Wind Farm,United Kingdom,Wind,350,-3.543,55.442
+Suldal 2,Norway,Hydro,350,6.817,59.65
+Harculo,Netherlands,Gas,349,6.109,52.468
+Ct Lada 4,Spain,Coal,348,-5.7,43.308
+Grimsel 2,Switzerland,Hydro,348,8.328,46.565
+Hol 3,Norway,Hydro,348,8.411,60.574
+Donzere Mondragon,France,Hydro,348,4.742,44.304
+Anllares Gr 1,Spain,Coal,347,-6.533,42.838
+TPP Galati,Romania,Gas,346,27.981,45.436
+Soto Ribera 3,Spain,Coal,346,-5.874,43.312
+Mogilev CHP-2 Ukraine,Belarus,Gas,345,30.342,53.813
+Kakhovka,Ukraine,Hydro,343,33.37,46.779
+Nedre Vinstra,Norway,Hydro,343,9.798,61.576
+Huntstown,Ireland,Gas,343,-6.326,53.412
+Bitsch (Biel),Switzerland,Hydro,340,8.009,46.334
+UW Bertikow,Germany,Wind,340,14.048,53.264
+Monfalcone,Italy,Coal,336,13.546,45.798
+HPP Raul Mare,Romania,Hydro,335,22.721,45.339
+IKS PCK Schwedt,Germany,Other,334,14.234,53.098
+Pournari,Greece,Hydro,334,21.026,39.187
+Nord 2,Germany,Coal,333,11.639,48.18
+Forssa kt,Finland,Other,333,23.587,60.79
+Ligga,Sweden,Hydro,332,19.897,66.809
+Belesar Grupo 2,Spain,Hydro,331,-7.714,42.626
+CEZ Skawina,Poland,Coal,330,19.805,49.977
+Amager,Denmark,Coal,330,12.628,55.686
+Florina,Greece,Coal,330,21.603,40.812
+Plomin,Croatia,Coal,330,14.164,45.137
+Zagreb Te-To CHP,Croatia,Gas,328,16.017,45.782
+Ricobayo Ii 1,Spain,Hydro,327,-5.988,41.528
+Venina,Italy,Hydro,327,9.935,46.16
+Vietas,Sweden,Hydro,325,18.355,67.493
+Biasca,Switzerland,Hydro,324,8.98,46.334
+Kiel,Germany,Coal,323,10.177,54.339
+Mequinenza 1,Spain,Hydro,322,0.276,41.369
+Whitelee,United Kingdom,Wind,322,-4.279,55.681
+Huntorf,Germany,Gas,321,8.409,53.19
+Jostedal,Norway,Hydro,320,7.288,61.527
+Perdikas,Greece,Hydro,320,21.676,40.566
+Portoscuso,Italy,Other,320,8.379,39.205
+Rijeka,Croatia,Other,320,14.521,45.286
+Coche,France,Hydro,320,6.535,45.482
+Kastraki,Greece,Hydro,320,21.365,38.741
+Sheringham Shoal BMU 1 & 2,United Kingdom,Wind,316,1.148,53.135
+Zelzate 2 Knippegroen,Belgium,Gas,315,3.807,51.159
+Visegrad,Bosnia and Herzegovina,Hydro,315,19.289,43.76
+Sfikia,Greece,Hydro,315,22.191,40.395
+Duisburg Ruhrort,Germany,Gas,315,6.731,51.46
+Tashlyk,Ukraine,Hydro,313,31.181,47.797
+TPP Drobeta,Romania,Coal,313,22.688,44.675
+Borkum Riffgrund I,Germany,Wind,312,6.55,53.967
+Puente Bibey 4,Spain,Hydro,312,-7.219,42.392
+Sonna,Norway,Hydro,310,6.354,59.647
+Kraftwerk Werdohl-Elverlingsen,Germany,Coal,310,7.706,51.276
+Livorno Marzocco,Italy,Other,310,10.31,43.567
+Perucica,Montenegro,Hydro,307,18.995,42.672
+Mauranger,Norway,Hydro,307,6.33,60.132
+Fionnay (Dixence),Switzerland,Hydro,306,7.403,46.073
+Ritsem,Sweden,Hydro,304,17.49,67.732
+Brennilis,France,Other,304,-3.871,48.357
+Nore 1,Norway,Hydro,302,9.001,60.238
+Amrumbank West,Germany,Wind,301,7.8,54.5
+Cestas,France,Other,301,-0.815,44.724
+Gacko Coal CHP,Bosnia and Herzegovina,Coal,300,18.513,43.172
+Foyers,United Kingdom,Hydro,300,-4.484,57.262
+Trängslet,Sweden,Hydro,300,13.731,61.381
+Puente Nuevo Gr 3,Spain,Coal,300,-4.935,38.111
+Thanet,United Kingdom,Wind,300,1.633,51.43
+Pradella,Switzerland,Hydro,300,10.333,46.805
+Ugljevik CHP,Bosnia and Herzegovina,Coal,300,18.967,44.683
+Nes OEK,Norway,Hydro,299,9.07,60.604
+TPP Bucuresti Vest,Romania,Gas,298,25.979,44.423
+Malgovert,France,Hydro,297,6.79,45.618
+Brestanica (TEB),Slovenia,Gas,297,15.48,45.998
+Kilforsem,Sweden,Hydro,296,16.763,63.542
+Kraftwerk II,Germany,Coal,296,7.097,51.68
+Tisova,Czech Republic,Coal,296,12.611,50.15
+Thyrow,Germany,Gas,296,13.302,52.23
+Galleto,Italy,Hydro,295,12.721,42.543
+OWP Nordsee Ost,Germany,Wind,295,7.683,54.445
+Rodundwerk II,Austria,Hydro,295,9.874,47.085
+Montelimar,France,Hydro,295,4.708,44.499
+Greifenstein,Austria,Hydro,293,16.242,48.355
+Natural Gasblock,Germany,Gas,293,6.731,51.221
+Chastang,France,Hydro,293,2.01,45.151
+Turlough Hill,Ireland,Hydro,292,-6.416,53.024
+Naantali  G1  2 ja 3,Finland,Gas,290,22.054,60.459
+KW Kühtai,Austria,Hydro,289,11.006,47.208
+Baltic 2,Germany,Wind,288,13.162,54.983
+Bjorkhojden,Sweden,Wind,288,16.147,63.423
+Meerwind SüdIOst,Germany,Wind,288,7.704,54.392
+Butendiek,Germany,Wind,288,7.774,55.019
+Kraftwerk Salzgitter,Germany,Other,288,10.396,52.158
+Aschach,Austria,Hydro,287,14.023,48.385
+Race Bank (Phase 1),United Kingdom,Wind,286,0.589,53.136
+Vouglans,France,Hydro,285,5.666,46.397
+Offshore Windfarm Danysk,Germany,Wind,284,7.194,55.142
+Porsi,Sweden,Hydro,282,20.652,66.429
+Te Kostolac A,Serbia,Coal,281,21.172,44.723
+Bargi Centrale,Italy,Hydro,281,11.089,44.17
+Api Energia Igcc,Italy,Gas,280,13.521,37.281
+TPP Bucuresti Sud,Romania,Gas,280,25.979,44.423
+Lünerseewerk,Austria,Hydro,280,9.874,47.074
+Poznań Karolin EC-II,Poland,Coal,276,16.987,52.436
+Matre,Norway,Hydro,275,5.59,60.874
+Ctcc Escatron,Spain,Gas,275,-0.338,41.298
+Hkw Iii/B,Germany,Gas,274,6.748,51.391
+Fortun,Norway,Hydro,273,7.7,61.505
+GKH Hannover,Germany,Coal,272,9.649,52.42
+He Djerdap Ii,Serbia,Hydro,270,22.567,44.306
+Lincs,United Kingdom,Wind,270,0.498,53.184
+Búrfell,Iceland,Hydro,270,-19.834,64.105
+Conso 2,Spain,Hydro,268,-7.209,42.114
+Rodenhuize 4,Belgium,Other,268,3.777,51.134
+Walheim,Germany,Coal,267,9.158,49.018
+Lysebotn,Norway,Hydro,264,6.626,59.054
+Stigsnaesvaerket,Denmark,Coal,264,11.253,55.208
+HKW Dresden-Nossener Brücke,Germany,Gas,263,13.709,51.042
+Gode Wind 1 - Teil 1,Germany,Wind,263,6.994,54.041
+EC Wrocław,Poland,Coal,263,17.024,51.123
+TPP Craiova,Romania,Coal,262,23.816,44.345
+Riba Roja 1,Spain,Hydro,261,0.431,41.242
+Rya,Sweden,Gas,261,11.89,57.692
+Wedel,Germany,Coal,260,9.724,53.567
+Nea,Norway,Hydro,260,11.687,63.029
+Châtelard-Vallorcine,Switzerland,Hydro,260,6.959,46.062
+Tysso 2,Norway,Hydro,258,6.641,60.129
+Riddes,Switzerland,Hydro,258,7.224,46.173
+Burbo Bank Extension (Burbo Bank 2),United Kingdom,Wind,258,-3.27,53.48
+HKW Halle Trotha,Germany,Gas,254,11.964,51.481
+Arrighi,France,Other,254,2.403,48.787
+Brunsbüttel,Germany,Other,254,9.201,53.892
+Alto Douro,Portugal,Wind,253,-7.577,41.07
+RKA Nyhamna,Norway,Gas,253,6.943,62.849
+Vamma,Norway,Hydro,252,11.17,59.542
+Kiisa AREJ 2,Estonia,Gas,250,24.706,59.244
+Vau i Dijes,Albania,Hydro,250,19.636,42.014
+Larino Tg,Italy,Gas,250,14.919,41.806
+Melkoya,Norway,Gas,250,23.593,70.684
+Krångede,Sweden,Hydro,250,16.071,63.146
+Solhom,Norway,Hydro,250,7.02,58.768
+Oroszlány,Hungary,Coal,250,18.27,47.502
+Kopswerk I,Germany,Hydro,247,10.06,46.968
+Valdecanas 3,Spain,Hydro,247,-5.612,39.778
+WPP Cogealac,Romania,Wind,246,28.565,44.59
+Lucy 3,France,Coal,245,4.351,46.667
+HPP Portile de Fier II,Romania,Hydro,245,22.567,44.307
+Te Kolubara,Serbia,Coal,245,20.293,44.481
+EC Gorzów,Poland,Gas,243,15.271,52.75
+Brikel,Bulgaria,Coal,240,25.907,42.155
+Solberg2,Norway,Hydro,240,11.154,59.636
+Peterborough,United Kingdom,Gas,240,-0.204,52.577
+Kegums HPP,Latvia,Hydro,240,24.711,56.74
+Oksla,Norway,Hydro,240,6.557,60.12
+Borgund,Norway,Hydro,240,7.819,61.059
+Kalush,Ukraine,Coal,240,24.318,49.07
+Alto Minho I,Portugal,Wind,240,-8.346,42.015
+CHP CET-2  Chisinau,Moldova,Gas,240,28.893,47.029
+Sestrimo,Bulgaria,Hydro,240,23.916,42.208
+Kaprun main stage,Austria,Hydro,240,12.739,47.259
+Rance,France,Other,240,-2.022,48.618
+Azotati,Italy,Gas,240,12.224,45.451
+Taloro1,Italy,Hydro,240,9.14,40.127
+Kilgallioch wind farm,United Kingdom,Wind,239,-4.802,54.988
+Orlovac,Croatia,Hydro,237,16.784,43.674
+Ybbs-Persenbeug,Austria,Hydro,236,15.068,48.189
+Bort,France,Hydro,235,2.498,45.413
+Barry,United Kingdom,Gas,235,-3.23,51.409
+Kiev (pumped storage),Ukraine,Hydro,235,30.49,50.611
+Konin,Poland,Coal,233,18.27,52.284
+EC Lublin Wrotków,Poland,Gas,231,22.558,51.216
+Uskmouth Power,United Kingdom,Coal,230,-2.97,51.549
+Venaus,Italy,Hydro,230,7.008,45.162
+Cimego,Italy,Hydro,230,10.64,45.942
+Vaskiluoto 2,Finland,Coal,230,21.554,63.091
+Gkl,Germany,Gas,230,9.714,52.373
+Heizkraftwerk Hagen-Kabel,Germany,Gas,230,7.492,51.411
+Siso,Norway,Hydro,229,15.707,67.325
+Pen y Cymoedd,United Kingdom,Wind,228,-3.696,51.656
+Stronelairg Wind Farm,United Kingdom,Wind,228,-4.526,57.127
+Centrale Merwedekanaal,Netherlands,Gas,227,5.079,52.102
+EC Bydgoszcz II,Poland,Coal,227,18.088,53.1
+EC Chorzów Elcho,Poland,Coal,226,18.97,50.308
+Vemork,Norway,Hydro,224,8.427,59.847
+Harrsele,Sweden,Hydro,223,19.562,64.016
+Tor Di Valle,Italy,Gas,223,12.423,41.812
+Laxede,Sweden,Hydro,222,20.86,66.224
+Gallejuar,Sweden,Hydro,220,19.464,65.114
+TPP Brazi,Romania,Gas,220,25.999,44.88
+Witznau,Germany,Hydro,220,8.252,47.688
+Somplago,Italy,Hydro,220,13.044,46.371
+Erzhausen,Germany,Hydro,220,9.924,51.899
+Humber Gateway,United Kingdom,Wind,219,0.501,53.388
+HPP Vidraru,Romania,Hydro,219,24.631,45.367
+Solara4,Portugal,Other,219,-7.665,37.365
+HPP Mariselu,Romania,Hydro,219,23.059,46.668
+Moralets 1,Spain,Hydro,219,0.759,42.579
+PPC Bratislava CCGT CHP,Slovakia,Gas,218,17.155,48.178
+Northeast Binnendijks,Netherlands,Wind,218,4.223,52.588
+Pljevlja,Montenegro,Coal,218,19.327,43.334
+Natural Gas Turbine #6,Germany,Gas,218,6.732,51.221
+Whitelee 2,United Kingdom,Wind,217,-4.287,55.677
+EC Gdańsk,Poland,Coal,217,18.64,54.378
+Great Island,Ireland,Other,216,-6.994,52.279
+Senj,Croatia,Hydro,216,14.928,44.943
+Dubrovnik,Bosnia and Herzegovina,Hydro,216,18.236,42.604
+Villalcampo Ii,Spain,Hydro,216,-1.24,39.208
+Northwind,Belgium,Wind,216,2.9,51.619
+Bolarque Ii Grupo 1,Spain,Hydro,215,-2.829,40.364
+Sisteron,France,Hydro,214,5.921,44.21
+Soverzene,Italy,Hydro,214,12.303,46.208
+Seitevare,Sweden,Hydro,214,18.575,66.976
+Soutelo 2,Spain,Hydro,214,-7.174,42.168
+Trapani C.Le,Italy,Gas,213,12.511,38.016
+Westereems,Netherlands,Wind,213,6.861,53.438
+Hellisheiði,Iceland,Other,213,-21.401,64.037
+Hanasaari B,Finland,Coal,212,24.971,60.184
+Heizkraftwerk 3,Germany,Coal,211,6.879,49.249
+Fadalto,Italy,Hydro,210,12.303,45.977
+Westermost Rough,United Kingdom,Wind,210,0.562,53.098
+Wallsee-Mitterkirchen,Austria,Hydro,210,14.695,48.167
+Salakovac,Bosnia and Herzegovina,Hydro,210,17.837,43.448
+Komorany,Czech Republic,Coal,210,13.572,50.522
+Sievierodonetsk CHP,Ukraine,Coal,210,38.456,48.938
+Augusta C.Le,Italy,Other,210,15.178,37.208
+Hrauneyjafoss,Iceland,Hydro,210,-19.241,64.201
+Pigae Aoos,Greece,Hydro,210,20.842,39.687
+Horns Rev B,Denmark,Wind,209,7.582,55.6
+HPP Stejaru,Romania,Hydro,208,26.103,46.939
+Guillena 1,Spain,Hydro,208,-6.072,37.641
+Roedsand 2,Denmark,Wind,207,11.545,54.523
+Usta,Norway,Hydro,206,8.41,60.574
+South Rhodes,Greece,Other,206,28.019,36.379
+Saheim,Norway,Hydro,206,8.593,59.877
+EC Łódź-3,Poland,Coal,205,19.422,51.798
+Połaniec Zielony Blok,Poland,Other,205,21.34,50.437
+Gennevilliers 1,France,Gas,203,2.3,48.933
+Tunnsjodal,Norway,Hydro,203,12.836,64.704
+KW Kirchlengern,Germany,Gas,202,8.648,52.195
+Trianel Windpark Borkum,Germany,Wind,200,6.467,54.042
+Solaben 3,Spain,Other,200,-5.39,39.226
+Duge,Norway,Hydro,200,6.503,58.666
+Chernihiv,Ukraine,Coal,200,31.26,51.455
+HKW Nord West,Germany,Coal,200,9.438,51.253
+Gerlos,Austria,Hydro,200,11.9,47.234

@@ -221,7 +221,7 @@ const createPainter = (parent, redraw) => {
     // the elements of the canvas have no styles of the page, e.g. of the
     // others of a highlight (which are the ones of the probes)
     const place = (node, css) => node.style.cssText = Object.entries({ all: 'initial', display: 'block', visibility: 'inherit', 'pointer-events': 'none', ...css }).map(([k, v]) => `${k}: ${v} !important`).join('; ');
-    let element, box, rows, single, last = null, entry = null;
+    let element, box, rows, groupsOf, single, own, last = null, entry = null;
 
     // the groups of now in the order they are drawn, the highlighted ones
     // are the last ones (see raise of utils/highlight.js), and their styles
@@ -279,6 +279,18 @@ const createPainter = (parent, redraw) => {
     // the picture lost, e.g. of a phone, is drawn again
     canvas.addEventListener('contextrestored', () => { last = null; again(); });
 
+    // the sides of the item of a row, of a circle with the radius of its highlight
+    const boxOf = row => {
+        const group = groupsOf.find(g => g.rows.has(row));
+        const i = group.shapes.findIndex(item => item[rowOf] === row);
+        const { cx, cy, r, x, y, width, height } = group.shapes[i];
+        if (element != 'circle')
+            return { left: +x, right: +x + +width, top: +y, bottom: +y + +height };
+        const styles = entry && read().find(g => g.group === group)?.styles.find(([signature]) => signature === group.kindOf[i])?.[2];
+        const radius = number(styles?.r, +r);
+        return { left: cx - radius, right: +cx + radius, top: cy - radius, bottom: +cy + radius };
+    };
+
     const painter = {
         parent,
         canvas,
@@ -294,7 +306,9 @@ const createPainter = (parent, redraw) => {
             ({ element, box } = next);
             // (the mark of this draw, of another value of a global another one)
             const { by, highlight, highlightProps } = next.mark;
-            single = highlightProps?.length > 0 && (by.length == 0 || highlight?.mode == 'row');
+            own = by.length == 0 || highlight?.mode == 'row';
+            single = own && highlightProps?.length > 0;
+            groupsOf = next.groups;
             rows = new Set(next.groups.flatMap(g => [...g.rows]));
             last = entry = null;
             // (after the groups, also after new ones)
@@ -304,10 +318,14 @@ const createPainter = (parent, redraw) => {
         // whether a row is drawn here, its highlight is the one of the row
         // (see utils/highlight.js)
         has: row => rows.has(row),
-        // the picture of the highlight of a row, after its classes are set
+        // the picture of the highlight of a row, after its classes are set,
+        // returns the box of its item (its sides in the inner area) if it is
+        // highlighted alone, not with its group, for the distance of the hover
         highlight(row) {
-            entry = single && row && rows.has(row) ? row : null;
+            const marked = own && row && rows.has(row) ? row : null;
+            entry = single ? marked : null;
             painter.paint();
+            return marked && boxOf(marked);
         },
     };
     return painter;

@@ -43,6 +43,41 @@ const view = async (def, data = wide, width = 400) => {
     return { store, view: layout(store, width) };
 };
 
+describe('an inset of a plot', () => {
+    const inset = (more = {}) => pricesAndVolumes({ panels: [
+        { id: 'price', marks: { type: 'line', by: 'country', y: 'price' } },
+        { id: 'volume', title: 'Volumen', inset: 'top-right', width: 0.5, height: 0.5, filter: "@country == 'AT'", marks: { type: 'bar', y: 'volume' }, ...more },
+    ] });
+    test('scales and axes of its own, its shares of the plot area, the panel before it as without it', async () => {
+        const { view: v } = await view(inset());
+        const alone = inset();
+        alone.panels.pop();
+        const { view: without } = await view(alone);
+        expect([v.facets[0].height, v.facets[0].innerWidth, v.facets[0].scales.price.domain()]).toEqual([without.facets[0].height, without.facets[0].innerWidth, without.facets[0].scales.price.domain()]);
+        // 300 x 350 pixels of the plot area
+        expect([v.facets[0].innerHeight, v.facets[0].innerWidth]).toEqual([300, 350]);
+        expect([v.facets[1].height, v.facets[1].width, v.facets[1].rows.length]).toEqual([150, 175, 4]);
+        expect(v.facets[1].axes).toEqual(['x', 'volume']);
+        expect(v.facets[1].scales.volume.domain()[0]).toBe(0);
+        const el = await mount({ def: inset(), data: wide, width: 400 });
+        const box = el.querySelector('.vis-inset');
+        expect([box.style.top, box.style.right]).toEqual(['10px', '10px']);
+        // the labels of its own axes
+        expect(box.querySelectorAll('.vis-axis text').length).toBeGreaterThan(2);
+        expect(errors).toEqual([]);
+    });
+    test('several insets of the panels below each other, each in the one before it', async () => {
+        const def = pricesAndVolumes();
+        const small = corner => ({ inset: corner, marks: { type: 'line', by: 'country', y: 'price' } });
+        def.panels = [def.panels[0], small('top-left'), small('top-right'), def.panels[1], small('top-left')];
+        const { view: v } = await view(def);
+        const { view: without } = await view(pricesAndVolumes());
+        expect(v.facets.filter(f => f.cell.inset).map(f => f.cell.inset.cell.row)).toEqual(['price', 'price', 'volume']);
+        expect(v.facets.filter(f => !f.cell.inset).map(f => [f.height, f.innerHeight])).toEqual(without.facets.map(f => [f.height, f.innerHeight]));
+        expect(validateDef(def)).toEqual([]);
+    });
+});
+
 describe('the layout of panels', () => {
     test('a grid of a row per panel, the plot height split by the weights, the margins in every panel', async () => {
         const { view: v } = await view(pricesAndVolumes());

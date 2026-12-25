@@ -32,7 +32,7 @@ import { similar, pixelsOf } from "@/utils/warn";
 import { quoted, say, suggest } from "@/utils/messages";
 import { parentsOf } from "@/utils/load";
 import { mergeAll } from "@/utils/def";
-import { geoProjection, height as defaultHeight } from "@/schema/defaults";
+import { geoProjection, height as defaultHeight, insetShare, isInset as placed } from "@/schema/defaults";
 
 // the check which runs by itself on a local page after the draw (`check`
 // not given, see localPage of comp/app.js, and checkLater of utils/load.js):
@@ -2251,9 +2251,11 @@ const panelWarnings = (resolved, normalized) => {
     if (listOf(resolved.marks).length > 0 && plot(coord) && !coordsOf.includes(coord))
         out.push(['marks', `the marks of the top level are drawn in the panels of the coordinate system of the chart ('${coord}'), no panel has it: they are marks of the panels`]);
     const ids = panels.map((p, i) => isObject(p) && p.id !== undefined ? p.id : `panel-${i}`);
-    const cellOf = (p, i) => [Number.isInteger(p.row) ? p.row : i, Number.isInteger(p.col) ? p.col : 0];
+    // (an inset is in no cell of the grid)
+    const isInset = panels.map(p => isObject(p) && placed(p.inset));
+    const cellOf = (p, i) => isInset[i] ? [] : [Number.isInteger(p.row) ? p.row : i, Number.isInteger(p.col) ? p.col : 0];
     // (the panels in columns and maps: the categories of the facets are the rows)
-    const many = coordsOf.includes('geo') || panels.some((p, i) => isObject(p) && cellOf(p, i)[1] != cellOf(isObject(panels[0]) ? panels[0] : {}, 0)[1]);
+    const many = coordsOf.includes('geo') || panels.some((p, i) => isObject(p) && !isInset[i] && cellOf(p, i)[1] != cellOf(isObject(panels[0]) ? panels[0] : {}, 0)[1]);
     const other = many ? 'cols' : 'rows';
     if (isObject(facets.by) && facets.by[other] !== undefined)
         out.push([`facets.by.${other}`, `the panels are the ${many ? 'columns' : 'rows'} of the grid, its ${many ? 'rows' : 'columns'} are the categories of a dim, e.g. "by": "${facets.by.cols ?? facets.by.rows}"`]);
@@ -2276,14 +2278,23 @@ const panelWarnings = (resolved, normalized) => {
             out.push([`panels[${i}].height`, `expected a weight above 0, the share of the panel of the height, e.g. 2 of a panel twice as high as one of 1`]);
         if (typeof p.width == 'number' && !(p.width > 0))
             out.push([`panels[${i}].width`, `expected a weight above 0, the share of the column of the width, e.g. 3 of a column three times as wide as one of 1`]);
+        // an inset is over the panel before it, its sizes are shares of the one of that panel
+        if (isInset[i]) {
+            if (!isInset.slice(0, i).includes(false))
+                out.push([`panels[${i}].inset`, `an inset is drawn over the panel before it, this one is the first: put it after the panel it is in`]);
+            ['row', 'col'].filter(k => p[k] !== undefined).forEach(k =>
+                out.push([`panels[${i}].${k}`, `an inset is in no cell of the grid but over the panel before it, its ${k} is ignored`]));
+            ['width', 'height'].filter(k => typeof p[k] == 'number' && p[k] > 1).forEach(k =>
+                out.push([`panels[${i}].${k}`, `the ${k} of an inset is its share of the plot area of the panel it is in, at most 1, e.g. ${insetShare}`]));
+        }
         // the cell of the panel (see translate of utils/language.js) and the
         // weights of its row and its column, the first panel of a cell is drawn
         const [row, col] = cellOf(p, i);
-        const same = panels.findIndex((q, k) => k < i && isObject(q) && cellOf(q, k).join() == [row, col].join());
+        const same = isInset[i] ? -1 : panels.findIndex((q, k) => k < i && isObject(q) && cellOf(q, k).join() == [row, col].join());
         if (same >= 0)
             out.push([`panels[${i}]`, `the cell of row ${row} and column ${col} is the one of panels[${same}], the panel is not drawn`]);
         [['height', 0], ['width', 1]].forEach(([k, at]) => {
-            const w = panels.findIndex((q, m) => m < i && isObject(q) && q[k] !== undefined && cellOf(q, m)[at] == [row, col][at]);
+            const w = isInset[i] ? -1 : panels.findIndex((q, m) => m < i && isObject(q) && !isInset[m] && q[k] !== undefined && cellOf(q, m)[at] == [row, col][at]);
             if (same < 0 && p[k] !== undefined && w >= 0 && JSON.stringify(panels[w][k]) != JSON.stringify(p[k]))
                 out.push([`panels[${i}].${k}`, `the ${k} of the ${at ? 'column' : 'row'} is the one of panels[${w}], ${JSON.stringify(panels[w][k])}, the ${k} of a panel is the one of its ${at ? 'column' : 'row'}`]);
         });

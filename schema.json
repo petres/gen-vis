@@ -2083,6 +2083,17 @@
                     "description": "The column of the panel, from 0 at the left; 0 by default, a cell without a panel is empty.",
                     "minimum": 0
                 },
+                "inset": {
+                    "if": { "type": "array" },
+                    "then": {
+                        "type": "array",
+                        "items": { "type": "number", "minimum": 0, "maximum": 1 },
+                        "minItems": 2,
+                        "maxItems": 2
+                    },
+                    "else": { "enum": ["top-left", "top-right", "bottom-left", "bottom-right"] },
+                    "description": "Draws the panel over the one before it in the list, in this corner of its plot area or at a place of its left upper corner, [x, y] in shares of the plot area (e.g. [0.2, 0]), instead of in a cell of its own, e.g. a zoom of a city in the empty corner of a map; its `width` and `height` are the shares of that plot area then, 0.4 by default."
+                },
                 "height": {
                     "anyOf": [
                         { "type": "number", "exclusiveMinimum": 0 },

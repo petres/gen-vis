@@ -1,24 +1,24 @@
 {
     "firstLoad": {
-        "gzip": 114.7,
-        "brotli": 100.8,
+        "gzip": 115.0,
+        "brotli": 101.1,
         "files": 1
     },
     "parts": {
-        "validate": 50.8,
+        "validate": 51.1,
         "parquet": 18.4,
-        "geo-map": 17.5,
+        "geo-map": 17.6,
         "colors": 8.1,
         "transform-types": 7.3,
         "polar-plot": 6.7,
         "export-svg": 5.4,
         "inside": 3.1,
-        "canvas": 3.8,
+        "canvas": 3.9,
         "more": 4.5,
         "v5": 8.2,
         "export": 3,
-        "panels": 2.6,
-        "facet-hover": 7.1,
+        "panels": 3.0,
+        "facet-hover": 7.4,
         "export.js": 2.4,
         "color-legend": 2.3,
         "raster": 1.5,
@@ -30,7 +30,7 @@
     },
     "otherPart": 3,
     "package": {
-        "packed": 516,
-        "unpacked": 1342
+        "packed": 519,
+        "unpacked": 1350
     }
 }

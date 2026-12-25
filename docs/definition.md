@@ -2599,7 +2599,8 @@ of a scatter plot above its x and y.
 - `mode`: `"point"` shows the row of the point nearest to the pointer
   (within `radius` pixels, 30 by default) instead of the rows of the
   nearest position of the axis (`"position"`, the default), e.g. of a
-  scatter plot or a heatmap, in cartesian and polar charts.
+  scatter plot or a heatmap, in cartesian and polar charts and on maps, e.g.
+  of symbols at `lon` and `lat`, which are no regions.
 - `filter`: the rows with a hover, an expression of the row or the values
   of dims as the ones of [`filter`](#filter), e.g. `{"level": "item"}`. A
   position without rows has no hover, e.g. a region of a map without a
@@ -2639,7 +2640,9 @@ of a scatter plot above its x and y.
   charts.
 - `position`: the hover is beside the marker of the position, of a map the
   center of the region (`marker`, the default), or at the pointer
-  (`pointer`, it moves with it, by the keyboard it is at the marker).
+  (`pointer`, it moves with it, by the keyboard it is at the marker). It is
+  28 pixels away, and 16 pixels beside the highlighted element there, e.g. a
+  large circle or a region, `offset` moves it.
 - `side`: `left`, `right`, `above` or `below` of the position, by default
   the side with more space, or on it (`center`), e.g. in the center of a
   polar chart, and `offset`, `[x, y]` in pixels, e.g. `"side": "above",
@@ -2776,7 +2779,8 @@ cell, below), `height` (a weight, 1 by default: the plot height, `height`
 of the chart, is split by the weights, less the margins of every panel),
 `width` (a weight of the width of panels in columns, 1 by default) and
 `filter` (the rows of the panel, as the `filter` of the chart, e.g. of long
-data with a column of the kind of the value), of maps also `geo` and
+data with a column of the kind of the value), `inset` (a corner of the panel
+before it instead of a cell, [below](#insets)), of maps also `geo` and
 `frame` ([below](#panels-of-maps)). The marks of
 the top level are drawn in every panel, e.g. a rule at a date.
 
@@ -2894,11 +2898,43 @@ categories. `facets.by.cols` does not apply (the check warns). The marks
 of the top level are drawn in every panel, also in the ones
 of another x or y: a line at a date belongs into the panels of the dates.
 
+### Insets
+
+A panel with `inset` is drawn over the panel before it in the list, in a
+corner of its plot area: `"top-left"`, `"top-right"`, `"bottom-left"` or
+`"bottom-right"`, or at a place of it, `[x, y]` of its left upper corner in shares
+of the plot area, e.g. `[0.2, 0]`: a city in the empty corner of the map of its country
+(see [panels of maps](#panels-of-maps)) or the last weeks of a line over its
+empty years:
+
+```json
+{
+    "panels": [
+        { "marks": { "type": "line" } },
+        { "title": "2026", "inset": "top-left", "width": 0.35, "height": 0.4, "filter": "@x >= literal('2026-01-01')", "marks": { "type": "line" } }
+    ]
+}
+```
+
+- `width` and `height` are its shares of that plot area, 0.4 by default
+  (with its axes; its title is above it).
+- It is in no cell of the grid (`row` and `col` do not apply, the check
+  warns) and shares no positions with the other panels: it has its own scales
+  of x and y with their axes. Its colors and the legend are the ones of all
+  panels.
+- Several insets of a panel follow it in the list, each in a corner of its
+  own; with `facets.by` every category has them.
+- Nothing makes room for an inset, the corner should be empty: look at it in
+  a narrow page too. Its class is `vis-inset` (and `vis-inset-top-left`), e.g.
+  for a background, `.vis-inset { background: white; }`.
+
 ### Panels of maps
 
 The panels of a map (`"coord": "geo"`) are maps of its geometry, each with
-its own fit, e.g. the districts of Austria and Vienna zoomed in beside them
-(`data/panels/districts-map.json`):
+its own fit, e.g. the districts of Austria and Vienna zoomed in as an
+[inset](#insets) in the empty corner of the map
+(`data/panels/districts-map.json`), or beside it (`"col": 1, "row": 0`
+instead of the `inset`):
 
 ```json
 {
@@ -2909,8 +2945,8 @@ its own fit, e.g. the districts of Austria and Vienna zoomed in beside them
               "share": { "column": "share", "hover": {}, "legend": {}, "scale": { "type": "sequential", "interpolator": "YlGnBu" } } },
     "marks": { "type": "region", "by": "district", "fill": "share", "stroke": "white" },
     "panels": [
-        { "id": "austria", "title": "Österreich", "width": 2 },
-        { "id": "wien", "title": "Wien", "col": 1, "row": 0, "filter": { "land": "Wien" }, "geo": { "fit": "data" }, "frame": true }
+        { "id": "austria" },
+        { "id": "wien", "title": "Wien", "inset": [0.1, 0.04], "width": 0.23, "height": 0.36, "filter": { "land": "Wien" }, "geo": { "fit": "data" }, "frame": true }
     ]
 }
 ```
@@ -2926,7 +2962,9 @@ its own fit, e.g. the districts of Austria and Vienna zoomed in beside them
   a panel replaces the one of the chart as a whole.
 - `frame` of a panel draws a rectangle around the features of its fit (3
   pixels around their extent) on the other panels, above their marks, e.g.
-  the part of the map of a zoom on the whole map: `true` or the attributes
+  the part of the map of a zoom on the whole map; an [inset](#insets) has it
+  around its own features too, so it does not look like a part of the map
+  below it: `true` or the attributes
   of the rectangle, e.g. `{ "stroke": "#C00", "stroke-dasharray": "3 2" }`
   (`#333` of a width of 1 by default, its class is `vis-geo-frame`). The
   check warns of a frame of a panel which shows the section of the chart (no

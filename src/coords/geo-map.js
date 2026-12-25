@@ -11,6 +11,7 @@ import { named } from "@/utils/registry";
 import { rect, placeLine } from "@/coords/hover";
 import markTypes, { featureByKey } from "@/marks/geo";
 import { labelSize } from "@/marks/elements";
+import { evaluate } from "@/utils/expr";
 import { isObject } from "@/utils/values";
 import { warnOnce } from "@/utils/warn";
 import { geoKey, geoName, geoProjection } from "@/schema/defaults";
@@ -399,7 +400,8 @@ const fitLabels = (items, mark, x, y, placeOf, ctx) => {
 // the frames of the panels with a `frame` in the other panels of a map
 // (`cell.frames`, see cells of utils/panels.js): a rectangle around the
 // features the panel is fitted to, in the projection of this one, e.g. of
-// Vienna on the map of Austria beside its zoom, above the marks; `frame`
+// Vienna on the map of Austria beside its zoom, also around the ones of an
+// inset with one, above the marks; `frame`
 // is true or the attributes of the rectangle, e.g. { "stroke": "#C00" }
 const frames = ctx => (ctx.cell?.frames ?? []).flatMap(({ panel, rows }) => {
     const keys = fitKeys(ctx.store, geoOf(ctx.store, panel), rows);
@@ -457,6 +459,17 @@ export default {
             return key === null ? null : { key };
         },
 
+        // the position of the symbol of a row, at the `lon` and `lat` of the
+        // first mark with them, of the hover of the nearest point, else the
+        // place of the label of its region
+        point(ctx, row, names) {
+            const props = ctx.marks.map(m => m.props).find(p => p?.lon !== undefined && p.lat !== undefined);
+            const f = props ? null : featureByKey(ctx.store.geo, row[names.h]);
+            const place = f && labelPlace(ctx, f);
+            const at = props ? visiblePoint(ctx.projection, ['lon', 'lat'].map(k => Number(evaluate(props[k], { ...ctx.scope, ...row })))) : place && [place.x, place.y];
+            return at ?? [NaN, NaN];
+        },
+
         // no line, the hover is beside the center of the region, the place
         // of its label (in it, unlike the centroid, e.g. of a C)
         marker(ctx, key, names, line) {
@@ -468,8 +481,11 @@ export default {
         },
 
         // the name of the props of the region, of the feature (`name` of the
-        // geometry, the property "name" by default) or its key
+        // geometry, the property "name" by default) or its key, none of a
+        // symbol of a map without a `join`
         title(ctx, key, names) {
+            if (names.h === undefined)
+                return '';
             const f = featureByKey(ctx.store.geo, key);
             const property = (ctx.store.def.geo.name ?? geoName).replace(/^properties\./, '');
             // the name of the category if it has one of its own, not the key

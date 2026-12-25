@@ -1,0 +1,36 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "municipalities.csv",
+    "title": "Every third municipality of Austria shrank while the country grew by 6%",
+    "subtitle": "change of the population from 1 January 2016 to 1 January 2026 by municipality, Vienna by district, in %",
+    "source": "Statistik Austria, population at the beginning of the year (CC BY 4.0); boundaries: Statistik Austria",
+    "height": "=@totalWidth * 0.5",
+    "coord": "geo",
+    "geo": {
+        "data": "../geo/austria-municipalities.json",
+        "object": "municipalities",
+        "join": "id",
+        "projection": {"type": "conicConformal", "parallels": [46, 49]}
+    },
+    "transform": {"type": "calc", "as": "vienna", "expr": "=@id >= 90000"},
+    "dims": {
+        "id": {"column": "id", "type": "categorical"},
+        "vienna": "vienna",
+        "pop2016": {"column": "pop2016", "name": "2016", "format": ",.0f"},
+        "pop2026": {"column": "pop2026", "name": "2026", "format": ",.0f"},
+        "change": {
+            "column": "change", "name": "Change, %", "format": "+,.1f", "domain": [-10, -5, 0, 5, 10, 20],
+            "scale": {"type": "threshold", "range": ["#B2182B", "#E58368", "#FBD9C8", "#D6E7F1", "#92C5DE", "#4393C3", "#1B5A96"]},
+            "legend": {"classes": true, "format": "d"}
+        }
+    },
+    "marks": [
+        {"type": "region", "by": "id", "fill": "change", "stroke": "white", "stroke-width": 0.2, "highlight": {"stroke": "#222", "stroke-width": 1.2}},
+        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.2}
+    ],
+    "panels": [
+        {"id": "austria"},
+        {"id": "vienna", "title": "Vienna", "inset": [0.1, 0.04], "width": 0.23, "height": 0.36, "filter": "@vienna", "geo": {"fit": "data"}, "frame": true}
+    ],
+    "hover": {"columns": ["pop2016", "pop2026", "change"]}
+}

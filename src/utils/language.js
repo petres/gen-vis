@@ -7,7 +7,7 @@ import { categoryKeys, hasCategories, isCategorical, isContinuous, isLogType } f
 import { defaults as markDefaults } from '@/marks/defaults';
 import { fieldOf, globalOf, template, templateKeys } from '@/utils/templates';
 import { coordOf, dimsCoord, kindOf, markAliases, panelCoord, typeOf } from '@/marks/names';
-import { panelAxisTitles } from '@/schema/defaults';
+import { isInset as placed, panelAxisTitles } from '@/schema/defaults';
 import { channelsOf, isPixelName, isStackField, refDim, refOf, refParts } from '@/utils/channels';
 import { fail } from '@/utils/messages';
 import { channelKeys, colorChannels, markOptions as markKeys, ownKeys, positionChannels, sizeChannels } from '@/marks/keys';
@@ -1169,6 +1169,9 @@ const typedDims = (def, typed) => {
     return { ...def, dims };
 };
 
+// the panels are in more than one column (an inset is in none)
+const inColumns = cols => new Set(cols.filter(c => c !== undefined)).size > 1;
+
 const translated = raw => {
     // (compileStrings makes new objects and lists of all parts, `raw` is not changed)
     const def = compileStrings(raw);
@@ -1210,8 +1213,11 @@ const translated = raw => {
     // the panels are the rows of a grid of facets, of the dim of the facets its
     // columns, of panels in columns (not of maps) its rows, see panelFacets
     const panelList = Array.isArray(def.panels) ? def.panels.map((p, i) => [p, i]).filter(([p]) => isObject(p)) : [];
-    const cols = panelList.map(([p]) => Number.isInteger(p.col) ? p.col : 0);
-    const facets = panelList.length > 0 ? panelFacets(facetsOf(def.facets), panelList.some(([p]) => panelCoord(def, p) == 'geo') || cols.some(c => c != cols[0])) : facetsOf(def.facets);
+    // (an inset, over the panel before it, is in no cell of the grid: a row
+    // and a column of its own, so it shares no scale with the others)
+    const isInset = panelList.map(([p], k) => placed(p.inset) && panelList.slice(0, k).some(([q]) => !placed(q.inset)));
+    const cols = panelList.map(([p], k) => isInset[k] ? undefined : Number.isInteger(p.col) ? p.col : 0);
+    const facets = panelList.length > 0 ? panelFacets(facetsOf(def.facets), panelList.some(([p]) => panelCoord(def, p) == 'geo') || inColumns(cols)) : facetsOf(def.facets);
     const rawMarks = def.marks === undefined ? [] : [def.marks].flat();
     const listOf = v => v === undefined || v === null ? [] : [v].flat();
     const allMarks = [...rawMarks, ...panelList.flatMap(([p]) => listOf(p.marks))];
@@ -1282,23 +1288,23 @@ const translated = raw => {
     // their vertical value dim, the ones of a column their horizontal one,
     // the first one of their marks (see valueDim), y and x by default (no
     // `h`, the horizontal dim of the chart)
-    const rows = panelList.map(([p, i]) => Number.isInteger(p.row) ? p.row : i);
+    const rows = panelList.map(([p, i], k) => isInset[k] ? undefined : Number.isInteger(p.row) ? p.row : i);
     // (a map has none)
     const maps = panelList.map(([p]) => panelCoord(out, p) == 'geo');
     const owned = panelList.map(([p], k) => ['y', 'x'].map(c => maps[k] ? undefined : valueDim(listOf(p.marks), dims, c)));
     // (a horizontal dim of their own only of panels in more than one column,
     // the one of the chart else, as of 5.2; a panel without a dim of its own
     // takes the one of its row or column only without the dim y or x)
-    const grid = cols.some(c => c != cols[0]);
-    const shared = (k, at, c) => owned[k][c] ?? (dims[c ? 'x' : 'y'] ? undefined : owned.find((o, j) => at[j] == at[k] && o[c])?.[c]);
+    const grid = inColumns(cols);
+    const shared = (k, at, c) => owned[k][c] ?? (at[k] === undefined ? undefined : dims[c ? 'x' : 'y'] ? undefined : owned.find((o, j) => at[j] == at[k] && o[c])?.[c]);
     const panels = panelList.map(([p, i], k) => {
-        const [v, h] = maps[k] ? [] : [shared(k, rows, 0) ?? 'y', grid ? shared(k, cols, 1) : undefined];
+        const [v, h] = maps[k] ? [] : [shared(k, rows, 0) ?? 'y', grid || isInset[k] ? shared(k, cols, 1) : undefined];
         listOf(p.marks).forEach((m, j) => {
             // (a single mark, not a list, is the one of `marks`, as of the top level)
             const path = Array.isArray(p.marks) ? `panels[${i}].marks[${j}]` : `panels[${i}].marks`;
             marks.push({ ...mark(m, marks.length, dims, coordAt(m), stacks, used, implicit, panelBases[k], globals, path, v, h, listOf(p.marks), open), panel: k, path });
         });
-        return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, width: p.width, filter: p.filter, v, h, row: rows[k], col: cols[k],
+        return { id: p.id ?? `panel-${i}`, title: p.title, height: p.height, width: p.width, filter: p.filter, v, h, row: rows[k], col: cols[k], ...(isInset[k] ? { inset: p.inset } : {}),
             zero: [], path: `panels[${i}]`, coord: p.coord, geo: p.geo, frame: p.frame };
     });
     if (panels.length > 0) {

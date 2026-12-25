@@ -1,4 +1,4 @@
-<div class="vis" data-vis="N">
+<div class="vis" data-global-unit="twh" data-vis="N">
 <style>
 </style>
 <div class="vis-header">
@@ -6,6 +6,19 @@
 <div class="vis-subtitle">gross electricity production of the EU-27 by source, in TWh</div>
 </div>
 <div class="vis-controls">
+<div class="vis-control" data-id="unit">
+<div class="vis-control-title" id="gen-vis-control-N-unit-title">Values:</div>
+<div aria-labelledby="gen-vis-control-N-unit-title" class="vis-radio" role="radiogroup">
+<div data-id="twh">
+<input checked="" id="gen-vis-control-N-unit-twh" name="gen-vis-control-N-unit" type="radio" value="twh">
+<label for="gen-vis-control-N-unit-twh">TWh</label>
+</div>
+<div data-id="share">
+<input id="gen-vis-control-N-unit-share" name="gen-vis-control-N-unit" type="radio" value="share">
+<label for="gen-vis-control-N-unit-share">Shares</label>
+</div>
+</div>
+</div>
 </div>
 <div class="vis-legends">
 <div class="vis-legend" data-dim="source">
@@ -194,7 +207,7 @@
 <span hidden="" id="gen-vis-facet-N-subtitle">gross electricity production of the EU-27 by source, in TWh</span>
 <span hidden="" id="gen-vis-facet-N-keys">The arrow keys show the values of the positions and rows, enter selects them, escape hides them.</span>
 <div aria-live="off" style="transform: translate(344.885px, 153px); position: absolute; top: 0px; left: 0px; z-index: 1;">
-<div class="vis-hover" style="left: 20px; transform: translate(0, -50%);">
+<div class="vis-hover" style="left: 28px; transform: translate(0, -50%);">
 <div class="vis-hover-title">2004</div>
 <table class="vis-hover-entries">
 <tr class="vis-hover-entry" data-source="Coal">

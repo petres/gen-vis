@@ -471,7 +471,8 @@ const layoutGeometry = (store, parts, env, scope) => {
     };
     const given = Object.fromEntries(['top', 'right', 'bottom', 'left'].map(k =>
         [k, side(def.margins?.[k]) ?? env.styleMargins?.[k] ?? side(marginDefaults[k]) ?? 'auto']));
-    const auto = Object.values(given).includes('auto');
+    // (the ones of an inset are always its own, see margins of utils/panels.js)
+    const auto = Object.values(given).includes('auto') || Boolean(def.facets?.panels?.some(p => p.inset));
     const grid = faceted ? gridOf(def) : null;
     // (at least one column, e.g. of 0 or of an expression without a number);
     // with `minWidth`, the least width of a facet, fewer columns if they do

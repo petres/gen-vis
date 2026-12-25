@@ -192,23 +192,23 @@ The features the entries show:
 | marks: area | area (stack), band (y0), radar, polar-year (innerRadius) |
 | marks: point, label, text, rule, tick, rect, cell | bubbles, lollipop, dumbbell, boxplot, ranks; growth, dodged, bars, pie, ranks; line, slope, likert, choropleth, log; arrows, waterfall, errorbars; bullet, boxplot; stacked-p; heatmap, calendar, stripes |
 | marks: arc | donut, pie |
-| marks: base, region, mesh | symbol-map, europe; choropleth, districts, europe, panels-map; districts, panels-map |
+| marks: base, region, mesh | symbol-map, europe; choropleth, districts, europe, panels-map, municipalities-map; districts, panels-map, municipalities-map |
 | marks: `svg:` elements | groups (`svg:line`) |
 | stack, dodge, diverging stack | balance, area, donut, pie, panels-prices; dodged, errorbars; likert |
 | select, spread of texts | line, slope, log, facet-lines, dumbbell, boxplot, panels-latest |
 | transforms | index (line, growth), rolling (columns), aggregate (heatmap, boxplot, dumbbell, slope), bin (histogram, density, marginal, limits), calc, cumulative, window, fold, filter, format, random, regression, share, lookup (radar), year, align, mean (polar-year), rank (ranks) |
-| controls | radio (line, log (the type of the scale), districts (the language), mixins, europe, groups, radar, polar-year), select (donut, symbol-map, polar-year), slider (growth, pie, europe, radar) |
+| controls | radio (line, area (TWh or shares), log (the type of the scale), districts (the language), mixins, europe, groups, radar, polar-year), select (donut, polar-year), slider (growth, pie, europe, radar) |
 | globals and templates | line, donut, growth, pie, radar, polar-year, groups (`{group:name}`) |
 | transition | growth, pie, stacked-p |
 | parents and mixins | mixins (a list of four), europe, groups (a parent of a parent), radar, polar-year |
-| coords | cartesian; polar: donut, pie, radar, polar-year; geo: choropleth, symbol-map, districts, europe, panels-map |
+| coords | cartesian; polar: donut, pie, radar, polar-year; geo: choropleth, symbol-map (`mode: point` of the hover), districts, europe, panels-map, municipalities-map |
 | facets | grid (cols × rows, scales per row), facet-lines, density, stacked-p, pie, mixins, panels (× panels) |
-| panels | panels, panels-prices, panels-latest, marginal (grid), panels-map (maps), histogram |
+| panels | panels, panels-prices, panels-latest, marginal (grid), panels-map (maps), histogram; `inset`: panels-map, municipalities-map |
 | hover | position (default), point (bubbles, boxplot, trend, calendar, heatmap), cross (trend), box false and area facet (growth, groups), at the pointer (radar), center (polar-year), filter (histogram, likert), value false (pyramid, likert, waterfall, calendar), total (area), empty (europe) |
 | highlight, others | growth, groups (mode row), ranks, line, slope, facet-lines, stacked-p, radar, choropleth, districts, panels-map |
 | legends | categories (most), symbols (errorbars, likert, mixins), a color bar (choropleth, heatmap, calendar, panels-map), missing (europe), position and orientation (radar, groups), classes (districts), onlyData (donut), values of a color bar (stripes) |
 | marks at values (the annotations of 5) | rule (bubbles, trend, limits with labels outside, arrows, gaps), rect (band), text (stacked-p, gaps), point (gaps), in panels (panels-prices) |
-| scales | band, sqrt (bubbles, symbol-map), log (log, bubbles), sequential (heatmap, calendar, choropleth, panels-map), sequentialSqrt (europe), diverging (stripes, reversed), threshold (groups; districts, of a diverging scheme), utc (polar-year), a fixed domain with `clip` (ranks), reverse (ranks, stripes), order by a dim (bars, heatmap, growth), groups and step (groups) |
+| scales | band, sqrt (bubbles, symbol-map), log (log, bubbles), sequential (heatmap, calendar, choropleth, panels-map), sequentialSqrt (europe), diverging (stripes, reversed), threshold (groups, municipalities-map; districts, of a diverging scheme), utc (polar-year), a fixed domain with `clip` (ranks), reverse (ranks, stripes), order by a dim (bars, heatmap, growth), groups and step (groups) |
 | dates | interval (columns, panels, panels-prices, panels-latest), parse (columns, heatmap), date dims (arrows, band, calendar, gaps), `nice` (gaps: `"10 years"`, panels-latest: `"year"`), labels between periods (columns; curved around a circle, polar-year) |
 | axes | at (balance), top (slope, growth), fixed values and labels (calendar, heatmap, balance), titles (bubbles, trend, marginal, panels-prices), angular and radial (radar, polar-year) |
 | data | CSV (all), parquet (polar-year), rows of a mark (arrows), a lookup file (radar) |

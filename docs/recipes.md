@@ -124,11 +124,11 @@ two rich outliers do not squeeze the others.
             "axis": {"values": [50, 75, 100, 150, 200, 300], "title": {"name": "GDP per capita 2015, in PPS, EU = 100"}}},
         "y": {"column": "growth", "name": "Growth", "format": ".1f", "grid": true, "pad": 0.08, "axis": {"title": {"name": "Real GDP per capita, growth per year, %"}}},
         "pop": {"column": "pop", "name": "Population, m", "format": ",.1f", "zero": true, "hover": {}, "scale": {"type": "sqrt", "range": [0, 26]}},
-        "country": {"column": "country", "fromData": false, "hover": {}, "legend": false},
+        "country": {"column": "country", "fromData": false, "legend": false},
         "group": {"column": "group", "legend": {}, "categories": {
             "below": {"name": "below the EU average of 2015", "color": "#C3423F"}, "above": {"name": "above it", "color": "#1E4F77"}}}
     },
-    "hover": {"mode": "point"},
+    "hover": {"mode": "point", "title": "{country}", "columns": ["x", "y", "pop"]},
     "marks": [
         {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5},
         {"type": "label", "filter": "@pop > 60 or @growth > 3.7 or @country == 'Romania' or @country == 'Luxembourg' or @country == 'Italy'",

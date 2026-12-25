@@ -95,6 +95,32 @@ describe('the numbers of the famous charts', () => {
     });
 });
 
+describe('the numbers of the maps', () => {
+    test('municipalities: every third one shrank, Austria grew by 6%', async () => {
+        const data = (await rows('data/maps/municipalities.csv')).map(r => ({ ...r, id: Number(r.id), change: Number(r.change) }));
+        const [before, after] = [sum(data, r => r.pop2016), sum(data, r => r.pop2026)];
+        const outside = data.filter(r => r.id < 90000);
+        expect([data.length, outside.length, outside.filter(r => Number(r.pop2026) < Number(r.pop2016)).length]).toEqual([2114, 2091, 705]);
+        expect([before, after, Math.round(100*(after/before - 1))]).toEqual([8700471, 9215956, 6]);
+        expect(data.every(r => Math.abs(r.change - 100*(r.pop2026/r.pop2016 - 1)) < 0.06)).toBe(true);
+        expect(text('data/maps/municipalities.json')).toContain('Every third municipality of Austria shrank while the country grew by 6%');
+        // every one is on the map
+        const { objects } = JSON.parse(readFileSync(`${root}/data/geo/austria-municipalities.json`, 'utf8'));
+        expect(new Set(objects.municipalities.geometries.map(g => Number(g.properties.id ?? g.id)))).toEqual(new Set(data.map(r => r.id)));
+    });
+
+    test('power plants: coal in Poland, uranium in France, water in Norway', async () => {
+        const data = await rows('data/maps/power-plants.csv');
+        const share = (country, fuel) => {
+            const all = data.filter(r => r.country == country);
+            return Math.round(100*sum(all.filter(r => r.fuel == fuel), r => r.mw)/sum(all, r => r.mw));
+        };
+        expect([data.length, Math.min(...data.map(r => Number(r.mw))) >= 200]).toEqual([815, true]);
+        expect([share('Poland', 'Coal'), share('France', 'Nuclear'), share('Norway', 'Hydro'), share('Austria', 'Hydro')]).toEqual([90, 73, 93, 72]);
+        expect(text('data/maps/power-plants.json')).toContain('Coal in Poland, uranium in France, water in Norway and the Alps');
+    });
+});
+
 describe('the numbers of the examples of many rows', () => {
     test('stars', async () => {
         const data = await rows('data/large/stars.parquet');

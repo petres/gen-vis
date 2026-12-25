@@ -4,7 +4,7 @@
     "title": "In Wien-Neubau hat fast jede:r Zweite einen Hochschulabschluss",
     "subtitle": "Anteil der Personen ab 15 Jahren mit tertiärem Abschluss nach politischem Bezirk, Wien nach Gemeindebezirk, 2024, in %",
     "source": "Q: Statistik Austria, Abgestimmte Erwerbsstatistik 2024 (CC BY 4.0); Grenzen: Statistik Austria",
-    "height": 300,
+    "height": "=@totalWidth * 0.5",
     "locale": { "base": "de" },
     "coord": "geo",
     "geo": {
@@ -28,8 +28,8 @@
         { "type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.4 }
     ],
     "panels": [
-        { "id": "austria", "title": "Österreich", "width": 2 },
-        { "id": "wien", "title": "Wien", "row": 0, "col": 1, "filter": { "land": "Wien" }, "geo": { "fit": "data" },
+        { "id": "austria" },
+        { "id": "wien", "title": "Wien", "inset": [0.1, 0.04], "width": 0.23, "height": 0.36, "filter": { "land": "Wien" }, "geo": { "fit": "data" },
           "frame": true, "marks": { "type": "text", "by": "district", "text": "@name", "font-size": 9, "fill": "#222", "halo": true, "fit": true, "overlap": false } }
     ],
     "hover": { "columns": [] }

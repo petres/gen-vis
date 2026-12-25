@@ -27,11 +27,12 @@ const hoverDom = (ctx, store, marker, facet, o) => {
     const coord = ctx.coord;
     // the hover needs the dims of the positions and of the values,
     // of a coordinate system with `values` of the hover only the ones
-    // of the values, e.g. of a pie without rings, all rows are one position
+    // of the values, e.g. of a pie without rings, all rows are one position,
+    // or of points of their own, e.g. the symbols of a map without a `join`
     // (`"hover": false` or null of the definition switches it off, a
     // click still selects the rows under the pointer)
     const names = ctx.axis;
-    const located = Boolean(names.v && (names.h || coord.hover.values));
+    const located = Boolean(names.v && (names.h || coord.hover.values || (store.def.hover?.mode == 'point' && coord.hover.point)));
     const keyboard = located && store.def.hover !== false && store.def.hover !== null;
     if (!located)
         return { keyboard, area: null };

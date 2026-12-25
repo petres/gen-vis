@@ -36,6 +36,13 @@ Eurostat, © EuroGeographics for the administrative boundaries, see the
   are the ones of the districts, simplified with mapshaper (about 300 m,
   in Vienna 20 m, so its inner districts keep their shapes in a zoom of
   Vienna), for `data/panels/districts-map.json`.
+- `austria-municipalities.json`: the Gemeinden of Austria with Vienna as its
+  23 Gemeindebezirke, of the same source and day as
+  `austria-districts-wien.json` (`OGDEXT_GEM_1`, 1 January 2026, CC BY 4.0,
+  downloaded 25 December 2026), objects `municipalities` (2,114, ids of five
+  digits, property `name`) and `states` (for their borders, without ids),
+  simplified with mapshaper (350 m, in Vienna 30 m), for
+  `data/maps/municipalities.json`.
 - `world.json`: the countries (1:110 million), object `countries`, the ids
   are ISO codes of two letters (Kosovo, Northern Cyprus and Somaliland
   without one), French Guiana (`GF`) and Svalbard (`SJ`) are features of

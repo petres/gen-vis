@@ -25,3 +25,9 @@ export const geoProjection = 'mercator';
 // the titles of the axes of panels (`facets.panels`) only at the outer
 // facets, the ones of other facets in all (`facets.axisTitles`)
 export const panelAxisTitles = 'outer';
+// the corners of an inset (`inset` of a panel) and its share of the plot
+// area it is in (its `width` and `height`)
+export const insets = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+// (also a place, [x, y] of its left upper corner in shares of the plot area)
+export const isInset = v => insets.includes(v) || (Array.isArray(v) && v.length == 2 && v.every(Number.isFinite));
+export const insetShare = 0.4;

@@ -255,13 +255,15 @@ const createFacet = (vis, initial, ruler = null) => {
 
     // the highlight of the elements of the categories of a row, e.g. of
     // an entry of a legend, null ends it, see utils/draw.js, without one
-    // the one of the page, see the prop highlight of app.js
+    // the one of the page, see the prop highlight of app.js; returns the
+    // boxes of the highlighted items on a canvas
     const highlightEntry = dataEntry => {
         const entry = dataEntry ?? store.highlighted ?? null;
         shown = dataEntry;
         highlight?.(entry);
-        painters.forEach(p => p.highlight(entry));
+        const boxes = painters.map(p => p.highlight(entry)).filter(Boolean);
         vis.markLegends?.(entry);
+        return boxes;
     };
 
     // a draw of the same facet again, of a mark which a canvas does not draw

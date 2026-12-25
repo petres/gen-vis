@@ -13,13 +13,14 @@ import { allStacks, axisNames } from "@/layout";
 import { refDim } from "@/utils/channels";
 import { panelCoord } from "@/marks/names";
 import { placeBand, placeLine } from "@/coords/hover";
-import { height as defaultHeight } from "@/schema/defaults";
+import { height as defaultHeight, insetShare } from "@/schema/defaults";
 
 // the numbers of the rows and the columns of the grid of the panels and the
 // indexes of the row and the column of a panel (`at`): of their `row` and
 // `col` (see translate of utils/language.js) in the order of their values
+// (without the insets, which are over the panel before them)
 const shapeOf = panels => {
-    const sorted = k => [...new Set(panels.map(p => p[k]))].sort((a, b) => a - b);
+    const sorted = k => [...new Set(panels.filter(p => !p.inset).map(p => p[k]))].sort((a, b) => a - b);
     const [rows, cols] = [sorted('row'), sorted('col')];
     return { rows: rows.length, cols: cols.length, at: p => [rows.indexOf(p.row), cols.indexOf(p.col)] };
 };
@@ -38,7 +39,8 @@ const indexes = n => [...Array(n).keys()];
  * its panel. Of cartesian charts and maps: the panels of a map are maps of
  * its geometry, each with its title above it (as in columns) and all rows
  * of its `filter`, a cell knows the rows of the panels with a `frame`
- * (`cell.frames`, their index and rows, see frames of coords/geo-map.js).
+ * (`cell.frames`, their index and rows, see frames of coords/geo-map.js),
+ * of an inset with one also itself.
  */
 const cells = (store, groups, columns, blocks, panels, scope) => {
     const other = panels.map(p => panelCoord(store.def, p)).find(c => c != 'cartesian' && c != 'geo');
@@ -46,17 +48,17 @@ const cells = (store, groups, columns, blocks, panels, scope) => {
         throw new Error(`panels: the panels are plots of a cartesian chart or maps, not of the coordinate system '${other}'`);
     const shape = shapeOf(panels);
     const isMap = p => panelCoord(store.def, p) == 'geo';
-    const many = shape.cols > 1 || panels.some(isMap);
+    const many = shape.cols > 1 || panels.some(p => !p.inset && isMap(p));
     // (of panels in columns all rows, without a dim of the facets)
     const list = many ? indexes(shape.cols).map(() => ({})) : columns;
     const all = many ? [...groups.values()].flat() : null;
     const out = (many && blocks || [null]).flatMap((b, bi) => indexes(shape.rows).flatMap(ri => list.map((c, ci) => {
         // (the first panel of a cell, the check warns of others)
-        const k = panels.findIndex(p => shape.at(p)[0] == ri && (!many || shape.at(p)[1] == ci));
+        const k = panels.findIndex(p => !p.inset && shape.at(p)[0] == ri && (!many || shape.at(p)[1] == ci));
         const p = panels[k];
         const group = JSON.stringify([b?.key ?? '', c.key ?? '']);
         const cell = { row: b ? b.key : p?.id, col: b ? p?.id : many ? ci : c.key, rowName: b ? (ri == 0 ? b.name : '') : many ? undefined : p?.title, colName: c.name,
-            rowIndex: bi*shape.rows + ri, colIndex: ci, rows: (b ? blocks.length : 1)*shape.rows, cols: list.length, part: ri, panel: p ? k : undefined };
+            rowIndex: bi*shape.rows + ri, colIndex: ci, rows: (b ? blocks.length : 1)*shape.rows, cols: list.length, part: ri, panel: p ? k : undefined, block: b !== null };
         const id = b ? [b.key, ri] : [ri];
         return !p ? { key: JSON.stringify([...id, ci]), rows: [], empty: true, cell } : {
             key: JSON.stringify([...id, many ? ci : c.key ?? '']),
@@ -69,9 +71,32 @@ const cells = (store, groups, columns, blocks, panels, scope) => {
             cell,
         };
     })));
-    // (of the maps of its category, of rows of the categories of a dim)
+    // the insets of a panel in each of its cells, after all cells: a row and
+    // a column of their own after the ones of the grid (`rowIndex` and
+    // `colIndex`, also of their margins), the cell they are in (`inset`)
+    const grid = out.length;
+    panels.forEach((p, k) => {
+        if (!p.inset)
+            return;
+        const host = panels.findLastIndex((q, j) => j < k && !q.inset);
+        out.slice(0, grid).filter(e => e.cell.panel === host).forEach(e => {
+            const n = out.length - grid;
+            out.push({
+                ...e,
+                key: JSON.stringify([e.key, k]),
+                panel: p,
+                name: p.title,
+                titled: p.title !== undefined && p.title !== null && p.title !== '',
+                rows: filterRows((e.cell.block ? null : all) ?? groups.get(e.group) ?? [], p.filter, store.def.dims, scope, { columns: store.columns, path: `${p.path}.filter`, unknown: unknownOf(store) }),
+                cell: { ...e.cell, ...(e.cell.block ? { col: p.id } : { row: p.id }), rowIndex: e.cell.rows + n, colIndex: e.cell.cols + n, panel: k, inset: e },
+            });
+        });
+    });
+    // (of the maps of its category, of rows of the categories of a dim; an
+    // inset has the frame around its own features too, e.g. of a city which
+    // is not where it is drawn)
     const maps = out.filter(e => !e.empty && isMap(e.panel));
-    maps.forEach(e => e.cell.frames = maps.filter(o => o !== e && o.panel.frame && o.group == e.group).map(o => ({ panel: o.cell.panel, rows: o.rows })));
+    maps.forEach(e => e.cell.frames = maps.filter(o => (o !== e || o.cell.inset) && o.panel.frame && o.group == e.group).map(o => ({ panel: o.cell.panel, rows: o.rows })));
     return out;
 };
 
@@ -79,7 +104,7 @@ const cells = (store, groups, columns, blocks, panels, scope) => {
 // panels in columns and of maps none (their titles are above them), see the
 // measure of comp/vis.js
 const headers = store => {
-    const panels = store.def.facets.panels;
+    const panels = store.def.facets.panels.filter(p => !p.inset);
     return shapeOf(panels).cols > 1 || panels.some(p => panelCoord(store.def, p) == 'geo') ? [] : panels.map(p => p.title).filter(t => t !== undefined && t !== null && t !== '');
 };
 
@@ -160,17 +185,18 @@ const foreign = (store, ctx) => {
  * panels in columns (`rows` and `cols` of `margins`, see margins). Of rows
  * of the categories of a dim each category has the height of the
  * definition, the plots of a row of the panels the same height in all of
- * them (of the largest margins).
+ * them (of the largest margins). An inset has its shares (`width` and
+ * `height`, `insetShare` by default) of the plot area of the panel it is in.
  */
 const sizes = (store, scope, margins, width, sizing) => {
     const panels = store.def.facets.panels;
     const shape = shapeOf(panels);
     const many = shape.cols > 1;
-    const of = (r, c) => !many ? margins
+    const of = (r, c) => !margins.cols ? margins
         : (({ left, right }, { top, bottom }) => ({ top, right, bottom, left }))(margins.cols?.[c] ?? margins, margins.rows?.[r] ?? margins);
     // the weights of the rows or the columns, of the first panel of one with one
     const weights = (key, at, n) => indexes(n).map(i => {
-        const w = Number(evaluate(panels.find(p => shape.at(p)[at] == i && p[key] !== undefined && p[key] !== null)?.[key], scope));
+        const w = Number(evaluate(panels.find(p => !p.inset && shape.at(p)[at] == i && p[key] !== undefined && p[key] !== null)?.[key], scope));
         return w > 0 ? w : 1;
     });
     const split = (total, ws, edges) => {
@@ -181,9 +207,18 @@ const sizes = (store, scope, margins, width, sizing) => {
     // (the rows of the grid, more than the ones of the panels of rows of categories)
     const edge = r => of(r, 0).top + of(r, 0).bottom;
     const heights = split(sizeOf(store, evaluate(store.def.height, scope), 'height', defaultHeight), weights('height', 0, shape.rows),
-        indexes(shape.rows).map(r => Math.max(...indexes(many && margins.rows ? margins.rows.length/shape.rows : 1).map(b => edge(b*shape.rows + r))))).map(([h]) => Math.round(h));
+        indexes(shape.rows).map(r => Math.max(...indexes(many && margins.rows ? margins.grid/shape.rows : 1).map(b => edge(b*shape.rows + r))))).map(([h]) => Math.round(h));
     const widths = many ? split(width, weights('width', 1, shape.cols), indexes(shape.cols).map(c => of(0, c).left + of(0, c).right)).map(([w, m]) => w + m) : [];
-    return cell => sizing(heights[cell.part] + edge(cell.rowIndex), widths[cell.colIndex], of(cell.rowIndex, cell.colIndex), store.coordOf(panels[cell.panel]));
+    const share = (p, k) => Math.min(1, Math.max(0.05, Number(evaluate(p[k] ?? insetShare, scope)) || insetShare));
+    const sizeOfCell = cell => {
+        const p = panels[cell.panel];
+        const m = of(cell.rowIndex, cell.colIndex);
+        if (!cell.inset)
+            return sizing(heights[cell.part] + m.top + m.bottom, widths[cell.colIndex], m, store.coordOf(p));
+        const { size } = sizeOfCell(cell.inset.cell);
+        return sizing(Math.round(size.innerHeight*share(p, 'height')), Math.round(size.innerWidth*share(p, 'width')), m, store.coordOf(p));
+    };
+    return sizeOfCell;
 };
 
 /**
@@ -196,19 +231,31 @@ const sizes = (store, scope, margins, width, sizing) => {
  */
 const margins = (store, facets, given, texts, stepped) => {
     const shape = shapeOf(store.def.facets.panels);
-    if (shape.cols < 2)
-        return autoMargins(store, facets, given, texts, stepped);
+    const insets = facets.filter(f => f.cell?.inset);
+    const measure = (list, of = given) => autoMargins(store, list, of, texts, stepped);
+    // the margins of the insets after the ones of the rows and the columns of
+    // the grid, measured also of a definition with margins (they are of its plots)
+    const withInsets = (m, rows, cols) => {
+        // (with the room of its frame, 3 pixels around its features and its line)
+        const room = f => f.panel.frame && panelCoord(store.def, f.panel) == 'geo' ? 4 : 0;
+        const own = insets.map(f => Object.fromEntries(Object.entries(measure([f], { top: 'auto', right: 'auto', bottom: 'auto', left: 'auto' })).map(([k, v]) => [k, ['top', 'right', 'bottom', 'left'].includes(k) ? Math.max(v, room(f)) : v])));
+        return { ...m, grid: rows.length, rows: [...rows, ...own], cols: [...cols, ...own] };
+    };
+    if (shape.cols < 2) {
+        const m = measure(facets.filter(f => !f.cell?.inset));
+        return insets.length == 0 ? m : withInsets(m, indexes(facets[0].cell.rows).map(() => m), indexes(facets[0].cell.cols).map(() => m));
+    }
     const hidden = (f, n) => {
         const i = store.dim(n).axis;
         const across = ['left', 'right'].includes(i?.position) ? 'row' : 'col';
         return ['all', across, across == 'row' && 'part'].includes(f.sharing[n]) && f.outer[i?.position] === false && (!i.title || store.def.facets.axisTitles == 'outer');
     };
-    const drawn = facets.filter(f => !f.empty).map(f => ({ ...f, axes: f.axes.filter(n => !hidden(f, n)) }));
+    const drawn = facets.filter(f => !f.empty && !f.cell.inset).map(f => ({ ...f, axes: f.axes.filter(n => !hidden(f, n)) }));
     const of = (key, n, sides) => indexes(n).map(i => {
-        const m = autoMargins(store, drawn.filter(f => f.cell[key] == i), given, texts, stepped);
+        const m = measure(drawn.filter(f => f.cell[key] == i));
         return Object.fromEntries(sides.map(k => [k, m[k]]));
     });
-    return { ...autoMargins(store, drawn, given, texts, stepped), rows: of('rowIndex', facets[0].cell.rows, ['top', 'bottom']), cols: of('colIndex', shape.cols, ['left', 'right']) };
+    return withInsets(measure(drawn), of('rowIndex', facets[0].cell.rows, ['top', 'bottom']), of('colIndex', shape.cols, ['left', 'right']));
 };
 
 // the dim of a panel, with the `zero` of the bars of the panel, e.g. of y of

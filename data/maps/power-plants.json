@@ -1,0 +1,31 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "power-plants.csv",
+    "title": "Coal in Poland, uranium in France, water in Norway and the Alps",
+    "subtitle": "the 815 power plants of 200 megawatts or more in Europe, circle area: capacity; as of 2021 and earlier, some are closed since, e.g. all nuclear ones in Germany",
+    "source": "Global Power Plant Database 1.3 (World Resources Institute, CC BY 4.0); boundaries: © EuroGeographics",
+    "height": "=min(620, @totalWidth * 0.85)",
+    "coord": "geo",
+    "geo": {
+        "data": "../geo/europe.json",
+        "object": "countries",
+        "include": ["AL", "AT", "BA", "BE", "BG", "BY", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "UK", "GR", "HR", "HU", "IE", "IS", "IT", "LI", "LT", "LU", "LV", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SK", "UA"],
+        "fit": ["AL", "AT", "BA", "BE", "BG", "BY", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "UK", "GR", "HR", "HU", "IE", "IS", "IT", "LI", "LT", "LU", "LV", "MD", "ME", "MK", "MT", "NL", "NO", "PL", "RO", "RS", "SE", "SI", "SK", "UA"],
+        "projection": {"type": "conicEquidistant", "rotate": [-15, 0], "parallels": [38, 62]}
+    },
+    "dims": {
+        "lon": "lon",
+        "lat": "lat",
+        "name": {"column": "name", "fromData": false, "legend": false},
+        "country": {"column": "country", "fromData": false, "legend": false},
+        "mw": {"column": "mw", "name": "Megawatts", "format": ",.0f", "zero": true, "scale": {"type": "sqrt", "range": [0, "=max(8, @totalWidth / 50)"]}},
+        "fuel": {"column": "fuel", "legend": {}, "categories": {
+            "Coal": "#3B3F45", "Gas": "#E39A3B", "Nuclear": "#B0408F", "Hydro": "#2F73B8", "Wind": "#4FB39A", "Other": "#A9AFB7"}}
+    },
+    "hover": {"mode": "point", "radius": 20, "title": "{name}, {country}", "columns": ["fuel", "mw"]},
+    "marks": [
+        {"type": "base", "fill": "#ECEEF1", "stroke": "white", "stroke-width": 1},
+        {"type": "point", "by": "fuel", "lon": "lon", "lat": "lat", "r": "mw", "fill": "@color", "fill-opacity": 0.7, "stroke": "white", "stroke-width": 0.5,
+         "highlight": {"mode": "row", "stroke": "#111", "stroke-width": 1.5}, "others": {"fill-opacity": 0.15}}
+    ]
+}

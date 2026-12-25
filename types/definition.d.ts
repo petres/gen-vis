@@ -1880,6 +1880,10 @@ export interface Panel {
      */
     col?: number;
     /**
+     * Draws the panel over the one before it in the list, in this corner of its plot area or at a place of its left upper corner, [x, y] in shares of the plot area (e.g. [0.2, 0]), instead of in a cell of its own, e.g. a zoom of a city in the empty corner of a map; its `width` and `height` are the shares of that plot area then, 0.4 by default.
+     */
+    inset?: [number, number] | ('top-left' | 'top-right' | 'bottom-left' | 'bottom-right');
+    /**
      * The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1.
      */
     height?: number | `=${string}` | `@${string}`;

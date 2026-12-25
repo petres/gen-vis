@@ -1,0 +1,2115 @@
+id,name,pop2016,pop2026,change
+10101,Eisenstadt,14226,16396,15.3
+10201,Rust,1911,1918,0.4
+10301,Breitenbrunn am Neusiedler See,1913,1931,0.9
+10302,Donnerskirchen,1746,1856,6.3
+10303,Großhöflein,2067,2078,0.5
+10304,Hornstein,2914,3329,14.2
+10305,Klingenbach,1246,1196,-4.0
+10306,Leithaprodersdorf,1187,1258,6.0
+10307,Mörbisch am See,2272,2163,-4.8
+10308,Müllendorf,1388,1529,10.2
+10309,Neufeld an der Leitha,3234,3633,12.3
+10310,Oggau am Neusiedler See,1766,1703,-3.6
+10311,Oslip,1250,1303,4.2
+10312,Purbach am Neusiedler See,2835,3128,10.3
+10313,Sankt Margarethen im Burgenland,2661,2705,1.7
+10314,Schützen am Gebirge,1396,1453,4.1
+10315,Siegendorf,2950,3199,8.4
+10316,Steinbrunn,2597,2971,14.4
+10317,Trausdorf an der Wulka,2036,2142,5.2
+10318,Wimpassing an der Leitha,1451,1704,17.4
+10319,Wulkaprodersdorf,1920,1919,-0.1
+10320,Loretto,466,545,17.0
+10321,Stotzing,838,839,0.1
+10322,Zillingtal,925,1052,13.7
+10323,Zagersdorf,1008,1169,16.0
+10401,Bocksdorf,796,800,0.5
+10402,Burgauberg-Neudauberg,1366,1337,-2.1
+10403,Eberau,936,904,-3.4
+10404,Gerersdorf-Sulz,1003,1014,1.1
+10405,Güssing,3660,3534,-3.4
+10406,Güttenbach,891,834,-6.4
+10407,Heiligenbrunn,810,709,-12.5
+10408,Kukmirn,2021,1984,-1.8
+10409,Neuberg im Burgenland,954,935,-2.0
+10410,Neustift bei Güssing,502,432,-13.9
+10411,Olbendorf,1477,1481,0.3
+10412,Ollersdorf im Burgenland,980,959,-2.1
+10413,Sankt Michael im Burgenland,997,1004,0.7
+10414,Stegersbach,2616,2746,5.0
+10415,Stinatz,1341,1188,-11.4
+10416,Strem,919,934,1.6
+10417,Tobaj,1423,1398,-1.8
+10418,Hackerberg,367,383,4.4
+10419,Wörterberg,530,532,0.4
+10420,Großmürbisch,245,224,-8.6
+10421,Inzenhof,341,328,-3.8
+10422,Kleinmürbisch,239,221,-7.5
+10423,Tschanigraben,59,69,16.9
+10424,Heugraben,204,220,7.8
+10425,Rohr im Burgenland,393,358,-8.9
+10426,Bildein,338,354,4.7
+10427,Rauchwart,459,468,2.0
+10428,Moschendorf,399,357,-10.5
+10501,Deutsch Kaltenbrunn,1717,1743,1.5
+10502,Eltendorf,946,891,-5.8
+10503,Heiligenkreuz im Lafnitztal,1244,1247,0.2
+10504,Jennersdorf,4127,4140,0.3
+10505,Minihof-Liebau,1092,1046,-4.2
+10506,Mogersdorf,1154,1141,-1.1
+10507,Neuhaus am Klausenbach,950,873,-8.1
+10508,Rudersdorf,2207,2253,2.1
+10509,Sankt Martin an der Raab,2008,1937,-3.5
+10510,Weichselbaum,729,720,-1.2
+10511,Königsdorf,725,781,7.7
+10512,Mühlgraben,390,376,-3.6
+10601,Draßburg,1184,1264,6.8
+10602,Forchtenstein,2809,2797,-0.4
+10603,Hirm,994,1127,13.4
+10604,Loipersbach im Burgenland,1233,1286,4.3
+10605,Marz,2042,2049,0.3
+10606,Mattersburg,7238,7563,4.5
+10607,Neudörfl,4404,5016,13.9
+10608,Pöttelsdorf,727,760,4.5
+10609,Pöttsching,2890,3036,5.1
+10610,Rohrbach bei Mattersburg,2764,2687,-2.8
+10611,Bad Sauerbrunn,2150,2387,11.0
+10612,Schattendorf,2401,2334,-2.8
+10613,Sieggraben,1269,1239,-2.4
+10614,Sigleß,1186,1161,-2.1
+10615,Wiesen,2745,2751,0.2
+10616,Antau,760,842,10.8
+10617,Baumgarten,876,921,5.1
+10618,Zemendorf-Stöttera,1301,1332,2.4
+10619,Krensdorf,626,624,-0.3
+10701,Andau,2349,2257,-3.9
+10702,Apetlon,1765,1728,-2.1
+10703,Bruckneudorf,2965,3105,4.7
+10704,Deutsch Jahrndorf,611,647,5.9
+10705,Frauenkirchen,2835,2960,4.4
+10706,Gattendorf,1305,1548,18.6
+10707,Gols,3849,3929,2.1
+10708,Halbturn,1882,1849,-1.8
+10709,Illmitz,2359,2308,-2.2
+10710,Jois,1564,1693,8.2
+10711,Kittsee,3000,3898,29.9
+10712,Mönchhof,2283,2176,-4.7
+10713,Neusiedl am See,7820,8867,13.4
+10714,Nickelsdorf,1753,1806,3.0
+10715,Pama,1152,1271,10.3
+10716,Pamhagen,1673,1455,-13.0
+10717,Parndorf,4473,5345,19.5
+10718,Podersdorf am See,2146,2129,-0.8
+10719,Sankt Andrä am Zicksee,1365,1378,1.0
+10720,Tadten,1207,1123,-7.0
+10721,Wallern im Burgenland,1733,1629,-6.0
+10722,Weiden am See,2357,2560,8.6
+10723,Winden am See,1340,1373,2.5
+10724,Zurndorf,2148,2322,8.1
+10725,Neudorf,715,869,21.5
+10726,Potzneusiedl,662,689,4.1
+10727,Edelstal,696,824,18.4
+10801,Deutschkreutz,3102,3151,1.6
+10802,Draßmarkt,1406,1360,-3.3
+10803,Frankenau-Unterpullendorf,1122,1083,-3.5
+10804,Großwarasdorf,1409,1367,-3.0
+10805,Horitschon,1902,1813,-4.7
+10806,Kaisersdorf,629,599,-4.8
+10807,Kobersdorf,1901,1916,0.8
+10808,Lackenbach,1155,1125,-2.6
+10809,Lockenhaus,2037,2046,0.4
+10810,Lutzmannsburg,887,843,-5.0
+10811,Mannersdorf an der Rabnitz,1810,1754,-3.1
+10812,Markt Sankt Martin,1181,1276,8.0
+10813,Neckenmarkt,1676,1656,-1.2
+10814,Neutal,1086,1145,5.4
+10815,Nikitsch,1383,1356,-2.0
+10816,Oberpullendorf,3174,3298,3.9
+10817,Pilgersdorf,1661,1555,-6.4
+10818,Piringsdorf,868,829,-4.5
+10819,Raiding,841,920,9.4
+10820,Ritzing,888,914,2.9
+10821,Steinberg-Dörfl,1307,1312,0.4
+10822,Stoob,1390,1374,-1.2
+10823,Weppersdorf,1798,1878,4.4
+10824,Lackendorf,585,632,8.0
+10825,Unterfrauenhaid,691,638,-7.7
+10826,Unterrabnitz-Schwendgraben,646,612,-5.3
+10827,Weingraben,348,343,-1.4
+10828,Oberloisdorf,809,824,1.9
+10901,Bad Tatzmannsdorf,1515,1658,9.4
+10902,Bernstein,2194,2145,-2.2
+10903,Deutsch Schützen-Eisenberg,1129,1070,-5.2
+10904,Grafenschachen,1260,1259,-0.1
+10905,Großpetersdorf,3480,3585,3.0
+10906,Hannersdorf,757,734,-3.0
+10907,Kemeten,1464,1559,6.5
+10908,Kohfidisch,1459,1419,-2.7
+10909,Litzelsdorf,1164,1137,-2.3
+10910,Loipersdorf-Kitzladen,1309,1350,3.1
+10911,Mariasdorf,1159,1122,-3.2
+10912,Markt Allhau,1874,2054,9.6
+10913,Markt Neuhodis,657,647,-1.5
+10914,Mischendorf,1631,1425,-12.6
+10915,Oberdorf im Burgenland,1000,959,-4.1
+10916,Oberschützen,2430,2499,2.8
+10917,Oberwart,7427,8130,9.5
+10918,Pinkafeld,5650,5881,4.1
+10919,Rechnitz,3121,3014,-3.4
+10920,Riedlingsdorf,1623,1664,2.5
+10921,Rotenturm an der Pinka,1436,1462,1.8
+10922,Schachendorf,769,732,-4.8
+10923,Stadtschlaining,2003,2017,0.7
+10924,Unterkohlstätten,1036,963,-7.0
+10925,Unterwart,920,1015,10.3
+10926,Weiden bei Rechnitz,810,799,-1.4
+10927,Wiesfleck,1130,1197,5.9
+10928,Wolfau,1450,1514,4.4
+10929,Neustift an der Lafnitz,783,829,5.9
+10930,Jabing,742,735,-0.9
+10931,Badersdorf,292,283,-3.1
+10932,Schandorf,281,331,17.8
+20101,Klagenfurt am Wörthersee,99125,105734,6.7
+20201,Villach,61218,66051,7.9
+20302,Dellach,1235,1185,-4.0
+20305,Hermagor-Pressegger See,6838,6930,1.3
+20306,Kirchbach,2662,2455,-7.8
+20307,Kötschach-Mauthen,3460,3316,-4.2
+20316,St. Stefan im Gailtal,1588,1530,-3.7
+20320,Gitschtal,1290,1230,-4.7
+20321,Lesachtal,1363,1264,-7.3
+20402,Ebenthal in Kärnten,7773,8163,5.0
+20403,Feistritz im Rosental,2484,2491,0.3
+20405,Ferlach,7119,7537,5.9
+20409,Grafenstein,2885,3064,6.2
+20412,Keutschach am See,2438,2444,0.2
+20414,Köttmannsdorf,2909,3190,9.7
+20415,Krumpendorf am Wörthersee,3509,3608,2.8
+20416,Ludmannsdorf,1805,1801,-0.2
+20417,Maria Rain,2500,2748,9.9
+20418,Maria Saal,3830,4040,5.5
+20419,Maria Wörth,1545,1636,5.9
+20421,Moosburg,4530,4649,2.6
+20424,Pörtschach am Wörther See,2715,2959,9.0
+20425,Poggersdorf,3142,3384,7.7
+20428,St. Margareten im Rosental,1068,1082,1.3
+20432,Schiefling am Wörthersee,2614,2726,4.3
+20435,Techelsberg am Wörther See,2190,2195,0.2
+20441,Zell,600,587,-2.2
+20442,Magdalensberg,3322,3727,12.2
+20501,Althofen,4772,4976,4.3
+20502,Brückl,2771,2677,-3.4
+20503,Deutsch-Griffen,928,820,-11.6
+20504,Eberstein,1319,1233,-6.5
+20505,Friesach,5010,4830,-3.6
+20506,Glödnitz,815,830,1.8
+20508,Gurk,1273,1152,-9.5
+20509,Guttaring,1442,1520,5.4
+20511,Hüttenberg,1460,1244,-14.8
+20512,Kappel am Krappfeld,2008,1923,-4.2
+20513,Klein St. Paul,1871,1754,-6.3
+20515,Liebenfels,3286,3401,3.5
+20518,Metnitz,2043,1804,-11.7
+20519,Micheldorf,1024,974,-4.9
+20520,Mölbling,1313,1337,1.8
+20523,St. Georgen am Längsee,3687,3599,-2.4
+20527,St. Veit an der Glan,12526,12178,-2.8
+20530,Straßburg,2134,1966,-7.9
+20531,Weitensfeld im Gurktal,2155,1987,-7.8
+20534,Frauenstein,3646,3544,-2.8
+20601,Bad Kleinkirchheim,1691,1623,-4.0
+20602,Baldramsdorf,1827,1827,0.0
+20603,Berg im Drautal,1315,1227,-6.7
+20604,Dellach im Drautal,1625,1604,-1.3
+20605,Großkirchheim,1374,1316,-4.2
+20607,Flattach,1184,1099,-7.2
+20608,Gmünd in Kärnten,2603,2545,-2.2
+20609,Greifenburg,1755,1689,-3.8
+20610,Heiligenblut am Großglockner,1021,947,-7.2
+20611,Irschen,1999,1925,-3.7
+20613,Kleblach-Lind,1180,1143,-3.1
+20616,Lendorf,1732,1804,4.2
+20618,Mallnitz,817,753,-7.8
+20619,Malta,2024,1858,-8.2
+20620,Millstatt am See,3394,3458,1.9
+20622,Mörtschach,807,812,0.6
+20624,Mühldorf,1005,1028,2.3
+20625,Oberdrauburg,1217,1168,-4.0
+20627,Obervellach,2285,2168,-5.1
+20630,Radenthein,5924,5686,-4.0
+20631,Rangersdorf,1737,1692,-2.6
+20632,Rennweg am Katschberg,1758,1640,-6.7
+20633,Sachsenburg,1297,1310,1.0
+20634,Seeboden am Millstätter See,6304,6681,6.0
+20635,Spittal an der Drau,15505,15263,-1.6
+20636,Stall,1606,1483,-7.7
+20637,Steinfeld,2055,1958,-4.7
+20638,Trebesing,1186,1137,-4.1
+20639,Weißensee,749,758,1.2
+20640,Winklern,1212,1179,-2.7
+20642,Krems in Kärnten,1716,1581,-7.9
+20643,Lurnfeld,2575,2672,3.8
+20644,Reißeck,2199,2085,-5.2
+20701,Afritz am See,1433,1480,3.3
+20702,Arnoldstein,7027,7171,2.0
+20703,Arriach,1351,1315,-2.7
+20705,Bad Bleiberg,2332,2109,-9.6
+20707,Feistritz an der Gail,615,649,5.5
+20708,Feld am See,1124,1050,-6.6
+20710,Ferndorf,2187,2020,-7.6
+20711,Finkenstein am Faaker See,8803,9591,9.0
+20712,Fresach,1250,1233,-1.4
+20713,Hohenthurn,847,880,3.9
+20719,Nötsch im Gailtal,2224,2358,6.0
+20720,Paternion,5876,5762,-1.9
+20721,Rosegg,1802,1925,6.8
+20722,St. Jakob im Rosental,4250,4325,1.8
+20723,Stockenboi,1618,1550,-4.2
+20724,Treffen am Ossiacher See,4359,4493,3.1
+20725,Velden am Wörther See,8952,9171,2.4
+20726,Weißenstein,2983,2885,-3.3
+20727,Wernberg,5587,5641,1.0
+20801,Bleiburg,4034,4015,-0.5
+20802,Diex,837,784,-6.3
+20803,Eberndorf,5863,5983,2.0
+20804,Eisenkappel-Vellach,2402,2211,-8.0
+20805,Feistritz ob Bleiburg,2141,2244,4.8
+20806,Gallizien,1775,1808,1.9
+20807,Globasnitz,1593,1550,-2.7
+20808,Griffen,3518,3392,-3.6
+20810,Neuhaus,1024,1008,-1.6
+20812,Ruden,1533,1468,-4.2
+20813,St. Kanzian am Klopeiner See,4484,4654,3.8
+20815,Sittersdorf,2071,1925,-7.0
+20817,Völkermarkt,10948,10803,-1.3
+20901,Bad St. Leonhard im Lavanttal,4412,4202,-4.8
+20905,Frantschach-St. Gertraud,2660,2418,-9.1
+20909,Lavamünd,2982,2735,-8.3
+20911,Preitenegg,956,883,-7.6
+20912,Reichenfels,1894,1708,-9.8
+20913,St. Andrä,10063,9836,-2.3
+20914,St. Georgen im Lavanttal,1974,1892,-4.2
+20918,St. Paul im Lavanttal,3369,3176,-5.7
+20923,Wolfsberg,25051,25011,-0.2
+21001,Albeck,1027,940,-8.5
+21002,Feldkirchen in Kärnten,14238,14558,2.2
+21003,Glanegg,1923,1802,-6.3
+21004,Gnesau,1051,1019,-3.0
+21005,Himmelberg,2296,2306,0.4
+21006,Ossiach,940,718,-23.6
+21007,Reichenau,1833,1694,-7.6
+21008,St. Urban,1557,1628,4.6
+21009,Steindorf am Ossiacher See,3763,3844,2.2
+21010,Steuerberg,1732,1573,-9.2
+30101,Krems an der Donau,24344,25581,5.1
+30201,St. Pölten,53478,60112,12.4
+30301,Waidhofen an der Ybbs,11364,11053,-2.7
+30401,Wiener Neustadt,43833,50025,14.1
+30501,Allhartsberg,2109,2213,4.9
+30502,Amstetten,23513,23980,2.0
+30503,Ardagger,3465,3563,2.8
+30504,Aschbach-Markt,3757,3774,0.5
+30506,Behamberg,3295,3439,4.4
+30507,Biberbach,2253,2348,4.2
+30508,Ennsdorf,2983,3331,11.7
+30509,Ernsthofen,2162,2278,5.4
+30510,Ertl,1258,1250,-0.6
+30511,Euratsfeld,2598,2827,8.8
+30512,Ferschnitz,1718,1867,8.7
+30514,Haag,5499,5977,8.7
+30515,Haidershofen,3611,3706,2.6
+30516,Hollenstein an der Ybbs,1692,1666,-1.5
+30517,Kematen an der Ybbs,2619,2706,3.3
+30520,Neuhofen an der Ybbs,2920,3061,4.8
+30521,Neustadtl an der Donau,2138,2157,0.9
+30522,Oed-Oehling,1887,2206,16.9
+30524,Opponitz,972,868,-10.7
+30526,St. Georgen am Reith,599,528,-11.9
+30527,St. Georgen am Ybbsfelde,2810,2809,-0.0
+30529,St. Pantaleon-Erla,2581,2712,5.1
+30530,St. Peter in der Au,5101,5101,0.0
+30531,St. Valentin,9252,9291,0.4
+30532,Seitenstetten,3346,3389,1.3
+30533,Sonntagberg,3824,3644,-4.7
+30534,Strengberg,2028,2217,9.3
+30536,Viehdorf,1364,1346,-1.3
+30538,Wallsee-Sindelburg,2177,2204,1.2
+30539,Weistrach,2198,2484,13.0
+30541,Winklarn,1593,1868,17.3
+30542,Wolfsbach,1960,2246,14.6
+30543,Ybbsitz,3498,3349,-4.3
+30544,Zeillern,1837,1929,5.0
+30601,Alland,2591,2693,3.9
+30602,Altenmarkt an der Triesting,2225,2176,-2.2
+30603,Bad Vöslau,11701,12589,7.6
+30604,Baden,25698,26097,1.6
+30605,Berndorf,9048,8815,-2.6
+30607,Ebreichsdorf,10651,12017,12.8
+30608,Enzesfeld-Lindabrunn,4238,4297,1.4
+30609,Furth an der Triesting,849,847,-0.2
+30612,Günselsdorf,1744,1744,0.0
+30613,Heiligenkreuz,1587,1600,0.8
+30614,Hernstein,1540,1537,-0.2
+30615,Hirtenberg,2578,2571,-0.3
+30616,Klausen-Leopoldsdorf,1646,1701,3.3
+30618,Kottingbrunn,7409,7380,-0.4
+30620,Leobersdorf,4924,5363,8.9
+30621,Mitterndorf an der Fischa,2469,3155,27.8
+30623,Oberwaltersdorf,4341,5353,23.3
+30625,Pfaffstätten,3507,3522,0.4
+30626,Pottendorf,6816,7849,15.2
+30627,Pottenstein,2912,2975,2.2
+30629,Reisenberg,1655,1721,4.0
+30631,Schönau an der Triesting,2101,2165,3.0
+30633,Seibersdorf,1448,1607,11.0
+30635,Sooß,1059,1065,0.6
+30636,Tattendorf,1455,1509,3.7
+30637,Teesdorf,1761,1897,7.7
+30639,Traiskirchen,18585,18958,2.0
+30641,Trumau,3629,3714,2.3
+30645,Weissenbach an der Triesting,1741,1673,-3.9
+30646,Blumau-Neurißhof,1828,1933,5.7
+30701,Au am Leithaberge,945,964,2.0
+30702,Bad Deutsch-Altenburg,1629,1960,20.3
+30703,Berg,867,985,13.6
+30704,Bruck an der Leitha,7887,8895,12.8
+30706,Enzersdorf an der Fischa,3111,3739,20.2
+30708,Göttlesbrunn-Arbesthal,1401,1507,7.6
+30709,Götzendorf an der Leitha,2117,2217,4.7
+30710,Hainburg a.d. Donau,6382,7055,10.5
+30711,Haslau-Maria Ellend,1942,2043,5.2
+30712,Höflein,1240,1243,0.2
+30713,Hof am Leithaberge,1525,1694,11.1
+30715,Hundsheim,585,661,13.0
+30716,Mannersdorf am Leithagebirge,3992,4267,6.9
+30718,Petronell-Carnuntum,1254,1256,0.2
+30719,Prellenkirchen,1539,1725,12.1
+30721,Rohrau,1609,1657,3.0
+30722,Scharndorf,1161,1234,6.3
+30724,Sommerein,1967,2279,15.9
+30726,Trautmannsdorf an der Leitha,2815,2905,3.2
+30728,Wolfsthal,1001,1275,27.4
+30729,Ebergassing,3929,4391,11.8
+30730,Fischamend,5347,5734,7.2
+30731,Gramatneusiedl,3139,3643,16.1
+30732,Himberg,7276,8403,15.5
+30733,Klein-Neusiedl,902,910,0.9
+30734,Lanzendorf,1711,1987,16.1
+30735,Leopoldsdorf,5039,5585,10.8
+30736,Maria-Lanzendorf,2108,2270,7.7
+30737,Moosbrunn,1716,1802,5.0
+30738,Rauchenwarth,707,803,13.6
+30739,Schwadorf,2048,2439,19.1
+30740,Schwechat,17674,21471,21.5
+30741,Zwölfaxing,1679,1639,-2.4
+30801,Aderklaa,210,220,4.8
+30802,Andlersdorf,130,155,19.2
+30803,Angern an der March,3343,3570,6.8
+30804,Auersthal,1923,2062,7.2
+30805,Bad Pirawarth,1661,1757,5.8
+30808,Deutsch-Wagram,8229,9389,14.1
+30810,Drösing,1101,1100,-0.1
+30811,Dürnkrut,2258,2232,-1.2
+30812,Ebenthal,865,901,4.2
+30813,Eckartsau,1240,1382,11.5
+30814,Engelhartstetten,1958,2230,13.9
+30817,Gänserndorf,11015,12348,12.1
+30819,Glinzendorf,272,366,34.6
+30821,Groß-Enzersdorf,10463,12156,16.2
+30822,Großhofen,92,114,23.9
+30824,Groß-Schweinbarth,1291,1389,7.6
+30825,Haringsee,1171,1167,-0.3
+30826,Hauskirchen,1250,1272,1.8
+30827,Hohenau an der March,2733,2737,0.1
+30828,Hohenruppersdorf,903,945,4.7
+30829,Jedenspeigen,1067,1109,3.9
+30830,Lassee,2712,3017,11.2
+30831,Leopoldsdorf im Marchfeld,2750,3043,10.7
+30834,Mannsdorf an der Donau,369,340,-7.9
+30835,Marchegg,2934,3173,8.1
+30836,Markgrafneusiedl,835,933,11.7
+30838,Matzen-Raggendorf,2796,3027,8.3
+30841,Neusiedl an der Zaya,1238,1219,-1.5
+30842,Obersiebenbrunn,1691,1774,4.9
+30844,Orth an der Donau,2071,2253,8.8
+30845,Palterndorf-Dobermannsdorf,1293,1330,2.9
+30846,Parbasdorf,167,175,4.8
+30848,Prottes,1410,1421,0.8
+30849,Raasdorf,638,750,17.6
+30850,Ringelsdorf-Niederabsdorf,1269,1291,1.7
+30852,Schönkirchen-Reyersdorf,1962,2033,3.6
+30854,Spannberg,975,990,1.5
+30856,Strasshof an der Nordbahn,9395,12324,31.2
+30857,Sulz im Weinviertel,1204,1254,4.2
+30858,Untersiebenbrunn,1714,1761,2.7
+30859,Velm-Götzendorf,738,805,9.1
+30860,Weikendorf,2005,2057,2.6
+30863,Zistersdorf,5393,5529,2.5
+30865,Weiden an der March,1004,1010,0.6
+30902,Amaliendorf-Aalfang,1121,1068,-4.7
+30903,Brand-Nagelberg,1601,1394,-12.9
+30904,Eggern,695,659,-5.2
+30906,Eisgarn,684,682,-0.3
+30908,Gmünd,5504,5139,-6.6
+30909,Großdietmanns,2240,2159,-3.6
+30910,Bad Großpertholz,1379,1253,-9.1
+30912,Großschönau,1235,1198,-3.0
+30913,Moorbad Harbach,706,676,-4.2
+30915,Haugschlag,485,483,-0.4
+30916,Heidenreichstein,4077,3713,-8.9
+30917,Hirschbach,569,581,2.1
+30920,Hoheneich,1383,1318,-4.7
+30921,Kirchberg am Walde,1364,1241,-9.0
+30925,Litschau,2298,2083,-9.4
+30929,Reingers,661,599,-9.4
+30932,St. Martin,1133,1046,-7.7
+30935,Schrems,5496,5193,-5.5
+30939,Unserfrau-Altweitra,1001,989,-1.2
+30940,Waldenstein,1216,1198,-1.5
+30942,Weitra,2709,2593,-4.3
+31001,Alberndorf im Pulkautal,735,703,-4.4
+31008,Göllersdorf,3005,3216,7.0
+31009,Grabern,1525,1735,13.8
+31014,Guntersdorf,1142,1176,3.0
+31015,Hadres,1687,1685,-0.1
+31016,Hardegg,1309,1280,-2.2
+31018,Haugsdorf,1571,1565,-0.4
+31019,Heldenberg,1247,1492,19.6
+31021,Hohenwarth-Mühlbach a.M.,1299,1344,3.5
+31022,Hollabrunn,11740,12573,7.1
+31025,Mailberg,561,551,-1.8
+31026,Maissau,1947,1964,0.9
+31028,Nappersdorf-Kammersdorf,1242,1200,-3.4
+31033,Pernersdorf,1017,1038,2.1
+31035,Pulkau,1540,1449,-5.9
+31036,Ravelsbach,1603,1649,2.9
+31037,Retz,4275,4169,-2.5
+31038,Retzbach,1016,1002,-1.4
+31041,Schrattenthal,862,877,1.7
+31042,Seefeld-Kadolz,931,923,-0.9
+31043,Sitzendorf an der Schmida,2148,2199,2.4
+31051,Wullersdorf,2375,2468,3.9
+31052,Zellerndorf,2446,2400,-1.9
+31053,Ziersdorf,3394,3287,-3.2
+31101,Altenburg,809,822,1.6
+31102,Brunn an der Wild,820,856,4.4
+31103,Burgschleinitz-Kühnring,1382,1297,-6.2
+31104,Drosendorf-Zissersdorf,1223,1113,-9.0
+31105,Eggenburg,3569,3477,-2.6
+31106,Gars am Kamp,3540,3413,-3.6
+31107,Geras,1356,1266,-6.6
+31109,Horn,6628,6489,-2.1
+31110,Irnfritz-Messern,1439,1415,-1.7
+31111,Japons,736,696,-5.4
+31113,Langau,679,665,-2.1
+31114,Meiseldorf,903,829,-8.2
+31117,Pernegg,709,672,-5.2
+31119,Röhrenbach,528,489,-7.4
+31120,Röschitz,1053,1137,8.0
+31121,Rosenburg-Mold,796,848,6.5
+31123,St. Bernhard-Frauenhofen,1254,1263,0.7
+31124,Sigmundsherberg,1661,1708,2.8
+31129,Weitersfeld,1598,1502,-6.0
+31130,Straning-Grafenberg,769,706,-8.2
+31201,Bisamberg,4638,4892,5.5
+31202,Enzersfeld im Weinviertel,1686,1881,11.6
+31203,Ernstbrunn,3161,3312,4.8
+31204,Großmugl,1559,1619,3.8
+31205,Großrußbach,2163,2319,7.2
+31206,Hagenbrunn,2187,2447,11.9
+31207,Harmannsdorf,3941,4112,4.3
+31208,Hausleiten,3714,3842,3.4
+31213,Korneuburg,12856,13790,7.3
+31214,Langenzersdorf,8082,8197,1.4
+31215,Leitzersdorf,1227,1173,-4.4
+31216,Leobendorf,4872,5168,6.1
+31224,Rußbach,1391,1372,-1.4
+31226,Sierndorf,3819,3973,4.0
+31227,Spillern,2161,2676,23.8
+31228,Stetteldorf am Wagram,1033,1065,3.1
+31229,Stetten,1356,1371,1.1
+31230,Stockerau,16447,17363,5.6
+31234,Niederhollabrunn,1528,1521,-0.5
+31235,Gerasdorf bei Wien,10778,12142,12.7
+31301,Aggsbach,660,594,-10.0
+31302,Albrechtsberg an der Großen Krems,1037,978,-5.7
+31303,Bergern im Dunkelsteinerwald,1216,1322,8.7
+31304,Dürnstein,869,819,-5.8
+31308,Grafenegg,3019,3319,9.9
+31309,Furth bei Göttweig,2993,3014,0.7
+31310,Gedersdorf,2182,2143,-1.8
+31311,Gföhl,3716,3835,3.2
+31315,Hadersdorf-Kammern,2016,1977,-1.9
+31319,Jaidhof,1202,1229,2.2
+31321,Krumau am Kamp,773,706,-8.7
+31322,Langenlois,7660,7470,-2.5
+31323,Lengenfeld,1418,1399,-1.3
+31324,Lichtenau im Waldviertel,2061,2010,-2.5
+31326,Maria Laach am Jauerling,932,882,-5.4
+31327,Mautern an der Donau,3588,3385,-5.7
+31330,Mühldorf,1386,1240,-10.5
+31333,Paudorf,2539,2727,7.4
+31336,Rastenfeld,1530,1583,3.5
+31337,Rohrendorf bei Krems,2081,2127,2.2
+31338,Rossatz-Arnsdorf,1058,1036,-2.1
+31340,St. Leonhard am Hornerwald,1146,1113,-2.9
+31343,Senftenberg,1897,1910,0.7
+31344,Spitz,1615,1518,-6.0
+31346,Straß im Straßertale,1646,1761,7.0
+31347,Stratzing,833,877,5.3
+31350,Weinzierl am Walde,1246,1221,-2.0
+31351,Weißenkirchen in der Wachau,1470,1350,-8.2
+31355,Schönberg am Kamp,1862,1814,-2.6
+31356,Droß,969,1025,5.8
+31401,Annaberg,555,481,-13.3
+31402,Eschenau,1333,1273,-4.5
+31403,Hainfeld,3794,3754,-1.1
+31404,Hohenberg,1515,1405,-7.3
+31405,Kaumberg,1027,1090,6.1
+31406,Kleinzell,848,855,0.8
+31407,Lilienfeld,2917,2604,-10.7
+31408,Mitterbach am Erlaufsee,509,457,-10.2
+31409,Ramsau,821,799,-2.7
+31410,Rohrbach an der Gölsen,1579,1539,-2.5
+31411,St. Aegyd am Neuwalde,1954,1759,-10.0
+31412,St. Veit an der Gölsen,3926,3824,-2.6
+31413,Traisen,3532,3429,-2.9
+31414,Türnitz,1910,1803,-5.6
+31502,Artstetten-Pöbring,1172,1254,7.0
+31503,Bergland,1932,1897,-1.8
+31504,Bischofstetten,1228,1202,-2.1
+31505,Blindenmarkt,2630,2731,3.8
+31506,Dorfstetten,572,538,-5.9
+31507,Dunkelsteinerwald,2368,2387,0.8
+31508,Erlauf,1086,1109,2.1
+31509,Golling an der Erlauf,1496,1443,-3.5
+31511,Hofamt Priel,1716,1760,2.6
+31513,Hürm,1788,2041,14.1
+31514,Kilb,2572,2597,1.0
+31515,Kirnberg an der Mank,1063,1143,7.5
+31516,Klein-Pöchlarn,957,1058,10.6
+31517,Krummnußbaum,1488,1749,17.5
+31519,Leiben,1365,1346,-1.4
+31520,Loosdorf,3804,3866,1.6
+31521,Mank,3176,3343,5.3
+31522,Marbach an der Donau,1668,1709,2.5
+31523,Maria Taferl,912,947,3.8
+31524,Melk,5309,5826,9.7
+31525,Münichreith-Laimbach,1666,1611,-3.3
+31527,Neumarkt an der Ybbs,1899,2239,17.9
+31528,Nöchling,1087,1020,-6.2
+31530,Persenbeug-Gottsdorf,2221,2193,-1.3
+31531,Petzenkirchen,1301,1648,26.7
+31533,Pöchlarn,3962,4025,1.6
+31534,Pöggstall,2461,2362,-4.0
+31535,Raxendorf,1051,1004,-4.5
+31537,Ruprechtshofen,2269,2351,3.6
+31539,St. Leonhard am Forst,2981,3100,4.0
+31540,St. Martin-Karlsbach,1687,1619,-4.0
+31541,St. Oswald,1124,1141,1.5
+31542,Schönbühel-Aggsbach,988,943,-4.6
+31543,Schollach,948,1084,14.3
+31546,Weiten,1091,1109,1.6
+31549,Ybbs an der Donau,5676,5711,0.6
+31550,Zelking-Matzleinsdorf,1243,1217,-2.1
+31551,Texingtal,1612,1678,4.1
+31552,Yspertal,1932,1972,2.1
+31553,Emmersdorf an der Donau,1754,1762,0.5
+31601,Altlichtenwarth,765,736,-3.8
+31603,Asparn an der Zaya,1815,1964,8.2
+31604,Bernhardsthal,1606,1557,-3.1
+31605,Bockfließ,1358,1265,-6.8
+31606,Drasenhofen,1163,1103,-5.2
+31608,Falkenstein,447,548,22.6
+31609,Fallbach,817,783,-4.2
+31611,Gaubitsch,870,945,8.6
+31612,Gaweinstal,3860,4088,5.9
+31613,Gnadendorf,1129,1170,3.6
+31614,Großebersdorf,2264,2336,3.2
+31615,Großengersdorf,1490,1578,5.9
+31616,Großharras,1117,1071,-4.1
+31617,Großkrut,1579,1696,7.4
+31620,Hausbrunn,834,922,10.6
+31621,Herrnbaumgarten,944,925,-2.0
+31622,Hochleithen,1153,1081,-6.2
+31627,Kreuttal,1422,1479,4.0
+31628,Kreuzstetten,1580,1723,9.1
+31629,Laa an der Thaya,6225,6206,-0.3
+31630,Ladendorf,2234,2308,3.3
+31633,Mistelbach,11315,11976,5.8
+31634,Neudorf im Weinviertel,1442,1344,-6.8
+31636,Niederleis,842,930,10.5
+31642,Pillichsdorf,1147,1235,7.7
+31644,Poysdorf,5506,5616,2.0
+31645,Rabensburg,1107,1064,-3.9
+31646,Schrattenberg,804,835,3.9
+31649,Staatz,1954,1940,-0.7
+31650,Stronsdorf,1611,1516,-5.9
+31651,Ulrichskirchen-Schleinbach,2606,2630,0.9
+31652,Unterstinkenbrunn,566,557,-1.6
+31653,Wildendürnbach,1568,1532,-2.3
+31654,Wilfersdorf,2164,2102,-2.9
+31655,Wolkersdorf im Weinviertel,7067,7575,7.2
+31658,Ottenthal,574,525,-8.5
+31701,Achau,1402,1736,23.8
+31702,Biedermannsdorf,2945,3166,7.5
+31703,Breitenfurt bei Wien,5868,5956,1.5
+31704,Brunn am Gebirge,11679,12308,5.4
+31706,Gaaden,1625,1606,-1.2
+31707,Gießhübl,2301,2440,6.0
+31709,Gumpoldskirchen,3837,4051,5.6
+31710,Guntramsdorf,9264,9441,1.9
+31711,Hennersdorf,1521,1513,-0.5
+31712,Hinterbrühl,4024,3855,-4.2
+31713,Kaltenleutgeben,3307,3304,-0.1
+31714,Laab im Walde,1159,1087,-6.2
+31715,Laxenburg,2859,3090,8.1
+31716,Maria Enzersdorf,8777,8910,1.5
+31717,Mödling,20739,20662,-0.4
+31718,Münchendorf,2958,3247,9.8
+31719,Perchtoldsdorf,14975,14904,-0.5
+31723,Vösendorf,6743,7663,13.6
+31725,Wiener Neudorf,9201,9647,4.8
+31726,Wienerwald,2649,2883,8.8
+31801,Altendorf,337,368,9.2
+31802,Aspang-Markt,1805,1804,-0.1
+31803,Aspangberg-St. Peter,1933,1870,-3.3
+31804,Breitenau,1559,1555,-0.3
+31805,Breitenstein,333,273,-18.0
+31806,Buchbach,347,355,2.3
+31807,Edlitz,923,928,0.5
+31808,Enzenreith,1921,1939,0.9
+31809,Feistritz am Wechsel,1023,1022,-0.1
+31810,Gloggnitz,5959,5824,-2.3
+31811,Grafenbach-St. Valentin,2260,2344,3.7
+31812,Grimmenstein,1400,1337,-4.5
+31813,Grünbach am Schneeberg,1705,1608,-5.7
+31814,Kirchberg am Wechsel,2439,2507,2.8
+31815,Mönichkirchen,615,615,0.0
+31817,Natschbach-Loipersbach,1721,1736,0.9
+31818,Neunkirchen,12613,12984,2.9
+31820,Otterthal,605,545,-9.9
+31821,Payerbach,2056,2104,2.3
+31823,Pitten,2601,2964,14.0
+31825,Prigglitz,433,435,0.5
+31826,Puchberg am Schneeberg,2658,2696,1.4
+31827,Raach am Hochgebirge,291,321,10.3
+31829,Reichenau an der Rax,2618,2404,-8.2
+31830,St. Corona am Wechsel,402,395,-1.7
+31831,St. Egyden am Steinfeld,1902,2341,23.1
+31832,Scheiblingkirchen-Thernberg,1892,1933,2.2
+31833,Schottwien,682,677,-0.7
+31834,Schrattenbach,353,376,6.5
+31835,Schwarzau am Steinfeld,1894,2225,17.5
+31836,Schwarzau im Gebirge,673,599,-11.0
+31837,Seebenstein,1388,1515,9.1
+31838,Semmering,578,596,3.1
+31839,Ternitz,14770,14637,-0.9
+31840,Thomasberg,1263,1236,-2.1
+31841,Trattenbach,550,518,-5.8
+31842,Bürg-Vöstenhof,181,157,-13.3
+31843,Warth,1521,1529,0.5
+31844,Wartmannstetten,1613,1593,-1.2
+31845,Willendorf,948,994,4.9
+31846,Wimpassing im Schwarzatale,1664,1603,-3.7
+31847,Würflach,1583,1633,3.2
+31848,Zöbern,1429,1342,-6.1
+31849,Höflein an der Hohen Wand,912,879,-3.6
+31901,Altlengbach,2800,3301,17.9
+31902,Asperhofen,2223,2380,7.1
+31903,Böheimkirchen,5043,5306,5.2
+31904,Brand-Laaben,1209,1244,2.9
+31905,Eichgraben,4555,4794,5.2
+31906,Frankenfels,2023,1859,-8.1
+31907,Gerersdorf,951,1081,13.7
+31909,Hofstetten-Grünau,2597,2682,3.3
+31910,Hafnerbach,1590,1664,4.7
+31911,Haunoldstein,1118,1267,13.3
+31912,Herzogenburg,7734,7961,2.9
+31913,Inzersdorf-Getzersdorf,1531,1671,9.1
+31915,Kapelln,1391,1357,-2.4
+31916,Karlstetten,2183,2254,3.3
+31917,Kasten bei Böheimkirchen,1385,1435,3.6
+31918,Kirchberg an der Pielach,3207,3064,-4.5
+31919,Kirchstetten,2148,2282,6.2
+31920,Loich,595,542,-8.9
+31921,Maria Anzbach,3012,3262,8.3
+31922,Markersdorf-Haindorf,2080,2058,-1.1
+31923,Michelbach,903,851,-5.8
+31925,Neidling,1449,1524,5.2
+31926,Neulengbach,8169,8633,5.7
+31927,Neustift-Innermanzing,1546,1579,2.1
+31928,Nußdorf ob der Traisen,1738,1922,10.6
+31929,Ober-Grafendorf,4612,4972,7.8
+31930,Obritzberg-Rust,2319,2378,2.5
+31932,Prinzersdorf,1602,1750,9.2
+31934,Pyhra,3497,3609,3.2
+31935,Rabenstein an der Pielach,2512,2460,-2.1
+31938,St. Margarethen an der Sierning,1049,1050,0.1
+31939,Schwarzenbach an der Pielach,367,341,-7.1
+31940,Statzendorf,1372,1387,1.1
+31941,Stössing,844,865,2.5
+31943,Traismauer,6059,6529,7.8
+31945,Weinburg,1319,1394,5.7
+31946,Perschling,1328,1574,18.5
+31947,Wilhelmsburg,6525,6624,1.5
+31948,Wölbling,2513,2424,-3.5
+31949,Gablitz,4878,5195,6.5
+31950,Mauerbach,3731,3669,-1.7
+31951,Pressbaum,7292,7897,8.3
+31952,Purkersdorf,9525,9931,4.3
+31953,Tullnerbach,2768,2934,6.0
+31954,Wolfsgraben,1707,1815,6.3
+32001,Gaming,3165,2825,-10.7
+32002,Göstling an der Ybbs,2085,2017,-3.3
+32003,Gresten,2016,1970,-2.3
+32004,Gresten-Land,1538,1488,-3.3
+32005,Lunz am See,1794,1753,-2.3
+32006,Oberndorf an der Melk,2939,2980,1.4
+32007,Puchenstuben,316,261,-17.4
+32008,Purgstall an der Erlauf,5368,5353,-0.3
+32009,Randegg,1920,1818,-5.3
+32010,Reinsberg,1012,1046,3.4
+32011,St. Anton an der Jeßnitz,1221,1119,-8.4
+32012,St. Georgen an der Leys,1334,1281,-4.0
+32013,Scheibbs,4219,4197,-0.5
+32014,Steinakirchen am Forst,2288,2283,-0.2
+32015,Wang,1318,1368,3.8
+32016,Wieselburg,3862,4950,28.2
+32017,Wieselburg-Land,3297,3351,1.6
+32018,Wolfpassing,1503,1759,17.0
+32101,Absdorf,1929,2556,32.5
+32104,Atzenbrugg,2813,3459,23.0
+32106,Fels am Wagram,2196,2533,15.3
+32107,Grafenwörth,3121,3396,8.8
+32109,Großriedenthal,936,994,6.2
+32110,Großweikersdorf,3122,3347,7.2
+32112,Judenau-Baumgarten,2241,2380,6.2
+32114,Kirchberg am Wagram,3612,3858,6.8
+32115,Königsbrunn am Wagram,1325,1456,9.9
+32116,Königstetten,2285,2517,10.2
+32119,Langenrohr,2347,2573,9.6
+32120,Michelhausen,2849,4560,60.1
+32131,Sieghartskirchen,7427,7799,5.0
+32132,Sitzenberg-Reidling,2088,2481,18.8
+32134,Tulbing,2918,3310,13.4
+32135,Tulln an der Donau,16038,16758,4.5
+32139,Würmla,1345,1629,21.1
+32140,Zeiselmauer-Wolfpassing,2258,2265,0.3
+32141,Zwentendorf an der Donau,4007,4176,4.2
+32142,St. Andrä-Wördern,7814,7982,2.1
+32143,Muckendorf-Wipfing,1442,1700,17.9
+32144,Klosterneuburg,26738,28153,5.3
+32202,Dietmanns,1076,1021,-5.1
+32203,Dobersberg,1654,1491,-9.9
+32206,Gastern,1232,1137,-7.7
+32207,Groß-Siegharts,2787,2568,-7.9
+32209,Karlstein an der Thaya,1498,1435,-4.2
+32210,Kautzen,1155,1081,-6.4
+32212,Ludweis-Aigen,952,885,-7.0
+32214,Pfaffenschlag bei Waidhofen a.d.Thaya,919,902,-1.8
+32216,Raabs an der Thaya,2695,2583,-4.2
+32217,Thaya,1394,1470,5.5
+32219,Vitis,2652,2721,2.6
+32220,Waidhofen an der Thaya,5637,5223,-7.3
+32221,Waidhofen an der Thaya-Land,1250,1279,2.3
+32222,Waldkirchen an der Thaya,535,481,-10.1
+32223,Windigsteig,971,934,-3.8
+32301,Bad Fischau-Brunn,3301,3562,7.9
+32302,Bad Schönau,731,731,0.0
+32304,Ebenfurth,3047,3270,7.3
+32305,Eggendorf,4678,5110,9.2
+32306,Bad Erlach,2996,3356,12.0
+32307,Felixdorf,4332,4557,5.2
+32308,Gutenstein,1340,1236,-7.8
+32309,Hochneukirchen-Gschaidt,1627,1641,0.9
+32310,Hochwolkersdorf,1005,980,-2.5
+32311,Hohe Wand,1445,1452,0.5
+32312,Hollenthon,1039,1021,-1.7
+32313,Katzelsdorf,3244,3156,-2.7
+32314,Kirchschlag in der Buckligen Welt,2880,2769,-3.9
+32315,Krumbach,2306,2405,4.3
+32316,Lanzenkirchen,3864,4459,15.4
+32317,Lichtenegg,1046,1060,1.3
+32318,Lichtenwörth,2765,2969,7.4
+32319,Markt Piesting,2999,3089,3.0
+32320,Matzendorf-Hölles,2015,2146,6.5
+32321,Miesenbach,704,630,-10.5
+32322,Muggendorf,524,502,-4.2
+32323,Pernitz,2497,2559,2.5
+32324,Rohr im Gebirge,487,418,-14.2
+32325,Bromberg,1242,1169,-5.9
+32326,Schwarzenbach,956,915,-4.3
+32327,Sollenau,4845,5481,13.1
+32330,Theresienfeld,3217,4259,32.4
+32331,Waidmannsfeld,1539,1464,-4.9
+32332,Waldegg,2017,1959,-2.9
+32333,Walpersbach,1116,1201,7.6
+32334,Weikersdorf am Steinfelde,1068,1103,3.3
+32335,Wiesmath,1511,1548,2.4
+32336,Winzendorf-Muthmannsdorf,1890,1892,0.1
+32337,Wöllersdorf-Steinabrückl,4288,5086,18.6
+32338,Zillingdorf,2034,2070,1.8
+32501,Allentsteig,1926,1732,-10.1
+32502,Arbesbach,1677,1572,-6.3
+32503,Bärnkopf,347,331,-4.6
+32504,Echsenbach,1223,1248,2.0
+32505,Göpfritz an der Wild,1856,1725,-7.1
+32506,Grafenschlag,902,815,-9.6
+32508,Groß Gerungs,4515,4410,-2.3
+32509,Großgöttfritz,1359,1327,-2.4
+32511,Gutenbrunn,529,494,-6.6
+32514,Kirchschlag,628,628,0.0
+32515,Kottes-Purk,1479,1425,-3.7
+32516,Langschlag,1801,1711,-5.0
+32517,Martinsberg,1128,1039,-7.9
+32518,Ottenschlag,997,997,0.0
+32519,Altmelon,848,838,-1.2
+32520,Pölla,950,902,-5.1
+32521,Rappottenstein,1729,1732,0.2
+32522,Sallingberg,1306,1250,-4.3
+32523,Schönbach,825,749,-9.2
+32524,Schwarzenau,1521,1478,-2.8
+32525,Schweiggers,1993,2019,1.3
+32528,Bad Traunstein,1041,989,-5.0
+32529,Waldhausen,1252,1191,-4.9
+32530,Zwettl-Niederösterreich,11007,10710,-2.7
+40101,Linz,200839,214272,6.7
+40201,Steyr,38347,37898,-1.2
+40301,Wels,60399,65764,8.9
+40401,Altheim,4798,5074,5.8
+40402,Aspach,2501,2672,6.8
+40403,Auerbach,558,825,47.8
+40404,Braunau am Inn,16717,17534,4.9
+40405,Burgkirchen,2608,2786,6.8
+40406,Eggelsberg,2321,2939,26.6
+40407,Feldkirchen bei Mattighofen,1929,2164,12.2
+40408,Franking,960,1026,6.9
+40409,Geretsberg,1126,1203,6.8
+40410,Gilgenberg am Weilhart,1325,1335,0.8
+40411,Haigermoos,596,650,9.1
+40412,Handenberg,1288,1334,3.6
+40413,Helpfau-Uttendorf,3442,3738,8.6
+40414,Hochburg-Ach,3171,3357,5.9
+40415,Höhnhart,1409,1492,5.9
+40416,Jeging,693,829,19.6
+40417,Kirchberg bei Mattighofen,1137,1304,14.7
+40418,Lengau,4570,5236,14.6
+40419,Lochen am See,2661,3029,13.8
+40420,Maria Schmolln,1438,1474,2.5
+40421,Mattighofen,6149,7763,26.2
+40422,Mauerkirchen,2463,2684,9.0
+40423,Mining,1166,1300,11.5
+40424,Moosbach,973,1135,16.6
+40425,Moosdorf,1632,1726,5.8
+40426,Munderfing,2963,3113,5.1
+40427,Neukirchen an der Enknach,2166,2302,6.3
+40428,Ostermiething,3290,3378,2.7
+40429,Palting,911,1326,45.6
+40430,Perwang am Grabensee,973,1118,14.9
+40431,Pfaffstätt,1016,1301,28.1
+40432,Pischelsdorf am Engelbach,1665,1788,7.4
+40433,Polling im Innkreis,946,1010,6.8
+40434,Roßbach,936,884,-5.6
+40435,St. Georgen am Fillmannsbach,384,478,24.5
+40436,St. Johann am Walde,2046,2026,-1.0
+40437,St. Pantaleon,3063,3334,8.8
+40438,St. Peter am Hart,2451,2569,4.8
+40439,St. Radegund,585,714,22.1
+40440,St. Veit im Innkreis,419,389,-7.2
+40441,Schalchen,3780,4100,8.5
+40442,Schwand im Innkreis,918,1041,13.4
+40443,Tarsdorf,2040,2123,4.1
+40444,Treubach,709,774,9.2
+40445,Überackern,685,687,0.3
+40446,Weng im Innkreis,1378,1465,6.3
+40501,Alkoven,5808,6137,5.7
+40502,Aschach an der Donau,2193,2201,0.4
+40503,Eferding,4006,4435,10.7
+40504,Fraham,2324,2622,12.8
+40505,Haibach ob der Donau,1294,1273,-1.6
+40506,Hartkirchen,4111,3893,-5.3
+40507,Hinzenbach,1982,2053,3.6
+40508,Prambachkirchen,2868,2985,4.1
+40509,Pupping,1836,1923,4.7
+40510,St. Marienkirchen an der Polsenz,2310,2333,1.0
+40511,Scharten,2267,2353,3.8
+40512,Stroheim,1539,1676,8.9
+40601,Freistadt,7703,8244,7.0
+40602,Grünbach,1887,1874,-0.7
+40603,Gutau,2719,2775,2.1
+40604,Hagenberg im Mühlkreis,2727,3203,17.5
+40605,Hirschbach im Mühlkreis,1149,1218,6.0
+40606,Kaltenberg,630,585,-7.1
+40607,Kefermarkt,2083,2207,6.0
+40608,Königswiesen,3190,3017,-5.4
+40609,Lasberg,2761,2892,4.7
+40610,Leopoldschlag,1058,976,-7.8
+40611,Liebenau,1633,1612,-1.3
+40612,Neumarkt im Mühlkreis,3145,3231,2.7
+40613,Pierbach,1000,1033,3.3
+40614,Pregarten,5233,5668,8.3
+40615,Rainbach im Mühlkreis,2947,2997,1.7
+40616,Sandl,1401,1402,0.1
+40617,St. Leonhard bei Freistadt,1365,1291,-5.4
+40618,St. Oswald bei Freistadt,2873,3023,5.2
+40619,Schönau im Mühlkreis,1949,1987,1.9
+40620,Tragwein,3058,3141,2.7
+40621,Unterweißenbach,2224,2191,-1.5
+40622,Unterweitersdorf,2059,2216,7.6
+40623,Waldburg,1350,1473,9.1
+40624,Wartberg ob der Aist,4212,4514,7.2
+40625,Weitersfelden,1039,1021,-1.7
+40626,Windhaag bei Freistadt,1590,1571,-1.2
+40627,Bad Zell,2868,2968,3.5
+40701,Altmünster,9785,9974,1.9
+40702,Bad Goisern am Hallstättersee,7478,7525,0.6
+40703,Bad Ischl,13901,14137,1.7
+40704,Ebensee am Traunsee,7738,7396,-4.4
+40705,Gmunden,13204,13142,-0.5
+40706,Gosau,1774,1853,4.5
+40707,Grünau im Almtal,2104,2050,-2.6
+40708,Gschwandt,2690,2970,10.4
+40709,Hallstatt,758,741,-2.2
+40710,Kirchham,2036,2243,10.2
+40711,Laakirchen,9807,9726,-0.8
+40712,Obertraun,740,726,-1.9
+40713,Ohlsdorf,5172,5357,3.6
+40714,Pinsdorf,3819,4485,17.4
+40715,Roitham am Traunfall,2001,2101,5.0
+40716,St. Konrad,1113,1172,5.3
+40717,St. Wolfgang im Salzkammergut,2823,2848,0.9
+40718,Traunkirchen,1624,1724,6.2
+40719,Scharnstein,4780,4892,2.3
+40720,Vorchdorf,7398,7890,6.7
+40801,Aistersheim,875,1034,18.2
+40802,Bad Schallerbach,4005,4540,13.4
+40804,Eschenau im Hausruckkreis,1037,1054,1.6
+40805,Gallspach,2865,2838,-0.9
+40806,Gaspoltshofen,3563,3658,2.7
+40807,Geboltskirchen,1414,1444,2.1
+40808,Grieskirchen,4902,5226,6.6
+40809,Haag am Hausruck,2159,2349,8.8
+40810,Heiligenberg,674,723,7.3
+40811,Hofkirchen an der Trattnach,1640,1681,2.5
+40812,Kallham,2449,2516,2.7
+40813,Kematen am Innbach,1366,1372,0.4
+40814,Meggenhofen,1492,1547,3.7
+40815,Michaelnbach,1266,1288,1.7
+40816,Natternbach,2330,2292,-1.6
+40817,Neukirchen am Walde,1609,1672,3.9
+40818,Neumarkt im Hausruckkreis,1412,1553,10.0
+40820,Pötting,533,576,8.1
+40821,Pollham,974,1034,6.2
+40822,Pram,1706,1748,2.5
+40823,Rottenbach,1073,1140,6.2
+40824,St. Agatha,2127,2159,1.5
+40825,St. Georgen bei Grieskirchen,1285,1343,4.5
+40826,St. Thomas,556,589,5.9
+40827,Schlüßlberg,3082,3100,0.6
+40828,Steegen,1048,1083,3.3
+40829,Taufkirchen an der Trattnach,1980,1950,-1.5
+40830,Tollet,900,953,5.9
+40831,Waizenkirchen,3650,3958,8.4
+40832,Wallern an der Trattnach,2961,3095,4.5
+40833,Weibern,1708,1667,-2.4
+40834,Wendling,829,891,7.5
+40835,Peuerbach,4538,4666,2.8
+40901,Edlbach,645,632,-2.0
+40902,Grünburg,3788,3806,0.5
+40903,Hinterstoder,923,872,-5.5
+40904,Inzersdorf im Kremstal,1896,1903,0.4
+40905,Kirchdorf an der Krems,4323,5027,16.3
+40906,Klaus an der Pyhrnbahn,1079,1143,5.9
+40907,Kremsmünster,6538,7039,7.7
+40908,Micheldorf in Oberösterreich,5808,5941,2.3
+40909,Molln,3595,3587,-0.2
+40910,Nußbach,2249,2360,4.9
+40911,Oberschlierbach,490,480,-2.0
+40912,Pettenbach,5181,5357,3.4
+40913,Ried im Traunkreis,2695,2947,9.4
+40914,Rosenau am Hengstpaß,677,658,-2.8
+40915,Roßleithen,1898,1808,-4.7
+40916,St. Pankraz,353,367,4.0
+40917,Schlierbach,2869,2944,2.6
+40918,Spital am Pyhrn,2234,2291,2.6
+40919,Steinbach am Ziehberg,822,870,5.8
+40920,Steinbach an der Steyr,2038,1959,-3.9
+40921,Vorderstoder,808,830,2.7
+40922,Wartberg an der Krems,2980,2960,-0.7
+40923,Windischgarsten,2399,2352,-2.0
+41001,Allhaming,1148,1227,6.9
+41002,Ansfelden,16043,18229,13.6
+41003,Asten,6371,7681,20.6
+41004,Eggendorf im Traunkreis,899,1160,29.0
+41005,Enns,11736,12191,3.9
+41006,Hargelsberg,1341,1457,8.7
+41007,Hörsching,6039,6660,10.3
+41008,Hofkirchen im Traunkreis,1857,2055,10.7
+41009,Kematen an der Krems,2677,3188,19.1
+41010,Kirchberg-Thening,2355,2508,6.5
+41011,Kronstorf,3228,3546,9.9
+41012,Leonding,27393,29161,6.5
+41013,St. Florian,6077,6335,4.2
+41014,Neuhofen an der Krems,6041,6915,14.5
+41015,Niederneukirchen,2022,2089,3.3
+41016,Oftering,2071,2117,2.2
+41017,Pasching,7274,7979,9.7
+41018,Piberbach,1870,2072,10.8
+41019,Pucking,3865,4228,9.4
+41020,St. Marien,4644,5280,13.7
+41021,Traun,24058,25436,5.7
+41022,Wilhering,6010,6235,3.7
+41101,Allerheiligen im Mühlkreis,1234,1282,3.9
+41102,Arbing,1435,1526,6.3
+41103,Baumgartenberg,1683,1878,11.6
+41104,Dimbach,1032,992,-3.9
+41105,Grein,2992,2930,-2.1
+41106,Katsdorf,2978,3355,12.7
+41107,Klam,912,961,5.4
+41108,Bad Kreuzen,2329,2376,2.0
+41109,Langenstein,2513,2576,2.5
+41110,Luftenberg an der Donau,4076,4301,5.5
+41111,Mauthausen,4849,4975,2.6
+41112,Mitterkirchen im Machland,1735,1791,3.2
+41113,Münzbach,1734,1892,9.1
+41114,Naarn im Machlande,3691,3839,4.0
+41115,Pabneukirchen,1719,1699,-1.2
+41116,Perg,8274,9519,15.0
+41117,Rechberg,963,1050,9.0
+41118,Ried in der Riedmark,4096,4397,7.3
+41119,St. Georgen am Walde,2047,1970,-3.8
+41120,St. Georgen an der Gusen,3916,4505,15.0
+41121,St. Nikola an der Donau,816,740,-9.3
+41122,St. Thomas am Blasenstein,917,938,2.3
+41123,Saxen,1816,1706,-6.1
+41124,Schwertberg,5308,5527,4.1
+41125,Waldhausen im Strudengau,2903,2828,-2.6
+41126,Windhaag bei Perg,1477,1533,3.8
+41201,Andrichsfurt,749,796,6.3
+41202,Antiesenhofen,1072,1105,3.1
+41203,Aurolzmünster,2870,3226,12.4
+41204,Eberschwang,3387,3491,3.1
+41205,Eitzing,769,895,16.4
+41206,Geiersberg,528,497,-5.9
+41207,Geinberg,1452,1433,-1.3
+41208,Gurten,1163,1178,1.3
+41209,Hohenzell,2177,2320,6.6
+41210,Kirchdorf am Inn,621,666,7.2
+41211,Kirchheim im Innkreis,718,819,14.1
+41212,Lambrechten,1310,1310,0.0
+41213,Lohnsburg am Kobernaußerwald,2217,2192,-1.1
+41214,Mehrnbach,2320,2389,3.0
+41215,Mettmach,2378,2475,4.1
+41216,Mörschwang,327,343,4.9
+41217,Mühlheim am Inn,669,749,12.0
+41218,Neuhofen im Innkreis,2358,2538,7.6
+41219,Obernberg am Inn,1615,1729,7.1
+41220,Ort im Innkreis,1219,1423,16.7
+41221,Pattigham,887,1075,21.2
+41222,Peterskirchen,680,655,-3.7
+41223,Pramet,1001,1056,5.5
+41224,Reichersberg,1532,1661,8.4
+41225,Ried im Innkreis,11672,12965,11.1
+41226,St. Georgen bei Obernberg am Inn,545,516,-5.3
+41227,St. Marienkirchen am Hausruck,859,880,2.4
+41228,St. Martin im Innkreis,1977,2205,11.5
+41229,Schildorn,1194,1238,3.7
+41230,Senftenbach,779,783,0.5
+41231,Taiskirchen im Innkreis,2398,2406,0.3
+41232,Tumeltsham,1548,1586,2.5
+41233,Utzenaich,1532,1700,11.0
+41234,Waldzell,2170,2277,4.9
+41235,Weilbach,610,616,1.0
+41236,Wippenham,556,594,6.8
+41304,Altenfelden,2148,2288,6.5
+41305,Arnreit,1151,1189,3.3
+41306,Atzesberg,445,444,-0.2
+41307,Auberg,545,600,10.1
+41309,Haslach an der Mühl,2530,2590,2.4
+41311,Hörbich,425,385,-9.4
+41312,Hofkirchen im Mühlkreis,1510,1568,3.8
+41313,Julbach,1538,1505,-2.1
+41314,Kirchberg ob der Donau,1048,1079,3.0
+41315,Klaffer am Hochficht,1331,1308,-1.7
+41316,Kleinzell im Mühlkreis,1538,1727,12.3
+41317,Kollerschlag,1484,1534,3.4
+41318,Lembach im Mühlkreis,1515,1534,1.3
+41319,Lichtenau im Mühlkreis,508,484,-4.7
+41320,Nebelberg,648,633,-2.3
+41321,Neufelden,1326,1207,-9.0
+41322,Niederkappel,1006,994,-1.2
+41323,Niederwaldkirchen,1792,1858,3.7
+41324,Oberkappel,746,725,-2.8
+41325,Oepping,1507,1548,2.7
+41326,Peilstein im Mühlviertel,1553,1582,1.9
+41327,Pfarrkirchen im Mühlkreis,1488,1383,-7.1
+41328,Putzleinsdorf,1592,1540,-3.3
+41329,Neustift im Mühlkreis,1461,1423,-2.6
+41331,St. Johann am Wimberg,1034,1031,-0.3
+41332,St. Martin im Mühlkreis,3682,3802,3.3
+41333,St. Oswald bei Haslach,500,515,3.0
+41334,St. Peter am Wimberg,1777,1808,1.7
+41336,St. Ulrich im Mühlkreis,637,705,10.7
+41337,St. Veit im Mühlkreis,1190,1351,13.5
+41338,Sarleinsbach,2277,2254,-1.0
+41341,Schwarzenberg am Böhmerwald,635,572,-9.9
+41342,Ulrichsberg,2835,2848,0.5
+41343,Aigen-Schlägl,3143,3287,4.6
+41344,Rohrbach-Berg,5160,5272,2.2
+41345,Helfenberg,1588,1533,-3.5
+41346,St. Stefan-Afiesl,1107,1127,1.8
+41401,Altschwendt,708,712,0.6
+41402,Andorf,5129,5244,2.2
+41403,Brunnenthal,2009,2063,2.7
+41404,Diersbach,1553,1533,-1.3
+41405,Dorf an der Pram,1037,1082,4.3
+41406,Eggerding,1310,1392,6.3
+41407,Engelhartszell,983,904,-8.0
+41408,Enzenkirchen,1775,1760,-0.8
+41409,Esternberg,2868,2830,-1.3
+41410,Freinberg,1459,1520,4.2
+41411,Kopfing im Innkreis,1941,1954,0.7
+41412,Mayrhof,302,319,5.6
+41413,Münzkirchen,2574,2523,-2.0
+41414,Raab,2298,2278,-0.9
+41415,Rainbach im Innkreis,1486,1567,5.5
+41416,Riedau,2042,2004,-1.9
+41417,St. Aegidi,1573,1552,-1.3
+41418,St. Florian am Inn,3101,3195,3.0
+41419,St. Marienkirchen bei Schärding,1794,2029,13.1
+41420,St. Roman,1755,1773,1.0
+41421,St. Willibald,1125,1078,-4.2
+41422,Schärding,4997,5613,12.3
+41423,Schardenberg,2375,2487,4.7
+41424,Sigharting,828,864,4.3
+41425,Suben,1504,1719,14.3
+41426,Taufkirchen an der Pram,2942,2921,-0.7
+41427,Vichtenstein,644,607,-5.7
+41428,Waldkirchen am Wesen,1198,1152,-3.8
+41429,Wernstein am Inn,1583,1547,-2.3
+41430,Zell an der Pram,2013,1935,-3.9
+41501,Adlwang,1779,2231,25.4
+41502,Aschach an der Steyr,2224,2302,3.5
+41503,Bad Hall,5045,5899,16.9
+41504,Dietach,3126,3477,11.2
+41505,Gaflenz,1924,1941,0.9
+41506,Garsten,6645,6629,-0.2
+41507,Großraming,2732,2618,-4.2
+41508,Laussa,1250,1233,-1.4
+41509,Losenstein,1627,1695,4.2
+41510,Maria Neustift,1580,1642,3.9
+41511,Pfarrkirchen bei Bad Hall,2162,2355,8.9
+41512,Reichraming,1731,1642,-5.1
+41513,Rohr im Kremstal,1312,1479,12.7
+41514,St. Ulrich bei Steyr,3010,3160,5.0
+41515,Schiedlberg,1226,1300,6.0
+41516,Sierning,9218,9910,7.5
+41517,Ternberg,3390,3437,1.4
+41518,Waldneukirchen,2237,2293,2.5
+41521,Wolfern,3146,3410,8.4
+41522,Weyer,4264,3989,-6.4
+41601,Alberndorf in der Riedmark,3961,4207,6.2
+41602,Altenberg bei Linz,4509,4861,7.8
+41603,Bad Leonfelden,4210,4404,4.6
+41604,Eidenberg,2065,2152,4.2
+41605,Engerwitzdorf,8661,9093,5.0
+41606,Feldkirchen an der Donau,5275,5608,6.3
+41607,Gallneukirchen,6310,6708,6.3
+41608,Goldwörth,894,757,-15.3
+41609,Gramastetten,5038,5097,1.2
+41610,Haibach im Mühlkreis,888,974,9.7
+41611,Hellmonsödt,2251,2506,11.3
+41612,Herzogsdorf,2471,2752,11.4
+41613,Kirchschlag bei Linz,2103,2283,8.6
+41614,Lichtenberg,2687,2869,6.8
+41615,Oberneukirchen,3157,3268,3.5
+41616,Ottenschlag im Mühlkreis,525,597,13.7
+41617,Ottensheim,4639,4770,2.8
+41618,Puchenau,4426,4713,6.5
+41619,Reichenau im Mühlkreis,1280,1376,7.5
+41620,Reichenthal,1521,1547,1.7
+41621,St. Gotthard im Mühlkreis,1289,1334,3.5
+41622,Schenkenfelden,1588,1610,1.4
+41623,Sonnberg im Mühlkreis,919,1122,22.1
+41624,Steyregg,5070,5012,-1.1
+41626,Walding,4040,4266,5.6
+41627,Zwettl an der Rodl,1796,1803,0.4
+41628,Vorderweißenbach,2619,2748,4.9
+41701,Ampflwang im Hausruckwald,3409,3398,-0.3
+41702,Attersee am Attersee,1604,1700,6.0
+41703,Attnang-Puchheim,8839,9360,5.9
+41704,Atzbach,1178,1203,2.1
+41705,Aurach am Hongar,1672,1869,11.8
+41706,Berg im Attergau,1028,1174,14.2
+41707,Desselbrunn,1807,1946,7.7
+41708,Fornach,952,971,2.0
+41709,Frankenburg am Hausruck,4912,4973,1.2
+41710,Frankenmarkt,3707,3855,4.0
+41711,Gampern,2851,3124,9.6
+41712,Innerschwand am Mondsee,1165,1291,10.8
+41713,Lenzing an der Ager,5002,5306,6.1
+41714,Manning,822,792,-3.6
+41715,Mondsee,3697,3955,7.0
+41716,Neukirchen an der Vöckla,2548,2638,3.5
+41717,Niederthalheim,1086,1158,6.6
+41718,Nußdorf am Attersee,1151,1118,-2.9
+41719,Oberhofen am Irrsee,1589,1727,8.7
+41720,Oberndorf bei Schwanenstadt,1420,1417,-0.2
+41721,Oberwang,1657,1763,6.4
+41722,Ottnang am Hausruck,3856,4072,5.6
+41723,Pfaffing,1504,1561,3.8
+41724,Pilsbach,608,674,10.9
+41725,Pitzenberg,511,582,13.9
+41726,Pöndorf,2339,2397,2.5
+41727,Puchkirchen am Trattberg,1045,1057,1.1
+41728,Pühret,614,682,11.1
+41729,Redleiten,515,507,-1.6
+41730,Redlham,1475,1639,11.1
+41731,Regau,6582,7205,9.5
+41732,Rüstorf,2056,2273,10.6
+41733,Rutzenham,278,292,5.0
+41734,St. Georgen im Attergau,4460,4941,10.8
+41735,St. Lorenz,2430,2661,9.5
+41736,Schlatt,1290,1420,10.1
+41737,Schörfling am Attersee,3384,3526,4.2
+41738,Schwanenstadt,4274,4906,14.8
+41739,Seewalchen am Attersee,5464,5725,4.8
+41740,Steinbach am Attersee,868,926,6.7
+41741,Straß im Attergau,1475,1544,4.7
+41742,Tiefgraben,3962,4208,6.2
+41743,Timelkam,5926,5939,0.2
+41744,Ungenach,1496,1479,-1.1
+41745,Unterach am Attersee,1461,1558,6.6
+41746,Vöcklabruck,12179,12985,6.6
+41747,Vöcklamarkt,4853,5171,6.6
+41748,Weißenkirchen im Attergau,949,947,-0.2
+41749,Weyregg am Attersee,1517,1614,6.4
+41750,Wolfsegg am Hausruck,2024,1974,-2.5
+41751,Zell am Moos,1589,1687,6.2
+41752,Zell am Pettenfirst,1206,1257,4.2
+41801,Aichkirchen,563,614,9.1
+41802,Bachmanning,677,730,7.8
+41803,Bad Wimsbach-Neydharting,2481,2528,1.9
+41804,Buchkirchen,4060,4135,1.8
+41805,Eberstalzell,2563,2891,12.8
+41806,Edt bei Lambach,2138,2390,11.8
+41807,Fischlham,1319,1376,4.3
+41808,Gunskirchen,5855,6497,11.0
+41809,Holzhausen,918,1184,29.0
+41810,Krenglbach,3076,3262,6.0
+41811,Lambach,3378,3945,16.8
+41812,Marchtrenk,12951,14942,15.4
+41813,Neukirchen bei Lambach,907,999,10.1
+41814,Offenhausen,1615,1701,5.3
+41815,Pennewang,901,1068,18.5
+41816,Pichl bei Wels,2811,2926,4.1
+41817,Sattledt,2606,2735,5.0
+41818,Schleißheim,1312,1432,9.1
+41819,Sipbachzell,1934,2239,15.8
+41820,Stadl-Paura,4957,5364,8.2
+41821,Steinerkirchen an der Traun,2379,2449,2.9
+41822,Steinhaus,1996,2840,42.3
+41823,Thalheim bei Wels,5498,5567,1.3
+41824,Weißkirchen an der Traun,3346,3606,7.8
+50101,Salzburg,150938,157834,4.6
+50201,Abtenau,5927,6014,1.5
+50202,Adnet,3518,3813,8.4
+50203,Annaberg-Lungötz,2221,2205,-0.7
+50204,Golling an der Salzach,4271,4566,6.9
+50205,Hallein,20768,21607,4.0
+50206,Krispl,888,874,-1.6
+50207,Kuchl,7118,7557,6.2
+50208,Oberalm,4287,4374,2.0
+50209,Puch bei Hallein,4689,4911,4.7
+50210,Rußbach am Paß Gschütt,791,784,-0.9
+50211,St. Koloman,1684,1834,8.9
+50212,Scheffau am Tennengebirge,1372,1514,10.3
+50213,Bad Vigaun,2034,2132,4.8
+50301,Anif,4090,4432,8.4
+50302,Anthering,3697,3750,1.4
+50303,Bergheim,5167,5790,12.1
+50304,Berndorf bei Salzburg,1707,1767,3.5
+50305,Bürmoos,4888,5089,4.1
+50306,Dorfbeuern,1530,1594,4.2
+50307,Ebenau,1419,1462,3.0
+50308,Elixhausen,2894,3183,10.0
+50309,Elsbethen,5318,5417,1.9
+50310,Eugendorf,6881,7175,4.3
+50311,Faistenau,3010,3144,4.5
+50312,Fuschl am See,1511,1733,14.7
+50313,Göming,759,792,4.3
+50314,Grödig,7192,7385,2.7
+50315,Großgmain,2582,2717,5.2
+50316,Hallwang,3975,4330,8.9
+50317,Henndorf am Wallersee,4884,5182,6.1
+50318,Hintersee,439,472,7.5
+50319,Hof bei Salzburg,3426,3655,6.7
+50320,Köstendorf,2556,2752,7.7
+50321,Koppl,3408,3718,9.1
+50322,Lamprechtshausen,3883,4093,5.4
+50323,Mattsee,3170,3561,12.3
+50324,Neumarkt am Wallersee,6218,6720,8.1
+50325,Nußdorf am Haunsberg,2391,2532,5.9
+50326,Oberndorf bei Salzburg,5535,6124,10.6
+50327,Obertrum am See,4700,4984,6.0
+50328,Plainfeld,1238,1302,5.2
+50329,St. Georgen bei Salzburg,2908,3251,11.8
+50330,St. Gilgen,3850,4066,5.6
+50331,Schleedorf,1067,1168,9.5
+50332,Seeham,1882,2048,8.8
+50335,Straßwalchen,7274,8219,13.0
+50336,Strobl,3601,3729,3.6
+50337,Thalgau,5925,6243,5.4
+50338,Wals-Siezenheim,13240,14452,9.2
+50339,Seekirchen am Wallersee,10523,11722,11.4
+50401,Altenmarkt im Pongau,3955,4701,18.9
+50402,Bad Hofgastein,6883,6698,-2.7
+50403,Bad Gastein,4148,3883,-6.4
+50404,Bischofshofen,10485,10804,3.0
+50405,Dorfgastein,1641,1751,6.7
+50406,Eben im Pongau,2339,2716,16.1
+50407,Filzmoos,1448,1515,4.6
+50408,Flachau,2801,3160,12.8
+50409,Forstau,521,558,7.1
+50410,Goldegg,2501,2766,10.6
+50411,Großarl,3802,3846,1.2
+50412,Hüttau,1504,1467,-2.5
+50413,Hüttschlag,899,879,-2.2
+50414,Kleinarl,775,829,7.0
+50415,Mühlbach am Hochkönig,1500,1400,-6.7
+50416,Pfarrwerfen,2211,2630,19.0
+50417,Radstadt,4941,5065,2.5
+50418,St. Johann im Pongau,10954,11593,5.8
+50419,St. Martin am Tennengebirge,1607,1830,13.9
+50420,St. Veit im Pongau,3669,4026,9.7
+50421,Schwarzach im Pongau,3503,3541,1.1
+50422,Untertauern,461,448,-2.8
+50423,Wagrain,3085,3166,2.6
+50424,Werfen,2976,3079,3.5
+50425,Werfenweng,970,1102,13.6
+50501,Göriach,352,350,-0.6
+50502,Lessach,572,535,-6.5
+50503,Mariapfarr,2380,2501,5.1
+50504,Mauterndorf,1699,1569,-7.7
+50505,Muhr,526,484,-8.0
+50506,Ramingstein,1111,1061,-4.5
+50507,St. Andrä im Lungau,755,758,0.4
+50508,St. Margarethen im Lungau,742,764,3.0
+50509,St. Michael im Lungau,3588,3539,-1.4
+50510,Tamsweg,5721,5719,-0.0
+50511,Thomatal,316,322,1.9
+50512,Tweng,280,242,-13.6
+50513,Unternberg,1016,1028,1.2
+50514,Weißpriach,305,297,-2.6
+50515,Zederhaus,1184,1165,-1.6
+50601,Bramberg am Wildkogel,3936,4116,4.6
+50602,Bruck an der Großglocknerstraße,4611,4927,6.9
+50603,Dienten am Hochkönig,768,711,-7.4
+50604,Fusch an der Großglocknerstraße,701,752,7.3
+50605,Hollersbach im Pinzgau,1159,1209,4.3
+50606,Kaprun,3153,3144,-0.3
+50607,Krimml,833,797,-4.3
+50608,Lend,1355,1276,-5.8
+50609,Leogang,3248,3565,9.8
+50610,Lofer,2034,2104,3.4
+50611,Maishofen,3526,3686,4.5
+50612,Maria Alm am Steinernen Meer,2150,2274,5.8
+50613,Mittersill,5421,5720,5.5
+50614,Neukirchen am Großvenediger,2501,2671,6.8
+50615,Niedernsill,2628,2852,8.5
+50616,Piesendorf,3776,3839,1.7
+50617,Rauris,3063,3070,0.2
+50618,Saalbach-Hinterglemm,2886,2864,-0.8
+50619,Saalfelden am Steinernen Meer,16400,17360,5.9
+50620,St. Martin bei Lofer,1143,1234,8.0
+50621,Stuhlfelden,1565,1558,-0.4
+50622,Taxenbach,2755,2812,2.1
+50623,Unken,1966,2055,4.5
+50624,Uttendorf,2912,3009,3.3
+50625,Viehhofen,601,616,2.5
+50626,Wald im Pinzgau,1151,1110,-3.6
+50627,Weißbach bei Lofer,441,419,-5.0
+50628,Zell am See,9762,10217,4.7
+60101,Graz,280258,306971,9.5
+60305,Frauental an der Laßnitz,2823,3227,14.3
+60318,Lannach,3394,3646,7.4
+60323,Pölfing-Brunn,1627,1548,-4.9
+60324,Preding,1703,1860,9.2
+60326,Sankt Josef (Weststeiermark),1511,1672,10.7
+60329,Sankt Peter im Sulmtal,1321,1265,-4.2
+60341,Wettmannstätten,1622,1631,0.6
+60344,Deutschlandsberg,11656,11675,0.2
+60345,Eibiswald,6590,6164,-6.5
+60346,Groß Sankt Florian,4198,4099,-2.4
+60347,Sankt Martin im Sulmtal,3069,2982,-2.8
+60348,Sankt Stefan ob Stainz,3582,3645,1.8
+60349,Bad Schwanberg,4555,4407,-3.2
+60350,Stainz,8589,8877,3.4
+60351,Wies,4417,4264,-3.5
+60608,Feldkirchen bei Graz,5920,7547,27.5
+60611,Gössendorf,3832,4313,12.6
+60613,Gratkorn,7827,8301,6.1
+60617,Hart bei Graz,4850,5570,14.8
+60618,Haselsdorf-Tobelbad,1359,1603,18.0
+60619,Hausmannstätten,3130,3781,20.8
+60623,Kainbach bei Graz,2749,2874,4.5
+60624,Kalsdorf bei Graz,6395,9265,44.9
+60626,Kumberg,3814,3924,2.9
+60628,Laßnitzhöhe,2718,2890,6.3
+60629,Lieboch,4967,5829,17.4
+60632,Peggau,2199,2513,14.3
+60639,Sankt Bartholomä,1385,1511,9.1
+60641,Sankt Oswald bei Plankenwarth,1201,1289,7.3
+60642,Sankt Radegund bei Graz,2089,2147,2.8
+60645,Semriach,3334,3153,-5.4
+60646,Stattegg,2847,3001,5.4
+60647,Stiwoll,725,683,-5.8
+60648,Thal,2273,2579,13.5
+60651,Übelbach,2006,2067,3.0
+60653,Vasoldsberg,4453,4858,9.1
+60654,Weinitzen,2639,2755,4.4
+60655,Werndorf,2277,2973,30.6
+60656,Wundschuh,1544,1670,8.2
+60659,Deutschfeistritz,4188,4451,6.3
+60660,Dobl-Zwaring,3443,3853,11.9
+60661,Eggersdorf bei Graz,6507,7385,13.5
+60662,Fernitz-Mellach,4656,4944,6.2
+60663,Frohnleiten,6705,6681,-0.4
+60664,Gratwein-Straßengel,12806,12759,-0.4
+60665,Hitzendorf,7012,7418,5.8
+60666,Nestelbach bei Graz,2644,2736,3.5
+60667,Raaba-Grambach,4163,5138,23.4
+60668,Sankt Marein bei Graz,3642,3740,2.7
+60669,Seiersberg-Pirka,10748,12264,14.1
+60670,Premstätten,5783,7191,24.3
+61001,Allerheiligen bei Wildon,1424,1629,14.4
+61002,Arnfels,1072,961,-10.4
+61007,Empersdorf,1340,1401,4.6
+61008,Gabersdorf,1173,1325,13.0
+61012,Gralla,2267,2996,32.2
+61013,Großklein,2246,2221,-1.1
+61016,Heimschuh,1998,1988,-0.5
+61017,Hengsberg,1464,1578,7.8
+61019,Kitzeck im Sausal,1260,1137,-9.8
+61020,Lang,1281,1358,6.0
+61021,Lebring-Sankt Margarethen,2155,2212,2.6
+61024,Oberhaag,2211,2019,-8.7
+61027,Ragnitz,1451,1644,13.3
+61030,Sankt Andrä-Höch,1728,1708,-1.2
+61032,Sankt Johann im Saggautal,2011,1963,-2.4
+61033,Sankt Nikolai im Sausal,2204,2357,6.9
+61043,Tillmitsch,3209,4014,25.1
+61045,Wagna,5538,6613,19.4
+61049,Ehrenhausen an der Weinstraße,2625,2465,-6.1
+61050,Gamlitz,3242,3114,-3.9
+61051,Gleinstätten,2822,2828,0.2
+61052,Heiligenkreuz am Waasen,2758,2939,6.6
+61053,Leibnitz,11916,13441,12.8
+61054,Leutschach an der Weinstraße,3794,3456,-8.9
+61055,Sankt Georgen an der Stiefing,1492,1639,9.9
+61057,Schwarzautal,2299,2368,3.0
+61059,Wildon,5363,5802,8.2
+61060,Sankt Veit in der Südsteiermark,4312,4404,2.1
+61061,Straß in Steiermark,6315,6584,4.3
+61101,Eisenerz,4291,3280,-23.6
+61105,Kalwang,1019,1080,6.0
+61106,Kammern im Liesingtal,1623,1675,3.2
+61107,Kraubath an der Mur,1256,1347,7.2
+61108,Leoben,25350,24455,-3.5
+61109,Mautern in Steiermark,1791,1641,-8.4
+61110,Niklasdorf,2536,2312,-8.8
+61111,Proleb,1523,1554,2.0
+61112,Radmer,589,459,-22.1
+61113,Sankt Michael in Obersteiermark,3046,2999,-1.5
+61114,Sankt Peter-Freienstein,2360,2286,-3.1
+61115,Sankt Stefan ob Leoben,1925,1813,-5.8
+61116,Traboch,1390,1398,0.6
+61118,Vordernberg,1040,923,-11.3
+61119,Wald am Schoberpaß,592,515,-13.0
+61120,Trofaiach,11227,10960,-2.4
+61203,Aigen im Ennstal,2620,2756,5.2
+61204,Altaussee,1852,1872,1.1
+61205,Altenmarkt bei Sankt Gallen,840,777,-7.5
+61206,Ardning,1210,1273,5.2
+61207,Bad Aussee,4771,4998,4.8
+61213,Gröbming,2846,3254,14.3
+61215,Grundlsee,1223,1155,-5.6
+61217,Haus,2461,2428,-1.3
+61222,Lassing,1733,1669,-3.7
+61236,Ramsau am Dachstein,2767,2872,3.8
+61243,Selzthal,1638,1450,-11.5
+61247,Trieben,3406,3352,-1.6
+61251,Wildalpen,480,431,-10.2
+61252,Wörschach,1120,1218,8.7
+61253,Admont,5065,4882,-3.6
+61254,Aich,1270,1306,2.8
+61255,Bad Mitterndorf,4934,4918,-0.3
+61256,Gaishorn am See,1314,1348,2.6
+61257,Irdning-Donnersbachtal,4098,4154,1.4
+61258,Landl,2818,2448,-13.1
+61259,Liezen,8091,8081,-0.1
+61260,Michaelerberg-Pruggern,1155,1282,11.0
+61261,Mitterberg-Sankt Martin,1934,1998,3.3
+61262,Öblarn,2008,1888,-6.0
+61263,Rottenmann,5224,4896,-6.3
+61264,Sankt Gallen,1841,1771,-3.8
+61265,Schladming,6782,6616,-2.4
+61266,Sölk,1519,1450,-4.5
+61267,Stainach-Pürgg,2840,2698,-5.0
+61410,Mühlen,882,847,-4.0
+61413,Niederwölz,594,616,3.7
+61425,St. Peter am Kammersberg,2076,1974,-4.9
+61428,Schöder,981,862,-12.1
+61437,Krakau,1444,1342,-7.1
+61438,Murau,3689,3337,-9.5
+61439,Neumarkt in der Steiermark,5070,4784,-5.6
+61440,Oberwölz,3005,2911,-3.1
+61441,Ranten,1176,1086,-7.7
+61442,Sankt Georgen am Kreischberg,1805,1638,-9.3
+61443,Sankt Lambrecht,1914,1745,-8.8
+61444,Scheifling,2172,2093,-3.6
+61445,Stadl-Predlitz,1710,1650,-3.5
+61446,Teufenbach-Katsch,1872,1774,-5.2
+61611,Krottendorf-Gaisfeld,2433,2433,0.0
+61612,Ligist,3279,3177,-3.1
+61615,Mooskirchen,2212,2237,1.1
+61618,Rosental an der Kainach,1728,1661,-3.9
+61621,Sankt Martin am Wöllmißberg,813,770,-5.3
+61624,Stallhofen,3095,3252,5.1
+61625,Voitsberg,9473,9517,0.5
+61626,Bärnbach,5697,5811,2.0
+61627,Edelschrott,1767,1620,-8.3
+61628,Geistthal-Södingberg,1589,1435,-9.7
+61629,Hirschegg-Pack,1054,993,-5.8
+61630,Kainach bei Voitsberg,1680,1504,-10.5
+61631,Köflach,10094,9557,-5.3
+61632,Maria Lankowitz,2895,2697,-6.8
+61633,Söding-Sankt Johann,4042,4437,9.8
+61701,Albersdorf-Prebuch,2028,2295,13.2
+61708,Fischbach,1505,1479,-1.7
+61710,Floing,1200,1184,-1.3
+61711,Gasen,920,829,-9.9
+61716,Markt Hartmannsdorf,2971,2997,0.9
+61719,Hofstätten an der Raab,2170,2354,8.5
+61727,Ludersdorf-Wilfersdorf,2230,2577,15.6
+61728,Miesenbach bei Birkfeld,710,660,-7.0
+61729,Mitterdorf an der Raab,2073,2158,4.1
+61730,Mortantsch,2116,2268,7.2
+61731,Naas,1394,1307,-6.2
+61740,Puch bei Weiz,2068,2029,-1.9
+61741,Ratten,1177,1059,-10.0
+61743,Rettenegg,754,673,-10.7
+61744,St. Kathrein am Hauenstein,684,602,-12.0
+61745,Sankt Kathrein am Offenegg,1081,1067,-1.3
+61746,St. Margarethen an der Raab,4002,4163,4.0
+61748,Sinabelkirchen,4165,4506,8.2
+61750,Strallegg,1944,1887,-2.9
+61751,Thannhausen,2404,2409,0.2
+61756,Anger,4159,3986,-4.2
+61757,Birkfeld,5100,4910,-3.7
+61758,Fladnitz an der Teichalm,1803,1829,1.4
+61759,Gersdorf an der Feistritz,1678,1751,4.4
+61760,Gleisdorf,10452,11554,10.5
+61761,Gutenberg,1566,1636,4.5
+61762,Ilztal,2112,2256,6.8
+61763,Passail,4477,4307,-3.8
+61764,Pischelsdorf am Kulm,3632,3939,8.5
+61765,Sankt Ruprecht an der Raab,5098,5659,11.0
+61766,Weiz,11431,12212,6.8
+62007,Fohnsdorf,7743,7656,-1.1
+62008,Gaal,1395,1299,-6.9
+62010,Hohentauern,432,359,-16.9
+62014,Kobenz,1802,2075,15.1
+62021,Pusterwald,474,425,-10.3
+62026,Sankt Georgen ob Judenburg,851,834,-2.0
+62032,Sankt Peter ob Judenburg,1118,1155,3.3
+62034,Seckau,1282,1325,3.4
+62036,Unzmarkt-Frauenburg,1358,1259,-7.3
+62038,Zeltweg,7407,7055,-4.8
+62039,Lobmingtal,1824,1836,0.7
+62040,Judenburg,10195,9441,-7.4
+62041,Knittelfeld,12668,12792,1.0
+62042,Obdach,3841,3764,-2.0
+62043,Pöls-Oberkurzheim,3030,2710,-10.6
+62044,Pölstal,2785,2483,-10.8
+62045,Sankt Marein-Feistritz,2044,1984,-2.9
+62046,Sankt Margarethen bei Knittelfeld,2746,2685,-2.2
+62047,Spielberg,5300,5309,0.2
+62048,Weißkirchen in Steiermark,4855,4732,-2.5
+62105,Breitenau am Hochlantsch,1737,1539,-11.4
+62115,Krieglach,5221,5425,3.9
+62116,Langenwang,3925,3878,-1.2
+62125,Pernegg an der Mur,2337,2540,8.7
+62128,Sankt Lorenzen im Mürztal,3561,3756,5.5
+62131,Spital am Semmering,1748,1419,-18.8
+62132,Stanz im Mürztal,1835,1762,-4.0
+62135,Turnau,1524,1542,1.2
+62138,Aflenz,2421,2394,-1.1
+62139,Bruck an der Mur,15891,15608,-1.8
+62140,Kapfenberg,23067,21796,-5.5
+62141,Kindberg,8125,8132,0.1
+62142,Mariazell,3910,3444,-11.9
+62143,Mürzzuschlag,8681,7648,-11.9
+62144,Neuberg an der Mürz,2728,2214,-18.8
+62145,Sankt Barbara im Mürztal,6727,6371,-5.3
+62146,Sankt Marein im Mürztal,2676,2826,5.6
+62147,Thörl,2342,2161,-7.7
+62148,Tragöß-Sankt Katharein,1893,1790,-5.4
+62202,Bad Blumau,1628,1683,3.4
+62205,Buch-St. Magdalena,2174,2171,-0.1
+62206,Burgau,1072,1064,-0.7
+62209,Ebersdorf,1247,1303,4.5
+62211,Friedberg,2598,2664,2.5
+62214,Greinbach,1829,1834,0.3
+62216,Großsteinbach,1260,1301,3.3
+62219,Hartberg,6534,6687,2.3
+62220,Hartberg Umgebung,2243,2212,-1.4
+62226,Lafnitz,1448,1478,2.1
+62232,Ottendorf an der Rittschein,1562,1620,3.7
+62233,Pinggau,3200,3113,-2.7
+62235,Pöllauberg,2095,1950,-6.9
+62242,Sankt Jakob im Walde,1050,1023,-2.6
+62244,Sankt Johann in der Haide,2111,2342,10.9
+62245,Sankt Lorenzen am Wechsel,1501,1399,-6.8
+62247,Schäffern,1428,1340,-6.2
+62256,Stubenberg,2254,2249,-0.2
+62262,Wenigzell,1419,1354,-4.6
+62264,Bad Waltersdorf,3780,4020,6.3
+62265,Dechantskirchen,2050,1996,-2.6
+62266,Feistritztal,2432,2320,-4.6
+62268,Grafendorf bei Hartberg,3124,3268,4.6
+62269,Großwilfersdorf,2080,2109,1.4
+62270,Hartl,2114,2117,0.1
+62271,Ilz,3719,3833,3.1
+62272,Kaindorf,2866,3059,6.7
+62273,Bad Loipersdorf,1860,1821,-2.1
+62274,Neudau,1458,1547,6.1
+62275,Pöllau,6041,5847,-3.2
+62276,Rohr bei Hartberg,1473,1382,-6.2
+62277,Rohrbach an der Lafnitz,2703,2603,-3.7
+62278,Vorau,4781,4569,-4.4
+62279,Waldbach-Mönichwald,1540,1379,-10.5
+62280,Fürstenfeld,9872,10358,4.9
+62311,Edelsbach bei Feldbach,1334,1353,1.4
+62314,Eichkögl,1292,1353,4.7
+62326,Halbenrain,1735,1664,-4.1
+62330,Jagerberg,1641,1590,-3.1
+62332,Kapfenstein,1585,1478,-6.8
+62335,Klöch,1213,1165,-4.0
+62343,Mettersdorf am Saßbach,1294,1352,4.5
+62368,Tieschen,1281,1160,-9.4
+62372,Unterlamm,1238,1250,1.0
+62375,Bad Gleichenberg,5288,5202,-1.6
+62376,Bad Radkersburg,3114,3207,3.0
+62377,Deutsch Goritz,1795,1780,-0.8
+62378,Fehring,7445,7168,-3.7
+62379,Feldbach,13313,13369,0.4
+62380,Gnas,6056,5919,-2.3
+62381,Kirchbach-Zerlach,3272,3189,-2.5
+62382,Kirchberg an der Raab,4408,4576,3.8
+62383,Mureck,3567,3470,-2.7
+62384,Paldau,3076,3112,1.2
+62385,Pirching am Traubenberg,2579,2523,-2.2
+62386,Riegersburg,4952,4952,0.0
+62387,Sankt Anna am Aigen,2357,2357,0.0
+62388,Sankt Peter am Ottersbach,3006,2927,-2.6
+62389,Sankt Stefan im Rosental,4004,3824,-4.5
+62390,Straden,3644,3393,-6.9
+70101,Innsbruck,131009,132820,1.4
+70201,Arzl im Pitztal,3042,3204,5.3
+70202,Haiming,4535,4770,5.2
+70203,Imst,10115,11076,9.5
+70204,Imsterberg,763,841,10.2
+70205,Jerzens,1005,923,-8.2
+70206,Karres,598,625,4.5
+70207,Karrösten,677,711,5.0
+70208,Längenfeld,4481,4941,10.3
+70209,Mieming,3531,3981,12.7
+70210,Mils bei Imst,560,679,21.2
+70211,Mötz,1264,1374,8.7
+70212,Nassereith,2014,2342,16.3
+70213,Obsteig,1320,1489,12.8
+70214,Oetz,2362,2421,2.5
+70215,Rietz,2208,2568,16.3
+70216,Roppen,1776,1966,10.7
+70217,St. Leonhard im Pitztal,1393,1422,2.1
+70218,Sautens,1594,1624,1.9
+70219,Silz,2519,2623,4.1
+70220,Sölden,3201,3038,-5.1
+70221,Stams,1403,1600,14.0
+70222,Tarrenz,2714,2828,4.2
+70223,Umhausen,3174,3550,11.8
+70224,Wenns,1984,2174,9.6
+70301,Absam,6910,7374,6.7
+70302,Aldrans,2564,2808,9.5
+70303,Ampass,1809,1859,2.8
+70304,Axams,5849,6343,8.4
+70305,Baumkirchen,1248,1253,0.4
+70306,Birgitz,1385,1486,7.3
+70307,Ellbögen,1106,1185,7.1
+70308,Flaurling,1289,1330,3.2
+70309,Fritzens,2076,2171,4.6
+70310,Fulpmes,4281,4627,8.1
+70311,Gnadenwald,787,866,10.0
+70312,Götzens,3949,4150,5.1
+70313,Gries am Brenner,1329,1313,-1.2
+70314,Gries im Sellrain,599,633,5.7
+70315,Grinzens,1416,1495,5.6
+70317,Gschnitz,424,466,9.9
+70318,Hatting,1394,1499,7.5
+70319,Inzing,3758,4169,10.9
+70320,Kematen in Tirol,2831,3281,15.9
+70322,Kolsass,1581,1682,6.4
+70323,Kolsassberg,806,865,7.3
+70325,Lans,1062,1211,14.0
+70326,Leutasch,2283,2562,12.2
+70328,Mieders,1844,2010,9.0
+70329,Mils,4279,4731,10.6
+70331,Mutters,2079,2322,11.7
+70332,Natters,2011,2190,8.9
+70333,Navis,1986,2024,1.9
+70334,Neustift im Stubaital,4704,5012,6.5
+70335,Oberhofen im Inntal,1778,1976,11.1
+70336,Obernberg am Brenner,354,381,7.6
+70337,Oberperfuss,2984,3221,7.9
+70338,Patsch,981,1153,17.5
+70339,Pettnau,992,1121,13.0
+70340,Pfaffenhofen,1098,1327,20.9
+70342,Polling in Tirol,1073,1393,29.8
+70343,Ranggen,1041,1142,9.7
+70344,Reith bei Seefeld,1329,1574,18.4
+70345,Rinn,1825,1908,4.5
+70346,Rum,9050,9571,5.8
+70347,St. Sigmund im Sellrain,168,185,10.1
+70348,Scharnitz,1378,1436,4.2
+70349,Schmirn,866,869,0.3
+70350,Schönberg im Stubaital,1033,1108,7.3
+70351,Seefeld in Tirol,3399,3648,7.3
+70352,Sellrain,1347,1349,0.1
+70353,Sistrans,2227,2300,3.3
+70354,Hall in Tirol,13687,14625,6.9
+70355,Steinach am Brenner,3474,3692,6.3
+70356,Telfes im Stubai,1533,1619,5.6
+70357,Telfs,15358,16467,7.2
+70358,Thaur,3883,4374,12.6
+70359,Trins,1268,1383,9.1
+70360,Tulfes,1494,1717,14.9
+70361,Unterperfuss,226,248,9.7
+70362,Vals,536,526,-1.9
+70364,Völs,6692,7357,9.9
+70365,Volders,4426,4680,5.7
+70366,Wattenberg,726,797,9.8
+70367,Wattens,7880,8198,4.0
+70368,Wildermieming,924,1024,10.8
+70369,Zirl,8025,8291,3.3
+70370,Matrei am Brenner,3523,3542,0.5
+70401,Aurach bei Kitzbühel,1092,1108,1.5
+70402,Brixen im Thale,2615,2709,3.6
+70403,Fieberbrunn,4384,4588,4.7
+70404,Going am Wilden Kaiser,1869,2023,8.2
+70405,Hochfilzen,1148,1304,13.6
+70406,Hopfgarten im Brixental,5656,5884,4.0
+70407,Itter,1161,1182,1.8
+70408,Jochberg,1550,1543,-0.5
+70409,Kirchberg in Tirol,5170,5278,2.1
+70410,Kirchdorf in Tirol,3891,4253,9.3
+70411,Kitzbühel,8330,8284,-0.6
+70412,Kössen,4259,4630,8.7
+70413,Oberndorf in Tirol,2117,2361,11.5
+70414,Reith bei Kitzbühel,1676,1769,5.5
+70415,St. Jakob in Haus,773,838,8.4
+70416,St. Johann in Tirol,9226,9908,7.4
+70417,St. Ulrich am Pillersee,1757,1938,10.3
+70418,Schwendt,836,923,10.4
+70419,Waidring,1964,2089,6.4
+70420,Westendorf,3651,3762,3.0
+70501,Alpbach,2560,2510,-2.0
+70502,Angath,1008,1003,-0.5
+70503,Bad Häring,2616,3043,16.3
+70504,Brandenberg,1504,1492,-0.8
+70505,Breitenbach am Inn,3405,3582,5.2
+70506,Brixlegg,2899,3124,7.8
+70508,Ebbs,5481,5934,8.3
+70509,Ellmau,2746,2956,7.6
+70510,Erl,1498,1626,8.5
+70511,Kirchbichl,5630,6131,8.9
+70512,Kramsach,4772,5116,7.2
+70513,Kufstein,18727,20118,7.4
+70514,Kundl,4201,5025,19.6
+70515,Langkampfen,3910,4365,11.6
+70516,Mariastein,347,471,35.7
+70517,Münster,3288,3630,10.4
+70518,Niederndorf,2655,2902,9.3
+70519,Niederndorferberg,710,736,3.7
+70520,Radfeld,2387,2554,7.0
+70521,Rattenberg,413,446,8.0
+70522,Reith im Alpbachtal,2701,2905,7.6
+70523,Rettenschöss,475,562,18.3
+70524,Scheffau am Wilden Kaiser,1371,1536,12.0
+70525,Schwoich,2422,2639,9.0
+70526,Söll,3597,3784,5.2
+70527,Thiersee,2887,3156,9.3
+70528,Angerberg,1879,1981,5.4
+70529,Walchsee,1868,2214,18.5
+70530,Wildschönau,4197,4424,5.4
+70531,Wörgl,13312,14398,8.2
+70601,Faggen,373,395,5.9
+70602,Fendels,247,297,20.2
+70603,Fiss,1003,1022,1.9
+70604,Fließ,2995,3127,4.4
+70605,Flirsch,961,1001,4.2
+70606,Galtür,772,799,3.5
+70607,Grins,1407,1391,-1.1
+70608,Ischgl,1580,1624,2.8
+70609,Kappl,2634,2527,-4.1
+70610,Kaunerberg,425,468,10.1
+70611,Kaunertal,593,642,8.3
+70612,Kauns,496,548,10.5
+70613,Ladis,530,556,4.9
+70614,Landeck,7773,7766,-0.1
+70615,Nauders,1560,1559,-0.1
+70616,Pettneu am Arlberg,1453,1455,0.1
+70617,Pfunds,2576,2610,1.3
+70618,Pians,821,794,-3.3
+70619,Prutz,1777,1882,5.9
+70620,Ried im Oberinntal,1267,1365,7.7
+70621,St. Anton am Arlberg,2350,2296,-2.3
+70622,Schönwies,1726,1771,2.6
+70623,See,1218,1242,2.0
+70624,Serfaus,1127,1220,8.3
+70625,Spiss,118,97,-17.8
+70626,Stanz bei Landeck,575,588,2.3
+70627,Strengen,1205,1198,-0.6
+70628,Tobadill,521,496,-4.8
+70629,Tösens,690,760,10.1
+70630,Zams,3413,3653,7.0
+70701,Abfaltersbach,644,641,-0.5
+70702,Ainet,906,917,1.2
+70703,Amlach,478,529,10.7
+70704,Anras,1241,1191,-4.0
+70705,Assling,1800,1729,-3.9
+70706,Außervillgraten,755,705,-6.6
+70707,Dölsach,2319,2317,-0.1
+70708,Gaimberg,838,840,0.2
+70709,Hopfgarten in Defereggen,722,648,-10.2
+70710,Innervillgraten,940,903,-3.9
+70711,Iselsberg-Stronach,600,633,5.5
+70712,Kals am Großglockner,1166,1097,-5.9
+70713,Kartitsch,807,770,-4.6
+70714,Lavant,303,342,12.9
+70715,Leisach,745,741,-0.5
+70716,Lienz,12044,12105,0.5
+70717,Matrei in Osttirol,4675,4592,-1.8
+70718,Nikolsdorf,879,859,-2.3
+70719,Nußdorf-Debant,3238,3459,6.8
+70720,Oberlienz,1475,1491,1.1
+70721,Obertilliach,688,656,-4.7
+70723,Prägraten am Großvenediger,1169,1122,-4.0
+70724,St. Jakob in Defereggen,866,831,-4.0
+70725,St. Johann im Walde,283,294,3.9
+70726,St. Veit in Defereggen,693,616,-11.1
+70727,Schlaiten,474,455,-4.0
+70728,Sillian,2044,2035,-0.4
+70729,Strassen,792,806,1.8
+70731,Thurn,615,660,7.3
+70732,Tristach,1387,1494,7.7
+70733,Untertilliach,245,211,-13.9
+70734,Virgen,2198,2227,1.3
+70735,Heinfels,997,1021,2.4
+70801,Bach,630,653,3.7
+70802,Berwang,554,620,11.9
+70803,Biberwier,628,640,1.9
+70804,Bichlbach,756,794,5.0
+70805,Breitenwang,1463,1402,-4.2
+70806,Ehenbichl,827,846,2.3
+70807,Ehrwald,2585,2625,1.5
+70808,Elbigenalp,886,866,-2.3
+70809,Elmen,373,392,5.1
+70810,Forchach,265,260,-1.9
+70811,Grän,618,644,4.2
+70812,Gramais,51,49,-3.9
+70813,Häselgehr,659,702,6.5
+70814,Heiterwang,500,556,11.2
+70815,Hinterhornbach,93,88,-5.4
+70816,Höfen,1207,1284,6.4
+70817,Holzgau,433,388,-10.4
+70818,Jungholz,285,301,5.6
+70819,Kaisers,74,68,-8.1
+70820,Lechaschau,1988,2073,4.3
+70821,Lermoos,1114,1169,4.9
+70822,Musau,390,380,-2.6
+70823,Namlos,76,55,-27.6
+70824,Nesselwängle,456,467,2.4
+70825,Pfafflar,102,88,-13.7
+70826,Pflach,1355,1664,22.8
+70827,Pinswang,413,411,-0.5
+70828,Reutte,6506,7420,14.0
+70829,Schattwald,426,466,9.4
+70830,Stanzach,441,523,18.6
+70831,Steeg,671,648,-3.4
+70832,Tannheim,1060,1171,10.5
+70833,Vils,1507,1517,0.7
+70834,Vorderhornbach,248,277,11.7
+70835,Wängle,912,995,9.1
+70836,Weißenbach am Lech,1262,1257,-0.4
+70837,Zöblen,222,239,7.7
+70901,Achenkirch,2181,2257,3.5
+70902,Aschau im Zillertal,1821,1893,4.0
+70903,Brandberg,359,383,6.7
+70904,Bruck am Ziller,1084,1119,3.2
+70905,Buch in Tirol,2536,2638,4.0
+70907,Eben am Achensee,3096,3604,16.4
+70908,Finkenberg,1447,1413,-2.3
+70909,Fügen,4025,4290,6.6
+70910,Fügenberg,1364,1530,12.2
+70911,Gallzein,646,705,9.1
+70912,Gerlos,800,798,-0.2
+70913,Gerlosberg,466,482,3.4
+70914,Hainzenberg,728,749,2.9
+70915,Hart im Zillertal,1567,1704,8.7
+70916,Hippach,1444,1431,-0.9
+70917,Jenbach,7015,7669,9.3
+70918,Kaltenbach,1264,1298,2.7
+70920,Mayrhofen,3788,3961,4.6
+70921,Pill,1167,1267,8.6
+70922,Ramsau im Zillertal,1596,1735,8.7
+70923,Ried im Zillertal,1269,1237,-2.5
+70924,Rohrberg,561,582,3.7
+70925,Schlitters,1454,1599,10.0
+70926,Schwaz,13436,14581,8.5
+70927,Schwendau,1679,1772,5.5
+70928,Stans,1975,2257,14.3
+70929,Steinberg am Rofan,285,298,4.6
+70930,Strass im Zillertal,830,835,0.6
+70931,Stumm,1854,1892,2.0
+70932,Stummerberg,853,876,2.7
+70933,Terfens,2146,2326,8.4
+70934,Tux,1940,1908,-1.6
+70935,Uderns,1753,2000,14.1
+70936,Vomp,4991,5387,7.9
+70937,Weer,1514,1826,20.6
+70938,Weerberg,2473,2573,4.0
+70939,Wiesing,2063,2219,7.6
+70940,Zell am Ziller,1720,1786,3.8
+70941,Zellberg,651,650,-0.2
+80101,Bartholomäberg,2327,2407,3.4
+80102,Blons,356,362,1.7
+80103,Bludenz,14123,14994,6.2
+80104,Bludesch,2362,2618,10.8
+80105,Brand,691,736,6.5
+80106,Bürs,3220,3414,6.0
+80107,Bürserberg,528,605,14.6
+80108,Dalaas,1569,1609,2.5
+80109,Fontanella,448,469,4.7
+80110,Gaschurn,1468,1543,5.1
+80111,Innerbraz,958,1078,12.5
+80112,Klösterle,661,653,-1.2
+80113,Lech,1506,1553,3.1
+80114,Lorüns,288,313,8.7
+80115,Ludesch,3409,3755,10.1
+80116,Nenzing,6183,6502,5.2
+80117,Nüziders,4883,5010,2.6
+80118,Raggal,866,908,4.8
+80119,St. Anton im Montafon,739,727,-1.6
+80120,St. Gallenkirch,2190,2237,2.1
+80121,St. Gerold,414,389,-6.0
+80122,Schruns,3702,3989,7.8
+80123,Silbertal,840,845,0.6
+80124,Sonntag,694,615,-11.4
+80125,Stallehr,288,293,1.7
+80126,Thüringen,2253,2319,2.9
+80127,Thüringerberg,710,735,3.5
+80128,Tschagguns,2187,2232,2.1
+80129,Vandans,2614,2847,8.9
+80201,Alberschwende,3216,3361,4.5
+80202,Andelsbuch,2425,2650,9.3
+80203,Au,1705,1925,12.9
+80204,Bezau,2015,2100,4.2
+80205,Bildstein,725,841,16.0
+80206,Bizau,1064,1110,4.3
+80207,Bregenz,29153,29270,0.4
+80208,Buch,602,586,-2.7
+80209,Damüls,304,333,9.5
+80210,Doren,1028,1035,0.7
+80211,Egg,3522,3783,7.4
+80212,Eichenberg,405,410,1.2
+80213,Fußach,3827,4057,6.0
+80214,Gaißau,1802,1894,5.1
+80215,Hard,13207,13800,4.5
+80216,Hittisau,1961,2092,6.7
+80217,Höchst,7851,8592,9.4
+80218,Hörbranz,6317,6703,6.1
+80219,Hohenweiler,1266,1406,11.1
+80220,Kennelbach,1900,1840,-3.2
+80221,Krumbach,1000,1108,10.8
+80222,Langen bei Bregenz,1348,1494,10.8
+80223,Langenegg,1147,1194,4.1
+80224,Lauterach,10034,10670,6.3
+80225,Lingenau,1439,1588,10.4
+80226,Lochau,5716,6711,17.4
+80227,Mellau,1300,1301,0.1
+80228,Mittelberg,4860,5046,3.8
+80229,Möggers,505,565,11.9
+80230,Reuthe,643,669,4.0
+80231,Riefensberg,1038,1067,2.8
+80232,Schnepfau,465,487,4.7
+80233,Schoppernau,956,943,-1.4
+80234,Schröcken,215,216,0.5
+80235,Schwarzach,3844,3916,1.9
+80236,Schwarzenberg,1877,1931,2.9
+80237,Sibratsgfäll,395,478,21.0
+80238,Sulzberg,1774,1851,4.3
+80239,Warth,164,198,20.7
+80240,Wolfurt,8335,9025,8.3
+80301,Dornbirn,48121,52252,8.6
+80302,Hohenems,15932,17668,10.9
+80303,Lustenau,22219,24704,11.2
+80401,Altach,6510,7159,10.0
+80402,Düns,413,435,5.3
+80403,Dünserberg,155,164,5.8
+80404,Feldkirch,32534,36643,12.6
+80405,Frastanz,6376,6673,4.7
+80406,Fraxern,688,789,14.7
+80407,Göfis,3252,3344,2.8
+80408,Götzis,11280,12426,10.2
+80409,Klaus,3114,3096,-0.6
+80410,Koblach,4455,5003,12.3
+80411,Laterns,662,690,4.2
+80412,Mäder,3819,4282,12.1
+80413,Meiningen,2150,2546,18.4
+80414,Rankweil,11734,12168,3.7
+80415,Röns,331,386,16.6
+80416,Röthis,1926,2281,18.4
+80417,Satteins,2571,2759,7.3
+80418,Schlins,2363,2551,8.0
+80419,Schnifis,787,796,1.1
+80420,Sulz,2558,2713,6.1
+80421,Übersaxen,639,638,-0.2
+80422,Viktorsberg,410,441,7.6
+80423,Weiler,2098,2275,8.4
+80424,Zwischenwasser,3223,3422,6.2
+90101,Wien-Innere Stadt,16411,15879,-3.2
+90201,Wien-Leopoldstadt,103225,114122,10.6
+90301,Wien-Landstraße,89806,99954,11.3
+90401,Wien-Wieden,32751,33450,2.1
+90501,Wien-Margareten,54938,54060,-1.6
+90601,Wien-Mariahilf,31620,31070,-1.7
+90701,Wien-Neubau,32020,31394,-2.0
+90801,Wien-Josefstadt,25054,24232,-3.3
+90901,Wien-Alsergrund,43095,41782,-3.0
+91001,Wien-Favoriten,194746,225013,15.5
+91101,Wien-Simmering,97342,112214,15.3
+91201,Wien-Meidling,94170,102344,8.7
+91301,Wien-Hietzing,53813,56496,5.0
+91401,Wien-Penzing,91596,99469,8.6
+91501,Wien-Rudolfsheim-Fünfhaus,78349,75384,-3.8
+91601,Wien-Ottakring,102605,101599,-1.0
+91701,Wien-Hernals,56329,56652,0.6
+91801,Wien-Währing,50283,51177,1.8
+91901,Wien-Döbling,71609,76203,6.4
+92001,Wien-Brigittenau,85815,86686,1.0
+92101,Wien-Floridsdorf,155986,191527,22.8
+92201,Wien-Donaustadt,180272,235361,30.6
+92301,Wien-Liesing,98391,124846,26.9

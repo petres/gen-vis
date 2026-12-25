@@ -423,17 +423,20 @@ describe('the place of the box of the hover (review of 5.0: it widened narrow pa
     test('on its side if it fits, else on the other one, else moved into the bounds', () => {
         const bounds = [0, 0, 360, 300];
         // right of the marker, beside it it is moved into the bounds vertically
-        expect(fitted([100, 150], 'right', [200, 100], bounds)).toEqual([20, -50]);
-        expect(fitted([100, 280], 'right', [200, 100], bounds)).toEqual([20, -80]);
+        expect(fitted([100, 150], 'right', [200, 100], bounds)).toEqual([28, -50]);
+        expect(fitted([100, 280], 'right', [200, 100], bounds)).toEqual([28, -80]);
         // left does not fit: right
-        expect(fitted([100, 150], 'left', [200, 100], bounds)).toEqual([20, -50]);
+        expect(fitted([100, 150], 'left', [200, 100], bounds)).toEqual([28, -50]);
         // on neither side: on the marker, at the right edge
         expect(fitted([200, 150], 'right', [200, 100], bounds)).toEqual([-40, -50]);
         // larger than the bounds: at their left
         expect(fitted([200, 150], 'left', [400, 100], bounds)).toEqual([-200, -50]);
         // above and below, moved into the bounds horizontally
-        expect(fitted([350, 50], 'above', [100, 40], bounds)).toEqual([-90, 20]);
-        expect(fitted([350, 150], 'above', [100, 40], bounds)).toEqual([-90, -60]);
+        expect(fitted([350, 50], 'above', [100, 40], bounds)).toEqual([-90, 28]);
+        expect(fitted([350, 150], 'above', [100, 40], bounds)).toEqual([-90, -68]);
+        // 16 pixels beside an element which reaches 20 pixels to the side, a small one changes nothing
+        expect(fitted([100, 150], 'right', [200, 100], bounds, 20)).toEqual([36, -50]);
+        expect(fitted([100, 150], 'right', [200, 100], bounds, 5)).toEqual([28, -50]);
         // on the position
         expect(fitted([10, 10], 'center', [100, 40], bounds)).toEqual([-10, -10]);
     });
@@ -461,9 +464,9 @@ describe('the place of the box of the hover (review of 5.0: it widened narrow pa
         // the same position: not measured again
         await move(el, 310);
         expect(reads).toBe(1);
-        // the first one: right of it, 20 pixels apart
+        // the first one: right of it, 28 pixels apart
         await move(el, 0);
-        expect(el.querySelector('.vis-hover').style.left).toBe('20px');
+        expect(el.querySelector('.vis-hover').style.left).toBe('28px');
         expect(reads).toBe(2);
         expect(errors).toEqual([]);
     });

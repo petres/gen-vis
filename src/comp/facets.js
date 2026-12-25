@@ -101,10 +101,24 @@ const createFacets = (vis, parent) => {
             shown.delete(key);
             return entry.el;
         };
+        // an inset is in the element of the facet it is over (drawn before it)
+        const hostOf = cell => next.get(String(cell.inset.key));
+        // the corner of an inset in the plot area of its facet, a class and
+        // the distances to the sides of it, a style of the page can move it,
+        // or its place in shares of the plot area (`[x, y]`)
+        const insetOf = f => {
+            const { margins, innerWidth, innerHeight } = hostOf(f.cell).f;
+            if (Array.isArray(f.panel.inset)) {
+                const [left, top] = f.panel.inset;
+                return { class: 'vis-inset', style: `width: ${f.width}px; top: ${Math.round(margins.top + top*innerHeight)}px; left: ${Math.round(margins.left + left*innerWidth)}px;` };
+            }
+            const [y, x] = f.panel.inset.split('-');
+            return { class: `vis-inset vis-inset-${f.panel.inset}`, style: `width: ${f.width}px; ${y}: ${margins[y]}px; ${x}: ${margins[x]}px;` };
+        };
         // the row of a grid, the container of its headers and facets
-        const rowOf = cell => next.get(`rows ${cell.rowIndex}`)?.el ?? extra(`rows ${cell.rowIndex}`, () => el('div', { class: 'vis-facet-row' }));
+        const rowOf = cell => cell.inset ? hostOf(cell).facet.el : next.get(`rows ${cell.rowIndex}`)?.el ?? extra(`rows ${cell.rowIndex}`, () => el('div', { class: 'vis-facet-row' }));
         // (panels without titles have no headers)
-        const headed = cell => cell?.row !== undefined && (!grid.panels || view.env?.rowHeaderWidth > 0);
+        const headed = cell => cell?.row !== undefined && !cell.inset && (!grid.panels || view.env?.rowHeaderWidth > 0);
         facets.forEach(f => {
             const key = view.faceted ? String(f.key) : '';
             const cell = grid ? f.cell : null;
@@ -139,7 +153,7 @@ const createFacets = (vis, parent) => {
             if (f.empty)
                 patch(entry.el.lastChild, { class: 'vis-facet vis-facet-empty', style: `width: ${f.width}px; height: ${f.height}px;` });
             if (view.faceted)
-                patch(entry.el, { style: `width: ${f.width}px; display: inline-block;` });
+                patch(entry.el, cell?.inset ? insetOf(f) : { style: `width: ${f.width}px; display: inline-block;` });
             if (entry.title) {
                 // the props of the titles (css properties), of the props of
                 // the category of the facet, e.g. its color, and the globals

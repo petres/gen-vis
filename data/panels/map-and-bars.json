@@ -25,7 +25,10 @@
     },
     "panels": [
         { "id": "map", "coord": "geo", "width": 3,
-          "marks": { "type": "region", "by": "district", "fill": "color", "stroke": "white", "highlight": { "stroke": "#222", "stroke-width": 1.5 } } },
+          "marks": [
+              { "type": "region", "by": "district", "fill": "color", "stroke": "white", "highlight": { "stroke": "#222", "stroke-width": 1.5 } },
+              { "type": "text", "by": "district", "text": "=format(@share, ',.1f')", "fit": true, "font-size": 11, "font-weight": 600, "fill": "=@share > 28 ? 'white' : '#1F2328'" }
+          ] },
         { "id": "bars", "row": 0, "col": 1, "width": 2,
           "marks": { "type": "bar", "by": "district", "x": "share", "fill": "color", "highlight": { "stroke": "#222", "stroke-width": 1.5 } } }
     ]

@@ -181,7 +181,8 @@ const clamp = (index, length) => Math.max(0, Math.min(length - 1, index));
  * in `live`, which screen readers read when the keyboard moves it, and the
  * hover and select events (`emit`). `facetOf()` is the facet drawn,
  * `origin()` the origin of its marks, `highlight(entry)` highlights the
- * elements of the categories of a row. `init(ctx)` prepares the hover of a
+ * elements of the categories of a row (returns the boxes of the ones on a
+ * canvas). `init(ctx)` prepares the hover of a
  * draw (`ctx` of the mark types, see marks/index.js), e.g. its rows, and
  * shows the one of the draw before, `render()` places the marker and the
  * box, `key(e)` moves the hover by the keyboard, `hide()` hides it,
@@ -271,13 +272,35 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             if (changed || !measured)
                 measured = measure();
             const anchor = [facetOf().margins.left + o[0] + hover.x, facetOf().margins.top + o[1] + hover.y];
-            box.place(hover, measured && fitted(anchor, hover.side, measured.size, measured.bounds));
+            box.place(hover, measured && fitted(anchor, hover.side, measured.size, measured.bounds, hover.reach));
         } else if (box) {
             box.el.remove();
             box = null;
             measured = null;
             unobserve();
         }
+    };
+
+    // how far the highlighted element at the marker of the hover (of a point
+    // or a region, the smallest one around it) reaches to its side, e.g. the
+    // radius of a circle, so the hover does not cover it; at most 80 pixels
+    // (a large region is not left), 0 without one. `boxes` are the ones of
+    // the highlighted items on a canvas, in the inner area as the marker
+    const reachOf = ({ x, y, side }, boxes) => {
+        const inner = marker.parentNode;
+        const elements = inner.querySelectorAll('.vis-mark .vis-highlight:not(text, g)');
+        if (elements.length > 100 || elements.length + boxes.length == 0)
+            return 0;
+        const svg = inner.ownerSVGElement.getBoundingClientRect();
+        const { margins } = facetOf(), o = origin();
+        const [ox, oy] = [svg.left + margins.left + o[0], svg.top + margins.top + o[1]];
+        const area = b => (b.right - b.left)*(b.bottom - b.top);
+        const around = [...elements].map(e => e.getBoundingClientRect())
+            .map(r => ({ left: r.left - ox, right: r.right - ox, top: r.top - oy, bottom: r.bottom - oy }))
+            .concat(boxes)
+            .filter(b => b.right > b.left && b.left <= x && b.right >= x && b.top <= y && b.bottom >= y)
+            .sort((a, b) => area(a) - area(b))[0];
+        return !around ? 0 : Math.min(80, { left: x - around.left, right: around.right - x, above: y - around.top, below: around.bottom - y }[side] ?? 0);
     };
 
     // the size of the box and its bounds in the coordinates of the facet
@@ -343,9 +366,10 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // title is not it: the title names the categories, or it is one of the
         // definition without {x} (then of a dim of the hover)
         const titleKeys = templateKeys(hoverOptions().title);
+        const defaultTitle = titleKeys.length == 0 || titleKeys.includes('title');
         const ofX = names.h && store.dim(names.h).hover;
         const pointCell = names.h && !titleKeys.includes(names.h) && ofX?.cell !== false
-            && (categories.length > 0 || Boolean(ofX && titleKeys.length > 0 && !titleKeys.includes('title')));
+            && (categories.length > 0 || Boolean(ofX && !defaultTitle));
         // the label of a column, the name of its dim, its axis title or its name
         const labelOf = n => {
             const m = store.dim(n);
@@ -485,7 +509,9 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         let nearestPoint = null;
         const preparePoints = () => {
             points ??= prepared().hoverRows.filter(row => row[names.h] !== null)
-                .map(row => [...coord.hover.point(ctx, row, names), row]);
+                .map(row => [...coord.hover.point(ctx, row, names), row])
+                // (not e.g. a symbol on the back of a globe)
+                .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
             nearestPoint ??= pointFinder(points, options.radius ?? hoverRadius);
         };
 
@@ -526,8 +552,9 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                 const entries = Object.fromEntries(categories.map(n => {
                     const values = evaluate(store.dim(n).hover.props, { ...scope, ...store.prop(n, row[n]) });
                     const texts = Object.fromEntries(Object.entries(values).map(([k, t]) => [k, store.text(t)]));
-                    // of a point the categories are the title, see pointTitle
-                    Object.entries(texts).filter(([, t]) => t !== null && t !== undefined && celled(n) && !(pointMode && names.h))
+                    // of a point the categories are the title, see pointTitle (of
+                    // a title of the definition the ones it names)
+                    Object.entries(texts).filter(([, t]) => t !== null && t !== undefined && celled(n) && !(pointMode && (defaultTitle || titleKeys.some(k => k.split('.')[0] == n))))
                         .forEach(([k, t]) => cells.push({ dim: n, prop: k == 'name' ? null : k, text: t }));
                     return [n, texts];
                 }));
@@ -599,7 +626,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             // there is no entry e.g. if all categories are hidden, without
             // a value the elements of the key are highlighted, e.g. a region
             const entry = nearest ?? (value === undefined ? {[names.h]: key} : null);
-            highlight(entry);
+            const boxes = highlight(entry) ?? [];
 
             const p = payload(found);
             // a point has no line, the hover is beside it
@@ -625,6 +652,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                 payload: p,
                 total: total === null ? null : { name: format.v(total) },
             });
+            // (beside an element, not the line of a position or the pointer)
+            hover.reach = (found.point || !coord.positions?.length) && options.position != 'pointer' ? reachOf(hover, boxes) : 0;
             emit('hover', p);
             render();
         };

@@ -9,16 +9,20 @@ import { el, patch, setHtml, setText, slotNodes, takeRange } from "@/comp/html";
 // all stacks (Infinity - Infinity is NaN), the same orders keep their order
 const byOrder = (a, b) => (b > a) - (b < a);
 
-// the space between the marker and the hover
-const space = 20;
+// the space between the marker and the hover, and the one between the
+// element under it (its `reach` from the marker, e.g. the radius of a
+// circle or the half of a region) and the hover
+const markerSpace = 28;
+const elementSpace = 16;
+const spaceOf = reach => Math.max(markerSpace, reach > 0 ? reach + elementSpace : 0);
 
 // beside the marker, above or below it, e.g. of horizontal bars, or on it,
 // of a box which is not measured, e.g. of a hidden chart, see fitted
 const transforms = {
     left: 'translate(-100%, -50%)',
     right: 'translate(0, -50%)',
-    above: `translate(-50%, calc(-100% - ${space}px))`,
-    below: `translate(-50%, ${space}px)`,
+    above: `translate(-50%, calc(-100% - ${markerSpace}px))`,
+    below: `translate(-50%, ${markerSpace}px)`,
     // on the position, e.g. in the center of a polar plot
     center: 'translate(-50%, -50%)',
 };
@@ -30,9 +34,11 @@ const transforms = {
  * viewport), else on the other side if it fits there, else moved into
  * them (at their left or top if it is larger), across the side then.
  * Beside the marker the box is moved up or down into the bounds, above or
- * below it to the left or the right.
+ * below it to the left or the right. `reach` is the one of the element
+ * under the marker, e.g. the radius of a circle, see spaceOf.
  */
-const fitted = ([x, y], side, [w, h], [left, top, right, bottom]) => {
+const fitted = ([x, y], side, [w, h], [left, top, right, bottom], reach = 0) => {
+    const space = spaceOf(reach);
     const fits = (p, size, lo, hi) => p >= lo && p + size <= hi;
     const into = (p, size, lo, hi) => Math.max(lo, Math.min(p, hi - size));
     // the box on the side, else on the other one, else into the bounds
@@ -297,7 +303,7 @@ const createHover = (store, slots) => {
         // left and top, not a transform: Chromium does not shrink the
         // scrolled area of the page after a move by a transform alone
         place(hover, at) {
-            patch(root, { class: 'vis-hover', style: at ? { left: `${at[0]}px`, top: `${at[1]}px` } : { left: { left: `${-space}px`, right: `${space}px` }[hover.side] ?? '0px', transform: transforms[hover.side] } });
+            patch(root, { class: 'vis-hover', style: at ? { left: `${at[0]}px`, top: `${at[1]}px` } : { left: { left: `${-markerSpace}px`, right: `${markerSpace}px` }[hover.side] ?? '0px', transform: transforms[hover.side] } });
         },
         // the size of the box, a read of the layout
         size: () => [root.offsetWidth, root.offsetHeight],
