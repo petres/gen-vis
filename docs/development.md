@@ -431,6 +431,10 @@ more). A done item leaves this list and gets its line in the CHANGELOG.
   (2026-12-25): the types of the columns with less work and the texts of
   parquet without the decoder, −7 % from CSV and −10 % from parquet; about 27 %
   and 30 % of the first mount are left of the data.
+- Z14, measured 2026-12-25: preparing the definitions is 4.5 % of the first mount of all
+  examples (5 % warm), and their code at most about 17 of the 114.6 kB of the first
+  load, which charts with controls need anyway (a change of a global resolves the
+  definition again). Not worth a second entry and a compiled format to keep.
 - S5 data in columns and Z14 definitions compiled ahead (both under
   Architecture). Z11: the Inter fonts stay in the package.
 - The first load is 114.5 kB gzip, the target was ≤ 108 kB: the checks of
