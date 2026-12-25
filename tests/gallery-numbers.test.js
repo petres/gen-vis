@@ -107,6 +107,9 @@ describe('the numbers of the maps', () => {
         // every one is on the map
         const { objects } = JSON.parse(readFileSync(`${root}/data/geo/austria-municipalities.json`, 'utf8'));
         expect(new Set(objects.municipalities.geometries.map(g => Number(g.properties.id ?? g.id)))).toEqual(new Set(data.map(r => r.id)));
+        // the districts of their borders are the ones of the other map of Austria
+        const other = JSON.parse(readFileSync(`${root}/data/geo/austria-districts-wien.json`, 'utf8')).objects.districts;
+        expect(objects.districts.geometries.map(g => g.id).sort()).toEqual(other.geometries.map(g => g.id).sort());
     });
 
     test('power plants: coal in Poland, uranium in France, water in Norway', async () => {

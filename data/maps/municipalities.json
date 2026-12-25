@@ -24,8 +24,9 @@
         }
     },
     "marks": [
-        {"type": "region", "by": "id", "fill": "change", "stroke": "white", "stroke-width": 0.2, "highlight": {"stroke": "#222", "stroke-width": 1.2}},
-        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.2}
+        {"type": "region", "by": "id", "fill": "change", "stroke": "white", "stroke-width": 0.2, "highlight": {"stroke": "black", "stroke-width": 3}},
+        {"type": "mesh", "object": "districts", "borders": "inner", "stroke": "#444", "stroke-width": 0.5},
+        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "#222", "stroke-width": 1.6}
     ],
     "hover": {"columns": ["pop2016", "pop2026", "change"]}
 }

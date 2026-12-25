@@ -40,7 +40,8 @@ Eurostat, © EuroGeographics for the administrative boundaries, see the
   23 Gemeindebezirke, of the same source and day as
   `austria-districts-wien.json` (`OGDEXT_GEM_1`, 1 January 2026, CC BY 4.0,
   downloaded 25 December 2026), objects `municipalities` (2,114, ids of five
-  digits, property `name`) and `states` (for their borders, without ids),
+  digits, property `name`), `districts` (116, merged of the municipalities by the
+  first three digits of their ids) and `states` (for their borders),
   simplified with mapshaper (350 m, in Vienna 30 m), for
   `data/maps/municipalities.json`.
 - `world.json`: the countries (1:110 million), object `countries`, the ids
