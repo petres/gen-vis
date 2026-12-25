@@ -203,7 +203,7 @@ The features the entries show:
 | parents and mixins | mixins (a list of four), europe, groups (a parent of a parent), radar, polar-year |
 | coords | cartesian; polar: donut, pie, radar, polar-year; geo: choropleth, symbol-map (`mode: point` of the hover), districts, europe, panels-map, municipalities-map |
 | facets | grid (cols × rows, scales per row), facet-lines, density, stacked-p, pie, mixins, panels (× panels) |
-| panels | panels, panels-prices, panels-latest, marginal (grid), panels-map (maps), histogram; `inset`: panels-map, municipalities-map |
+| panels | panels, panels-prices, panels-latest, marginal (grid), panels-map (maps), histogram; `inset`: panels-map, election-map |
 | hover | position (default), point (bubbles, boxplot, trend, calendar, heatmap), cross (trend), box false and area facet (growth, groups), at the pointer (radar), center (polar-year), filter (histogram, likert), value false (pyramid, likert, waterfall, calendar), total (area), empty (europe) |
 | highlight, others | growth, groups (mode row), ranks, line, slope, facet-lines, stacked-p, radar, choropleth, districts, panels-map |
 | legends | categories (most), symbols (errorbars, likert, mixins), a color bar (choropleth, heatmap, calendar, panels-map), missing (europe), position and orientation (radar, groups), classes (districts), onlyData (donut), values of a color bar (stripes) |

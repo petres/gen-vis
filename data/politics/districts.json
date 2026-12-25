@@ -4,7 +4,7 @@
     "title": "The FPÖ came first in 53 of 116 districts, the SPÖ almost only in cities",
     "subtitle": "the party with the most votes at the election of the Nationalrat of 29 September 2024 by political district, Vienna by its 23 districts; the paler, the smaller its lead over the second party (less than 2, 5 and 10 percentage points)",
     "source": "Federal Ministry of the Interior, final result of 16 October 2024; boundaries: Statistik Austria (CC BY 4.0)",
-    "height": 360,
+    "height": "=@totalWidth * 0.5",
     "coord": "geo",
     "geo": {
         "data": "../geo/austria-districts-wien.json",
@@ -28,5 +28,9 @@
         {"type": "region", "by": "district", "fill": "winner", "fill-opacity": "@lead:scaled", "stroke": "white", "stroke-width": 0.5,
          "highlight": {"stroke": "#222", "stroke-width": 1.2}},
         {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.8}
+    ],
+    "panels": [
+        {"id": "austria"},
+        {"id": "vienna", "title": "Vienna", "inset": [0.1, 0.04], "width": 0.23, "height": 0.36, "filter": "@id >= 900", "geo": {"fit": "data"}, "frame": true}
     ]
 }

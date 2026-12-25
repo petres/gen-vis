@@ -12,10 +12,8 @@
         "join": "id",
         "projection": {"type": "conicConformal", "parallels": [46, 49]}
     },
-    "transform": {"type": "calc", "as": "vienna", "expr": "=@id >= 90000"},
     "dims": {
         "id": {"column": "id", "type": "categorical"},
-        "vienna": "vienna",
         "pop2016": {"column": "pop2016", "name": "2016", "format": ",.0f"},
         "pop2026": {"column": "pop2026", "name": "2026", "format": ",.0f"},
         "change": {
@@ -27,10 +25,6 @@
     "marks": [
         {"type": "region", "by": "id", "fill": "change", "stroke": "white", "stroke-width": 0.2, "highlight": {"stroke": "#222", "stroke-width": 1.2}},
         {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.2}
-    ],
-    "panels": [
-        {"id": "austria"},
-        {"id": "vienna", "title": "Vienna", "inset": [0.1, 0.04], "width": 0.23, "height": 0.36, "filter": "@vienna", "geo": {"fit": "data"}, "frame": true}
     ],
     "hover": {"columns": ["pop2016", "pop2026", "change"]}
 }
