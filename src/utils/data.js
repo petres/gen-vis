@@ -354,8 +354,17 @@ const toDate = (v, utc = false) => {
         t = textTime(String(v).trim(), utc);
     return isNaN(t) ? null : t;
 };
-// the time of the text of a date, NaN if it is none
+// the number of the two digits of a text at i, NaN of other characters
+const twoDigits = (text, i) => {
+    const [a, b] = [text.charCodeAt(i) - 48, text.charCodeAt(i + 1) - 48];
+    return a >= 0 && a <= 9 && b >= 0 && b <= 9 ? a*10 + b : NaN;
+};
+// the time of the text of a date, NaN if it is none, of a day of ISO, the
+// usual text of the dates of large data, without the expressions (a third of
+// the time)
 const textTime = (text, utc) => {
+    if (text.length == 10 && text[4] == '-' && text[7] == '-')
+        return wallTime(utc, twoDigits(text, 0)*100 + twoDigits(text, 2), twoDigits(text, 5), twoDigits(text, 8));
     const iso = isoDate.exec(text);
     if (iso)
         return wallTime(utc, iso[1], iso[2], iso[3], iso[4], iso[5], iso[6], iso[7]);
@@ -1235,7 +1244,7 @@ const absent = v => missing(v) || missingToken(v);
  * (see missingToken), otherwise categorical, undefined without values
  * (e.g. of empty data). A pass of numbers which ends at the first value
  * which is none (a value which is the one before is skipped, e.g. the years
- * of many rows), then a pass of dates of the distinct values, which ends at
+ * of many rows), then a pass of dates, which ends at
  * the first value which is no date; then numeric if `hint` says the dim is
  * continuous (its parts, see typeHint: 'numeric' or 'continuous') and some
  * values are numbers, or without a hint if more than half of the values
@@ -1275,26 +1284,21 @@ const inferType = (values, n = values.length, hint = undefined) => {
         if (v === before)
             continue;
         before = v;
-        if (typeof v == 'number' && Number.isFinite(v)) {
+        // (no text of a missing value is a number, so numbers are not
+        // compared with them)
+        if (toNumber(v) !== null)
             present = true;
-            continue;
-        }
-        if (absent(v))
-            continue;
-        if (toNumber(v) === null)
+        else if (!absent(v))
             break;
-        present = true;
     }
     if (i == n)
         return present ? 'numeric' : undefined;
-    const seen = new Set();
+    // (the reader keeps the times of the texts, so they are read once)
+    date = dateReader();
     let dates = true;
     for (let j = 0; j < n && dates; j++) {
         const v = at(j);
-        if (seen.has(v))
-            continue;
-        seen.add(v);
-        if (!absent(v) && (date ??= dateReader())(v) === null)
+        if (date(v) === null && !absent(v))
             dates = false;
     }
     if (dates)
@@ -1309,11 +1313,11 @@ const inferType = (values, n = values.length, hint = undefined) => {
         const v = at(j);
         if (j == 0 || v !== before) {
             before = v;
-            if (absent(v)) {
+            wasNumber = toNumber(v) !== null;
+            if (!wasNumber && absent(v)) {
                 wasNumber = null;
                 continue;
             }
-            wasNumber = toNumber(v) !== null;
             // (a number written otherwise has digits and no letters, e.g.
             // "1,234", "<5", "12 %", not "Phase 1" or "2025 (Prognose)")
             if (!wasNumber && digits && (typeof v == 'object' || !/\d/.test(String(v)) || /\p{L}/u.test(String(v))))

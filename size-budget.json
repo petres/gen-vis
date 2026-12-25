@@ -6,7 +6,7 @@
     },
     "parts": {
         "validate": 50.8,
-        "parquet": 18.3,
+        "parquet": 18.4,
         "geo-map": 17.5,
         "colors": 8.1,
         "transform-types": 7.2,

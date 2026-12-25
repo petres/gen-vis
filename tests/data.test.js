@@ -1055,3 +1055,31 @@ describe('the numbers of categories (review of 5.1)', () => {
         expect([3n, 1, '20'].sort(compareCategories)).toEqual([1, 3n, '20']);
     });
 });
+
+// the days of ISO are read without the expressions, the short texts of
+// ASCII of parquet without the decoder
+describe('the fast ways of large data', () => {
+    test('a day is the time of the same day with a time, others are none', () => {
+        for (const day of ['2024-02-29', '0001-01-01', '0099-12-31', '1893-04-01', '2024-03-31', '9999-12-31']) {
+            expect(toDate(day, true)).toBe(Date.parse(`${day}T00:00:00Z`));
+            for (const utc of [true, false])
+                expect(toDate(` ${day} `, utc)).toBe(toDate(`${day} 00:00`, utc));
+        }
+        for (const text of ['2023-02-29', '2024-13-01', '2024-00-01', '2024-01-00', '2024-01-32', '2O24-01-01', '2024-1 -01', '2024-01-+1', '2024-0:-01', 'abcd-ef-gh', '\u0661\u0661\u0661\u0661-01-01'])
+            expect([text, toDate(text), toDate(text, true)]).toEqual([text, null, null]);
+    });
+
+    test('the texts of parquet are the ones written', async () => {
+        const texts = ['Wien', '', null, 'K\u00e4rnten', '\u4e2d\u6587 \ud83d\ude00', 'a'.repeat(64), 'b'.repeat(65), `${'c'.repeat(80)}\u00df`, '\u007f', '\u0080'];
+        const data = parquetWriteBuffer({ columnData: [{ name: 'text', data: texts, type: 'STRING' }, { name: 'n', data: texts.map((_, i) => i), type: 'INT32' }] });
+        expect((await parseData(data)).map(r => r.text)).toEqual(texts);
+    });
+
+    test('missing values among numbers and dates', () => {
+        const absent = ['', ' ', null, undefined, NaN, 'NA', '-', '..'];
+        expect(inferType([...absent, '1', ...absent, 2])).toBe('numeric');
+        expect(inferType([...absent, '2024-06-01', ...absent, '2024-06-01'])).toBe('date');
+        expect(inferType([...absent, 'Wien', '1'])).toBe('categorical');
+        expect(inferType(absent)).toBe(undefined);
+    });
+});

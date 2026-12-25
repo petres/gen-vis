@@ -18,6 +18,19 @@ const compressorsOf = codecs => {
 };
 
 const decoder = new TextDecoder();
+// the text of bytes of UTF-8, the short ones of ASCII, e.g. dates and names,
+// without the decoder: a call of it costs more than such a text
+const textOf = bytes => {
+    if (bytes.length > 64)
+        return decoder.decode(bytes);
+    for (const b of bytes) {
+        if (b > 127)
+            return decoder.decode(bytes);
+    }
+    return String.fromCharCode.apply(null, bytes);
+};
+// (the reader has missing values too)
+const parsers = { stringFromBytes: bytes => bytes && textOf(bytes) };
 
 // integers of 64 bits are numbers if they are exact, e.g. years, otherwise
 // strings, e.g. ids, also in lists, timestamps (of UTC) are the texts of
@@ -47,7 +60,7 @@ const normalize = (v, node) => {
     if (typeof v == 'number' && round)
         return shortest(v, round);
     if (v instanceof Uint8Array)
-        return !e || e.type == 'BYTE_ARRAY' ? decoder.decode(v) : v;
+        return !e || e.type == 'BYTE_ARRAY' ? textOf(v) : v;
     if (v instanceof Date)
         return isNaN(v) ? null : (kind == 'date' ? v.toISOString().slice(0, 10) : v.toISOString().slice(0, kind == 'local' ? 23 : 24));
     if (typeof v == 'number')
@@ -205,10 +218,17 @@ const parseParquet = async (data, columns = null) => {
     const decompressors = compressorsOf(codecs);
     let rows;
     try {
-        rows = await parquetReadObjects({ file, metadata, columns: [...used], compressors: decompressors, utf8: false });
+        rows = await parquetReadObjects({ file, metadata, columns: [...used], compressors: decompressors, parsers, utf8: false });
     } catch (error) {
         throw broken(error);
     }
-    rows.forEach(row => Object.keys(row).forEach(k => row[k] = normalize(row[k], columnNodes.get(k))));
+    // (every row has the same columns, texts are read already)
+    for (const name of Object.keys(rows[0] ?? {})) {
+        const node = columnNodes.get(name);
+        for (const row of rows) {
+            if (typeof row[name] != 'string')
+                row[name] = normalize(row[name], node);
+        }
+    }
     return rows;
 };

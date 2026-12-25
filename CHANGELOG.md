@@ -15,6 +15,11 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   keeps its elements, e.g. for a script of the page which looks for them or a
   `transition` ([marks](docs/definition.md#marks)). The first load is 0.4 kB
   bigger, the canvas is a part of 3.7 kB of the charts which need it.
+- **The first draw of large files is faster**: 50,000 rows about 7 % from CSV and
+  10 % from parquet, 20,000 points 4 to 6 %. The types of the columns are found
+  with less work, days like `2024-06-01` are read without regular expressions
+  and the short texts of parquet without the decoder of the browser. The
+  values and the types are the same.
 
 ## 6.1.0
 

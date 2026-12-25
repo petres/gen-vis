@@ -424,11 +424,13 @@ more). A done item leaves this list and gets its line in the CHANGELOG.
   mark types (small).
 - D16, second half: the ticks of a color legend through `coords/ticks.js`
   (medium).
-- S5, measured again 2026-12-24 (one profile per case, after the canvas): reading, types, dates and the
-  rows of the dims are 34 % of the first mount of 50,000 dates from CSV (13 % of it
-  the types of the columns), 37 % from parquet (21 % reading), 15 % of 20,000 points, and 2–10 % of a warm
-  mount. So columns pay only for the first draw of very large files; the
-  types of the columns and the parquet reader are smaller steps to most of it.
+- S5, measured 2026-12-24 (one profile per case, after the canvas): reading, types, dates and the
+  rows of the dims were 34 % of the first mount of 50,000 dates from CSV, 37 % from
+  parquet, 15 % of 20,000 points, and 2–10 % of a warm mount. So columns
+  pay only for the first draw of very large files. The two smaller steps are done
+  (2026-12-25): the types of the columns with less work and the texts of
+  parquet without the decoder, −7 % from CSV and −10 % from parquet; about 27 %
+  and 30 % of the first mount are left of the data.
 - S5 data in columns and Z14 definitions compiled ahead (both under
   Architecture). Z11: the Inter fonts stay in the package.
 - The first load is 114.5 kB gzip, the target was ≤ 108 kB: the checks of
