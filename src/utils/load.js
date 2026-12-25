@@ -299,7 +299,8 @@ const writtenDims = ({ at }, written) => at(written, 'dims', '{}').map(d => type
  * (`colors`, of schemes and interpolators, not of the schemes registered by
  * the page), the scales and curves few definitions name (`more`, see
  * utils/more.js), the coordinate systems (`coords`, the one of the
- * definition first, undefined for the default), the parts of maps (`geo`),
+ * definition first, undefined for the default), the parts of maps (`geo`) and
+ * their zoom (`zoom`, see comp/zoom.js),
  * the transforms, the legend of a scale of colors (`colorLegend`, a dim with
  * a legend without categories), the labels inside the bands of an area
  * (`inside`, see marks/inside.js), the layout of panels (`panels`, see
@@ -318,6 +319,7 @@ const requirements = (engine, written = engine, globals = null) => {
         more: some(of(dims, 'scale', 'type'), t => later(scales, scaleNames, t)) || some(of(marks, 'curve'), c => later(curves, curveNames, c)),
         coords: [...new Set([...engine ? [engine.coord ?? undefined] : [], ...[...at(written, 'coord'), ...at(written, 'panels', '[]', 'coord')].filter(c => Object.hasOwn(coords, c))])],
         geo: at(written, 'geo', 'data').some(Boolean),
+        zoom: at(written, 'geo', 'zoom').some(Boolean),
         transforms: at(written, 'transform').some(Boolean),
         colorLegend: Boolean(engine && dimsOf(engine).some(m => m.legend && !hasCategories(m))) || colorLegends(branches, written, marks),
         inside: of(marks, 'place', 'in').length > 0,
@@ -364,6 +366,7 @@ const loaders = {
     colorLegend: () => lazy.colorLegend().then(m => m.default),
     inside: () => lazy.inside(),
     panels: () => lazy.panels(),
+    zoom: () => lazy.zoom(),
 };
 // the parts of the requirements, loaded at once, by their names, the
 // coordinate systems by theirs (`coords`)
@@ -696,7 +699,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         await validate();
         throw error;
     }
-    const [{ coords, geo: geoModule, colorLegend, inside, panels }, rows, files, geometries, canvas] = loaded;
+    const [{ coords, geo: geoModule, colorLegend, inside, panels, zoom }, rows, files, geometries, canvas] = loaded;
     await validate(rows);
     let ready;
     try {
@@ -743,6 +746,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         geoModule: geoModule ?? null,
         inside: inside ?? null,
         panels: panels ?? null,
+        zoomer: zoom ?? null,
         canvas,
         geometries,
         geo: loadGeo(geometries, geoModule, prepared),

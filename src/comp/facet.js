@@ -53,6 +53,8 @@ const createFacet = (vis, initial, ruler = null) => {
     let destroyed = false;
     let ctx = null;
     let highlight = null;
+    // the zoom of a map with one, see comp/zoom.js
+    let zoom = null;
     // the origin of the marks and axes in the inner area, e.g. its center
     const origin = () => facet.coord.origin?.(facet.innerWidth, facet.innerHeight) ?? [0, 0];
     const innerTransform = () => { const o = origin(); return `translate(${facet.margins.left + o[0]} ${facet.margins.top + o[1]})` };
@@ -103,7 +105,12 @@ const createFacet = (vis, initial, ruler = null) => {
     // the hover of the pointer and of the keyboard, see comp/facet-hover.js,
     // loaded after the first draw (comp/lazy-hover.js)
     const hover = createLazyHover({ store, slots, emit, marker, live, highlight: entry => highlightEntry(entry), origin, facetOf: () => facet, ruler }, vis.guard);
-    svg.addEventListener('keydown', e => vis.guard(() => hover.key(e)));
+    svg.addEventListener('keydown', e => vis.guard(() => {
+        hover.key(e);
+        // the section of a map moves to the region of the hover
+        if (zoom && hover.at)
+            zoom.reveal(facet.coord.hover.place(ctx, hover.at));
+    }));
     svg.addEventListener('blur', () => vis.guard(() => hover.hide()));
 
     // the attributes of the elements of the facet, of its sizes, the hover and the keyboard
@@ -230,7 +237,7 @@ const createFacet = (vis, initial, ruler = null) => {
                 return g;
             });
             // the elements of a mark with `clip` only in the plot area
-            if (mark.clip)
+            if (mark.clip && !ctx.section)
                 parent.setAttribute('clip-path', `url(#${clipOf()})`);
             else if (parent.hasAttribute('clip-path'))
                 parent.removeAttribute('clip-path');
@@ -291,13 +298,15 @@ const createFacet = (vis, initial, ruler = null) => {
         // the elements are the ones without a highlight, also the one of
         // the page, at once, a transition would replace the new values
         highlight?.(null);
+        zoom?.clear();
         // the position of the marks of the new facet already, e.g. of the
         // hover of the draw before at its pointer in the center of a polar
         // plot of a new width
         inner.setAttribute('transform', innerTransform());
-        // the elements which are not kept are drawn anew, e.g. the axes
+        // the elements which are not kept are drawn anew, e.g. the axes, the
+        // area of the pointer events stays, see hoverDom of comp/lazy-hover.js
         const keptNodes = new Set(kept.values());
-        [...inner.children].filter(c => c !== marker && !keptNodes.has(c)).forEach(c => c.remove());
+        [...inner.children].filter(c => c !== marker && !keptNodes.has(c) && !c.matches('.vis-events')).forEach(c => c.remove());
         used = new Set();
         layers = new Map();
         painters = [];
@@ -356,6 +365,8 @@ const createFacet = (vis, initial, ruler = null) => {
         const drawnGroups = new Map();
 
         Object.assign(ctx, facet.coord.prepare?.(ctx));
+        // the section of a map is clipped to the plot area
+        ctx.section ? inner.setAttribute('clip-path', `url(#${clipOf()})`) : inner.removeAttribute('clip-path');
         // the elements of the draw before move with the transition of the view, see utils/draw.js
         withMotion(facet.transition ?? 0, () => {
             drawMarks(marks.filter(p => p.layer == 'below'));
@@ -377,7 +388,7 @@ const createFacet = (vis, initial, ruler = null) => {
         facet.coord.raise?.(ctx);
 
         // the clip of the plot area without a mark with `clip`
-        if (!marks.some(p => p.clip))
+        if (!ctx.section && !marks.some(p => p.clip))
             svg.querySelector(':scope > defs.vis-defs > clipPath.vis-clip')?.remove();
         // the elements of the draw before which are not drawn again
         kept.forEach((node, k) => {
@@ -392,6 +403,13 @@ const createFacet = (vis, initial, ruler = null) => {
         // the classes of the highlight, its styles are the ones of the chart,
         // see highlightStyle of utils/highlight.js and comp/vis.js
         highlight = highlighter(store.def.marks, mark => kept.get(markKey(mark)), inner);
+        if (ctx.maxZoom && store.zoomer && !vis.still) {
+            zoom ??= store.zoomer.createZoom({ root, svg, inner, hide: () => hover.hide(), change: vis.changeZoom, guard: vis.guard, texts: () => store.locale.texts });
+            zoom.init(ctx);
+        } else {
+            zoom?.end();
+            zoom = null;
+        }
         hover.init(ctx);
         // the highlight of the page
         if (store.highlighted)
@@ -438,6 +456,7 @@ const createFacet = (vis, initial, ruler = null) => {
             destroyed = true;
             kept.forEach(node => store.canvas?.release(node));
             hover.end();
+            zoom?.end();
             interruptAll(inner);
             document.removeEventListener("pointerdown", hideOnPointerOutside, true);
         },

@@ -7,7 +7,7 @@
 // rare scales and curves, the parts of maps, the polar plots, the parquet
 // reader, the files of a chart (its SVG, its PNG, its CSV), the table of the
 // rows shown, the layout of panels, the hover (after the first draw, see
-// comp/lazy-hover.js) and the reader of the definitions of gen-vis 5.
+// comp/lazy-hover.js), the zoom of maps and the reader of the definitions of gen-vis 5.
 // Read by the modules which load a part (`lazy.<name>()`), by the load of
 // a definition (the parts it needs, see requirements of utils/load.js), by
 // the build (the parts a part may import, which part is which file:
@@ -32,5 +32,6 @@ export const lazy = {
     table: () => import('@/utils/table.js'),
     panels: () => import('@/utils/panels.js'),
     hover: () => import('@/comp/facet-hover.js'),
+    zoom: () => import('@/comp/zoom.js'),
     v5: () => import('@/v5/index.js'),
 };

@@ -32,6 +32,14 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   the panel before it, e.g. Vienna in the empty corner of the map of Austria,
   `width` and `height` are its shares of it. With a `frame` an inset of a map has
   the rectangle around itself too ([insets](docs/definition.md#insets)).
+- **Zooming maps**: `"geo": { "zoom": true }` (off by default) adds buttons, a double click,
+  two fingers, the wheel with ctrl and keys, a zoomed map is dragged. The section is
+  part of the state, so all maps of facets and the images show it
+  ([maps](docs/definition.md#maps)). Its part of 2.3 kB is loaded only for these maps.
+- A click no longer draws a black outline around a chart in Chromium, the one of
+  the keyboard focus stays.
+- A click or a double click is no longer lost when the chart is drawn between the press
+  and the release, e.g. by the selection of the click before.
 - **The hover is further away from its position**, 28 instead of 20 pixels, and
   beside the highlighted element, e.g. of a large circle or a region it covered.
 - **`"mode": "point"` of the hover on maps**, e.g. of symbols at `lon` and `lat`;

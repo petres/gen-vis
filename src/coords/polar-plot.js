@@ -7,7 +7,7 @@ import { lineRadial, pointRadial } from '@/vendor/d3/d3-shape/index.js';
 import markTypes, { nameOf, radiusRange, angleDirection } from "@/marks/polar";
 import { bandCenter } from "@/utils/scales";
 import { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks } from "@/coords/ticks";
-import { rect, placeLine } from "@/coords/hover";
+import { rect, placeLine, raise } from "@/coords/hover";
 import { childrenOf, directOf, elementOf, shapeOf } from "@/utils/draw";
 import { itemOf } from "@/utils/dom";
 
@@ -267,10 +267,7 @@ export default {
     axes,
     // the labels of the radial axes are in the plot area, they are above the marks
     // (the part is `raised`, so it stays there at the next draw)
-    raise: ctx => ctx.inner.querySelectorAll(".vis-axis-radial").forEach(node => {
-        if (node.nextSibling)
-            node.parentNode.appendChild(node);
-    }),
+    raise: ctx => raise(ctx.inner, ".vis-axis-radial"),
     hover: {
         // the whole facet, the angle is also taken outside of the circle
         area: (ctx, parent) => parent.appendChild(rect(ctx.innerWidth, ctx.innerHeight, -ctx.innerWidth/2, -ctx.innerHeight/2)),

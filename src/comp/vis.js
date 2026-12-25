@@ -131,7 +131,7 @@ const createVis = (app, failed = null) => {
         });
     };
 
-    const vis = { store, slots, still: app.still, emit: app.emit, guard, highlight, markLegends, changeSelected: () => changeSelected() };
+    const vis = { store, slots, still: app.still, emit: app.emit, guard, highlight, markLegends, changeSelected: () => changeSelected(), changeZoom: zoom => changeZoom(zoom) };
 
     // the rows, facets and scales of the store, `animated` of a change of
     // the user or the state, the elements move with the transition of
@@ -154,6 +154,12 @@ const createVis = (app, failed = null) => {
             return;
         }
         update(true);
+        app.stateChanged();
+    };
+    // the section of a map, see comp/zoom.js
+    const changeZoom = zoom => {
+        store.zoom = zoom;
+        update(false, true);
         app.stateChanged();
     };
     // the value of the global of a control of the user, see comp/control.js

@@ -248,10 +248,38 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
 .vis-inset {
     position: absolute;
 }
+/* the buttons of the zoom of a map, in the right upper corner of its plot area */
+.vis-zoom {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    background: var(--gen-vis-zoom-background, rgba(255, 255, 255, 0.85));
+    border: 1px solid var(--gen-vis-button-color, #B8BDC4);
+    border-radius: 4px;
+}
+.vis-zoom .vis-button {
+    padding: 5px;
+}
+.vis-zoom .vis-button svg {
+    stroke: var(--gen-vis-button-hover-color, #5F6670);
+}
+.vis-zoom .vis-button[aria-disabled="true"] {
+    cursor: default;
+}
+.vis-zoom .vis-button[aria-disabled="true"] svg {
+    stroke: var(--gen-vis-button-disabled-color, #E3E5E8);
+}
+@media print {
+    .vis-zoom { display: none; }
+}
 /* the focus of the keyboard, e.g. to move the hover */
 .vis-facet .vis-svg:focus-visible {
     outline: 2px solid var(--gen-vis-focus-color, #4269D0);
     outline-offset: 1px;
+}
+/* none after a click of the mouse (Chromium draws one of a svg element) */
+.vis-facet .vis-svg:focus:not(:focus-visible) {
+    outline: none;
 }
 /* the part of the tick marks inside the plot area, `tickMarks.inset` */
 .vis-facet svg g.vis-axis-bottom g.tick line { transform: translate(0px, calc(-1 * var(--gen-vis-tick-inset, 4px))); }

@@ -479,6 +479,10 @@ globals of the controls and the entries of the legends shown or hidden.
 { "globals": { "values": "share" }, "visible": { "year": { "2019": true, "2022": false } } }
 ```
 
+Of a map with a [`zoom`](definition.md#maps) also the section shown, `"zoom": {
+"scale": 4, "center": [0.9, 0.3] }`: the factor and the center in shares of the
+width and the height of the whole map, e.g. to open a page at a region.
+
 The visualisation emits `update:state` on every change of the user, so with
 `v-model:state` (or `'onUpdate:state'` and `update({ state })`) the page can
 keep it, e.g. in the local storage, `state` of the visualisation is the one
@@ -531,7 +535,7 @@ and the lines of the axes, `tick` and `domain`, as the ones of d3:
 | the visualisation | `vis-mounted` (an element mounted by `mountGenVisByClass` or `mountGenVisElement`), `vis-outer` (the root, `vis-loading` while it is loaded), `vis` (with the `class` of the definition and the globals as `data-global-` attributes, `data-vis` the number of the chart), `vis-message` (the text instead of the marks), `vis-header` (`vis-title`, `vis-subtitle`, in the [PNG](#png) `vis-selection`), `vis-body`, `vis-error` |
 | controls | `vis-controls`, `vis-control` (`vis-control-title`, `vis-radio`, `vis-slider`, `vis-slider-value`), the `id` of a control and of its entries as `data-id`, e.g. `.vis-control[data-id="scale"]` |
 | legends | `vis-legends` (above the plots, `vis-legends-bottom`, `vis-legends-left` and `vis-legends-right`, the plots beside them are in `vis-plots`), `vis-legend` (`vis-legend-title`, `vis-legend-entries`, `vis-legend-entry`, the dim as `data-dim`, an entry with `data-key` and `data-visible`, `vis-legend-highlight` of the category of the hovered row, `bold` of an entry with that class in its [props](definition.md#legends)), `vis-legend-marks` (the entries of the marks with a [`legend`](definition.md#marks-at-values)), `vis-color-legend` (`vis-color-scale`, `vis-legend-missing`, `vis-swatch`) |
-| facets | `vis-facet` (a facet), `vis-facet-title` (`vis-facet-title-center` of polar plots, centered, `vis-facet-col-title` of the columns of a grid), `vis-facet-row-title` (the headers of the rows of a grid, `vis-facet-row-title-left` or `-right`, `-horizontal` or `-vertical`), `vis-facet-empty` (a cell of a grid without rows), `vis-facet-row` (a row of a grid, a flex box of its headers and facets), `vis-svg` |
+| facets | `vis-facet` (a facet), `vis-facet-title` (`vis-facet-title-center` of polar plots, centered, `vis-facet-col-title` of the columns of a grid), `vis-facet-row-title` (the headers of the rows of a grid, `vis-facet-row-title-left` or `-right`, `-horizontal` or `-vertical`), `vis-facet-empty` (a cell of a grid without rows), `vis-facet-row` (a row of a grid, a flex box of its headers and facets), `vis-inset` (a panel over another one, `vis-inset-top-left` of its corner), `vis-svg`, `vis-zoom` (the buttons of the zoom of a map, `vis-zoom-in`, `vis-zoom-out`, `vis-zoom-reset`) |
 | marks | `vis-mark` (with `vis-mark-<type>` of its type without the coordinate system, e.g. `vis-mark-line`, `vis-mark-bar`, `vis-mark-circle` of points, the `id` of the mark and its `data-mark`, `vis-below` or `vis-above` of its layer), `vis-group` (the elements of a group of a mark with an element per row), `vis-highlight` (the highlighted elements, their group `vis-highlight-group` of a highlight of a row), `vis-highlighting` (the plots of a facet while a highlight is shown), `vis-features` (the base of a map), `vis-mesh` (the mesh of a map), the keys of the features of maps as `data-geo-key` |
 | axes | `vis-axis` and `vis-axis-bottom`, `-top`, `-left`, `-right`, `-angular` or `-radial` (the dim as `data-dim`, `vis-axis-at` of an axis at a value), `vis-axis-title` (`vis-axis-title-top`), `vis-grid` |
 | labels of marks | `vis-mark-label` (the `label` of a rule, a rect or an arc, see [marks at values](definition.md#marks-at-values)), in `vis-mark-labels` |
@@ -591,7 +595,7 @@ color at 0.07, the background of the band of the hover of bars),
 `--gen-vis-label-color` (`#5F6670`, the labels of marks; the texts and
 points which `gen-vis migrate` writes of annotations of 5 have it with
 `#444` and `#666`), `--gen-vis-missing-color` (`#EEE`, the missing values of a
-legend), `--gen-vis-button-color` (`#B8BDC4`), `--gen-vis-button-hover-color`
+legend), `--gen-vis-zoom-background` (the buttons of the zoom of a map), `--gen-vis-button-color` (`#B8BDC4`), `--gen-vis-button-hover-color`
 (`#5F6670`), `--gen-vis-button-disabled-color` (`#E3E5E8`, of the buttons
 of the page with the class `vis-button`), `--gen-vis-focus-color` (`#4269D0`, the first color of
 observable10, the entries of legends and the facets) and

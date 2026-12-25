@@ -297,6 +297,9 @@
                                 },
                                 "chart": { "type": "string", "description": "The kind of a facet with a hover, e.g. chart." },
                                 "keys": { "type": "string", "description": "The description of the keys of the hover." },
+                                "zoomIn": { "type": "string", "description": "The button which zooms in, of a map with a zoom." },
+                                "zoomOut": { "type": "string", "description": "The button which zooms out." },
+                                "zoomReset": { "type": "string", "description": "The button which shows the whole map again." },
                                 "total": {
                                     "type": "string",
                                     "description": "The name of the row of the sum of the stacked values of the hover (hover.total true), Total of en, Gesamt of de."
@@ -2393,6 +2396,11 @@
                     ],
                     "description": "The features the projection is fitted to, all (default), the ones with data or a list of keys.",
                     "default": "all"
+                },
+                "zoom": {
+                    "anyOf": [{ "type": "boolean" }, { "type": "number", "exclusiveMinimum": 1 }],
+                    "description": "The reader can zoom into the map: buttons, a double click, two fingers, the wheel with ctrl, the keys + - 0, and move it; true up to 20 times, or the largest factor, e.g. 8. Not of panels with a projection or a fit of their own.",
+                    "default": false
                 }
             },
             "description": "The geometry of a map (coord geo), the rows are joined to its features."

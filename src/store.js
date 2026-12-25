@@ -12,7 +12,7 @@ import { inferTypes } from "@/utils/data";
 import { escapeHtml } from "@/utils/values";
 import { markTypes } from "@/marks";
 import { panelCoord } from "@/marks/names";
-import { applyGlobals, applyState, copyOf, diffState, shownIn, shownOf, snapshot, userControls, withShown } from "@/utils/state";
+import { applyGlobals, applyState, copyOf, diffState, shownIn, shownOf, snapshot, userControls, withShown, zoomOf } from "@/utils/state";
 import { getLocale } from "@/utils/locale";
 import { evaluate, formatter, isOperator, refNames } from "@/utils/expr";
 import { formatExpression } from "@/utils/expr-parse";
@@ -54,6 +54,10 @@ class Store {
     canvas = null;
     // the layout of panels, loaded for them, see utils/panels.js
     panels = null;
+    // the zoom of maps, loaded for them, see comp/zoom.js, and the section
+    // shown, of the user or a state, see zoomOf of utils/state.js
+    zoomer = null;
+    zoom = null;
     geometries = null;
     // the prepared definition, a value: a change of the globals, e.g. of a
     // control, prepares a new one, see applyControls
@@ -104,7 +108,7 @@ class Store {
     get locale() { return localeOf(this.def?.locale) }
 
     // the changes of the user compared to the definition, see utils/state.js
-    get state() { return this.loaded ? diffState(snapshot(this.def, this.shown), this.defaults) : null }
+    get state() { return this.loaded ? { ...diffState(snapshot(this.def, this.shown), this.defaults), ...(this.zoom ? { zoom: this.zoom } : {}) } : null }
 
     // the names of the dims of the positions (h) and of the values (v) of
     // the hover and the stacks, see layout.js
@@ -242,7 +246,7 @@ class Store {
             const state = await load({ ...sources, def: givenDef, globals, defaults: chartDefaults });
             if (run != this.runs)
                 return false;
-            Object.assign(this, state, { globals, chartDefaults, givenDef });
+            Object.assign(this, state, { globals, chartDefaults, givenDef, zoom: zoomOf(state.def, sources.state) });
             this.warnNotes();
             this.loads++;
             return true;
@@ -383,6 +387,7 @@ class Store {
         });
         // the entries of the legends are the ones of the definition and of the state, not the ones before
         this.shown = shownOf(this.def, state?.visible);
+        this.zoom = zoomOf(this.def, state);
         this.changed();
     }
 

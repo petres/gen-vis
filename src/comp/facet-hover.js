@@ -203,7 +203,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     // the hover was moved by the keyboard, so screen readers read it
     let announced = false;
     // the functions of the hover of the draw, see init
-    let hide = null, step = null, selectShown = null, replay = null;
+    let hide = null, step = null, selectShown = null, replay = null, shownNow = null;
     let lastEvent = null, lastKey = null, pointerAt = null;
     let box = null;
     // the size of the box and the bounds of its place, read when its content
@@ -335,7 +335,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the hover of the positions and the values, a click still selects
         // the rows under the pointer without one, see hoverDom
         const names = ctx.axis;
-        const area = made.area;
+        const { area, signal } = made;
         keyboard = made.keyboard;
         if (!keyboard)
             hover.visible = false;
@@ -712,6 +712,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             lastKey = { index: i, row: r, key: positionId(positions[i]) };
             show({ key, rows, nearest: rows[r], point });
         };
+        shownNow = () => current;
         selectShown = () => {
             if (current)
                 emit('select', payload(current));
@@ -752,14 +753,14 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             if (tooltip && tooltip.textContent !== full)
                 tooltip.textContent = full;
         };
-        area.addEventListener("pointermove", cutText);
+        area.addEventListener("pointermove", cutText, { signal });
         // a click or a tap, e.g. on a region of a map, also without a hover
         const click = e => {
             const found = at(e);
             if (found)
                 emit('select', payload(found));
         };
-        area.addEventListener("click", click);
+        area.addEventListener("click", click, { signal });
         // an event before the hover was loaded, see comp/lazy-hover.js
         replay = e => e.type == 'click' ? click(e) : keyboard && move(e);
         // without a hover only the click, nothing is shown or hidden
@@ -767,14 +768,14 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             hide = step = selectShown = null;
             return;
         }
-        area.addEventListener("pointerdown", move);
-        area.addEventListener("pointermove", move);
+        area.addEventListener("pointerdown", move, { signal });
+        area.addEventListener("pointermove", move, { signal });
         area.addEventListener("pointerleave", e => {
             if (e.pointerType != "touch")
                 hide();
-        });
+        }, { signal });
         // the browser scrolls the page instead
-        area.addEventListener("pointercancel", hide);
+        area.addEventListener("pointercancel", hide, { signal });
 
         // the hover of the draw before with the rows of this one
         if (hover.visible && lastEvent)
@@ -819,5 +820,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         },
         get keyboard() { return keyboard },
         get visible() { return hover.visible },
+        // the position of the hover shown by the keyboard (its `key`, of a point its `point`)
+        get at() { return hover.visible && lastKey ? shownNow?.() : null },
     };
 };

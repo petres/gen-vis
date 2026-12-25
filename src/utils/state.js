@@ -1,4 +1,4 @@
-export { snapshot, diffState, applyState, applyGlobals, userControls, copyOf, shownOf, shownIn, withShown };
+export { snapshot, diffState, zoomOf, applyState, applyGlobals, userControls, copyOf, shownOf, shownIn, withShown };
 
 import { sameValue } from "@/utils/def";
 
@@ -6,6 +6,7 @@ import { sameValue } from "@/utils/def";
  * The state of a visualisation is what the user can change: the globals of
  * the controls and the visible entries of the legends, e.g.
  * { globals: { column: "share" }, visible: { year: { "2019": false } } }
+ * and of a map with a `zoom` the section shown, `zoom` ({ scale, center }).
  * The globals are the ones the prepared definition is prepared with (its
  * `globals`), the entries shown or hidden are a value of their own beside
  * it (`shown`, see shownOf): the prepared definition is not changed by
@@ -68,6 +69,14 @@ const diffState = (state, defaults) => {
         diff.visible = visible;
 
     return diff;
+};
+
+// the section of a map of a state: its scale (1 the whole map) and its center
+// in shares of the whole map, e.g. { "scale": 4, "center": [0.9, 0.3] },
+// null for the whole map and for definitions without a `zoom` of the map
+const zoomOf = (def, state) => {
+    const { scale, center } = state?.zoom ?? {};
+    return def.geo?.zoom && scale > 1 && Array.isArray(center) && center.length == 2 && center.every(Number.isFinite) ? { scale, center: [...center] } : null;
 };
 
 // the globals of a (partial) state are applied to a definition while it is

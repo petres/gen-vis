@@ -286,6 +286,7 @@ See [definition.md](definition.md#maps).
 | `exclude` | list of key |  | The features of these keys are not drawn at all, e.g. ["RU", "BY"]. |
 | `projection` | object | mercator | A d3 projection (type, mercator by default) and its parameters, e.g. rotate, center or parallels. |
 | `fit` | expression \| `"all"`, `"data"` \| list of key | `"all"` | The features the projection is fitted to, all (default), the ones with data or a list of keys. |
+| `zoom` | boolean \| number | `false` | The reader can zoom into the map: buttons, a double click, two fingers, the wheel with ctrl, the keys + - 0, and move it; true up to 20 times, or the largest factor, e.g. 8. Not of panels with a projection or a fit of their own. |
 
 ## A control (`controls[]`)<a id="control"></a>
 

@@ -22,7 +22,11 @@ const loadHover = () => loading ??= lazy.hover().then(m => loaded = m, error => 
 // the elements of the hover of a draw (`ctx` of the facet): the lines of the
 // crosshair and the area of the pointer events, e.g. a rect over the plot
 // area (with `"area": "facet"` also over the margins), without it the facet
-// has no hover; `keyboard`: the hover can be moved by the keyboard
+// has no hover; `keyboard`: the hover can be moved by the keyboard. The area
+// is the element of the draw before (a browser has no click of an element
+// removed between the press and the release, e.g. by the draw of a click
+// before), the listeners of a draw end with its `signal` at the next one
+const draws = new WeakMap();
 const hoverDom = (ctx, store, marker, facet, o) => {
     const coord = ctx.coord;
     // the hover needs the dims of the positions and of the values,
@@ -34,8 +38,12 @@ const hoverDom = (ctx, store, marker, facet, o) => {
     const names = ctx.axis;
     const located = Boolean(names.v && (names.h || coord.hover.values || (store.def.hover?.mode == 'point' && coord.hover.point)));
     const keyboard = located && store.def.hover !== false && store.def.hover !== null;
-    if (!located)
+    const before = ctx.inner.querySelector(':scope > .vis-events');
+    draws.get(before)?.abort();
+    if (!located) {
+        before?.remove();
         return { keyboard, area: null };
+    }
     const options = store.def.hover || {};
     // the lines of the crosshair (`cross`) through the point of the
     // nearest row, of the coordinate systems which have one (cartesian),
@@ -44,7 +52,17 @@ const hoverDom = (ctx, store, marker, facet, o) => {
         ['h', 'v'].filter(d => !marker.querySelector(`line.vis-hover-cross-${d}`))
             .forEach(d => marker.appendChild(create('line')).setAttribute('class', `vis-hover-cross vis-hover-cross-${d}`));
     // mouse, touch and pen, vertical swipes still scroll the page
-    const area = coord.hover.area(ctx, ctx.inner);
+    const next = coord.hover.area(ctx, ctx.inner);
+    const area = before?.tagName == next.tagName ? before : next;
+    if (area === before) {
+        next.remove();
+        [...area.attributes].forEach(a => area.removeAttribute(a.name));
+        [...next.attributes].forEach(a => area.setAttribute(a.name, a.value));
+        // (the title of a cut text)
+        area.replaceChildren();
+    } else {
+        before?.remove();
+    }
     if (options.area == 'facet' && area.tagName == 'rect') {
         area.setAttribute("x", -(facet.margins.left + o[0]));
         area.setAttribute("y", -(facet.margins.top + o[1]));
@@ -54,7 +72,9 @@ const hoverDom = (ctx, store, marker, facet, o) => {
     area.setAttribute("class", "vis-events");
     area.setAttribute("opacity", 0);
     area.style.setProperty("touch-action", "pan-y");
-    return { keyboard, area };
+    const draw = new AbortController();
+    draws.set(area, draw);
+    return { keyboard, area, signal: draw.signal };
 };
 
 // the marker shown or not and the place of the box of the hover (`live`, at
@@ -121,7 +141,7 @@ const createLazyHover = (options, guard) => {
                 return real.init(next);
             ctx = next;
             made = hoverDom(ctx, store, marker, facetOf(), origin());
-            pointerEvents.forEach(t => made.area?.addEventListener(t, keep));
+            pointerEvents.forEach(t => made.area?.addEventListener(t, keep, { signal: made.signal }));
             whenIdle(load);
         },
         render(o = origin()) {
@@ -148,5 +168,6 @@ const createLazyHover = (options, guard) => {
         },
         get keyboard() { return now() ? real.keyboard : Boolean(made?.keyboard) },
         get visible() { return now() ? real.visible : false },
+        get at() { return real?.at ?? null },
     };
 };

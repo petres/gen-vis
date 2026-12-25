@@ -31,3 +31,5 @@ export const insets = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 // (also a place, [x, y] of its left upper corner in shares of the plot area)
 export const isInset = v => insets.includes(v) || (Array.isArray(v) && v.length == 2 && v.every(Number.isFinite));
 export const insetShare = 0.4;
+// the largest zoom of a map (`"zoom": true` of `geo`)
+export const maxZoom = 20;

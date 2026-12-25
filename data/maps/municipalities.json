@@ -10,6 +10,7 @@
         "data": "../geo/austria-municipalities.json",
         "object": "municipalities",
         "join": "id",
+        "zoom": 8,
         "projection": {"type": "conicConformal", "parallels": [46, 49]}
     },
     "dims": {

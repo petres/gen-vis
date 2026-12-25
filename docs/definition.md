@@ -2388,6 +2388,19 @@ dim (`join`) whose values are the keys of the features:
   `fit` without an extent (e.g. a single point) are fitted as all
   features, a map of only a point is in the middle at the scale of the
   projection.
+- `zoom` lets the reader zoom into the map, `true` up to 20 times or the
+  largest factor, e.g. `"zoom": 8`; without it (the default) the map does
+  not move. The three buttons in its corner zoom in, out and show the whole map
+  again; a double click (with shift out), two fingers, the wheel with ctrl or
+  cmd and the keys `+`, `-` and `0` zoom too, and the zoomed map is dragged. The
+  wheel alone and one finger on the whole map scroll the page. The strokes, the
+  points and the texts keep their sizes, a label with `fit` appears once there
+  is room for it. The section is part of the [state](usage.md#state), an image
+  shows it as the screen. All maps of facets show the same section (the first
+  one has the buttons), a panel with a `fit` or a `projection` of its own has
+  no zoom, an [inset](#insets) is hidden while the map below it is zoomed. The
+  details of the geometry are the limit: a file simplified for the whole map has
+  coarse borders at 10 times.
 - The mark types (`region` is `geo:region` of maps, they have no default
   attributes): `base` (all features, e.g. as background, the attributes are
   fixed), `region` (the feature of every row), `point` and `text` (an

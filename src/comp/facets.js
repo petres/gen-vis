@@ -107,13 +107,15 @@ const createFacets = (vis, parent) => {
         // the distances to the sides of it, a style of the page can move it,
         // or its place in shares of the plot area (`[x, y]`)
         const insetOf = f => {
-            const { margins, innerWidth, innerHeight } = hostOf(f.cell).f;
+            const { margins, innerWidth, innerHeight, coord } = hostOf(f.cell).f;
+            // (not over a section of a map, see comp/zoom.js, whose corner is not empty)
+            const hidden = store.zoom && coord.zooms ? ' visibility: hidden;' : '';
             if (Array.isArray(f.panel.inset)) {
                 const [left, top] = f.panel.inset;
-                return { class: 'vis-inset', style: `width: ${f.width}px; top: ${Math.round(margins.top + top*innerHeight)}px; left: ${Math.round(margins.left + left*innerWidth)}px;` };
+                return { class: 'vis-inset', style: `width: ${f.width}px; top: ${Math.round(margins.top + top*innerHeight)}px; left: ${Math.round(margins.left + left*innerWidth)}px;${hidden}` };
             }
             const [y, x] = f.panel.inset.split('-');
-            return { class: `vis-inset vis-inset-${f.panel.inset}`, style: `width: ${f.width}px; ${y}: ${margins[y]}px; ${x}: ${margins[x]}px;` };
+            return { class: `vis-inset vis-inset-${f.panel.inset}`, style: `width: ${f.width}px; ${y}: ${margins[y]}px; ${x}: ${margins[x]}px;${hidden}` };
         };
         // the row of a grid, the container of its headers and facets
         const rowOf = cell => cell.inset ? hostOf(cell).facet.el : next.get(`rows ${cell.rowIndex}`)?.el ?? extra(`rows ${cell.rowIndex}`, () => el('div', { class: 'vis-facet-row' }));

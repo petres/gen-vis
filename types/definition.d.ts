@@ -83,6 +83,18 @@ export type Locale =
                */
               keys?: string;
               /**
+               * The button which zooms in, of a map with a zoom.
+               */
+              zoomIn?: string;
+              /**
+               * The button which zooms out.
+               */
+              zoomOut?: string;
+              /**
+               * The button which shows the whole map again.
+               */
+              zoomReset?: string;
+              /**
                * The name of the row of the sum of the stacked values of the hover (hover.total true), Total of en, Gesamt of de.
                */
               total?: string;
@@ -2083,4 +2095,8 @@ export interface Geo {
      * The features the projection is fitted to, all (default), the ones with data or a list of keys.
      */
     fit?: (`=${string}` | ('all' | 'data')) | Key[];
+    /**
+     * The reader can zoom into the map: buttons, a double click, two fingers, the wheel with ctrl, the keys + - 0, and move it; true up to 20 times, or the largest factor, e.g. 8. Not of panels with a projection or a fit of their own.
+     */
+    zoom?: boolean | number;
 }

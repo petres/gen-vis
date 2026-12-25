@@ -8,13 +8,13 @@ import {
     geoIdentity, geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoStereographic, geoStream, geoTransverseMercator,
 } from '@/vendor/d3/d3-geo/index.js';
 import { named } from "@/utils/registry";
-import { rect, placeLine } from "@/coords/hover";
+import { rect, placeLine, raise } from "@/coords/hover";
 import markTypes, { featureByKey } from "@/marks/geo";
 import { labelSize } from "@/marks/elements";
 import { evaluate } from "@/utils/expr";
 import { isObject } from "@/utils/values";
 import { warnOnce } from "@/utils/warn";
-import { geoKey, geoName, geoProjection } from "@/schema/defaults";
+import { geoKey, geoName, geoProjection, maxZoom } from "@/schema/defaults";
 
 // the projections of maps (`geo.projection.type`), e.g. mercator
 export const projections = {
@@ -46,7 +46,9 @@ const geoOf = (store, panel) => {
     const p = store.def.facets?.panels?.[panel];
     const own = isObject(p?.geo) ? p.geo : {};
     const { fit, projection } = { ...store.def.geo, ...own };
-    return { fit, projection, at: k => own[k] !== undefined ? `${p.path}.geo.${k}` : `geo.${k}` };
+    // (a panel of a section of its own has no zoom)
+    const zoom = own.fit === undefined && own.projection === undefined ? store.def.geo?.zoom : false;
+    return { fit, projection, zoom, at: k => own[k] !== undefined ? `${p.path}.geo.${k}` : `geo.${k}` };
 };
 
 // the keys of the features the projection is fitted to, `fit` are the ones of
@@ -73,10 +75,8 @@ const fitKeys = (store, { fit, at }, rows) => {
     return keysOf(fit);
 };
 
-// the projection of the definition (`geo` of the facet, see geoOf), e.g.
-// { "type": "conicConformal", "rotate": [-10, 0] }, fitted to the features
-// of the keys in the facet
-const projection = (ctx, keys, geo) => {
+// a projection of the definition with its parameters, not fitted
+const unfitted = geo => {
     const { type = geoProjection, ...params } = geo.projection ?? {};
     const make = named(projections, type);
     if (!make)
@@ -87,7 +87,15 @@ const projection = (ctx, keys, geo) => {
             throw new Error(`${geo.at('projection')}.${k}: the projection '${type}' has no parameter '${k}'`);
         p[k](v);
     });
+    return p;
+};
 
+// the projection of the definition (`geo` of the facet, see geoOf), e.g.
+// { "type": "conicConformal", "rotate": [-10, 0] }, fitted to the features
+// of the keys in the facet
+const projection = (ctx, keys, geo) => {
+    const p = unfitted(geo);
+    const { type = geoProjection, ...params } = geo.projection ?? {};
     // features without a geometry have no bounds, a fit to them is NaN
     const { features: all, key } = ctx.store.geo;
     const features = all.filter(f => f.geometry);
@@ -164,6 +172,31 @@ const memoPath = p => {
     return memo;
 };
 
+// the section of a map with a zoom (`zoom` of the state, see zoomOf of
+// utils/state.js) within the whole map: its `scale` and the place `x`, `y` of
+// the left upper corner of the whole map in it, null for the whole map
+const sectionOf = (zoom, max, w, h) => {
+    const scale = Math.min(max, zoom?.scale ?? 1);
+    if (!(scale > 1))
+        return null;
+    const at = (share, size) => Math.min(0, Math.max(size*(1 - scale), size/2 - share*scale*size));
+    return { scale, x: at(zoom.center[0], w), y: at(zoom.center[1], h) };
+};
+
+// the projection of a section: the one of the whole map (`base`) scaled and
+// moved, without the parts further away than half of the plot area (they are
+// seen while the map is moved, before it is drawn again)
+const zoomed = (base, geo, { scale, x, y }, w, h) => {
+    const p = unfitted(geo);
+    if (p.rotate)
+        p.rotate(base.rotate());
+    const [tx, ty] = base.translate();
+    p.scale(base.scale()*scale).translate([tx*scale + x, ty*scale + y]);
+    if (p.clipExtent && !p.clipExtent())
+        p.clipExtent([[-w/2, -h/2], [1.5*w, 1.5*h]]);
+    return p;
+};
+
 // the last projections of a map with their paths, by the projection, the
 // fitted features and the size of the facet, e.g. a slider over the years
 // draws the paths again without computing them
@@ -173,13 +206,26 @@ const projected = ctx => {
     const keys = fitKeys(ctx.store, geo, ctx.rows);
     const id = JSON.stringify([geo.projection ?? null, keys, ctx.innerWidth, ctx.innerHeight]);
     const cache = ctx.store.geo.projections;
-    if (!cache.has(id)) {
-        if (cache.size >= cacheSize)
-            cache.delete(cache.keys().next().value);
-        const p = projection(ctx, keys, geo);
-        cache.set(id, { projection: p, path: memoPath(p) });
-    }
-    return cache.get(id);
+    const cached = (id, make) => {
+        let entry = cache.get(id);
+        if (!entry) {
+            if (cache.size >= cacheSize)
+                cache.delete(cache.keys().next().value);
+            const p = make();
+            entry = { projection: p, path: memoPath(p) };
+        }
+        // (the last one used is the last one to go)
+        cache.delete(id);
+        cache.set(id, entry);
+        return entry;
+    };
+    const whole = cached(id, () => projection(ctx, keys, geo));
+    if (!geo.zoom)
+        return whole;
+    const { innerWidth: w, innerHeight: h } = ctx;
+    const max = geo.zoom === true ? maxZoom : geo.zoom;
+    const section = sectionOf(ctx.store.zoom, max, w, h);
+    return { ...(section ? cached(`${id} ${JSON.stringify(section)}`, () => zoomed(whole.projection, geo, section, w, h)) : whole), section, maxZoom: max };
 };
 
 // the element of a feature under the pointer, the browser knows it, without
@@ -434,12 +480,11 @@ const frames = ctx => (ctx.cell?.frames ?? []).flatMap(({ panel, rows }) => {
 
 // the projection and the hover of maps, see coords/geo.js
 export default {
+    // a map can have a zoom, see comp/zoom.js
+    zooms: true,
     // the frames of the zoomed panels, above the marks (see raise of coords/index.js)
     axes: frames,
-    raise: ctx => ctx.inner.querySelectorAll(':scope > .vis-geo-frame').forEach(node => {
-        if (node.nextSibling)
-            node.parentNode.appendChild(node);
-    }),
+    raise: ctx => raise(ctx.inner, ':scope > .vis-geo-frame'),
     // the places of the labels of maps, loaded with them, see marks/geo.js
     labelPlace,
     fitLabels,
@@ -470,13 +515,24 @@ export default {
             return at ?? [NaN, NaN];
         },
 
+        // the place of a position of the hover (its `point` or the region of
+        // its `key`), also outside of the section of a zoom
+        place(ctx, { key, point }) {
+            const f = point ? null : featureByKey(ctx.store.geo, key);
+            const place = f && labelPlace(ctx, f);
+            return point ? [point[0], point[1]] : place && Number.isFinite(place.x) ? [place.x, place.y] : null;
+        },
+
         // no line, the hover is beside the center of the region, the place
-        // of its label (in it, unlike the centroid, e.g. of a C)
+        // of its label (in it, unlike the centroid, e.g. of a C), at the edge
+        // of the section of a zoom if it is outside of it
         marker(ctx, key, names, line) {
             placeLine(line, null);
             const f = featureByKey(ctx.store.geo, key);
             const place = f && labelPlace(ctx, f);
-            const [x, y] = place && Number.isFinite(place.x) ? [place.x, place.y] : [ctx.innerWidth/2, ctx.innerHeight/2];
+            let [x, y] = place && Number.isFinite(place.x) ? [place.x, place.y] : [ctx.innerWidth/2, ctx.innerHeight/2];
+            if (ctx.section)
+                [x, y] = [Math.min(ctx.innerWidth, Math.max(0, x)), Math.min(ctx.innerHeight, Math.max(0, y))];
             return { x, y, side: x > ctx.innerWidth/2 ? "left" : "right" };
         },
 

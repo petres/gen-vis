@@ -212,6 +212,7 @@ The features the entries show:
 | dates | interval (columns, panels, panels-prices, panels-latest), parse (columns, heatmap), date dims (arrows, band, calendar, gaps), `nice` (gaps: `"10 years"`, panels-latest: `"year"`), labels between periods (columns; curved around a circle, polar-year) |
 | axes | at (balance), top (slope, growth), fixed values and labels (calendar, heatmap, balance), titles (bubbles, trend, marginal, panels-prices), angular and radial (radar, polar-year) |
 | data | CSV (all), parquet (polar-year), rows of a mark (arrows), a lookup file (radar) |
+| zoom | municipalities-map |
 | famous charts | nightingale (arcs from the center, sqrt radius), minard (`svg:line` with a width of a dim, two files, panels), gapminder (slider, `transition`, `once`), weather (layers of bars, a legend of marks), measles (cell), ridgeline (six transforms), driving (`order: "rows"`), anscombe (regression per facet), barley (trellis), streamgraph (`place` in areas) |
 | many rows on a canvas | stars (points), vienna-days (cells), measles (cells) |
 | locale | en (recipes, basics), de (balance, growth, stacked-p, panels), a locale object (polar-year, groups); texts in two languages, `language` (districts) |
@@ -503,6 +504,8 @@ panels as a direction of the grid of the facets):
 - the marks of the top level only in the panels of their dims;
 - a polar chart as a panel (its x and y are other positions than the ones of
   the plots beside it, the dims have one scale each);
+- the zoom of maps: two fingers on the trackpad of a Mac in Safari (it has gesture events of its own, not the wheel with ctrl;
+  not tried there), on a canvas and of charts with axes (decided 2026-12-25: maps only);
 - maps: a geometry of a panel of its own, the frame as the visible area of the zoom and a line to the zoom;
 - the stacks of `domainIgnores` per panel; a vertical scale shared by panels
   is one per panel.

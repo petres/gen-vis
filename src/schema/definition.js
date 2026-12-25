@@ -278,6 +278,9 @@ const definitions = {
                 more: string('The note below the table of the rows not drawn, {n} is their number, e.g. "… and {n} more rows".'),
                 chart: string('The kind of a facet with a hover, e.g. chart.'),
                 keys: string('The description of the keys of the hover.'),
+                zoomIn: string('The button which zooms in, of a map with a zoom.'),
+                zoomOut: string('The button which zooms out.'),
+                zoomReset: string('The button which shows the whole map again.'),
                 total: string('The name of the row of the sum of the stacked values of the hover (hover.total true), Total of en, Gesamt of de.'),
             }, 'The titles of the buttons, the texts of screen readers and the name of the total of the hover.'),
             number: describe({ type: 'object' }, 'See d3.formatLocale, e.g. decimal, thousands, grouping and currency ([prefix, suffix]).'),
@@ -528,6 +531,7 @@ const definitions = {
         exclude: array(ref('key'), 'The features of these keys are not drawn at all, e.g. ["RU", "BY"].'),
         projection: projection(''),
         fit: fit(''),
+        zoom: anyOf([{ type: 'boolean' }, { type: 'number', exclusiveMinimum: 1 }], `The reader can zoom into the map: buttons, a double click, two fingers, the wheel with ctrl, the keys + - 0, and move it; true up to ${defaults.maxZoom} times, or the largest factor, e.g. 8. Not of panels with a projection or a fit of their own.`, { default: false }),
     }, 'The geometry of a map (coord geo), the rows are joined to its features.'),
 
     control: object({

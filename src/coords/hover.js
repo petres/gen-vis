@@ -1,4 +1,4 @@
-export { rect, placeLine, placeBand };
+export { rect, placeLine, placeBand, raise };
 
 import { create } from "@/utils/dom";
 
@@ -16,6 +16,17 @@ const rect = (width, height, x, y) => {
     node.setAttribute("width", width);
     node.setAttribute("height", height);
     return node;
+};
+
+// the parts of a selector above the marks and below the area of the pointer
+// events (see `raise` of coords/index.js), the ones there already stay
+const raise = (inner, selector) => {
+    let next = inner.querySelector(':scope > .vis-events');
+    [...inner.querySelectorAll(selector)].reverse().forEach(node => {
+        if (node.nextSibling !== next)
+            inner.insertBefore(node, next);
+        next = node;
+    });
 };
 
 // the marker line from `x1`, `y1` to `x2`, `y2`, without a position

@@ -2,7 +2,7 @@ import * as d3 from "@/utils/d3";
 import { bandCenter, baseOf, centerOf, periodExtent } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
 import { axisDefaultsOf, axisLabels, domainProps, shownLabels } from "@/coords/ticks";
-import { rect, placeLine, placeBand } from "@/coords/hover";
+import { rect, placeLine, placeBand, raise } from "@/coords/hover";
 import { pixelOffset, tickPosition } from "@/utils/axis";
 import { convert } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
@@ -303,10 +303,7 @@ export default {
     // an axis at a value of the other axis (`at`) crosses the plots, it is
     // above them, e.g. the line at 0 of bars of negative values
     // (the part is `raised`, so it stays there at the next draw)
-    raise: ctx => ctx.inner.querySelectorAll(".vis-axis-at").forEach(node => {
-        if (node.nextSibling)
-            node.parentNode.appendChild(node);
-    }),
+    raise: ctx => raise(ctx.inner, ".vis-axis-at"),
     // the positions can be the vertical ones, e.g. of horizontal bars, see axisNames of layout.js
     flip: true,
     hover: {
