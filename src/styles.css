@@ -429,6 +429,19 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
     color: var(--gen-vis-muted-color, #6B7280);
     font-size: 11px;
 }
+/* a line per value, see hover.layout */
+.vis-hover table tr td.vis-hover-name {
+    color: var(--gen-vis-muted-color, #6B7280);
+}
+.vis-hover table tr td.vis-value.vis-nearest {
+    font-weight: 600;
+}
+.vis-hover table tr.vis-hover-names td {
+    padding-right: 5px;
+}
+.vis-hover table tr.vis-hover-names td > * {
+    margin-right: 5px;
+}
 /* the sum of the stacked values below the rows, see options.hover.total */
 .vis-hover table tr.vis-hover-total td {
     border-top: 1px solid var(--gen-vis-hover-border-color, #E3E5E8);

@@ -690,6 +690,10 @@ export interface Hover {
      */
     title?: string | InLanguages;
     /**
+     * The values of a row beside each other (table, by default) or a line per value, its name at the left (lines), e.g. of a row of many values.
+     */
+    layout?: `=${string}` | ('table' | 'lines');
+    /**
      * A row instead of the table: {land} the name of a category, {land.unit} another hover prop, {y} the formatted value, {y.value} the value, {x} the position, and the globals.
      */
     row?: string | InLanguages;

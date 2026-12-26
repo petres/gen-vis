@@ -24,8 +24,9 @@
                    "legend": { "format": ",.0f" } }
     },
     "marks": [
-        { "type": "region", "by": "district", "fill": "share", "stroke": "white", "stroke-width": 0.4, "highlight": { "stroke": "#222", "stroke-width": 1.2 } },
-        { "type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.4 }
+        { "type": "region", "by": "district", "fill": "share", "stroke": "white", "stroke-width": 0.4 },
+        { "type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.4 },
+        { "type": "region", "by": "district", "fill": "none", "highlight": { "stroke": "#222", "stroke-width": 1.5 } }
     ],
     "panels": [
         { "id": "austria" },

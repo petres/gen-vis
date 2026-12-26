@@ -16,15 +16,15 @@
         "q1": {"column": "q1", "name": "Lower quartile", "format": ",.1f"},
         "median": {"column": "median", "name": "Median", "format": ",.1f"},
         "q3": {"column": "q3", "name": "Upper quartile", "format": ",.1f"},
-        "country": {"column": "country", "hover": {}}
+        "country": {"column": "country", "fromData": false}
     },
-    "hover": {"mode": "point", "columns": ["q1", "median", "q3"]},
+    "hover": {"mode": "point", "layout": "lines", "title": "{x}, {country}", "columns": ["q1", "median", "q3"]},
     "marks": [
         {"type": "rule", "by": "x", "select": "first", "y0": "lo", "y1": "hi", "stroke": "#5F6670"},
         {"type": "tick", "by": "x", "select": "first", "y": "lo", "size": 0.4, "stroke": "#5F6670"},
         {"type": "tick", "by": "x", "select": "first", "y": "hi", "size": 0.4, "stroke": "#5F6670"},
-        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "#1E4F77"},
+        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "#1E4F77", "highlight": {"stroke-width": 2.5}},
         {"type": "tick", "by": "x", "select": "first", "y": "median", "stroke": "#1E4F77", "stroke-width": 2.5},
-        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "#1E4F77"}
+        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "#1E4F77", "highlight": {"r": 4.5, "fill": "#1E4F77"}}
     ]
 }

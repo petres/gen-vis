@@ -9,12 +9,12 @@
         "x": {"column": "date", "interval": "day", "format": "%-d %B", "domain": ["2025-01-01", "2026-01-01"], "scale": {"type": "utc"}, "axis": {"ticks": 12, "format": "%b", "labels": {"between": true}}, "grid": true},
         "y": {"column": "high", "name": "Highest", "format": ".1f", "ticks": 6, "axis": {"format": "d"}},
         "low": {"column": "low", "name": "Lowest", "format": ".1f"},
-        "normal_low": {"column": "normal_low", "name": "Normal lowest", "format": ".1f"},
         "normal_high": {"column": "normal_high", "name": "Normal highest", "format": ".1f"},
-        "record_low": {"column": "record_low", "name": "Lowest until 2024", "format": ".1f"},
-        "record_high": {"column": "record_high", "name": "Highest until 2024", "format": ".1f"}
+        "normal_low": {"column": "normal_low", "name": "Normal lowest", "format": ".1f"},
+        "record_high": {"column": "record_high", "name": "Highest until 2024", "format": ".1f"},
+        "record_low": {"column": "record_low", "name": "Lowest until 2024", "format": ".1f"}
     },
-    "hover": {"columns": ["y", "low", "normal_high", "normal_low", "record_high", "record_low"]},
+    "hover": {"layout": "lines", "columns": ["y", "low", "normal_high", "normal_low", "record_high", "record_low"]},
     "marks": [
         {"type": "bar", "y0": "record_low", "y1": "record_high", "width": "=@x:band", "fill": "#E6DFD2", "legend": "records 1872–2024"},
         {"type": "bar", "y0": "normal_low", "y1": "normal_high", "width": "=@x:band", "fill": "#C9BBA3", "legend": "normal range 1991–2020"},

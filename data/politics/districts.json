@@ -24,10 +24,11 @@
         "neos": {"column": "NEOS", "name": "NEOS, %", "format": ".1f", "hover": {}},
         "gruene": {"column": "Grüne", "name": "Grüne, %", "format": ".1f", "hover": {}}
     },
+    "hover": {"layout": "lines"},
     "marks": [
-        {"type": "region", "by": "district", "fill": "winner", "fill-opacity": "@lead:scaled", "stroke": "white", "stroke-width": 0.5,
-         "highlight": {"stroke": "#222", "stroke-width": 1.2}},
-        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.8}
+        {"type": "region", "by": "district", "fill": "winner", "fill-opacity": "@lead:scaled", "stroke": "white", "stroke-width": 0.5},
+        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.8},
+        {"type": "region", "by": "district", "fill": "none", "highlight": {"stroke": "#222", "stroke-width": 1.8}}
     ],
     "panels": [
         {"id": "austria"},

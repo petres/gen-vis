@@ -15,7 +15,7 @@
     "hover": {"mode": "point", "title": "{name}", "columns": ["x", "y", "dist"]},
     "marks": [
         {"type": "rect", "layer": "below", "x0": -0.35, "x1": 2.1, "fill": "#0B1020"},
-        {"type": "point", "clip": true, "r": 0.9, "fill": "color", "fill-opacity": 0.55},
+        {"type": "point", "clip": true, "r": 0.9, "fill": "color", "fill-opacity": 0.55, "highlight": {"r": 5, "fill-opacity": 1, "stroke": "white", "stroke-width": 1.5}},
         {"type": "point", "filter": "=match(@name, {'Sol': true, 'Sirius': true, 'Vega': true, 'Arcturus': true, 'Aldebaran': true, 'Antares': true, 'Betelgeuse': true, 'Polaris': true, 'Spica': true, 'Proxima Centauri': true}, false)", "r": 3.5, "fill": "color", "stroke": "white", "stroke-width": 1},
         {"type": "label", "filter": "=match(@name, {'Sol': true, 'Sirius': true, 'Vega': true, 'Arcturus': true, 'Aldebaran': true, 'Antares': true, 'Betelgeuse': true, 'Polaris': true, 'Spica': true, 'Proxima Centauri': true}, false)", "text": "=match(@name, {Sol: 'Sun'}, @name)", "dx": "=@x > 1.7 and @y > 0 ? -8 : 8", "dy": 4, "props": {"text-anchor": "=@x > 1.7 and @y > 0 ? 'end' : 'start'"}, "font-size": 11, "font-weight": 600, "fill": "white", "halo": true, "stroke": "#0B1020"},
         {"type": "text", "data": [{"x": 0.42, "y": 7.8, "note": "MAIN SEQUENCE"}, {"x": 1.55, "y": 3, "note": "GIANTS"}, {"x": 0.3, "y": 15.6, "note": "WHITE DWARFS"}], "text": "@note", "font-size": 11, "fill": "#8FA3C8", "props": {"letter-spacing": 2}}

@@ -130,7 +130,7 @@ two rich outliers do not squeeze the others.
     },
     "hover": {"mode": "point", "title": "{country}", "columns": ["x", "y", "pop"]},
     "marks": [
-        {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5},
+        {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5, "highlight": {"fill-opacity": 1, "stroke": "#1F2328", "stroke-width": 2}, "others": {"opacity": 0.3}},
         {"type": "label", "filter": "@pop > 60 or @growth > 3.7 or @country == 'Romania' or @country == 'Luxembourg' or @country == 'Italy'",
          "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 3", "font-size": 11, "halo": true},
         {"type": "rule", "x": 100, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
@@ -168,7 +168,7 @@ else beside it (`text-overflow: "outside"`).
             "Coal": "#5B5B5B", "Gas": "#B07AA1", "Nuclear": "#F28E2B", "Hydro": "#4E79A7", "Wind": "#76B7B2", "Solar": "#EDC948", "Other": "#BAB0AC"}}
     },
     "marks": [
-        {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6"},
+        {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6", "others": {"opacity": 0.4}},
         {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6",
         "props": {"text-overflow": "outside", "pointer-events": "none"}, "text": "@x:formatted", "font-size": 12}
     ]
@@ -287,16 +287,16 @@ title (a dim of a hover), its value and the quartiles of its sector.
         "q1": {"column": "q1", "name": "Lower quartile", "format": ",.1f"},
         "median": {"column": "median", "name": "Median", "format": ",.1f"},
         "q3": {"column": "q3", "name": "Upper quartile", "format": ",.1f"},
-        "country": {"column": "country", "hover": {}}
+        "country": {"column": "country", "fromData": false}
     },
-    "hover": {"mode": "point", "columns": ["q1", "median", "q3"]},
+    "hover": {"mode": "point", "layout": "lines", "title": "{x}, {country}", "columns": ["q1", "median", "q3"]},
     "marks": [
         {"type": "rule", "by": "x", "select": "first", "y0": "lo", "y1": "hi", "stroke": "#5F6670"},
         {"type": "tick", "by": "x", "select": "first", "y": "lo", "size": 0.4, "stroke": "#5F6670"},
         {"type": "tick", "by": "x", "select": "first", "y": "hi", "size": 0.4, "stroke": "#5F6670"},
-        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "#1E4F77"},
+        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "#1E4F77", "highlight": {"stroke-width": 2.5}},
         {"type": "tick", "by": "x", "select": "first", "y": "median", "stroke": "#1E4F77", "stroke-width": 2.5},
-        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "#1E4F77"}
+        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "#1E4F77", "highlight": {"r": 4.5, "fill": "#1E4F77"}}
     ]
 }
 ```
@@ -602,7 +602,7 @@ of the nearest row, the date without a cell of its own).
         "date": {"column": "date", "type": "date", "format": "%a, %-d %b %Y", "hover": {"cell": false}}
     },
     "hover": {"mode": "point", "value": false, "columns": ["date", "price"], "title": "{date}"},
-    "marks": {"type": "cell", "fill": "price", "stroke": "white", "stroke-width": 1.5}
+    "marks": {"type": "cell", "fill": "price", "stroke": "white", "stroke-width": 1.5, "highlight": {"stroke": "#1F2328", "stroke-width": 2}}
 }
 ```
 

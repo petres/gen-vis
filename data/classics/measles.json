@@ -12,7 +12,7 @@
     },
     "hover": {"mode": "point", "title": "{y} {x}", "columns": ["rate"], "value": false},
     "marks": [
-        {"type": "cell", "fill": "rate", "filter": "@rate != null", "stroke": "white", "stroke-width": 0.5},
+        {"type": "cell", "fill": "rate", "filter": "@rate != null", "stroke": "white", "stroke-width": 0.5, "highlight": {"stroke": "#1F2328", "stroke-width": 2}},
         {"type": "rule", "x": "=literal('1963')", "label": {"text": "1963: vaccine", "position": "outside"}, "stroke": "#1F2328", "stroke-width": 1.5}
     ]
 }

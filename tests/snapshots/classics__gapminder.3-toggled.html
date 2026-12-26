@@ -1,5 +1,7 @@
 <div class="vis" data-global-year="2007" data-vis="N">
-<style>.vis[data-vis="N"] .vis-highlighting [data-mark="mark-1"] *:not(g):not(.vis-highlight):not(.vis-highlight *) { opacity: 0.25; }</style>
+<style>.vis[data-vis="N"] [data-mark="mark-1"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="mark-1"] .vis-highlight *:not(g) { fill-opacity: 1; stroke: #1F2328; stroke-width: 2; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-1"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-1"] { fill-opacity: 1; stroke: #1F2328; stroke-width: 2; }
+.vis[data-vis="N"] .vis-highlighting [data-mark="mark-1"] *:not(g):not(.vis-highlight):not(.vis-highlight *) { opacity: 0.25; }</style>
 <div class="vis-header">
 <div class="vis-title">In 1952 people lived less than 50 years on average in 82 of 142 countries, in 2007 in 19</div>
 <div class="vis-subtitle">life expectancy and GDP per person (log scale) of the countries, circle area: population; move the year</div>
@@ -20,35 +22,35 @@
 <div class="vis-legend-entries" role="group">
 <div aria-checked="false" class="vis-legend-entry" data-key="Asia" data-visible="false" role="checkbox" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
-<circle cx="8" cy="8" fill="#C3423F" fill-opacity="0.75" r="6" stroke="white">
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#C3423F" fill-opacity="0.75" r="6" stroke="white">
 </circle>
 </svg>
 <span style="min-width: 36px;">Asia</span>
 </div>
 <div aria-checked="true" class="vis-legend-entry" data-key="Europe" data-visible="true" role="checkbox" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
-<circle cx="8" cy="8" fill="#E0A400" fill-opacity="0.75" r="6" stroke="white">
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#E0A400" fill-opacity="0.75" r="6" stroke="white">
 </circle>
 </svg>
 <span style="min-width: 53px;">Europe</span>
 </div>
 <div aria-checked="true" class="vis-legend-entry" data-key="Africa" data-visible="true" role="checkbox" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
-<circle cx="8" cy="8" fill="#1E4F77" fill-opacity="0.75" r="6" stroke="white">
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#1E4F77" fill-opacity="0.75" r="6" stroke="white">
 </circle>
 </svg>
 <span style="min-width: 53px;">Africa</span>
 </div>
 <div aria-checked="true" class="vis-legend-entry" data-key="Americas" data-visible="true" role="checkbox" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
-<circle cx="8" cy="8" fill="#1F9E8E" fill-opacity="0.75" r="6" stroke="white">
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#1F9E8E" fill-opacity="0.75" r="6" stroke="white">
 </circle>
 </svg>
 <span style="min-width: 71px;">Americas</span>
 </div>
 <div aria-checked="true" class="vis-legend-entry" data-key="Oceania" data-visible="true" role="checkbox" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
-<circle cx="8" cy="8" fill="#8E6BBF" fill-opacity="0.75" r="6" stroke="white">
+<circle cx="8" cy="8" data-symbol-of="mark-1" fill="#8E6BBF" fill-opacity="0.75" r="6" stroke="white">
 </circle>
 </svg>
 <span style="min-width: 62px;">Oceania</span>

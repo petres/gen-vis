@@ -439,6 +439,13 @@
                     "else": { "$ref": "#/definitions/inLanguages" },
                     "description": "The title, {title} is the default one, e.g. the date, the names of the nearest row (e.g. {x}, the position, or {hi}, the end of a bar of a dim hi with a hover) and the globals."
                 },
+                "layout": {
+                    "if": { "type": "string", "pattern": "^=" },
+                    "then": { "type": "string", "pattern": "^=" },
+                    "else": { "enum": ["table", "lines"] },
+                    "description": "The values of a row beside each other (table, by default) or a line per value, its name at the left (lines), e.g. of a row of many values.",
+                    "default": "table"
+                },
                 "row": {
                     "if": { "type": "string" },
                     "then": { "type": "string" },

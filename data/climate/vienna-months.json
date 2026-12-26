@@ -24,5 +24,5 @@
         "date": {"column": "month", "parse": "%Y-%m", "format": "%B %Y", "hover": {"cell": false}}
     },
     "hover": {"mode": "point", "title": "{date}", "columns": ["temp", "anomaly"], "value": false},
-    "marks": {"type": "cell", "fill": "anomaly"}
+    "marks": {"type": "cell", "fill": "anomaly", "highlight": {"stroke": "#1F2328", "stroke-width": 2}}
 }

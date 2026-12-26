@@ -2169,8 +2169,8 @@ under the pointer (of the hover) or of the entry of the legend under the
 pointer, e.g. `{"stroke-width": 3}`, `others` the attributes of the other
 elements of the mark while an element is highlighted, also of marks without
 categories, e.g. `"others": {"opacity": 0.3}` fades the others,
-`{"visibility": "hidden"}` hides the label of the last value while the one
-of another value is shown. `mode` of `highlight`: `group` (default)
+`{"visibility": "hidden"}` of a mark without a
+`highlight` hides the label of the last value while the one of another value is shown. `mode` of `highlight`: `group` (default)
 highlights the elements of the category under the pointer, `row` only the
 element of its row, e.g. the segment of a stacked bar, an entry of the
 legend highlights all of its category. The values are expressions of the
@@ -2436,10 +2436,13 @@ dim (`join`) whose values are the keys of the features:
       "dims": { "district": "district", "value": { "column": "value", "scale": { "type": "sequential", "interpolator": "Blues" } } },
       "marks": [
           { "type": "region", "by": "district", "fill": "value", "stroke": "white", "stroke-width": 0.5 },
-          { "type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.5 }
+          { "type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.5 },
+          { "type": "region", "by": "district", "fill": "none", "highlight": { "stroke": "#222", "stroke-width": 1.5 } }
       ]
   }
   ```
+  The last mark is the outline of the region under the pointer: the one of
+  a `highlight` of the filled regions would be below the borders.
 - The hover shows the region under the pointer, beside the place of its
   label: its name (the `name` of the
   props of the `join` dim, of the feature or the key) and the rows of it
@@ -2604,6 +2607,10 @@ of a scatter plot above its x and y.
 - `value`: `false` leaves out the value of the position (e.g. `y` of a
   line, `x` of horizontal bars), e.g. of a population pyramid of signed
   values with the unsigned ones of another dim in the `columns`.
+- `layout`: `"lines"` has a line per value, its name at the left, instead of
+  a column (`"table"`, the default), so the box of a row of many values is
+  narrow, e.g. of a point or of a region; of several rows a column per row
+  (without the row of the `total`).
 - `total`: a row of the sum of the stacked values of the position below the
   rows (`true`: the name of the locale, `Gesamt` of `de`, `Total` of `en`,
   `texts.total` of a locale of the definition, or a name, e.g. `"Summe"`),

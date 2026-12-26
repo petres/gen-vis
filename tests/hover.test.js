@@ -12,6 +12,46 @@ useDom();
 
 const title = el => el.querySelector('.vis-hover-title')?.textContent;
 
+describe('the element of the hover (gallery, 26 December 2026)', () => {
+    const data = 'x,y,g,h\n1,1,a,5\n2,2,b,6\n3,3,c,7';
+    const def = mark => ({ width: 400, height: 300, margins: { top: 0, right: 0, bottom: 0, left: 0 }, dims: { x: { column: 'x', domain: [0, 4] }, y: { column: 'y', name: 'Height', domain: [0, 4] }, g: { column: 'g', legend: false }, h: { column: 'h', type: 'numeric', name: 'Weight' } },
+        hover: { mode: 'point', radius: 200, columns: ['h'] }, marks: { type: 'point', r: 4, ...mark } });
+    const marked = el => [...el.querySelectorAll('.vis-mark .vis-highlight')];
+
+    test('is marked in a mark with only `others`, so it does not fade with them', async () => {
+        const el = await mount({ def: def({ by: 'g', others: { opacity: 0.2 } }), data });
+        await move(el, 200);
+        expect(marked(el).map(n => n.getAttribute('data-group-g'))).toEqual(['b']);
+        // the label of the last value is hidden, also the own one
+        const hidden = await mount({ def: def({ by: 'g', others: { visibility: 'hidden' } }), data });
+        await move(hidden, 200);
+        expect(marked(hidden)).toEqual([]);
+    });
+
+    test('is above its neighbours, also in a mark without `by`', async () => {
+        const el = await mount({ def: def({ highlight: { stroke: 'black' } }), data });
+        await move(el, 200);
+        const circles = [...el.querySelectorAll('.vis-mark circle')];
+        expect(circles).toHaveLength(3);
+        expect(circles.map(n => n.classList.contains('vis-highlight'))).toEqual([false, false, true]);
+    });
+
+    test('its values a line each (`layout`)', async () => {
+        const lines = el => [...el.querySelectorAll('.vis-hover tr')].map(tr => [...tr.children].map(td => td.textContent));
+        const el = await mount({ def: { ...def({ by: 'g' }), hover: { mode: 'point', radius: 200, layout: 'lines', title: '{g}', columns: ['x', 'y', 'h'] } }, data });
+        await move(el, 200);
+        expect(lines(el)).toEqual([['x', '2'], ['Height', '2'], ['Weight', '6']]);
+        await move(el, 300);
+        expect(lines(el)).toEqual([['x', '3'], ['Height', '3'], ['Weight', '7']]);
+        // several rows: a column each, below the names of their categories
+        const rows = await mount({ def: { ...def({ by: 'g' }), hover: { layout: 'lines', columns: ['g', 'h'] } }, data: 'x,y,g,h\n1,1,a,5\n1,3,b,6\n3,3,b,7' });
+        await move(rows, 100);
+        const [names, ...values] = lines(rows);
+        expect([names.length, [...names.slice(1)].sort()]).toEqual([3, ['a', 'b']]);
+        expect(values.map(([name, ...v]) => [name, v.sort()])).toEqual([['Height', ['1', '3']], ['Weight', ['5', '6']]]);
+    });
+});
+
 describe('the crosshair of the hover (cross)', () => {
     const lines = el => Object.fromEntries(['h', 'v'].map(d => [d, el.querySelector(`g.vis-hover-marker line.vis-hover-cross-${d}`)]));
     const at = (l, a) => Number(l.getAttribute(a));

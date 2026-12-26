@@ -247,6 +247,7 @@ See [definition.md](definition.md#hover).
 | `offset` | pair |  | Moves the hover by [x, y] pixels. |
 | `area` | expression \| `"plot"`, `"facet"` | `"plot"` | The area of the hover, the plot area or the facet with its margins, e.g. the labels of the rows of horizontal bars. |
 | `title` | string \| text | {title} | The title, {title} is the default one, e.g. the date, the names of the nearest row (e.g. {x}, the position, or {hi}, the end of a bar of a dim hi with a hover) and the globals. |
+| `layout` | expression \| `"table"`, `"lines"` | `"table"` | The values of a row beside each other (table, by default) or a line per value, its name at the left (lines), e.g. of a row of many values. |
 | `row` | string \| text |  | A row instead of the table: {land} the name of a category, {land.unit} another hover prop, {y} the formatted value, {y.value} the value, {x} the position, and the globals. |
 
 ## The highlight (`highlight`)<a id="highlight"></a>

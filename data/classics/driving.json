@@ -14,7 +14,7 @@
     "hover": {"mode": "point", "title": "{year}"},
     "marks": [
         {"type": "line", "order": "rows", "curve": "catmullRom", "stroke": "#1F2328", "stroke-width": 2},
-        {"type": "point", "r": 3, "fill": "white", "stroke": "#1F2328", "stroke-width": 1.5},
+        {"type": "point", "r": 3, "fill": "white", "stroke": "#1F2328", "stroke-width": 1.5, "highlight": {"r": 6, "fill": "#C3423F"}},
         {"type": "label", "filter": "@side != null", "text": "@year", "dx": "=match(@side, {left: -8, right: 8}, 0)", "dy": "=match(@side, {top: -9, bottom: 17}, 4)", "props": {"text-anchor": "=match(@side, {left: 'end', right: 'start'}, 'middle')"}, "font-size": 11, "halo": true}
     ]
 }

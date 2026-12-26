@@ -37,7 +37,8 @@
         }
     },
     "marks": [
-        {"type": "region", "by": "district", "fill": "change", "stroke": "white", "stroke-width": 0.5, "highlight": {"stroke": "#222", "stroke-width": 1.2}},
-        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.5}
+        {"type": "region", "by": "district", "fill": "change", "stroke": "white", "stroke-width": 0.5},
+        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.5},
+        {"type": "region", "by": "district", "fill": "none", "highlight": {"stroke": "#222", "stroke-width": 1.5}}
     ]
 }

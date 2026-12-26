@@ -10,6 +10,7 @@
 // see `still` of comp/app.js.
 export { paintMark, release };
 
+import { marksOwn } from "@/utils/highlight";
 import { drawLayer, groupKey, keyOf, painted, rowOf } from '@/utils/draw';
 import { itemOf } from '@/utils/dom';
 import { manyMarks } from '@/marks/keys';
@@ -305,9 +306,9 @@ const createPainter = (parent, redraw) => {
         update(next) {
             ({ element, box } = next);
             // (the mark of this draw, of another value of a global another one)
-            const { by, highlight, highlightProps } = next.mark;
+            const { by, highlight } = next.mark;
             own = by.length == 0 || highlight?.mode == 'row';
-            single = own && highlightProps?.length > 0;
+            single = own && marksOwn(next.mark);
             groupsOf = next.groups;
             rows = new Set(next.groups.flatMap(g => [...g.rows]));
             last = entry = null;

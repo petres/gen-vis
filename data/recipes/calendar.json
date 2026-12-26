@@ -18,5 +18,5 @@
         "date": {"column": "date", "type": "date", "format": "%a, %-d %b %Y", "hover": {"cell": false}}
     },
     "hover": {"mode": "point", "value": false, "columns": ["date", "price"], "title": "{date}"},
-    "marks": {"type": "cell", "fill": "price", "stroke": "white", "stroke-width": 1.5}
+    "marks": {"type": "cell", "fill": "price", "stroke": "white", "stroke-width": 1.5, "highlight": {"stroke": "#1F2328", "stroke-width": 2}}
 }

@@ -286,7 +286,7 @@ export const move = async (el, x, y = 100) => {
 // the rows of the hover shown, of a hover without a box (`"box": false`) 1
 // if it highlights elements
 const hoverRows = el => {
-    const rows = el.querySelectorAll('.vis-hover tr.vis-hover-entry, .vis-hover .vis-hover-row').length;
+    const rows = el.querySelectorAll('.vis-hover tr.vis-hover-entry, .vis-hover tr.vis-hover-line, .vis-hover .vis-hover-row').length;
     return rows > 0 || el.querySelector('.vis-hover') ? rows : (el.querySelector('.vis-mark .vis-highlight') ? 1 : 0);
 };
 

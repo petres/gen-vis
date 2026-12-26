@@ -43,6 +43,12 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 - **The hover is further away from its position**, 28 instead of 20 pixels, and
   beside the highlighted element, e.g. of a large circle it covered. Beside a region of a
   map it is 60 pixels away, so its neighbours can be compared.
+- **The hovered element no longer fades with the others** in marks with only
+  `others`, e.g. `"others": { "opacity": 0.25 }` of bubbles, also not a line of a legend.
+- The outline of a hovered cell, bar or circle of a mark without `by` is above its
+  neighbours, which covered parts of it.
+- **`"layout": "lines"` of the hover**: a line per value instead of a column, so
+  the box of a row of many values is narrow ([hover](docs/definition.md#hover)).
 - **`"mode": "point"` of the hover on maps**, e.g. of symbols at `lon` and `lat`;
   a map of symbols without a `join` had no hover. A hover of a point with a
   `title` of its own has the names of its categories as cells, unless the title

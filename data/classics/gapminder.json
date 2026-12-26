@@ -21,7 +21,7 @@
     "hover": {"mode": "point", "title": "{country}", "columns": ["x", "y", "pop"]},
     "marks": [
         {"type": "text", "once": true, "x": "=@innerWidth / 2", "y": "=@innerHeight / 2", "text": "@globals.year", "font-size": "=@innerWidth * 0.26", "font-weight": 700, "fill": "var(--gen-vis-band-color, #E9EBEE)", "layer": "below", "props": {"text-anchor": "middle", "dominant-baseline": "central"}},
-        {"type": "point", "by": ["country", "continent"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1, "others": {"opacity": 0.25}},
+        {"type": "point", "by": ["country", "continent"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1, "highlight": {"fill-opacity": 1, "stroke": "#1F2328", "stroke-width": 2}, "others": {"opacity": 0.25}},
         {"type": "label", "filter": "=match(@country, {China: true, India: true, Indonesia: true, Brazil: true, Nigeria: true, Japan: true, 'United States': true}, false)", "text": "@country", "anchor": "center", "font-size": 11, "halo": true}
     ]
 }

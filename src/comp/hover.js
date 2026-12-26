@@ -242,6 +242,39 @@ const createHover = (store, slots) => {
         });
     };
 
+    // the default content with a line per value (`"layout": "lines"`): its
+    // name and the value of every row, above them the names of the
+    // categories of the rows with their swatches
+    const lines = data => {
+        const td = (cls, ...nodes) => {
+            const cell = document.createElement('td');
+            if (cls)
+                cell.setAttribute('class', cls);
+            cell.append(...nodes);
+            return cell;
+        };
+        const used = new Set();
+        const swatches = data.map(d => d.swatch ? [...swatchCell(d.swatch, used).childNodes].map(n => n.cloneNode(true)) : []);
+        const names = data.map((d, i) => td('vis-swatch', ...swatches[i], d.cells.filter(c => !c.value).map(c => c.text ?? '').filter(Boolean).join(', ')));
+        const line = (cls, cells) => {
+            const tr = document.createElement('tr');
+            tr.setAttribute('class', cls);
+            tr.append(...cells);
+            return tr;
+        };
+        const named = names.some(n => n.textContent);
+        if (named && data.length == 1)
+            names[0].setAttribute('colspan', 2);
+        const values = (data[0]?.cells ?? []).filter(c => c.value);
+        table.replaceChildren(...(named ? [line('vis-hover-names', data.length == 1 ? names : [td(), ...names])] : []),
+            ...values.map(v => line('vis-hover-line', [td('vis-hover-name', v.label ?? ''), ...data.map(d => {
+                const cell = cellOf(null, d.cells.find(c => c.value && c.dim === v.dim) ?? { dim: v.dim, value: true });
+                if (d.nearest)
+                    cell.classList.add('vis-nearest');
+                return cell;
+            })])));
+    };
+
     // the content of the hover, again for other rows, a title or a payload
     const content = hover => {
         const t = template();
@@ -290,6 +323,8 @@ const createHover = (store, slots) => {
                 setText(title, hover.title);
             // the rows are also drawn when the hover is shown, e.g. by a touch
             if (hover.data || first) {
+                if (t.layout == 'lines')
+                    return lines(sorted), true;
                 hover.data && rows(sorted);
                 totalRow(hover);
             }

@@ -1,4 +1,4 @@
-export { highlighter, highlightStyle, highlightVars, symbolVars };
+export { highlighter, marksOwn, highlightStyle, highlightVars, symbolVars };
 
 import { itemOf } from '@/utils/dom';
 import { groupAttribute, painted, rowOf } from '@/utils/draw';
@@ -177,6 +177,12 @@ const rowIndex = node => {
     return index;
 };
 
+// a mark whose elements of a highlight are marked: one with props of the
+// highlight, or of the others, whose element of the highlight is none of
+// them; not one with others which are only hidden, e.g. the label of the last
+// value, which is no longer shown while the one of another value is
+const marksOwn = mark => mark.highlightProps?.length > 0 || Boolean(mark.othersProps?.some(n => n != 'visibility'));
+
 /**
  * The highlight of the elements of a facet, see above: `markDefs` are the
  * marks of the definition, `nodeOf(mark)` the element of a mark, `inner`
@@ -188,7 +194,7 @@ const rowIndex = node => {
  */
 const highlighter = (markDefs, nodeOf, inner) => {
     // (a mark without `by` highlights the elements of the row, e.g. a bar)
-    const marks = markDefs.filter(p => p.highlightProps.length > 0);
+    const marks = markDefs.filter(marksOwn);
     let index = null;
 
     const build = () => marks.map(mark => {
@@ -221,7 +227,7 @@ const highlighter = (markDefs, nodeOf, inner) => {
 
     // the groups and the elements of the marks of a highlight
     const selection = dataEntry => {
-        const found = { active: Boolean(dataEntry), groups: [], targets: [] };
+        const found = { active: Boolean(dataEntry), groups: [], targets: [], above: [] };
         if (!dataEntry)
             return found;
         index ??= build();
@@ -232,6 +238,8 @@ const highlighter = (markDefs, nodeOf, inner) => {
                 (rows?.get(dataEntry) ?? []).filter(n => n.isConnected).forEach(n => {
                     found.targets.push(n);
                     found.groups.push(n.closest('g.vis-group') ?? n);
+                    // (above its neighbours, e.g. the outline of a cell)
+                    found.above.push(n);
                 });
                 return;
             }
@@ -241,13 +249,14 @@ const highlighter = (markDefs, nodeOf, inner) => {
                 return;
             all.filter(g => conditions.every(([c, v]) => g.keys[c] === v)).forEach(g => {
                 found.groups.push(g.node);
+                found.above.push(g.node);
                 found.targets.push(...targetsOf(mark, g, dataEntry));
             });
         });
         return found;
     };
 
-    // the groups of a highlight after the other ones of their parent, in
+    // the groups (or elements) of a highlight after the other ones of their parent, in
     // their order, unless they are there already, e.g. of the highlight
     // before, so a move of the pointer does not move the elements
     const raise = list => {
@@ -319,7 +328,7 @@ const highlighter = (markDefs, nodeOf, inner) => {
         marked = targets;
         groups = nextGroups;
         if (active)
-            raise(next.groups);
+            raise(next.above);
         else
             lower();
     };
