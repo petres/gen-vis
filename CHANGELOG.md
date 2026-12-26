@@ -5,7 +5,10 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
-## Unreleased
+## 6.2.0
+
+Definitions of 6.1 draw as before, but for the fixes below. The hover changed: its
+box is further away, and the hovered element of marks with only `others` stays as it is.
 
 - **Charts of many marks draw two to three times as fast**: 2,000 or more points, bars
   or cells of a mark in a facet are drawn on a canvas instead of an element
@@ -13,8 +16,8 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   a legend about −50 %). The pictures, the styles of the page, the hover, the
   highlight and the images (SVG, PNG) are the same; `"canvas": false` of a mark
   keeps its elements, e.g. for a script of the page which looks for them or a
-  `transition` ([marks](docs/definition.md#marks)). The first load is 0.4 kB
-  bigger, the canvas is a part of 3.7 kB of the charts which need it.
+  `transition` ([marks](docs/definition.md#marks)). The canvas
+  is a part of 4.3 kB, loaded only for the charts which need it.
 - **The first draw of large files is faster**: 50,000 rows about 7 % from CSV and
   10 % from parquet, 20,000 points 4 to 6 %. The types of the columns are found
   with less work, days like `2024-06-01` are read without regular expressions
@@ -62,6 +65,7 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   whose columns it does not know.
 - The gallery has famous charts rebuilt (Nightingale, Minard, Rosling, Tufte, ...) and charts of
   50,000 and more rows, the home page a map of 46,460 earthquakes.
+- The first load is 115.8 kB gzip (6.1.0: 114.1 kB).
 
 ## 6.1.0
 
