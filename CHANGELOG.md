@@ -49,6 +49,9 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   neighbours, which covered parts of it.
 - **The hover of a canvas with a highlighted row is fast**: only the areas of the row before
   and of the new one are drawn again, 5 instead of 85 ms with 56,000 cells.
+- **The hover of charts with many or long elements is smoother**, e.g. maps, bars of every day
+  or lines of many years: the line, the box and the highlighted marks are layers of the
+  browser, which no longer paints the chart below them at every move.
 - **`"layout": "lines"` of the hover**: a line per value instead of a column, so
   the box of a row of many values is narrow ([hover](docs/definition.md#hover)).
 - **`"mode": "point"` of the hover on maps**, e.g. of symbols at `lon` and `lat`;

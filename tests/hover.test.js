@@ -36,6 +36,20 @@ describe('the element of the hover (gallery, 26 December 2026)', () => {
         expect(circles.map(n => n.classList.contains('vis-highlight'))).toEqual([false, false, true]);
     });
 
+    test('its mark is a layer of the browser as long as it is highlighted, not one with `others`', async () => {
+        const lifted = el => el.querySelectorAll('.vis-mark.vis-lifted').length;
+        const el = await mount({ def: def({ by: 'g', highlight: { stroke: 'black' } }), data });
+        expect(lifted(el)).toBe(0);
+        await move(el, 200);
+        expect(lifted(el)).toBe(1);
+        el.querySelector('.vis-events').dispatchEvent(pointer('pointerleave', 0, 0));
+        await nextTick();
+        expect(lifted(el)).toBe(0);
+        const faded = await mount({ def: def({ by: 'g', highlight: { stroke: 'black' }, others: { opacity: 0.2 } }), data });
+        await move(faded, 200);
+        expect(lifted(faded)).toBe(0);
+    });
+
     test('its values a line each (`layout`)', async () => {
         const lines = el => [...el.querySelectorAll('.vis-hover tr')].map(tr => [...tr.children].map(td => td.textContent));
         const el = await mount({ def: { ...def({ by: 'g' }), hover: { mode: 'point', radius: 200, layout: 'lines', title: '{g}', columns: ['x', 'y', 'h'] } }, data });

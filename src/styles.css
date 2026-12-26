@@ -328,6 +328,11 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
 .vis-facet svg .vis-mark-label:not([stroke-width]), .vis-facet svg g.vis-axis-radial text:not([stroke-width]) {
     stroke-width: 3px;
 }
+/* a layer of the browser each: a move of the hover does not paint the marks
+   again, e.g. thousands of bars or long lines (see utils/highlight.js) */
+.vis-facet svg g.vis-hover-marker, .vis-facet svg g.vis-lifted {
+    will-change: transform;
+}
 .vis-facet svg g.vis-hover-marker line {
     stroke-width: 0.75px;
     stroke: var(--gen-vis-marker-color, #9AA0A8);
@@ -367,6 +372,8 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
     width: min-content;
     top: 40%;
     pointer-events: none;
+    /* a layer of its own, its moves do not paint the chart below it again */
+    will-change: transform;
 }
 /* the title of one line, not of the width of the table below it */
 .vis-hover .vis-hover-title {

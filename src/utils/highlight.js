@@ -325,6 +325,10 @@ const highlighter = (markDefs, nodeOf, inner) => {
                 inner.classList.add('vis-highlighting');
             else
                 unclass(inner, 'vis-highlighting');
+            // a highlighted mark is a layer of the browser meanwhile, so the
+            // marks below are not painted again (one with `others` changes as a whole)
+            (index ?? []).filter(({ mark, node }) => node && !node[painted] && mark.othersProps.length == 0)
+                .forEach(({ node }) => active ? node.classList.add('vis-lifted') : unclass(node, 'vis-lifted'));
         }
         marked = targets;
         groups = nextGroups;
