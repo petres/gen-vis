@@ -129,6 +129,23 @@ describe.skipIf(!executable)('many marks on a canvas', () => {
 
     test('a row highlighted', () => both({ by: 'g', r: 3, highlight: { mode: 'row', r: 14, stroke: 'black' }, others: { 'fill-opacity': 0.1 } }, {}, hover), 30000);
 
+    // only the areas of the two rows are drawn again: the picture is the one of a new draw
+    test('one row after the other highlighted, large, sheer and overlapping', async () => {
+        const at = (x, y) => () => move(x, y);
+        await both({ r: 5, fill: 'v', 'fill-opacity': 0.5, stroke: 'white', highlight: { r: 9, 'stroke-width': 3, stroke: 'black', 'fill-opacity': 0.4 } }, {}, hover, at(330, 120), at(400, 200));
+        await both({ by: 'g', r: 4, highlight: { mode: 'row', r: 2, fill: 'black' }, others: { opacity: 0.4 } }, {}, hover, at(300, 170), at(200, 60));
+        // nothing is left of a highlight (but the smoothing of some edges)
+        await move(635, 355);
+        await run((...args) => window.show(...args), { r: 5, fill: 'v', 'fill-opacity': 0.5, highlight: { r: 9, stroke: 'black' } }, {});
+        const differs = (a, b) => pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: 0.2 });
+        const before = await shot();
+        await hover();
+        expect(differs(before, await shot())).toBeGreaterThan(100);
+        for (const [x, y] of [[330, 120], [400, 200], [200, 60], [635, 355]])
+            await move(x, y);
+        expect(differs(before, await shot())).toBeLessThan(10);
+    }, 60000);
+
     test('the marks hidden of a highlight', () => both({ by: 'g', r: 4, others: { visibility: 'hidden' } }, {}, hover), 30000);
 
     test('the styles and the classes of the page, also changed', () => both({ fill: 'var(--point, green)', r: 4 }, {}, page('dark'), page('dark thin')), 30000);

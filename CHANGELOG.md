@@ -47,6 +47,8 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   `others`, e.g. `"others": { "opacity": 0.25 }` of bubbles, also not a line of a legend.
 - The outline of a hovered cell, bar or circle of a mark without `by` is above its
   neighbours, which covered parts of it.
+- **The hover of a canvas with a highlighted row is fast**: only the areas of the row before
+  and of the new one are drawn again, 5 instead of 85 ms with 56,000 cells.
 - **`"layout": "lines"` of the hover**: a line per value instead of a column, so
   the box of a row of many values is narrow ([hover](docs/definition.md#hover)).
 - **`"mode": "point"` of the hover on maps**, e.g. of symbols at `lon` and `lat`;

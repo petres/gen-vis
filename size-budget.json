@@ -13,7 +13,7 @@
         "polar-plot": 6.7,
         "export-svg": 5.4,
         "inside": 3.1,
-        "canvas": 3.9,
+        "canvas": 4.4,
         "more": 4.5,
         "v5": 8.2,
         "export": 3,
@@ -31,7 +31,7 @@
     },
     "otherPart": 3,
     "package": {
-        "packed": 523,
-        "unpacked": 1363
+        "packed": 524,
+        "unpacked": 1366
     }
 }

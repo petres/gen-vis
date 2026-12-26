@@ -249,8 +249,9 @@ const highlighter = (markDefs, nodeOf, inner) => {
                 return;
             all.filter(g => conditions.every(([c, v]) => g.keys[c] === v)).forEach(g => {
                 found.groups.push(g.node);
-                found.above.push(g.node);
-                found.targets.push(...targetsOf(mark, g, dataEntry));
+                const targets = targetsOf(mark, g, dataEntry);
+                found.targets.push(...targets);
+                found.above.push(g.node, ...targets.filter(n => n !== g.node));
             });
         });
         return found;

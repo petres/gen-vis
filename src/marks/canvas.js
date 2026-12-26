@@ -201,6 +201,16 @@ const drawShape = (c, item, s, circle, pixel) => {
     }
 };
 
+// the sides of an item in its styles `s`, with its stroke
+const sidesOf = (item, s, circle) => {
+    const pad = none(s.stroke ?? item.stroke) ? 0 : number(s['stroke-width'] ?? item['stroke-width'], 1)/2;
+    if (circle) {
+        const r = number(s.r, +item.r) + pad;
+        return [item.cx - r, item.cy - r, +item.cx + r, +item.cy + r];
+    }
+    return [item.x - pad, item.y - pad, +item.x + +item.width + pad, +item.y + +item.height + pad];
+};
+
 // the pixels of a canvas browsers draw (the ones of Safari on a phone)
 const most = 16e6;
 
@@ -223,6 +233,8 @@ const createPainter = (parent, redraw) => {
     // others of a highlight (which are the ones of the probes)
     const place = (node, css) => node.style.cssText = Object.entries({ all: 'initial', display: 'block', visibility: 'inherit', 'pointer-events': 'none', ...css }).map(([k, v]) => `${k}: ${v} !important`).join('; ');
     let element, box, rows, groupsOf, single, own, last = null, entry = null;
+    // the highlighted row of the picture, its styles and its area
+    let top = {};
 
     // the groups of now in the order they are drawn, the highlighted ones
     // are the last ones (see raise of utils/highlight.js), and their styles
@@ -244,6 +256,56 @@ const createPainter = (parent, redraw) => {
         return fits < Math.min(1, own) ? 0 : Math.min(fits, own*Math.max(1, Number.isFinite(scale) ? Math.round(scale*100)/100 : 1));
     };
 
+    // the area of the highlighted row, in its styles and in the ones without
+    // the highlight, null without one
+    const areaOf = groups => {
+        const g = groups.find(g => g.own);
+        const areas = !g ? [] : g.group.shapes.flatMap((item, i) => {
+            if (item[rowOf] !== g.own)
+                return [];
+            const [, s, marked] = g.styles.find(([signature]) => signature === g.group.kindOf[i]);
+            return [sidesOf(item, s, element == 'circle'), sidesOf(item, marked, element == 'circle')];
+        });
+        return areas.length == 0 ? null : [0, 1, 2, 3].map(k => Math[k < 2 ? 'min' : 'max'](...areas.map(a => a[k])));
+    };
+
+    // the picture, or its part in an `area` (whole pixels of the canvas, so
+    // it is the one of the whole picture); the highlighted items are above
+    // the other ones of their group, as the elements
+    const draw = (groups, ratio, area) => {
+        const circle = element == 'circle';
+        c.save();
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        const [ox, oy] = [box.x*ratio, box.y*ratio];
+        const [l, t, r, b] = area ? [Math.floor(area[0]*ratio + ox) - 1, Math.floor(area[1]*ratio + oy) - 1, Math.ceil(area[2]*ratio + ox) + 1, Math.ceil(area[3]*ratio + oy) + 1]
+            : [0, 0, canvas.width, canvas.height];
+        if (area) {
+            c.beginPath();
+            c.rect(l, t, r - l, b - t);
+            c.clip();
+        }
+        c.clearRect(l, t, r - l, b - t);
+        c.setTransform(ratio, 0, 0, ratio, ox, oy);
+        const [left, top, right, bottom] = [(l - ox)/ratio, (t - oy)/ratio, (r - ox)/ratio, (b - oy)/ratio];
+        groups.forEach(({ group, own, styles: all }) => {
+            const of = new Map(all.map(([signature, s, marked]) => [signature, [s, marked]]));
+            const above = [];
+            group.shapes.forEach((item, i) => {
+                const [s, marked] = of.get(group.kindOf[i]);
+                if (own && item[rowOf] === own)
+                    return above.push([item, marked]);
+                if (area) {
+                    const a = sidesOf(item, s, circle);
+                    if (a[0] > right || a[2] < left || a[1] > bottom || a[3] < top)
+                        return;
+                }
+                drawShape(c, item, s, circle, 1/ratio);
+            });
+            above.forEach(([item, s]) => drawShape(c, item, s, circle, 1/ratio));
+        });
+        c.restore();
+    };
+
     // false if the canvas can not draw the mark as its elements, the picture
     // is the one before then
     const paint = () => {
@@ -251,29 +313,27 @@ const createPainter = (parent, redraw) => {
         const groups = read();
         if (!(ratio > 0) || printing || groups.some(g => !g.drawn || g.styles.some(([, s, marked]) => !s.drawn || (marked && !marked.drawn))))
             return false;
-        // the same picture is not drawn again, e.g. of a class of the page
-        const state = JSON.stringify([ratio, groups.map(g => [g.own && [...g.group.rows].indexOf(g.own), groupKey(g.group), g.styles])]);
-        if (state === last)
+        // the same picture is not drawn again, e.g. of a class of the page; of
+        // another highlighted row only the areas of the one before and of this one
+        const state = JSON.stringify([ratio, groups.map(g => [groupKey(g.group), g.styles.map(([signature, s]) => [signature, s])])]);
+        const marked = JSON.stringify(groups.map(g => g.own && g.styles.map(([, , m]) => m)));
+        if (state === last && entry === top.entry && marked === top.marked)
             return true;
-        last = state;
-        const [w, h] = [Math.ceil(box.width*ratio), Math.ceil(box.height*ratio)];
-        if (canvas.width != w || canvas.height != h) {
-            canvas.width = w;
-            canvas.height = h;
+        const area = areaOf(groups);
+        if (state === last) {
+            [top.area, area].filter(Boolean).forEach(a => draw(groups, ratio, a));
         } else {
-            c.setTransform(1, 0, 0, 1, 0, 0);
-            c.clearRect(0, 0, w, h);
+            const [w, h] = [Math.ceil(box.width*ratio), Math.ceil(box.height*ratio)];
+            if (canvas.width != w || canvas.height != h) {
+                canvas.width = w;
+                canvas.height = h;
+            }
+            place(holder, { x: `${-box.x}px`, y: `${-box.y}px`, width: `${w/ratio}px`, height: `${h/ratio}px` });
+            place(canvas, { width: `${w/ratio}px`, height: `${h/ratio}px` });
+            draw(groups, ratio, null);
         }
-        c.setTransform(ratio, 0, 0, ratio, box.x*ratio, box.y*ratio);
-        place(holder, { x: `${-box.x}px`, y: `${-box.y}px`, width: `${w/ratio}px`, height: `${h/ratio}px` });
-        place(canvas, { width: `${w/ratio}px`, height: `${h/ratio}px` });
-        groups.forEach(({ group, own, styles: all }) => {
-            const of = new Map(all.map(([signature, s, marked]) => [signature, [s, marked]]));
-            group.shapes.forEach((item, i) => {
-                const [s, marked] = of.get(group.kindOf[i]);
-                drawShape(c, item, own && item[rowOf] === own ? marked : s, element == 'circle', 1/ratio);
-            });
-        });
+        last = state;
+        top = { entry, marked, area };
         return true;
     };
 
