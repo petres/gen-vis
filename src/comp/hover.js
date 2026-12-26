@@ -35,16 +35,20 @@ const transforms = {
  * them (at their left or top if it is larger), across the side then.
  * Beside the marker the box is moved up or down into the bounds, above or
  * below it to the left or the right. `reach` is the one of the element
- * under the marker, e.g. the radius of a circle, see spaceOf.
+ * under the marker, e.g. the radius of a circle, see spaceOf, `more` the
+ * space beyond that where there is room for it on the side, e.g. so the
+ * neighbours of a region are seen.
  */
-const fitted = ([x, y], side, [w, h], [left, top, right, bottom], reach = 0) => {
+const fitted = ([x, y], side, [w, h], [left, top, right, bottom], reach = 0, more = 0) => {
     const space = spaceOf(reach);
     const fits = (p, size, lo, hi) => p >= lo && p + size <= hi;
     const into = (p, size, lo, hi) => Math.max(lo, Math.min(p, hi - size));
     // the box on the side, else on the other one, else into the bounds
     const beside = (p, size, lo, hi, first) => {
-        const [a, b] = first ? [p - space - size, p + space] : [p + space, p - space - size];
-        return fits(a, size, lo, hi) ? a : fits(b, size, lo, hi) ? b : into(a, size, lo, hi);
+        const [before, after] = [p - space - size, p + space];
+        const far = q => q === before ? Math.max(q - more, Math.min(q, lo)) : Math.min(q + more, Math.max(q, hi - size));
+        const [a, b] = first ? [before, after] : [after, before];
+        return fits(a, size, lo, hi) ? far(a) : fits(b, size, lo, hi) ? far(b) : into(a, size, lo, hi);
     };
     let px = into(x - w/2, w, left, right), py = into(y - h/2, h, top, bottom);
     if (side == 'left' || side == 'right')

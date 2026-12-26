@@ -2655,7 +2655,8 @@ of a scatter plot above its x and y.
   center of the region (`marker`, the default), or at the pointer
   (`pointer`, it moves with it, by the keyboard it is at the marker). It is
   28 pixels away, and 16 pixels beside the highlighted element there, e.g. a
-  large circle or a region, `offset` moves it.
+  large circle, 60 beside a region of a map, so its neighbours are seen
+  (less where the chart has no room for it), `offset` moves it.
 - `side`: `left`, `right`, `above` or `below` of the position, by default
   the side with more space, or on it (`center`), e.g. in the center of a
   polar chart, and `offset`, `[x, y]` in pixels, e.g. `"side": "above",

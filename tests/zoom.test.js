@@ -231,6 +231,22 @@ describe.skipIf(!executable)('the zoom of a map', () => {
         expect(await run(() => window.selected)).toEqual(['04', '04']);
     }, 30000);
 
+    test('the hover leaves the neighbours of a region free, 60 pixels, also of a zoomed map', async () => {
+        const gap = () => run(() => {
+            const r = document.querySelector('.vis-highlight [data-geo-key], [data-geo-key].vis-highlight').getBoundingClientRect();
+            const b = document.querySelector('.vis-hover').getBoundingClientRect();
+            return [Math.round(b.left - r.right), Math.round(r.width)];
+        });
+        await mouse('mouseMoved', 60, 100);
+        await wait(300);
+        expect(await gap()).toEqual([60, expect.closeTo(40, -1)]);
+        await click('in');
+        await zoom();
+        await mouse('mouseMoved', 41, 100);
+        await wait(300);
+        expect(await gap()).toEqual([60, expect.closeTo(80, -1)]);
+    }, 30000);
+
     test('the largest scale, an image has the section shown and no buttons', async () => {
         await run(() => window.show({ zoom: 3 }));
         await click('in');

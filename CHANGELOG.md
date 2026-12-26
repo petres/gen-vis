@@ -41,7 +41,8 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 - A click or a double click is no longer lost when the chart is drawn between the press
   and the release, e.g. by the selection of the click before.
 - **The hover is further away from its position**, 28 instead of 20 pixels, and
-  beside the highlighted element, e.g. of a large circle or a region it covered.
+  beside the highlighted element, e.g. of a large circle it covered. Beside a region of a
+  map it is 60 pixels away, so its neighbours can be compared.
 - **`"mode": "point"` of the hover on maps**, e.g. of symbols at `lon` and `lat`;
   a map of symbols without a `join` had no hover. A hover of a point with a
   `title` of its own has the names of its categories as cells, unless the title

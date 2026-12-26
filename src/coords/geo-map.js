@@ -496,6 +496,8 @@ export default {
         return projected(ctx);
     },
     hover: {
+        // the pixels further beside a region
+        more: 44,
         area: (ctx, parent) => parent.appendChild(rect(ctx.innerWidth, ctx.innerHeight)),
 
         // the region under the pointer, the values are not compared

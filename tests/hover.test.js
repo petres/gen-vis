@@ -439,6 +439,11 @@ describe('the place of the box of the hover (review of 5.0: it widened narrow pa
         expect(fitted([100, 150], 'right', [200, 100], bounds, 5)).toEqual([28, -50]);
         // on the position
         expect(fitted([10, 10], 'center', [100, 40], bounds)).toEqual([-10, -10]);
+        // 44 pixels further away, or as far as there is room on the side
+        expect(fitted([100, 150], 'right', [150, 100], bounds, 20, 44)).toEqual([80, -50]);
+        expect(fitted([100, 150], 'right', [200, 100], bounds, 20, 44)).toEqual([60, -50]);
+        expect(fitted([300, 150], 'left', [100, 100], bounds, 20, 44)).toEqual([-180, -50]);
+        expect(fitted([150, 150], 'left', [100, 100], bounds, 20, 44)).toEqual([-150, -50]);
     });
 
     test('the box is measured when its content changes, not on every move, and stays within the chart', async () => {

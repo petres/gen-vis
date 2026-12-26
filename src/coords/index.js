@@ -48,6 +48,8 @@ import { fail } from "@/utils/messages";
  *   `{x, y, side}`, `hover.values`: the hover of the values without a dim
  *   of the positions, e.g. of a pie, the key is undefined, `hover.title(ctx, key,
  *   names)` the title of the hover, the formatted key by default,
+ *   `hover.more` the pixels the hover is further away from an element, if
+ *   there is room, e.g. so the neighbours of a region are seen,
  *   `hover.point(ctx, row, names)` the position of the point of a row, of
  *   the hover of the nearest point (`"mode": "point"` of the hover)
  * - `load()`: the module of the parts which are loaded with the first

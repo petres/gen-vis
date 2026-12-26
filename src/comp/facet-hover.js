@@ -272,7 +272,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             if (changed || !measured)
                 measured = measure();
             const anchor = [facetOf().margins.left + o[0] + hover.x, facetOf().margins.top + o[1] + hover.y];
-            box.place(hover, measured && fitted(anchor, hover.side, measured.size, measured.bounds, hover.reach));
+            box.place(hover, measured && fitted(anchor, hover.side, measured.size, measured.bounds, hover.reach, hover.more));
         } else if (box) {
             box.el.remove();
             box = null;
@@ -286,9 +286,10 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     // radius of a circle, so the hover does not cover it; at most 80 pixels
     // (a large region is not left), 0 without one. `boxes` are the ones of
     // the highlighted items on a canvas, in the inner area as the marker
+    // (of a mark with `by` the group of the elements is highlighted)
     const reachOf = ({ x, y, side }, boxes) => {
         const inner = marker.parentNode;
-        const elements = inner.querySelectorAll('.vis-mark .vis-highlight:not(text, g)');
+        const elements = inner.querySelectorAll('.vis-mark .vis-highlight:not(text, g), :is(.vis-mark-region, .vis-mark-circle) g.vis-highlight :not(text, g, title)');
         if (elements.length > 100 || elements.length + boxes.length == 0)
             return 0;
         const svg = inner.ownerSVGElement.getBoundingClientRect();
@@ -654,6 +655,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             });
             // (beside an element, not the line of a position or the pointer)
             hover.reach = (found.point || !coord.positions?.length) && options.position != 'pointer' ? reachOf(hover, boxes) : 0;
+            // (beside a region its neighbours are seen)
+            hover.more = hover.reach > 0 && !found.point ? coord.hover.more ?? 0 : 0;
             emit('hover', p);
             render();
         };
