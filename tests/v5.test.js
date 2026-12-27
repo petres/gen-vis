@@ -24,6 +24,12 @@ export const corpus = definitions(files);
 // the file of the html of a definition in tests/v5/snapshots/
 const file = path => `./v5/snapshots/${path.replace(/\.json$/, '').replaceAll('/', '__')}.html`;
 
+// the attributes which are others on purpose since (6.3): the swipes of the
+// hover are allowed by styles.css, a control without a name has no ":"
+const asNow = html => html.replaceAll(' style="touch-action: pan-y;"', '')
+    .replace(/(<div class="vis-control-title" id="gen-vis-control-N-(\w+)-title")>:<\/div>(\n *)<div aria-labelledby="[^"]*"/g,
+        (_, title, name, line) => `${title} style="display: none;">${line}</div>${line}<div aria-label="${name}"`);
+
 const read5 = /definitions? of gen-vis 5, read as one of 6 in the browser; `gen-vis migrate` rewrites/;
 const warned = [];
 
@@ -42,7 +48,7 @@ describe('the corpus of gen-vis 5', () => {
         if (html.includes('vis-annotation'))
             expect(drawing(snapshot(el))).toEqual(drawing(html));
         else
-            await expect(snapshot(el)).toMatchFileSnapshot(file(path));
+            expect(snapshot(el)).toBe(asNow(html));
     }, 60000);
 
     // D11: the stacks of the dims of 5 are the stacks of their marks in 6,

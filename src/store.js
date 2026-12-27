@@ -9,7 +9,7 @@ import { applyResolved, formatOf, languageOf } from "@/utils/def";
 import { fillHtml, fillText } from "@/utils/templates";
 import { namesOf } from "@/utils/resolve";
 import { inferTypes } from "@/utils/data";
-import { escapeHtml } from "@/utils/values";
+import { escapeHtml, sameValue } from "@/utils/values";
 import { markTypes } from "@/marks";
 import { panelCoord } from "@/marks/names";
 import { applyGlobals, applyState, choicesOf, copyOf, diffState, shownIn, shownOf, snapshot, userControls, withShown, zoomOf } from "@/utils/state";
@@ -73,6 +73,8 @@ class Store {
     files = null;
     data = null;
     defaults = null;
+    // the globals of the prepared definition before the ones of the page
+    initial = null;
     // the defaults of the parts of the chart of its prop `defaults`, before
     // the ones of the page and the built-in ones, see utils/defaults.js
     chartDefaults = null;
@@ -399,8 +401,14 @@ class Store {
     // the globals of the page, e.g. the language, see applyGlobals, they
     // are kept for a new state
     setGlobals(globals) {
+        // the ones the page takes back (null or a key less) are the ones of the
+        // definition again, but for a control in which the user chose another value
+        const gone = Object.entries(this.globals ?? {}).filter(([r, v]) => !Object.hasOwn(globals ?? {}, r) && sameValue(this.def.globals[r], v)).map(([r]) => r);
         this.globals = globals;
-        this.applyControls([], def => applyGlobals(def, globals));
+        this.applyControls([], def => {
+            gone.forEach(r => Object.hasOwn(this.initial ?? {}, r) ? def.globals[r] = this.initial[r] : delete def.globals[r]);
+            applyGlobals(def, globals);
+        });
         this.changed();
     }
 

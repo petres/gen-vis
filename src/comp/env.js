@@ -2,6 +2,7 @@ export { measureEnv, innerWidth };
 
 import { gridOf } from "@/utils/rows";
 import { rowHeadersOf } from "@/utils/normalize";
+import { scaleOf } from "@/utils/dom";
 import { el, setText } from "@/comp/html";
 
 /**
@@ -29,7 +30,8 @@ const innerWidth = node => {
     const style = getComputedStyle(node);
     const sides = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
         .reduce((sum, p) => sum + (parseFloat(style[p]) || 0), 0);
-    return node.getBoundingClientRect().width - sides;
+    // (its own pixels, also of a page which scales it by a transform)
+    return node.getBoundingClientRect().width/scaleOf(node) - sides;
 };
 
 // a length of css in pixels, e.g. of a variable of the margins: a number

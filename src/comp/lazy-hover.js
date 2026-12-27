@@ -36,7 +36,9 @@ const hoverDom = (ctx, store, marker, facet, o) => {
     // (`"hover": false` or null of the definition switches it off, a
     // click still selects the rows under the pointer)
     const names = ctx.axis;
-    const located = Boolean(names.v && (names.h || coord.hover.values || (store.def.hover?.mode == 'point' && coord.hover.point)));
+    // (a map also without values, of names only, e.g. the ones of cities)
+    const valued = names.v || (coord.names && store.dimNamesWithKey('hover').length > 0);
+    const located = Boolean(valued && (names.h || coord.hover.values || (store.def.hover?.mode == 'point' && coord.hover.point)));
     const keyboard = located && store.def.hover !== false && store.def.hover !== null;
     const before = ctx.inner.querySelector(':scope > .vis-events');
     draws.get(before)?.abort();
@@ -71,7 +73,6 @@ const hoverDom = (ctx, store, marker, facet, o) => {
     }
     area.setAttribute("class", "vis-events");
     area.setAttribute("opacity", 0);
-    area.style.setProperty("touch-action", "pan-y");
     const draw = new AbortController();
     draws.set(area, draw);
     return { keyboard, area, signal: draw.signal };
@@ -98,7 +99,7 @@ const pointerEvents = ['pointerdown', 'pointermove', 'pointerleave', 'pointercan
  * The hover of a facet (see createFacetHover of comp/facet-hover.js, the
  * same options and functions), the one of the module once it is loaded;
  * before, the elements of the hover of a draw and the last event of the
- * pointer (or a key) on the facet, which the hover gets when it is loaded.
+ * pointer, the click and the keys on the facet, which the hover gets when it is loaded.
  * `guard(fn)` runs a function of the facet later, e.g. its errors are the
  * ones of the chart.
  */
@@ -109,9 +110,19 @@ const createLazyHover = (options, guard) => {
     let real = null, ended = false;
     // the context and the elements of the last draw, the event kept
     let ctx = null, made = null, pending = null;
+    // the click and the keys kept, each of them is one of its own
+    let clicked = null, keys = [];
     const keep = e => {
-        // a pointer which left the facet or a cancel ends the hover it would show
-        pending = e.type == 'pointerleave' || e.type == 'pointercancel' ? null : e;
+        if (e.type == 'click')
+            clicked = e;
+        else if (e.type == 'keydown')
+            keys.push(e);
+        // a pointer which left the facet (not a finger lifted, whose hover
+        // stays) or a cancel ends the hover it would show
+        else if (e.type == 'pointercancel' || (e.type == 'pointerleave' && e.pointerType != 'touch'))
+            pending = null;
+        else if (e.type != 'pointerleave')
+            pending = e;
         load();
     };
     const upgrade = () => {
@@ -122,12 +133,11 @@ const createLazyHover = (options, guard) => {
         if (ctx)
             real.init(ctx, made);
         real.render();
-        const e = pending;
-        pending = null;
-        if (e?.type == 'keydown')
-            real.key(e);
-        else if (e)
-            real.replay(e);
+        const events = [pending, clicked].filter(Boolean), typed = keys;
+        pending = clicked = null;
+        keys = [];
+        events.forEach(e => real.replay(e));
+        typed.forEach(e => real.key(e));
     };
     const load = () => loadHover().then(() => guard(upgrade), () => {});
     const now = () => {

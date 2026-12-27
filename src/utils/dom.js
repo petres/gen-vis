@@ -1,4 +1,4 @@
-export { itemOf, create, setAttr, getAttr, scriptAttr, scriptElement, loadsElsewhere, join, pointer, cubicInOut, animate, interrupt, interruptAll, finish, targetOf, onEnd };
+export { itemOf, create, setAttr, getAttr, scriptAttr, scriptElement, loadsElsewhere, join, pointer, scaleOf, cubicInOut, animate, interrupt, interruptAll, finish, targetOf, onEnd };
 
 import { interpolate } from '@/vendor/d3/d3-interpolate/index.js';
 
@@ -196,6 +196,13 @@ const join = (parent, items, { select, key, create: make, exit } = {}) => {
     }
     result.forEach((node, i) => node[itemOf] = items[i]);
     return result;
+};
+
+// the pixels of the screen per pixel of an HTML element, 1 unless the page
+// scales it by a transform (its box on the screen, not its size, is scaled)
+const scaleOf = el => {
+    const scale = el?.offsetWidth > 0 ? el.getBoundingClientRect().width/el.offsetWidth : 1;
+    return scale > 0 && Math.abs(scale - 1) > 0.01 ? scale : 1;
 };
 
 /**

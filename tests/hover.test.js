@@ -834,11 +834,6 @@ describe('touch', () => {
         expect(el.querySelectorAll('.vis-hover tr.vis-hover-entry')).toHaveLength(0);
     });
 
-    test('vertical swipes scroll the page', async () => {
-        const el = await mount({ def: lineDef(), data: lineData });
-        expect(el.querySelector('rect.vis-events').style.touchAction).toBe('pan-y');
-    });
-
     test('the listener of the document is removed', async () => {
         const remove = vi.spyOn(document, 'removeEventListener');
         const el = document.body.appendChild(document.createElement('div'));

@@ -4,7 +4,7 @@ import * as d3 from "@/utils/d3";
 import { evaluate } from "@/utils/expr";
 import { drawsColors } from "@/utils/language";
 import { dataAttribute } from "@/utils/draw";
-import { create, pointer } from "@/utils/dom";
+import { create, pointer, scaleOf } from "@/utils/dom";
 import { placeLine, placeBand } from "@/coords/hover";
 import { continuous, filterRows } from "@/utils/data";
 import { unknownOf, withColor, rowValue } from "@/utils/rows";
@@ -204,6 +204,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
     let announced = false;
     // the functions of the hover of the draw, see init
     let hide = null, step = null, selectShown = null, replay = null, shownNow = null;
+    // (`lastBox`: the place of the chart at the event)
+    let lastBox = null;
     let lastEvent = null, lastKey = null, pointerAt = null;
     let box = null;
     // the size of the box and the bounds of its place, read when its content
@@ -294,10 +296,12 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             return 0;
         const svg = inner.ownerSVGElement.getBoundingClientRect();
         const { margins } = facetOf(), o = origin();
-        const [ox, oy] = [svg.left + margins.left + o[0], svg.top + margins.top + o[1]];
+        // (in the pixels of the chart, also of one scaled by a transform of the page)
+        const scale = scaleOf(live.parentNode);
+        const [ox, oy] = [svg.left/scale + margins.left + o[0], svg.top/scale + margins.top + o[1]];
         const area = b => (b.right - b.left)*(b.bottom - b.top);
         const around = [...elements].map(e => e.getBoundingClientRect())
-            .map(r => ({ left: r.left - ox, right: r.right - ox, top: r.top - oy, bottom: r.bottom - oy }))
+            .map(r => ({ left: r.left/scale - ox, right: r.right/scale - ox, top: r.top/scale - oy, bottom: r.bottom/scale - oy }))
             .concat(boxes)
             .filter(b => b.right > b.left && b.left <= x && b.right >= x && b.top <= y && b.bottom >= y)
             .sort((a, b) => area(a) - area(b))[0];
@@ -318,9 +322,10 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         const f = facet.getBoundingClientRect(), c = chart.getBoundingClientRect();
         const view = [0, 0, document.documentElement.clientWidth || innerWidth, document.documentElement.clientHeight || innerHeight];
         const inner = [Math.max(c.left, view[0]), Math.max(c.top, view[1]), Math.min(c.right, view[2]), Math.min(c.bottom, view[3])];
-        const [left, right] = inner[2] - inner[0] >= size[0] ? [inner[0], inner[2]] : [view[0], view[2]];
-        const [top, bottom] = inner[3] - inner[1] >= size[1] ? [inner[1], inner[3]] : [view[1], view[3]];
-        return { size, bounds: [left - f.left, top - f.top, right - f.left, bottom - f.top] };
+        const scale = scaleOf(facet);
+        const [left, right] = inner[2] - inner[0] >= size[0]*scale ? [inner[0], inner[2]] : [view[0], view[2]];
+        const [top, bottom] = inner[3] - inner[1] >= size[1]*scale ? [inner[1], inner[3]] : [view[1], view[3]];
+        return { size, bounds: [left - f.left, top - f.top, right - f.left, bottom - f.top].map(v => v/scale) };
     };
 
     // `made`: the elements of the hover of the draw, see hoverDom of comp/lazy-hover.js
@@ -343,7 +348,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         if (!area)
             return;
 
-        const format = { h: names.h ? store.valueFormat(names.h, ctx.scales[names.h]) : () => '', v: store.valueFormat(names.v, ctx.scales[names.v]) };
+        const format = { h: names.h ? store.valueFormat(names.h, ctx.scales[names.h]) : () => '', v: names.v ? store.valueFormat(names.v, ctx.scales[names.v]) : () => '' };
         const v = names.v;
         // the start and the end of a stacked value
         const stackOf = ctx.stackOf;
@@ -362,7 +367,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             ? store.valueFormat(n, ctx.scales[n]) : (x => String(x))]));
         // the value of the position is a cell unless `"value": false`, e.g. a
         // hover of only the categories of a map or of other dims
-        const valueCell = hoverOptions().value !== false;
+        const valueCell = v !== undefined && hoverOptions().value !== false;
         // the horizontal value of a point (a scatter plot) is a cell where the
         // title is not it: the title names the categories, or it is one of the
         // definition without {x} (then of a dim of the hover)
@@ -560,7 +565,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                         .forEach(([k, t]) => cells.push({ dim: n, prop: k == 'name' ? null : k, text: t }));
                     return [n, texts];
                 }));
-                entries[v] = { value: row[v], name: format.v(row[v]) };
+                if (v !== undefined)
+                    entries[v] = { value: row[v], name: format.v(row[v]) };
                 // the position of the row is a name of the templates also
                 // without a cell, as the title of its key (e.g. the name of
                 // a category), e.g. {x} of the start of the class of a bar
@@ -673,6 +679,7 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                 return;
             }
             lastEvent = e;
+            lastBox = ctx.inner.ownerSVGElement?.getBoundingClientRect();
             lastKey = null;
             // the hover of the pointer is not read by screen readers
             announced = false;
@@ -781,9 +788,17 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
         // the browser scrolls the page instead
         area.addEventListener("pointercancel", hide, { signal });
 
+        // a finger was lifted: its hover stays at its place of the chart, also
+        // if the page was scrolled since, a mouse is where it was on the screen
+        const sinceEvent = e => {
+            const box = e.pointerType == 'touch' && lastBox ? ctx.inner.ownerSVGElement?.getBoundingClientRect() : null;
+            return !box ? e : { type: e.type, pointerType: e.pointerType, currentTarget: e.currentTarget, target: e.target,
+                clientX: e.clientX + box.left - lastBox.left, clientY: e.clientY + box.top - lastBox.top };
+        };
+
         // the hover of the draw before with the rows of this one
         if (hover.visible && lastEvent)
-            move(lastEvent);
+            move(sinceEvent(lastEvent));
         else if (hover.visible && lastKey)
             showKey(lastKey.index, lastKey.row, lastKey.key);
         else

@@ -170,8 +170,9 @@ const read5 = new Set();
 // e.g. so the check tells a part of a shared parent from one of its own
 const parentsOf = new WeakMap();
 // `onPart(def)` is called with every part as written as soon as it is read,
-// see prefetch
-const resolveParents = async (def, url, load = fetchText, onPart = null) => {
+// see prefetch; `ofPage`: an object of the page with the `url` of its file,
+// it may have no `$schema`, as one without a url
+const resolveParents = async (def, url, load = fetchText, onPart = null, ofPage = false) => {
     const parts = [];
     const included = new Set();
     const add = async (def, url, ancestors, child) => {
@@ -210,7 +211,7 @@ const resolveParents = async (def, url, load = fetchText, onPart = null) => {
         merged = (await lazy.v5()).readChart(merged);
     if (parts.length > 1)
         parentsOf.set(merged, parts.slice(0, -1).map(p => p.def));
-    if (url !== undefined)
+    if (url !== undefined && !ofPage)
         checkVersion(merged, `'${url}'`, true);
     return merged;
 };
@@ -448,7 +449,7 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
     // the merged definition (`authored`), resolved with its globals,
     // translated and normalized as the engine reads it, see
     // utils/language.js and utils/normalize.js
-    const authored = await resolveParents(JSON.parse(JSON.stringify(def)), url, fetchText, prefetch);
+    const authored = await resolveParents(JSON.parse(JSON.stringify(def)), url, fetchText, prefetch, isObject(given));
     const name = url === undefined ? 'inline definition' : url;
     const engine = make => {
         try {
@@ -581,6 +582,8 @@ const prepare = (defOrg, authored, rows, files, state, globals, choices, { symbo
     const resolving = { dataKeys: keysOf, files, symbols, ranks, authored, markTypes, types };
     const prepared = prepareDef(JSON.parse(JSON.stringify(defOrg)), resolving);
     const defaults = snapshot(prepared);
+    // the globals of the definition, of ones the page takes back, see setGlobals of store.js
+    const initial = { ...prepared.globals };
     applyState(prepared, state);
     applyGlobals(prepared, globals);
     // the choices of the user of a reload, also of a control the page gave a value
@@ -602,7 +605,7 @@ const prepare = (defOrg, authored, rows, files, state, globals, choices, { symbo
     }
     // the entries of the legends shown or hidden of the state, beside the
     // prepared definition, see utils/state.js
-    return { prepared, defaults, columns, shown: shownOf(prepared, state?.visible) };
+    return { prepared, defaults, initial, columns, shown: shownOf(prepared, state?.visible) };
 };
 
 /**
@@ -729,7 +732,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
     } catch (error) {
         throw authoredError(error);
     }
-    const { prepared, defaults, columns, shown } = ready;
+    const { prepared, defaults, initial, columns, shown } = ready;
     // (with the check its warning of such a channel, see validateDef, not twice)
     if (!check)
         missingColumns(authored, prepared.globals, rows, columns, markTypes).forEach(w => console.warn(`gen-vis ${url ?? 'inline definition'}: ${w}`));
@@ -757,6 +760,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
         columns,
         def: prepared,
         defaults,
+        initial,
         shown,
         data: prepRows,
         // the check of `check` 'auto', which the chart calls after its

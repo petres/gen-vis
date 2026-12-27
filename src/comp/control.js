@@ -67,17 +67,21 @@ const createControl = (vis, controlOf, globalsOf, select) => {
         control = controlOf();
         const id = `${uid}-${control.id}`;
         patch(root, { class: 'vis-control', 'data-id': control.id });
-        patch(title, type == 'radio' ? { class: 'vis-control-title', id: `${id}-title` } : { class: 'vis-control-title', for: id });
-        setText(title, `${control.name ?? ''}:`);
+        // (without a name the global names it for screen readers)
+        const named = control.name !== undefined && control.name !== null && control.name !== '';
+        const style = named ? null : { display: 'none' };
+        const label = named ? undefined : control.global;
+        patch(title, type == 'radio' ? { class: 'vis-control-title', id: `${id}-title`, style } : { class: 'vis-control-title', for: id, style });
+        setText(title, named ? `${control.name}:` : '');
         if (type == 'select') {
-            patch(input, { id });
+            patch(input, { id, 'aria-label': label });
             join(input, control.values, { key: e => e.id, create: () => el('option') }).forEach((option, i) => {
                 const e = control.values[i];
                 patch(option, { selected: equal(e.value), value: e.id });
                 setText(option, e.name);
             });
         } else if (type == 'radio') {
-            patch(input, { class: 'vis-radio', role: 'radiogroup', 'aria-labelledby': `${id}-title` });
+            patch(input, { class: 'vis-radio', role: 'radiogroup', 'aria-labelledby': named ? `${id}-title` : undefined, 'aria-label': label });
             // the change of the radio button, by its label, a click or the keyboard
             join(input, control.values, { key: e => e.id, create: () => {
                 const div = el('div', null, el('input'), el('label'));
@@ -92,7 +96,7 @@ const createControl = (vis, controlOf, globalsOf, select) => {
             });
         } else if (type == 'slider') {
             const index = Math.max(control.values.findIndex(e => equal(e.value)), 0);
-            patch(input, { type: 'range', id, min: '0', max: control.values.length - 1, step: '1', 'aria-valuetext': control.values[index]?.name, value: index });
+            patch(input, { type: 'range', id, min: '0', max: control.values.length - 1, step: '1', 'aria-label': label, 'aria-valuetext': control.values[index]?.name, value: index });
             patch(value, { class: 'vis-slider-value' });
             setText(value, control.values[index]?.name);
         }

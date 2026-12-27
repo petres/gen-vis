@@ -751,3 +751,53 @@ describe('the buttons of the files (review of 5.2)', () => {
         expect(el.querySelector('svg.vis-svg')).not.toBeNull();
     });
 });
+
+test('globals the page takes back are the ones of the definition again, not a choice of the user', async () => {
+    const def = { title: '{lang} {unit}', globals: { lang: 'de', unit: 'kg', col: 'y' }, dims: { x: 'x', y: 'y' }, data: [{ x: 1, y: 1, z: 3 }, { x: 2, y: 3, z: 1 }], marks: { type: 'line', y: '=@col' },
+        controls: [{ id: 'col', global: 'col', type: 'radio', values: [{ value: 'y', name: 'Y' }, { value: 'z', name: 'Z' }] }] };
+    const { el, vis } = create({ def, globals: { lang: 'en', unit: 't' } });
+    await rendered(el);
+    expect(title(el)).toBe('en t');
+    vis.update({ globals: { lang: 'en' } });
+    await nextTick();
+    expect(title(el)).toBe('en kg');
+    vis.update({ globals: { lang: 'fr', col: 'z', more: 1 } });
+    await nextTick();
+    expect([title(el), vis.store.def.globals.more, checked(el)]).toEqual(['fr kg', 1, [false, true]]);
+    vis.update({ globals: null });
+    await nextTick();
+    expect([title(el), 'more' in vis.store.def.globals, checked(el)]).toEqual(['de kg', false, [true, false]]);
+    // the value the user chose since stays
+    vis.update({ globals: { col: 'y' } });
+    await nextTick();
+    el.querySelectorAll('.vis-radio input')[1].click();
+    await nextTick();
+    vis.update({ globals: null });
+    await nextTick();
+    expect(checked(el)).toEqual([false, true]);
+});
+
+test('a control without a name has no ":" of its own, its global names it for screen readers', async () => {
+    const control = more => ({ id: 'k', global: 'k', values: [{ value: 1, name: 'A' }, { value: 2, name: 'B' }], ...more });
+    for (const [type, selector] of [['radio', '[role="radiogroup"]'], ['select', 'select'], ['slider', 'input']]) {
+        const { el, vis } = create({ def: { dims: { x: 'x', y: 'y' }, data: [{ x: 1, y: 1 }], marks: { type: 'point' }, globals: { k: 1 }, controls: [control({ type })] } });
+        await rendered(el);
+        const label = el.querySelector('.vis-control-title');
+        expect([type, label.textContent, label.style.display, el.querySelector(selector).getAttribute('aria-label')]).toEqual([type, '', 'none', 'k']);
+        vis.update({ def: { ...vis.props.def, controls: [control({ type, name: 'Kind' })] } });
+        await vi.waitFor(() => expect(el.querySelector('.vis-control-title').textContent).toBe('Kind:'));
+        expect(el.querySelector('.vis-control-title').style.display).toBe('');
+        expect(el.querySelector(selector).hasAttribute('aria-label')).toBe(false);
+    }
+});
+
+test('a def of the page with the url of its file needs no $schema, a JSON text of a file does', async () => {
+    const def = { title: 'edited', dims: { x: 'x', y: 'y' }, data: [{ x: 1, y: 1 }], marks: { type: 'point' } };
+    const { el } = create({ def, defFile: 'edited.json' });
+    await rendered(el);
+    expect(title(el)).toBe('edited');
+    const messages = [];
+    create({ def: JSON.stringify(def), defFile: 'edited.json', onError: e => messages.push(String(e)) });
+    await vi.waitFor(() => expect(messages).toEqual([expect.stringContaining('its $schema is missing')]));
+    errors.length = 0;
+});

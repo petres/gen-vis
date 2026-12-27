@@ -76,7 +76,7 @@ const addBase = baseUrl => {
 // the <base> of baseUrl, if there is one
 const mergedOf = async options => {
     const { def, url } = await readDef(options.def ?? null, options.defUrl ?? null);
-    return resolveParents(JSON.parse(JSON.stringify(def)), url);
+    return resolveParents(JSON.parse(JSON.stringify(def)), url, undefined, null, options.def !== null && typeof options.def == 'object');
 };
 
 // the value of an option which may be a function of the merged definition,

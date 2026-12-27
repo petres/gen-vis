@@ -299,6 +299,11 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
 .vis-facet svg g.vis-axis g.tick text {
     color: var(--gen-vis-axis-label-color, #5F6670);
 }
+/* a swipe across a chart with a hover moves it, a vertical one scrolls the page
+   (of the svg: Chromium ignores it of the elements in it) */
+.vis-facet svg:has(.vis-events) {
+    touch-action: pan-y pinch-zoom;
+}
 .vis-facet svg .vis-axis-title {
     font-size: 12px;
     fill: var(--gen-vis-axis-label-color, #5F6670);

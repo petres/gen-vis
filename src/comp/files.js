@@ -3,6 +3,7 @@ export { createFiles, nameOf };
 import { copyImage } from '@/utils/clipboard.js';
 import { lazy } from '@/utils/lazy';
 import { pixelsOf } from '@/utils/warn';
+import { scaleOf } from '@/utils/dom';
 import { pageGlobals } from '@/utils/state';
 import { layout } from '@/layout';
 
@@ -60,7 +61,8 @@ const createFiles = ({ store, outer, propsOf, errorOf, copyOf }) => {
         // (of a hidden chart, which has no width on the screen, the one of
         // the definition or the default)
         const fixed = Boolean(props.imageWidth);
-        const screen = props.imageWidth == 'screen' ? outer.querySelector('.vis')?.getBoundingClientRect().width : null;
+        const vis = outer.querySelector('.vis');
+        const screen = props.imageWidth == 'screen' ? pixelsOf(def.width) || vis && vis.getBoundingClientRect().width/scaleOf(vis) : null;
         const width = screen || Number((props.imageWidth != 'screen' && props.imageWidth) || pixelsOf(def.width) || exporting.defaultWidth);
         const mount = (holder, done, fixedWidth) => {
             const shown = copyOf(holder, { ...copy, onRendered: done.resolve, onError: done.reject }, { fixedWidth, still: true });

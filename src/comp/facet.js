@@ -103,8 +103,9 @@ const createFacet = (vis, initial, ruler = null) => {
     const live = root.appendChild(el('div'));
     let subtitleSpan = null, keysSpan = null;
     // the hover of the pointer and of the keyboard, see comp/facet-hover.js,
-    // loaded after the first draw (comp/lazy-hover.js)
-    const hover = createLazyHover({ store, slots, emit, marker, live, highlight: entry => highlightEntry(entry), origin, facetOf: () => facet, ruler }, vis.guard);
+    // loaded after the first draw (comp/lazy-hover.js), `ofHover` the entry it highlights
+    let ofHover = null;
+    const hover = createLazyHover({ store, slots, emit, marker, live, highlight: entry => highlightEntry(ofHover = entry), origin, facetOf: () => facet, ruler }, vis.guard);
     svg.addEventListener('keydown', e => vis.guard(() => {
         hover.key(e);
         // the section of a map moves to the region of the hover
@@ -135,7 +136,7 @@ const createFacet = (vis, initial, ruler = null) => {
         }
         if (keyboard) {
             keysSpan ??= el('span', { id: `${uid}-keys`, hidden: true });
-            setText(place(root, keysSpan, live), store.locale.texts.keys);
+            setText(place(root, keysSpan, live), `${store.locale.texts.keys}${zoom ? ` ${store.locale.texts.zoomKeys}` : ''}`);
         } else {
             keysSpan?.remove();
             keysSpan = null;
@@ -412,7 +413,7 @@ const createFacet = (vis, initial, ruler = null) => {
         }
         hover.init(ctx);
         // the highlight of the page
-        if (store.highlighted)
+        if (store.highlighted && !hover.visible)
             highlightEntry(null);
     };
 
@@ -445,7 +446,8 @@ const createFacet = (vis, initial, ruler = null) => {
             draw();
             render();
         },
-        highlight: highlightEntry,
+        // (null: the one of the hover while it is shown, else the one of the page)
+        highlight: entry => highlightEntry(entry ?? (hover.visible ? ofHover : null)),
         rule: hover.rule,
         // the hover again, e.g. of a new hover slot, see drawHovers of facets.js
         drawHover: () => hover.render(),

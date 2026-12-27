@@ -105,6 +105,26 @@ describe('Z2: the hover loaded after the first draw', () => {
         await until(() => events.some(e => e[0] == 'select'));
     });
 
+    test('the tap before is replayed as a whole: the hover of the finger, its click, then the keys', async () => {
+        const { mount } = await fresh();
+        const { el, events } = await mount(lineDef());
+        const at = { clientX: 300, clientY: 100, pointerType: 'touch' };
+        area(el).dispatchEvent(pointer('pointerdown', at));
+        area(el).dispatchEvent(pointer('pointerleave', at));
+        area(el).dispatchEvent(pointer('click', at));
+        // (a small move of the mouse after a click does not replace the click)
+        area(el).dispatchEvent(pointer('pointermove', { ...at, clientX: 301 }));
+        await until(() => events.some(e => e[0] == 'select'));
+        expect(events.map(e => e[0])).toEqual(['hover', 'select']);
+        expect(box(el)).not.toBeNull();
+        const { mount: again } = await fresh();
+        const keys = await again(lineDef());
+        for (let i = 0; i < 3; i++)
+            svg(keys.el).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        await until(() => keys.events.length == 3);
+        expect(new Set(keys.events.map(e => e[1])).size).toBe(3);
+    });
+
     test('a load which failed is tried again with the next event', async () => {
         const { mount, loads } = await fresh();
         loads.mockImplementationOnce(() => Promise.reject(new Error('offline')));

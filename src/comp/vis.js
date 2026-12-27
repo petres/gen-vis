@@ -5,6 +5,7 @@ import { clearMeasures } from '@/utils/measure';
 import { evaluate } from "@/utils/expr";
 import { markPath, sizeOf, warnOnce } from "@/utils/warn";
 import { dataAttribute, reducedMotion } from "@/utils/draw";
+import { scaleOf } from "@/utils/dom";
 import { cleanHtml, el, patch, place, setHtml, setText } from "@/comp/html";
 import { keepIf, slotPart } from "@/comp/slots";
 import { createButtons } from "@/comp/buttons";
@@ -181,7 +182,7 @@ const createVis = (app, failed = null) => {
         if (!sidesOf(legendsAt(total)))
             return { width: total, visWidth: total };
         const besides = [...root.querySelectorAll(':scope > .vis-body-sides > .vis-legends')]
-            .reduce((sum, e) => sum + e.getBoundingClientRect().width + 10, 0);
+            .reduce((sum, e) => sum + e.getBoundingClientRect().width/scaleOf(e) + 10, 0);
         return { width: ownWidth() || !plots ? Math.max(0, total - besides) : innerWidth(plots), visWidth: total };
     };
     // the environment of the chart, see comp/env.js, the one of the view
@@ -356,7 +357,7 @@ const createVis = (app, failed = null) => {
         // plots at most, so the page does not move
         const tableOn = shown && Boolean(view) && app.table.shown();
         if (tableOn && !table) {
-            const height = body?.getBoundingClientRect().height;
+            const height = body?.getBoundingClientRect().height/scaleOf(body);
             table = el('div');
             table.style.maxHeight = height > 200 ? `${height}px` : '';
             tableView = null;

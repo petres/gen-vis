@@ -4,6 +4,7 @@ import { createStore } from '@/store.js';
 import { copyOf } from '@/utils/state';
 import { sameValue } from "@/utils/def";
 import { hashOf } from "@/utils/values";
+import { scaleOf } from "@/utils/dom";
 import { el, emitter, setText } from '@/comp/html';
 import { createVis } from '@/comp/vis';
 import { createFiles, nameOf } from '@/comp/files';
@@ -443,7 +444,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null, st
         if (!store.loaded || error || props.debug)
             return;
         heights.delete(heightKey);
-        heights.set(heightKey, Math.round(outer.getBoundingClientRect().height));
+        heights.set(heightKey, Math.round(outer.getBoundingClientRect().height/scaleOf(outer)));
         if (heights.size > keptHeights)
             heights.delete(heights.keys().next().value);
     };
