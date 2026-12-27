@@ -93,7 +93,7 @@ createApp(App).use(GenVis).mount('#app');
             <section id="standalone" class="usage">
                 <h2>Without a bundler</h2>
                 <p>
-                    The browser module includes d3 and no framework. A page loads about 115 kB (gzipped) of
+                    The browser module includes d3 and no framework. A page loads about 119 kB (gzipped) of
                     it at first and the parts which not every chart needs, e.g. the ones of maps or of
                     parquet files, when a chart needs them. The page below is this file, it loads the module
                     of this build instead of the CDN.

@@ -88,7 +88,7 @@ const rows = [
     },
     {
         label: 'Size (gzipped)',
-        cells: ['as a module about 115 kB at first, more parts when a chart needs them', '280 kB (Vega, Vega-Lite, vega-embed)', '367 kB', '1 475 kB', '102 kB, more with modules', '70 kB', '68 kB, with d3 160 kB'],
+        cells: ['as a module about 119 kB at first, more parts when a chart needs them', '280 kB (Vega, Vega-Lite, vega-embed)', '367 kB', '1 475 kB', '102 kB, more with modules', '70 kB', '68 kB, with d3 160 kB'],
     },
     {
         label: 'License',
