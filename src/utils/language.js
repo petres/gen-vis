@@ -199,6 +199,23 @@ const dim = (raw, name) => {
 // none and the dim of the axis does not exist
 // the dims of the axes of the columns of channels, see channelOf
 const axisDims = new WeakSet();
+// the dims of the columns of a `by`, a filter and the hover, no dims of the
+// definition: the channel of an axis of such a column is the dim of the axis,
+// as without them, see columnDim
+const columnDims = new WeakSet();
+// the dims of the axes made of a dim of the definition, by the name of that one,
+// e.g. y of "y": "value" of a dim value and none y, see ownAxisDim
+const axisOf = new WeakMap();
+// whether a dim of the definition used by the channel of an axis without a dim
+// is the one of the axis: it has no scale or axis which place it elsewhere and
+// its scale is none of colors
+const ownAxisDim = d => {
+    if (!isObject(d) || (isObject(d.axis) && d.axis.position !== undefined))
+        return false;
+    const { scale } = d;
+    return scale === undefined || (isObject(scale) && !['of', 'orientation', 'range', 'scheme', 'interpolator'].some(k => scale[k] !== undefined)
+        && !/^(sequential|diverging|threshold|quanti|ordinal)/.test(scale.type ?? ''));
+};
 // (`vAxis` and `hAxis` are the dims of the vertical and the horizontal axis,
 // of a panel its value dims, see panelFacets)
 const channelOf = (mark, channel, dims, axis = positionChannels[channel], implicit = null, cartesian = true, vAxis = 'y', hAxis = 'x') => {
@@ -209,9 +226,24 @@ const channelOf = (mark, channel, dims, axis = positionChannels[channel], implic
     // a reference or an expression as it is, e.g. "@y:group:start"
     if (typeof v == 'string' && !v.startsWith('@')) {
         // the column of the dim of the axis is that dim, e.g. "x": "year" of a dim x of the column year
-        if (!Object.hasOwn(dims, v) && axis && channel == axis && isObject(dims[axis]) && dims[axis].column === v)
+        const ofAxis = axis && channel == axis && v != axis;
+        const ofColumn = !Object.hasOwn(dims, v) || (ofAxis && columnDims.has(dims[v]));
+        if (ofColumn && axis && channel == axis && isObject(dims[axis]) && dims[axis].column === v)
             return { dim: axis, value: ref(axis) };
-        if (!Object.hasOwn(dims, v)) {
+        // a dim of the definition is the one of the axis without one, e.g.
+        // "y": "value" of { "value": { "column": "value", "format": ".1f" } }
+        if (ofAxis && !ofColumn && !Object.hasOwn(dims, axis) && !['x', 'y'].includes(v) && ownAxisDim(dims[v])) {
+            const { legend, ...own } = dims[v];
+            dims[axis] = own;
+            axisOf.set(own, v);
+            // (the dim itself has no axis of its own, its values are on the
+            // scale of the axis, e.g. "@value:scaled" of a text)
+            const { axis: moved, ...rest } = dims[v];
+            dims[v] = isCategorical(rest) ? rest : { ...rest, scale: { of: axis } };
+        }
+        if (ofAxis && Object.hasOwn(dims, axis) && axisOf.get(dims[axis]) === v)
+            return { dim: axis, value: ref(axis) };
+        if (ofColumn) {
             const name = axis && channel == axis && (!Object.hasOwn(dims, axis) || (axisDims.has(dims[axis]) && dims[axis].column === v)) ? axis : v;
             if (!Object.hasOwn(dims, name)) {
                 dims[name] = { column: v };
@@ -486,10 +518,12 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
     // the position of a dim, of a categorical one the center of its band
     // (a value of the definition, e.g. "x": "=literal('2024')", of a dim of
     // bands as the value of a row: the center of its band, see bandCenter of
-    // utils/scales.js; a date of a dim of an `interval` at its date, the start
-    // of its period, as the ticks)
+    // utils/scales.js, 0 of a scale without bands; a date of a dim of an
+    // `interval` at its date, the start of its period, as the ticks)
+    const isText = v => typeof v == 'string' || (isObject(v) && typeof v.literal == 'string');
     const at = (c, kind = 'scaled') => !c ? undefined : kind == 'scaled' && c.dim !== undefined && (centered(c.dim) || bands.has(c.dim) || untyped(c.dim))
-        ? (c.fixed === undefined ? ref(c.dim, 'scaled:center') : (centered(c.dim) || bands.has(c.dim)) && ofDim(c.dim)?.interval === undefined
+        ? (c.fixed === undefined ? ref(c.dim, 'scaled:center')
+            : (centered(c.dim) || bands.has(c.dim) || isText(c.fixed)) && ofDim(c.dim)?.interval === undefined
             ? { '+': [c.value, { '/': [ref(c.dim, 'bandwidth'), 2] }] } : c.value) : c.value;
     // the channels of values of a rect or an arc, drawn over the band or the
     // period of a value, from the start of the one of `x0` to the end of the one
@@ -1231,6 +1265,7 @@ const translated = raw => {
     const columnDim = (n, path) => {
         if (typeof n == 'string' && n && !/^[@=]/.test(n) && !Object.hasOwn(dims, n)) {
             dims[n] = { column: n };
+            columnDims.add(dims[n]);
             implicit.push({ path, column: n });
         }
     };

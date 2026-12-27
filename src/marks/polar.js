@@ -2,7 +2,7 @@
 import { arc, areaRadial, lineRadial, pointRadial } from '@/vendor/d3/d3-shape/index.js';
 import * as d3 from "@/utils/d3";
 import { bandCenter } from "@/utils/scales";
-import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, once, dodge, halo, inside, centered, labelSize, spanOf } from "@/marks/elements";
+import { perGroup, linePerGroup, perRow, finite, curve, points, areaPoints, propScale, bandOffset, once, dodge, halo, inside, centered, labelSize, spanOf } from "@/marks/elements";
 import { barScale, barWidth } from "@/marks/cartesian";
 import { defaults } from "@/marks/defaults";
 import { shapeOf } from "@/utils/draw";
@@ -22,7 +22,7 @@ const radiusRange = ctx => {
     return r ? d3.extent(ctx.scales[r].range()) : [0, ctx.dims.radius];
 };
 
-// the angles of a band scale are in the center of the band, as the ones of the axis
+// the angles of a line on a band scale are in the center of the band, as the ones of the axis
 const angleOffset = (mark, ctx, path) => {
     const scale = propScale(mark, ctx, path);
     return scale ? bandCenter(scale) : 0;
@@ -178,7 +178,8 @@ const positioned = (name, type, x, y) => ({
     coords: ['polar'],
     update: true,
     marks(groups, mark, ctx) {
-        const offset = angleOffset(mark, ctx, 'angle');
+        // (not of an angle at the center already, "@x:scaled:center")
+        const offset = bandOffset(mark, ctx, 'angle');
         const text = type == 'text';
         const below = text ? halo(mark) : {};
         const [r0] = radiusRange(ctx);

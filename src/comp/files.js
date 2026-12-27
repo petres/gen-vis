@@ -3,6 +3,7 @@ export { createFiles, nameOf };
 import { copyImage } from '@/utils/clipboard.js';
 import { lazy } from '@/utils/lazy';
 import { pixelsOf } from '@/utils/warn';
+import { pageGlobals } from '@/utils/state';
 import { layout } from '@/layout';
 
 // a name of a file given, a text, e.g. not an event of a button
@@ -42,8 +43,9 @@ const createFiles = ({ store, outer, propsOf, errorOf, copyOf }) => {
             def: store.givenDef, defFile: props.defFile, data: store.rows,
             state: JSON.parse(JSON.stringify(store.state)),
             // the ones applied, not ones changed in place by the page since
-            // (also the definition)
-            globals: store.globals,
+            // (also the definition), of a control of the user its choice in the
+            // state, not the value the page started with
+            globals: pageGlobals(def, store.globals),
             defaults: store.chartDefaults,
             slots: props.slots,
             nonce: props.nonce,

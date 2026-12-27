@@ -498,7 +498,8 @@ describe('panels in rows and columns', () => {
         // (the column of the dim of the axis is that dim)
         expect(translate({ ...marginal(), panels: [{ marks: { type: 'line', y: 'py', x: 'px' } }] }).facets.panels.map(p => [p.v, p.h])).toEqual([['y', undefined]]);
         // a vertical bar of y0 and y1 at a category of x (or with orient) stays one
-        expect(translate({ dims: { c: { column: 'c', type: 'categorical' } }, marks: { type: 'bar', x: 'c', y0: 'lo', y1: 'hi' } }).marks[0].props).toEqual({ x: '@c:scaled', y0: '@lo:scaled', y1: '@hi:scaled' });
+        // (the dim c is the one of the axis, there is none x)
+        expect(translate({ dims: { c: { column: 'c', type: 'categorical' } }, marks: { type: 'bar', x: 'c', y0: 'lo', y1: 'hi' } }).marks[0].props).toEqual({ x: '@x:scaled', y0: '@lo:scaled', y1: '@hi:scaled' });
         expect(translate({ marks: { type: 'bar', x: 'v', y0: 'lo', y1: 'hi', orientation: 'vertical', width: 4 } }).marks[0].props.x1).toBeUndefined();
     });
 
@@ -693,7 +694,7 @@ describe('panels in rows and columns', () => {
         test('bars of y0 and y1 at a number or a date of x stay vertical ones', async () => {
             const years = ['year,lo,hi', '2020,1,3', '2021,2,5', '2022,1,4'].join('\n');
             const floating = (more = {}) => ({ dims: { year: { column: 'year' } }, marks: { type: 'bar', x: 'year', y0: 'lo', y1: 'hi', ...more } });
-            expect(translate(floating({ width: 8 })).marks[0].props).toMatchObject({ x: '@year:scaled', y0: '@lo:scaled', y1: '@hi:scaled' });
+            expect(translate(floating({ width: 8 })).marks[0].props).toMatchObject({ x: '@x:scaled', y0: '@lo:scaled', y1: '@hi:scaled' });
             expect(translate(floating({ width: 8 })).marks[0].props.x1).toBeUndefined();
             // (also in a panel, of x and of a panel in a column without a dim of its own)
             const panel = translate({ dims: { x: { column: 'year' } }, panels: [{ marks: { type: 'line', y: 'hi' } }, { marks: { type: 'bar', x: 'x', y0: 'lo', y1: 'hi', width: 8 } }] });
@@ -702,7 +703,7 @@ describe('panels in rows and columns', () => {
             expect(el.querySelectorAll('g.vis-mark rect')).toHaveLength(3);
             expect(errors).toEqual([]);
             // horizontal ones with orient, of the horizontal value dim of a panel in a column
-            expect(translate(floating({ orientation: 'horizontal' })).marks[0].props).toMatchObject({ y0: '@lo:scaled', y1: '@hi:scaled', x1: '@year:scaled' });
+            expect(translate(floating({ orientation: 'horizontal' })).marks[0].props).toMatchObject({ y0: '@lo:scaled', y1: '@hi:scaled', x1: '@x:scaled' });
             expect(translate(marginal()).marks[2].props.x1).toBe('@yn:scaled');
         });
 

@@ -57,7 +57,7 @@ describe.skipIf(!executable)('the examples of many rows', () => {
     };
 
     beforeAll(async () => {
-        buildPackage();
+        await buildPackage();
         server = createServer((request, response) => {
             const url = decodeURIComponent(request.url.replace(/\?.*/, ''));
             if (url == '/')

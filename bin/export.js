@@ -82,6 +82,12 @@ export const chartDirs = (def, { base = [], data = null, css = [] } = {}) => [..
 export const refusal = (file, dirs) => dirs.some(d => within(d, path.resolve(file))) ? null
     : `${file} is outside the directories gen-vis reads (of the definition, --root, --data and --css; --root <dir> of a directory above them allows it)`;
 
+// the policy of the pages: only the scripts of the package run, none of a
+// definition, and no connection which the program does not see (a WebSocket
+// is no request of Fetch.requestPaused); the other requests are answered or
+// refused by it
+const policy = `script-src ${origin}/__gen-vis/; connect-src http: https: data: blob:; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`;
+
 // the answer of a request of the origin of the page, of the files in
 // `dirs` (and the files of the package)
 const answer = (url, root, dirs) => {
@@ -161,7 +167,7 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
                 messages.push(`error: refused ${refused}`);
             cdp.send('Fetch.fulfillRequest', {
                 requestId, responseCode, body: body.toString('base64'),
-                responseHeaders: [{ name: 'Content-Type', value: type }, { name: 'Cache-Control', value: 'no-store' }],
+                responseHeaders: [{ name: 'Content-Type', value: type }, { name: 'Cache-Control', value: 'no-store' }, { name: 'Content-Security-Policy', value: policy }],
             }, sessionId).catch(() => {});
         });
         cdp.on('Runtime.consoleAPICalled', ({ type, args }, sessionId) => {

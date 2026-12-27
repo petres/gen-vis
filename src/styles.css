@@ -525,10 +525,12 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
 }
 .vis-color-legend .vis-color-scale {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
 }
 .vis-color-legend svg {
     display: block;
+    flex: none;
     font-size: 11px;
 }
 .vis-color-legend .vis-legend-missing {

@@ -700,3 +700,17 @@ describe('an unstacked arc of an untyped x (a rose of names) (review of 5.2)', (
         }
     });
 });
+
+describe('points and texts on a band scale of the angle (review of 6.2)', () => {
+    test('are in the center of their band, as the ticks and the arcs', async () => {
+        const data = [4, 5, 6, 7, 8, 9].map((v, i) => ({ c: 'ABCDEF'[i], v }));
+        const def = { coord: 'polar', width: 400, height: 400, data, dims: { x: { column: 'c', type: 'categorical' }, y: 'v' }, marks: [{ type: 'arc' }, { type: 'point' }, { type: 'text', text: '@x' }] };
+        const el = await mount({ def });
+        const angle = (x, y) => (Math.atan2(x, -y)*180/Math.PI + 360) % 360;
+        const centers = [30, 90, 150, 210, 270, 330];
+        [...el.querySelectorAll('.vis-mark circle')].map(c => angle(...point(c))).forEach((a, i) => expect(a).toBeCloseTo(centers[i], 3));
+        const texts = [...el.querySelectorAll('.vis-mark text')];
+        expect(texts).toHaveLength(6);
+        texts.map(t => angle(+t.getAttribute('x'), +t.getAttribute('y'))).forEach((a, i) => expect(a).toBeCloseTo(centers[i], 3));
+    });
+});

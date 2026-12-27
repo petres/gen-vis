@@ -771,3 +771,48 @@ describe('genVisExport called directly (review of 5.2)', () => {
         errors.length = 0;
     });
 });
+
+describe('a control whose first value is a global of the page (review of 6.2)', () => {
+    const def = () => ({
+        width: 400, height: 150, title: 'Jahr {year}', globals: { year: 2020 },
+        controls: [{ global: 'year', type: 'radio', name: 'Jahr', values: [2020, 2021, 2022].map(v => ({ id: String(v), name: String(v), value: v })) }],
+        data: rows(), filter: { yr: '@globals.year' }, dims: { x: 'x', y: 'y', yr: 'yr' }, marks: { type: 'bar' },
+    });
+    const rows = () => [2020, 2021, 2022].flatMap(yr => ['a', 'b'].map((x, i) => ({ x, y: yr - 2015 + i, yr })));
+    const start = async (props = {}) => {
+        const el = document.body.appendChild(document.createElement('div'));
+        const vis = createGenVis(el, { def: def(), check: false, globals: { year: 2021 }, ...props });
+        await rendered(el);
+        return { vis, title: () => el.querySelector('.vis-title').textContent, image: async () => /Jahr \d+/.exec(await vis.exportSvg())[0],
+            choose: async year => { el.querySelector(`input[value$="${year}"]`).click(); await nextTick(); },
+            update: async next => { vis.update(next); await idle(); await idle(); } };
+    };
+
+    test('the image has the choice of the user', async () => {
+        const { vis, title, image, choose } = await start();
+        expect([title(), await image()]).toEqual(['Jahr 2021', 'Jahr 2021']);
+        for (const year of [2022, 2020]) {
+            await choose(year);
+            expect([title(), await image()]).toEqual([`Jahr ${year}`, `Jahr ${year}`]);
+        }
+        vis.destroy();
+    });
+
+    test('new data keeps the choice, also the one of the definition, unless the page gives another value', async () => {
+        const { vis, title, choose, update } = await start();
+        for (const year of [2022, 2020]) {
+            await choose(year);
+            await update({ data: rows() });
+            expect(title()).toBe(`Jahr ${year}`);
+        }
+        await update({ data: rows(), globals: { year: 2022 } });
+        expect(title()).toBe('Jahr 2022');
+        // a value the new definition does not have is the one of the page
+        await choose(2020);
+        const other = def();
+        other.controls[0].values.shift();
+        await update({ def: other });
+        expect(title()).toBe('Jahr 2022');
+        vis.destroy();
+    });
+});

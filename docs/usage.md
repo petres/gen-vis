@@ -495,7 +495,9 @@ definition keep their defaults.
 A reload (a new `def`, `defFile`, `data` or other `defaults`) keeps the
 state of the chart, as if the page had passed it back: the choices which
 still apply (the control and its value, the category of an entry of a
-legend) are kept, the others are the defaults, and if the state is another
+legend) are kept, the others are the defaults (a choice of the user also wins
+over the value of the `globals` of the page, until the page gives another
+one), and if the state is another
 one then, `update:state` is emitted. A `state` given in the same `update()`
 (or a new prop of the component) is applied instead.
 
@@ -895,7 +897,8 @@ How it works and what to expect:
   to other origins need --allow-net`, so an export does not reach the
   network or the local network. With `--allow-net` the program fetches
   `http(s)` urls itself (also of servers without CORS headers); other
-  schemes stay refused.
+  schemes stay refused. A content security policy of the page allows no
+  scripts of a definition, no frames and no workers.
 - Every chart is checked first, as by `gen-vis check`, its warnings are
   printed to the standard error with `check:` before them
   (`gen-vis: a.json: check: dims.x.column: 'yaer' is not a column of the

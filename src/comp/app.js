@@ -139,6 +139,8 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null, st
     // the page had passed it back, see apply and wantedState
     let keepOwn = false;
     let ownState = null;
+    // the values of its controls then, see keep
+    let ownChoices = null;
     // the definition object of the load as JSON, a new object of the same
     // content is not loaded again, e.g. one written in a template of Vue,
     // a new one of every render of the page (not the data, a structural
@@ -292,7 +294,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null, st
         files: { save: name => exportPng(nameOf(name)), copy: () => copyPng(), csv: name => exportCsv(nameOf(name)), svg: name => saveSvg(nameOf(name)) },
         table: { shown: () => tableShown, show: on => showTable(on) },
         stateChanged: () => {
-            ownState = store.state;
+            keep();
             emit('update:state', ownState);
         },
         // after every draw, e.g. of a new width or a legend toggled
@@ -325,7 +327,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null, st
     };
 
     // the sources of the load of the store, the ones of the props
-    const sources = () => ({ def: props.def, defUrl: props.defFile, data: props.data, state: wantedState(), globals: props.globals,
+    const sources = () => ({ def: props.def, defUrl: props.defFile, data: props.data, state: wantedState(), globals: props.globals, choices: wantedChoices(),
         defaults: props.defaults, check: props.check || props.debug || (props.check == null && localPage() && 'auto') });
     // the load of a visualisation still waiting (see observe) with its
     // sources, null if the props changed since, the draw loads it anew
@@ -392,7 +394,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null, st
             // the choices of the user which do not apply anymore, e.g. a
             // category which is not in the new data, are the defaults now
             if (keepOwn && !sameValue(ownState ?? {}, store.state)) {
-                ownState = store.state;
+                keep();
                 emit('update:state', ownState);
             }
             showVis();
@@ -449,13 +451,22 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null, st
     // the state the chart shows: the one of the page, after a reload
     // without one its own one, see keepOwn
     const wantedState = () => keepOwn ? ownState : props.state;
+    const wantedChoices = () => keepOwn ? ownChoices : null;
+    // the state of the chart and the values of its controls, which a reload
+    // keeps, also of a control the page gave a value by `globals`, unless
+    // the page gives it another one now
+    const keep = () => {
+        ownState = store.state;
+        ownChoices = store.choices;
+        Object.entries(props.globals ?? {}).filter(([r, v]) => !sameValue(v, store.globals?.[r])).forEach(([r]) => delete ownChoices?.[r]);
+    };
     // only if it differs, the own updates of update:state come back
     // unchanged; true if it was set
     const syncState = () => {
         const state = wantedState();
         if (!store.loaded || sameValue(state ?? {}, store.state))
             return false;
-        store.setState(state);
+        store.setState(state, wantedChoices());
         return true;
     };
     const syncGlobals = () => {
@@ -541,7 +552,7 @@ const createGenVis = (element, given = {}, { root = false, fixedWidth = null, st
             keepOwn = false;
         else if (reload && store.loaded) {
             keepOwn = true;
-            ownState = store.state;
+            keep();
         }
         if (reload)
             init();

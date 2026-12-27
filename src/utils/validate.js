@@ -1634,8 +1634,11 @@ const checkData = ctx => {
     // ends of an arrow
     const own = new Set([authored?.marks ?? []].flat().flatMap(m => isObject(m) && Array.isArray(m.data) ? m.data.flatMap(r => isObject(r) ? Object.keys(r) : []) : []));
     // a mark (its path) of rows of a file of its own, whose columns are not known here
+    // (not a path of the definition, e.g. of its filter)
     const ofFile = path => {
-        const mark = (path?.match(/^(panels\[\d+\]\.)?marks(\[\d+\])?/)?.[0].match(/[^.[\]]+/g) ?? [])
+        if (!/^(panels\[\d+\]\.)?marks/.test(path ?? ''))
+            return false;
+        const mark = path.match(/^(panels\[\d+\]\.)?marks(\[\d+\])?/)[0].match(/[^.[\]]+/g)
             .reduce((o, k) => o?.[k] ?? (k == '0' ? o : undefined), authored);
         return typeof mark?.data == 'string';
     };

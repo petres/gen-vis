@@ -546,7 +546,8 @@ describe('the units of a channel (E3)', () => {
     });
     test('an expression which reads no pixels is a value: of a number its value, of other names the position of its value', () => {
         expect(props({ type: 'line', y: { '+': [30, 40] } }).d.y).toBe('@y:scaled:70');
-        expect(props({ type: 'point', y: '@target' }, { globals: { target: 3 } }).cy).toEqual({ '@scale': ['@y:scale', '@target'] });
+        // (a name can be a category of a dim without a type: the center of its band, 0 of a scale without bands)
+        expect(props({ type: 'point', y: '@target' }, { globals: { target: 3 } }).cy).toEqual({ '+': [{ '@scale': ['@y:scale', '@target'] }, { '/': ['@y:bandwidth', 2] }] });
         expect(props({ type: 'point', y: { '*': ['@v', 2] } }).cy).toEqual({ '@scale': ['@y:scale', { '*': ['@v', 2] }] });
     });
     test('pixels only where a reference says so', () => {

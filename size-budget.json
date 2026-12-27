@@ -1,7 +1,7 @@
 {
     "firstLoad": {
-        "gzip": 115.8,
-        "brotli": 101.8,
+        "gzip": 116.4,
+        "brotli": 102.3,
         "files": 1
     },
     "parts": {
@@ -13,7 +13,7 @@
         "polar-plot": 6.7,
         "export-svg": 5.4,
         "inside": 3.1,
-        "canvas": 4.4,
+        "canvas": 4.6,
         "more": 4.5,
         "v5": 8.2,
         "export": 3,
@@ -21,7 +21,7 @@
         "zoom": 2.4,
         "facet-hover": 7.9,
         "export.js": 2.4,
-        "color-legend": 2.3,
+        "color-legend": 2.7,
         "raster": 1.5,
         "table": 1,
         "locale-intl": 0.9,
@@ -31,7 +31,7 @@
     },
     "otherPart": 3,
     "package": {
-        "packed": 524,
-        "unpacked": 1366
+        "packed": 526,
+        "unpacked": 1372
     }
 }

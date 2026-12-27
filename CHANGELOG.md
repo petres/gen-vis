@@ -5,6 +5,64 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
+## Unreleased
+
+Fixes of a review of 6.2.0. Definitions which drew as described draw as before; other
+pictures have the ones named under "Pictures".
+
+**Regressions of 6.2.0**
+
+- `gen-vis check` and the warnings of the load find unknown columns of a `filter`, of
+  `hover.columns` and of the panels again if `data` is a url or a file; they were
+  silent.
+- A colour legend whose scale has a colour twice, or whose limits have decimals, has
+  the limits as they are.
+- Many marks on a canvas: a group which the page hides (`display: none`) is hidden, and
+  styles a canvas does not draw (`paint-order`, `rx`, `cx`, ...) keep the elements.
+- The zoom of a map: one map of facets has the buttons, also after another one was
+  switched off; a button of the mouse released outside of the map ends the drag; a
+  `state` of the page during the move of a button wins; points outside of the section
+  have no hover; an inset over a map with a `fit` or a `projection` of its own stays.
+
+**Empty charts**
+
+- A column which is the `x` or `y` of a mark and also in a `filter`, in `hover.columns` or
+  a `by` (e.g. `{"filter": {"year": 2020}, "marks": {"type": "line", "x": "year", ...}}`)
+  drew no axis and no marks, without a message.
+- So did a dim of the definition with another name than `x` or `y` at these channels, e.g.
+  `"y": "value"` with `"dims": {"value": {"format": ".1f"}}`: it is the dim of the axis now,
+  with its format, scale, categories and `axis`
+  ([channels](docs/definition.md#channels)).
+
+**Controls**
+
+- The choice of the user in a control whose global the page gives (`globals`) stays
+  after new data or a new definition, and the PNG and the SVG have it; both fell back to the
+  value of the page. Another value of the page still replaces the choice.
+
+**Pictures**
+
+- Colour legends: the labels of a vertical legend are no longer cut (e.g.
+  8,000,000), the long ones of a horizontal legend are thinned instead of drawn over
+  each other, and limits rounded to the same text get more digits.
+- An axis of a single value which is no whole number has the value (2.5), not a rounded one.
+- Polar charts: points and texts on a categorical angle are at the centre of their
+  band, as the ticks and the arcs.
+- A category given in the definition (`"x": "=literal('Q2')"`, of a rule or a text) is at the
+  centre of its band also if the dim has no `type`.
+
+**Security**
+
+- The HTML of a definition: a `<form>` with inputs named like properties of the DOM
+  (`childNodes`) got past the cleaning, so its scripts ran on the page. Pages which show
+  definitions of others should update.
+- The export (CLI) sends its page a content security policy: scripts of a
+  definition do not run and nothing (WebSockets, frames, workers) connects past the check of
+  the requests ([static export](docs/usage.md#static-export)).
+
+The size budget is a little higher: the first load 116.4 kB gzip (was 115.8), the
+canvas 4.6 (4.4), the colour legend 2.7 (2.3), the package 526 kB packed (524).
+
 ## 6.2.0
 
 Definitions of 6.1 draw as before, but for the fixes below. The hover changed: its

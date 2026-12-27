@@ -109,6 +109,13 @@ const probeOf = ({ first, signature }, element) => {
 const plain = cs => (cs.mixBlendMode || 'normal') == 'normal' && (cs.filter || 'none') == 'none' && (cs.clipPath || 'none') == 'none'
     && (cs.transform || 'none') == 'none';
 
+// styles of the page which a canvas does not draw, by their values of none,
+// e.g. round corners or a place of css (read of a probe which is not shown, a
+// shown one has the lengths it uses)
+const undrawn = { paintOrder: 'normal', shapeRendering: 'auto', strokeLinejoin: 'miter', strokeDashoffset: '0px', rx: 'auto', ry: 'auto',
+    x: '0px', y: '0px', cx: '0px', cy: '0px', width: 'auto', height: 'auto' };
+const unstyled = cs => Object.entries(undrawn).every(([k, v]) => !cs[k] || cs[k] == v || parseFloat(cs[k]) === 0);
+
 // the styles of a kind of now: the ones of all its items, undefined of the
 // ones every item has its own value of; `marked` as the highlighted row;
 // `drawn` is false of what the canvas would draw in another way: gradients,
@@ -132,7 +139,7 @@ const stylesOf = (probe, element, marked, kind) => {
     const lined = !none(cs.stroke) && result['stroke-width'] !== 0 && result['stroke-opacity'] !== 0;
     const sheer = kind.sheer || (result.stroke !== undefined && !opaque(result.stroke)) || result['stroke-opacity'] < 1 || Boolean(result.dash);
     const faint = result.opacity === undefined ? kind.faint : result.opacity < 1;
-    result.drawn = result.hidden || (plain(cs) && ![cs.fill, cs.stroke].some(v => v?.includes('url(')) && ![cs.r, cs.strokeWidth].some(v => v?.includes('%'))
+    result.drawn = result.hidden || (plain(cs) && unstyled(cs) && ![cs.fill, cs.stroke].some(v => v?.includes('url(')) && ![cs.r, cs.strokeWidth].some(v => v?.includes('%'))
         && !(faint && lined && sheer && !none(cs.fill) && result['fill-opacity'] !== 0));
     if (marked) {
         probe.classList.remove('vis-highlight');
@@ -238,14 +245,23 @@ const createPainter = (parent, redraw) => {
 
     // the groups of now in the order they are drawn, the highlighted ones
     // are the last ones (see raise of utils/highlight.js), and their styles
-    const read = () => [...parent.children].filter(g => g[itemOf]?.kinds).map(node => {
+    const read = () => {
+        const nodes = [...parent.children].filter(g => g[itemOf]?.kinds);
+        // the groups which a style of the page hides (`display: none`): the
+        // attribute of all of them (see paintLayer) is taken off to tell
+        nodes.forEach(node => node.removeAttribute('display'));
+        const off = nodes.map(node => getComputedStyle(node).display == 'none');
+        nodes.forEach(node => node.setAttribute('display', 'none'));
+        return nodes.filter((node, i) => !off[i]).map(readGroup);
+    };
+    const readGroup = node => {
         const cs = getComputedStyle(node);
         const group = node[itemOf];
         const own = entry && group.rows.has(entry) ? entry : null;
         const probes = [...node.children].filter(p => group.kinds.has(p[itemOf]?.[keyOf]));
         const of = (p, marked) => stylesOf(p, element, marked, group.kinds.get(p[itemOf][keyOf]));
         return { group, own, drawn: plain(cs) && share(cs.opacity || 1) == 1, styles: probes.map(p => [p[itemOf][keyOf], of(p, false), own && of(p, true)]) };
-    });
+    };
 
     // the pixels of the canvas per pixel of the chart, more of one which is
     // scaled by the page, e.g. of slides

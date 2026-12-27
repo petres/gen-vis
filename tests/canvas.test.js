@@ -61,7 +61,7 @@ describe.skipIf(!executable)('many marks on a canvas', () => {
     };
 
     beforeAll(async () => {
-        buildPackage();
+        await buildPackage();
         server = createServer((request, response) => {
             if (request.url == '/')
                 return response.setHeader('content-type', 'text/html').end(html);
@@ -246,5 +246,33 @@ describe.skipIf(!executable)('many marks on a canvas', () => {
         expect(svgs[0].match(/<circle/g).length).toBeGreaterThanOrEqual(2400);
         expect(svgs[1]).toBe(svgs[0]);
         expect(svgs[2]).toBe(svgs[0]);
+    }, 30000);
+    // (review of 6.2)
+    test('styles of the page: a group which is hidden, and elements for what a canvas does not draw', async () => {
+        const styled = async (css, canvas) => {
+            await run((...args) => window.show(...args), { by: 'g', r: 4 }, {}, canvas);
+            await run(text => {
+                document.querySelector('.own')?.remove();
+                const style = document.head.appendChild(document.createElement('style'));
+                style.className = 'own';
+                style.textContent = text;
+                window.chart.update({ globals: { again: Math.random() } });
+            }, css);
+            await wait(250);
+            return [await shot(), await run(() => window.counts()[0])];
+        };
+        try {
+            await move(635, 355);
+            const [all] = await styled('', {});
+            for (const [css, canvases] of [['.vis-group[data-group-g="a"] { display: none }', 1], ['.vis-mark circle { paint-order: stroke; stroke: white; stroke-width: 3px }', 0], ['.vis-mark circle { cx: 50px }', 0]]) {
+                const [a, none] = await styled(css, { canvas: false });
+                const [b, count] = await styled(css, {});
+                expect([none, count], css).toEqual([0, canvases]);
+                expect(pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: 0.2 }), css).toBeLessThan(150);
+                expect(pixelmatch(a.data, all.data, null, a.width, a.height, { threshold: 0.1 }), css).toBeGreaterThan(1000);
+            }
+        } finally {
+            await run(() => document.querySelector('.own')?.remove());
+        }
     }, 30000);
 });

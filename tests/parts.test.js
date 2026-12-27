@@ -1563,3 +1563,49 @@ describe('rows which are not stacked', () => {
         expect(validateDef(wrong)).toEqual([`marks[0].stack.by: unknown dim 'hours', the dims are 'x', 'y', 'type'`]);
     });
 });
+
+describe('the legend of a scale of colors (review of 6.2)', () => {
+    const cells = (scale, legend = {}, more = {}, values = [0, 18, 36, 54, 72, 90]) => ({
+        width: 500, height: 100, data: values.map((v, i) => ({ a: 'abcdef'[i], b: 'k', v })),
+        dims: { x: { column: 'a', type: 'categorical' }, y: { column: 'b', type: 'categorical' }, v: { column: 'v', scale, legend, ...more } },
+        marks: { type: 'cell', fill: 'v' },
+    });
+    const texts = el => [...el.querySelectorAll('.vis-color-legend text')].map(t => t.textContent);
+    const blues = { type: 'sequential', interpolator: 'Blues' };
+
+    test('a color of two classes: the limits of the scale', async () => {
+        const range = ['red', 'green', 'red'];
+        expect(texts(await mount({ def: cells({ type: 'quantize', range }, {}, { domain: [0, 90] }) }))).toEqual(['30', '60']);
+        expect(texts(await mount({ def: cells({ type: 'quantile', range }) }))).toEqual(['30', '60']);
+        expect(texts(await mount({ def: cells({ type: 'threshold', range }, {}, { domain: [30, 60] }) }))).toEqual(['30', '60']);
+        expect(texts(await mount({ def: cells({ type: 'threshold', range, closed: 'right' }, { classes: true }, { domain: [30, 60] }) }))).toEqual(['≤ 30', '30–60', '> 60']);
+    });
+
+    test('a vertical one is as wide as its labels', async () => {
+        const large = [0, 1600000, 3200000, 4800000, 6400000, 8000000];
+        const right = await mount({ def: cells(blues, { orientation: 'vertical' }, {}, large) });
+        expect(texts(right)).toContain('8,000,000');
+        // (jsdom has no canvas: 0.55 em of 11 pixels per character)
+        const width = 0.55*11*'8,000,000'.length;
+        const svg = el => el.querySelector('.vis-color-legend svg');
+        expect(+svg(right).getAttribute('width')).toBeGreaterThanOrEqual(2 + 16 + width);
+        const before = await mount({ def: cells(blues, { orientation: 'vertical', labels: 'before' }, {}, large) });
+        const shift = +/translate\(([\d.]+)/.exec(svg(before).querySelector('g').getAttribute('transform'))[1];
+        expect(shift - 6 - width).toBeGreaterThanOrEqual(0);
+        // short ones as before
+        expect(svg(await mount({ def: cells(blues, { orientation: 'vertical' }) })).getAttribute('width')).toBe('64');
+    });
+
+    test('long labels of a horizontal one are thinned and not cut', async () => {
+        const el = await mount({ def: cells(blues, {}, {}, [0, 1.6e9, 3.2e9, 4.8e9, 6.4e9, 8e9]) });
+        expect(texts(el)).toEqual(['0', '4,000,000,000', '8,000,000,000']);
+        expect(el.querySelectorAll('.vis-color-legend line')).toHaveLength(5);
+        const svg = el.querySelector('.vis-color-legend svg');
+        expect(+svg.getAttribute('width')).toBeGreaterThanOrEqual(16 + 240 + 0.55*11*13/2);
+    });
+
+    test('the middle of a diverging domain is told', async () => {
+        const el = await mount({ def: cells({ type: 'diverging', interpolator: 'RdBu' }, {}, { domain: [1, null, 2] }, [1, 1.2, 1.4, 1.6, 1.8, 2]) });
+        expect(texts(el)).toEqual(['1', '1.5', '2']);
+    });
+});

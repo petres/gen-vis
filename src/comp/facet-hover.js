@@ -513,7 +513,8 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
                 .map(row => [...coord.hover.point(ctx, row, names), row])
                 // (not e.g. a symbol on the back of a globe)
                 .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
-            nearestPoint ??= pointFinder(points, options.radius ?? hoverRadius);
+            // (not the ones outside of the section of a zoomed map)
+            nearestPoint ??= pointFinder(!ctx.section ? points : points.filter(([x, y]) => x >= 0 && x <= ctx.innerWidth && y >= 0 && y <= ctx.innerHeight), options.radius ?? hoverRadius);
         };
 
         // the rows at the pointer and the nearest one, stacked: the segment

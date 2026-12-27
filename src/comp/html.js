@@ -193,6 +193,12 @@ const cleanNodes = parent => [...parent.childNodes].forEach(n => {
 const parsed = html => {
     const template = document.createElement('template');
     template.innerHTML = html;
+    // the forms first, only their content stays: the names of their inputs
+    // hide the properties of a form (e.g. `childNodes` of <input
+    // name="childNodes">), so they are read of the prototypes; no other
+    // element of this content has such names
+    const children = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
+    template.content.querySelectorAll('form').forEach(f => Element.prototype.replaceWith.apply(f, [...children.call(f)]));
     cleanNodes(template.content);
     return template;
 };

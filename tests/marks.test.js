@@ -1198,3 +1198,60 @@ describe('the defaults of marks (review of 5.2)', () => {
         expect(withMarkDefaults(markTypes, null)).toBe(markTypes);
     });
 });
+
+describe('the axes of columns and dims without the names of the axes (review of 6.2)', () => {
+    const data = [2019, 2020, 2021].flatMap(year => ['AT', 'DE'].map((country, i) => ({ year, country, value: year - 2010 + i*3 + 0.25 })));
+    const line = { type: 'line', x: 'year', y: 'value', by: 'country' };
+    const paths = el => [...el.querySelectorAll('.vis-mark path')].map(p => p.getAttribute('d'));
+    const drawn = async def => {
+        const el = await mount({ def: { width: 500, height: 200, data, ...def } });
+        return { paths: paths(el), ticks: [...el.querySelectorAll('.vis-axis .tick text')].map(t => t.textContent), rects: el.querySelectorAll('.vis-mark rect').length };
+    };
+
+    test('a column of x or y which is also in a filter or in the hover', async () => {
+        const plain = await drawn({ marks: line });
+        expect(plain.paths).toHaveLength(2);
+        expect(plain.paths.every(d => /^M[^M]*L/.test(d) && !d.includes('NaN'))).toBe(true);
+        expect(plain.ticks).toEqual(expect.arrayContaining(['2019', '2021', '10.0', '14.0']));
+        for (const more of [{ hover: { columns: ['year', 'value'] }, marks: line }, { filter: { year: [2019, 2020, 2021] }, marks: line }, { marks: { ...line, filter: { year: [2019, 2020, 2021] } } }]) {
+            expect(await drawn(more)).toEqual(plain);
+            expect(validateDef({ data, ...more }, data)).toEqual([]);
+        }
+        expect((await drawn({ filter: { year: [2020, 2021] }, marks: line })).ticks).not.toContain('2019');
+    });
+
+    test('bars by the column of their position', async () => {
+        const def = { filter: { year: 2020 }, marks: { type: 'bar', x: 'country', y: 'value', by: 'country' } };
+        expect(await drawn(def)).toMatchObject({ rects: 2, ticks: expect.arrayContaining(['AT', 'DE', '0', '12']) });
+        expect(validateDef({ data, ...def }, data)).toEqual([]);
+    });
+
+    test('a dim of the definition used by a channel is the one of the axis: its format, title, scale and categories', async () => {
+        const plain = await drawn({ marks: line });
+        const named = dim => ({ dims: { value: { column: 'value', ...dim } }, marks: [line, { type: 'text', x: 'year', y: 'value', text: '@value', by: 'country' }] });
+        const formatted = await drawn(named({ format: '.2f' }));
+        expect(formatted.paths).toEqual(plain.paths.map(() => expect.stringMatching(/^M[^M]*L/)));
+        expect(formatted.ticks).toEqual(expect.arrayContaining(['10.00', '14.00']));
+        const el = await mount({ def: { width: 500, height: 200, data, ...named({ axis: { title: 'Wert' }, scale: { type: 'log' } }) } });
+        expect(paths(el)).toHaveLength(2);
+        expect(el.textContent).toContain('Wert');
+        const names = await drawn({ filter: { year: 2020 }, dims: { land: { column: 'country', categories: { AT: { name: 'Austria' } } } }, marks: { type: 'bar', y: 'land', x: 'value' } });
+        expect(names).toMatchObject({ rects: 2, ticks: expect.arrayContaining(['Austria', 'DE']) });
+        expect(validateDef({ data, ...named({ format: '.2f' }) }, data)).toEqual([]);
+    });
+
+    test('a rule at a given category of a dim without a type is in the middle of its band', async () => {
+        const rows = [{ q: 'Q1', v: 3 }, { q: 'Q2', v: 5 }, { q: 'Q3', v: 4 }];
+        const el = await mount({ def: { width: 500, height: 200, data: rows, marks: [{ type: 'bar', x: 'q', y: 'v' }, { type: 'rule', x: "=literal('Q2')" }] } });
+        const bar = el.querySelectorAll('.vis-mark rect')[1], rule = el.querySelector('.vis-mark line');
+        // (a line is at the middle of a pixel)
+        expect(Math.abs(rule.getAttribute('x1') - bar.getAttribute('x') - bar.getAttribute('width')/2)).toBeLessThan(1);
+    });
+
+    test('an axis of one value has the value, not a whole number', async () => {
+        for (const [v, text] of [[2.5, '2.5'], [0.12, '0.12'], [-1999.6, '-1999.6'], [0.00001, '0.00001'], [7, '7'], [12345.25, '12,345.25']]) {
+            const { ticks } = await drawn({ data: [{ a: 'p', v }, { a: 'q', v }], marks: { type: 'point', x: 'a', y: 'v' } });
+            expect(ticks.map(t => t.replace('−', '-'))).toEqual(expect.arrayContaining([text]));
+        }
+    });
+});

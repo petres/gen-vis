@@ -1571,7 +1571,9 @@ a mark win.
 The channels of a mark are its positions. A channel names a dim, a column
 of the data (a dim of it is added; of `x` or `y` without a dim `x` or `y`
 the dim of the axis, so `{"type": "point", "x": "year", "y": "value"}`
-needs no dims) or is a number or an expression of the row. A channel
+needs no dims; a dim of the definition with another name is the dim of
+the axis too, e.g. `"y": "value"` with `"dims": {"value": {"format":
+".1f"}}`) or is a number or an expression of the row. A channel
 which names neither a dim nor a column of the data (e.g. a typo, `"x":
 "yaer"`) is a warning of the load (`marks[0].x: no dim and no column
 'yaer' in the data, ...`):
@@ -2140,7 +2142,8 @@ them (from 0), e.g. the counts of the categories at the top right:
   `true` takes the canvas for fewer ones too, e.g. of many facets. A mark
   always has elements if a canvas can not draw it the same way: with other
   attributes than a place, a size, a color, a width of the stroke or an
-  opacity (e.g. a `class`, a gradient or a `stroke-dasharray`), a stroke which is
+  opacity (e.g. a `class`, a gradient or a `stroke-dasharray`), such styles of the
+  page (e.g. `paint-order` or `rx`), a stroke which is
   not opaque under an `opacity`, or points of maps. The images (SVG, PNG) and
   the printed page have elements too.
 - `halo` (texts): a halo behind the texts in the color of

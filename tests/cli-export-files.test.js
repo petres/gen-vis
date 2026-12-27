@@ -153,6 +153,28 @@ describe.skipIf(!browser)('gen-vis export', () => {
         expect(JSON.parse(r.stdout)).not.toContain('Timeout');
     }, 60000);
 
+    // (review of 6.2)
+    test('no script of a definition runs on the page and nothing connects past the requests', () => {
+        const script = `import { createExporter } from ${JSON.stringify(path.join(root, 'bin/export.js'))};
+            const exporter = await createExporter({ browser: ${JSON.stringify(browser)} });
+            const blocked = await exporter.evaluate(\`new Promise(resolve => {
+                const found = [];
+                document.addEventListener('securitypolicyviolation', e => found.push(e.effectiveDirective));
+                const script = document.createElement('script');
+                script.textContent = 'window.ran = true';
+                document.body.append(script);
+                const div = document.body.appendChild(document.createElement('div'));
+                div.innerHTML = '<img src="data:," onerror="window.ran = true">';
+                try { new WebSocket('ws://127.0.0.1:9'); } catch {}
+                setTimeout(() => resolve([window.ran ?? false, [...new Set(found.map(d => d.split('-')[0]))].sort()]), 300);
+            })\`);
+            await exporter.close();
+            console.log(JSON.stringify(blocked));`;
+        const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' });
+        expect(r.stderr.replace(/^gen-vis: .*sandbox.*$/m, '').trim()).toBe('');
+        expect(JSON.parse(r.stdout)).toEqual([false, ['connect', 'script']]);
+    }, 60000);
+
     test('a SIGKILL of the program ends the browser (its pipe closes)', async () => {
         const tmp = mkdtempSync(path.join(tmpdir(), 'gen-vis-cli-tmp-'));
         try {

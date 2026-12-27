@@ -1,4 +1,4 @@
-export { snapshot, diffState, zoomOf, applyState, applyGlobals, userControls, copyOf, shownOf, shownIn, withShown };
+export { snapshot, choicesOf, pageGlobals, diffState, zoomOf, applyState, applyGlobals, userControls, copyOf, shownOf, shownIn, withShown };
 
 import { sameValue } from "@/utils/def";
 
@@ -48,11 +48,20 @@ const withShown = (shown, n, keys) => Object.freeze({ ...shown, [n]: Object.free
 // the complete state of a prepared definition and the entries shown or
 // hidden of the user (`shown`, see shownIn)
 const snapshot = (def, shown = null) => ({
-    globals: Object.fromEntries(userControls(def).map(e => [e.global, def.globals?.[e.global]])),
+    globals: choicesOf(def),
     visible: Object.fromEntries(Object.entries(def.dims)
         .filter(([n, m]) => m.legend && m.categoryProps)
         .map(([n, m]) => [n, Object.fromEntries(Object.keys(m.categoryProps).map(k => [k, shownIn(def, shown, n, k)]))])),
 });
+
+// the values of the controls of the user of a prepared definition, also the
+// ones of the definition or of the globals of the page, see prepare of utils/load.js
+const choicesOf = def => Object.fromEntries(userControls(def).map(e => [e.global, def.globals?.[e.global]]));
+
+// the globals of the page without the ones of the controls of the user, whose
+// values are the ones of the state, e.g. of an image
+const pageGlobals = (def, globals) => globals && Object.fromEntries(Object.entries(globals)
+    .filter(([r]) => !userControls(def).some(e => e.global == r)));
 
 // the entries of the state which differ from the defaults, empty parts are omitted
 const diffState = (state, defaults) => {

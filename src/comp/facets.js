@@ -107,9 +107,10 @@ const createFacets = (vis, parent) => {
         // the distances to the sides of it, a style of the page can move it,
         // or its place in shares of the plot area (`[x, y]`)
         const insetOf = f => {
-            const { margins, innerWidth, innerHeight, coord } = hostOf(f.cell).f;
-            // (not over a section of a map, see comp/zoom.js, whose corner is not empty)
-            const hidden = store.zoom && coord.zooms ? ' visibility: hidden;' : '';
+            const { margins, innerWidth, innerHeight, coord, panel } = hostOf(f.cell).f;
+            // (not over a section of a map, see comp/zoom.js, whose corner is
+            // not empty; a map of its own fit has none, see geoOf of coords/geo-map.js)
+            const hidden = store.zoom && coord.zooms && panel?.geo?.fit === undefined && panel?.geo?.projection === undefined ? ' visibility: hidden;' : '';
             if (Array.isArray(f.panel.inset)) {
                 const [left, top] = f.panel.inset;
                 return { class: 'vis-inset', style: `width: ${f.width}px; top: ${Math.round(margins.top + top*innerHeight)}px; left: ${Math.round(margins.left + left*innerWidth)}px;${hidden}` };
@@ -191,6 +192,9 @@ const createFacets = (vis, parent) => {
             }
         });
         mounted.forEach(f => f.mounted());
+        // the maps of a chart show the same section: the first one has the buttons
+        if (store.zoomer)
+            parent.querySelectorAll('.vis-zoom').forEach((b, i) => b.style.display = i ? 'none' : '');
         const { from, at } = pending;
         pending = null;
         if (from && [...shown.values()].includes(from))

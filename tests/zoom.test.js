@@ -18,17 +18,22 @@ const setup = () => {
         const x = i % 10, y = Math.floor(i/10);
         return { type: 'Feature', id: `${x}${y}`, properties: { name: `Square ${x}${y}` }, geometry: { type: 'Polygon', coordinates: [[[x, y], [x, y + 1], [x + 1, y + 1], [x + 1, y], [x, y]]] } };
     });
-    window.show = async (geo = { zoom: true }) => {
+    window.show = async (geo = { zoom: true }, more = {}) => {
         window.chart?.destroy();
         window.scrollTo(0, 0);
         document.body.innerHTML = '<div style="width: 400px"></div>';
         Object.assign(window, { states: [], selected: [], hovered: [] });
         const def = {
-            coord: 'geo', height: 200, margins: { top: 0, right: 0, bottom: 0, left: 0 }, data: features.map((f, i) => ({ id: f.id, value: i })),
+            coord: 'geo', height: 200, margins: { top: 0, right: 0, bottom: 0, left: 0 }, data: features.map((f, i) => ({ id: f.id, value: i, kind: 'ab'[i % 2] })),
             geo: { data: { type: 'FeatureCollection', features }, join: 'id', projection: { type: 'equirectangular' }, ...geo },
             dims: { id: { column: 'id', type: 'categorical' }, value: { column: 'value', hover: {}, legend: false, scale: { type: 'sequential', interpolator: 'Blues' } } },
             marks: { type: 'region', by: 'id', fill: 'value', stroke: 'white', highlight: { stroke: 'black' } },
+            ...more,
         };
+        if (geo.join === null)
+            delete def.geo.join;
+        if (more.facets)
+            def.dims.kind = { column: 'kind', legend: {} };
         await new Promise((resolve, reject) => {
             window.chart = window.createGenVis(document.body.firstChild, { def, check: false, onRendered: resolve, onError: e => reject(new Error(e)),
                 'onUpdate:state': s => window.states.push(s), onSelect: s => window.selected.push(s.key), onHover: h => window.hovered.push(h?.key ?? null) });
@@ -66,7 +71,7 @@ describe.skipIf(!executable)('the zoom of a map', () => {
     };
 
     beforeAll(async () => {
-        buildPackage();
+        await buildPackage();
         server = createServer((request, response) => {
             if (request.url == '/')
                 return response.setHeader('content-type', 'text/html').end(html);
@@ -259,5 +264,87 @@ describe.skipIf(!executable)('the zoom of a map', () => {
         const widths = [...svg.matchAll(/ d="(M[^"]+Z)"/g)].map(([, d]) => d.match(/-?[\d.]+(?=,)/g).map(Number)).map(xs => Math.max(...xs) - Math.min(...xs));
         expect(Math.max(...widths)).toBeCloseTo(120, 0);
         expect(svg).not.toContain('vis-zoom');
+    }, 30000);
+    // (review of 6.2)
+    test('the button released outside of the map, before it was dragged: the map does not follow the pointer', async () => {
+        await click('in');
+        const before = await zoom();
+        await mouse('mouseMoved', 2, 100);
+        await mouse('mousePressed', 2, 100, { button: 'left', buttons: 1, clickCount: 1 });
+        await mouse('mouseMoved', 3, 201, { button: 'left', buttons: 1 });
+        await mouse('mouseReleased', 3, 260, { button: 'left', buttons: 0, clickCount: 1 });
+        await mouse('mouseMoved', 200, 100);
+        await mouse('mouseMoved', 260, 120);
+        expect(await run(() => [document.querySelector('.vis-mark').getAttribute('transform'), document.querySelector('.vis-facet svg').style.cursor])).toEqual([null, 'grab']);
+        expect(await zoom()).toEqual(before);
+    }, 30000);
+
+    test('a state of the page during the move of a button wins', async () => {
+        await click('in');
+        await zoom();
+        await run(async () => {
+            document.querySelector('.vis-zoom-in').click();
+            await new Promise(resolve => setTimeout(resolve, 60));
+            window.chart.update({ state: null });
+        });
+        await wait(500);
+        expect(await zoom()).toBeNull();
+    }, 30000);
+
+    test('of facets one map has the buttons, also after the first facet was switched off', async () => {
+        const shown = () => run(() => [...document.querySelectorAll('.vis-zoom')].filter(b => getComputedStyle(b).display != 'none').length);
+        await run(() => window.show({ zoom: true }, { facets: { by: 'kind', cols: 2 } }));
+        expect(await shown()).toBe(1);
+        for (const visible of [false, true, false]) {
+            await run(v => window.chart.update({ state: { visible: { kind: { a: v } } } }), visible);
+            await wait(100);
+            expect(await run(() => document.querySelectorAll('.vis-facet svg.vis-svg').length)).toBe(visible ? 2 : 1);
+            expect(await shown()).toBe(1);
+        }
+    }, 30000);
+
+    test('a point outside of the section has no hover', async () => {
+        const points = { data: [{ lo: 2, la: 2, n: 'A', v: 1 }, { lo: 4.8, la: 2.5, n: 'B', v: 2 }, { lo: 6, la: 2.5, n: 'C', v: 3 }], margins: { top: 0, right: 0, bottom: 0, left: 40 },
+            dims: { lon: 'lo', lat: 'la', n: { column: 'n' }, v: { column: 'v', type: 'numeric' } }, hover: { mode: 'point', columns: ['v', 'n'] }, marks: [{ type: 'base' }, { type: 'point', lon: 'lo', lat: 'la', r: 5 }] };
+        const [l] = await run(more => window.show({ zoom: true, join: null }, more), points);
+        await run(() => window.chart.update({ state: { zoom: { scale: 4, center: [0.625, 0.5] } } }));
+        await wait(300);
+        const at = await run(() => [...document.querySelectorAll('.vis-mark circle')].map(c => { const { x, y, width } = c.getBoundingClientRect(); return [x + width/2, y + width/2]; }));
+        const texts = [];
+        for (const [x, y] of at.slice(-2)) {
+            await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.max(x, l + 41), y }, session);
+            await wait(100);
+            texts.push(await run(() => document.querySelector('.vis-hover')?.textContent ?? ''));
+        }
+        // B is left of the plot area, near the pointer
+        expect(at.at(-2)[0]).toBeLessThan(l + 40);
+        expect(at.at(-2)[0]).toBeGreaterThan(l + 41 - 30);
+        expect(texts).toEqual(['', expect.stringContaining('C')]);
+    }, 30000);
+
+    test('an inset over a map with a fit of its own stays, it is hidden over a section', async () => {
+        const shown = () => run(() => getComputedStyle(document.querySelector('.vis-inset')).visibility);
+        const mark = { type: 'region', by: 'id', fill: 'value' };
+        for (const [geo, over] of [[{ fit: ['00', '01'] }, 'visible'], [undefined, 'hidden']]) {
+            await run(panels => window.show({ zoom: true }, { marks: undefined, panels }), [{ geo, marks: mark }, { inset: 'top-left', width: 0.25, height: 0.4, geo: { fit: ['93'] }, marks: mark }]);
+            expect(await shown()).toBe('visible');
+            await run(() => window.chart.update({ state: { zoom: { scale: 3, center: [0.5, 0.5] } } }));
+            await wait(300);
+            expect(await shown()).toBe(over);
+        }
+    }, 30000);
+
+    // (not of the zoom, but it needs a browser: in jsdom the names of the
+    // inputs do not hide the properties of a form)
+    test('the html of a definition: the names of the inputs of a form hide nothing from the cleaner', async () => {
+        for (const name of ['childNodes', 'attributes', 'nodeType', 'localName', 'namespaceURI', 'remove', 'replaceWith', 'parentNode', 'children']) {
+            const source = `<p>a</p><form><input name="${name}"><input name="${name}"><b onclick="x">Quelle</b><img src="x" onerror="window.pwned = true"><a href="javascript:x">b</a><style>p { color: red }</style></form>`;
+            await run(more => window.show({}, more), { source });
+            await wait(30);
+            expect(await run(() => {
+                const el = document.querySelector('.vis-footer-content');
+                return [el.textContent, el.querySelectorAll('form, input, img, style, [onclick], [onerror], [href]').length, window.pwned ?? false];
+            }), name).toEqual(['aQuelleb', 0, false]);
+        }
     }, 30000);
 });

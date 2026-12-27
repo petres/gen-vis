@@ -39,6 +39,8 @@ const createZoom = ({ root, svg, inner, hide, change, guard, texts }) => {
     let moving = false, timer = null, frame = null;
     // the end of the move of a button, the next click starts there
     let target = null;
+    // the section of the store of the last draw, see init
+    let section = null;
     const pointers = new Map();
     // the pointer drags the map, a click at its end selects nothing
     let dragging = false, dragged = false;
@@ -173,6 +175,9 @@ const createZoom = ({ root, svg, inner, hide, change, guard, texts }) => {
                 e.stopPropagation();
             return;
         }
+        // (the button was released outside of the map, before the pointer was captured)
+        if (e.pointerType == 'mouse' && e.buttons === 0)
+            return up(e);
         const at = pointer(e, inner);
         if (pointers.size == 1) {
             if (!dragging && (now.scale <= 1 || Math.hypot(e.clientX - p.from[0], e.clientY - p.from[1]) < least))
@@ -246,17 +251,21 @@ const createZoom = ({ root, svg, inner, hide, change, guard, texts }) => {
         init(next) {
             ctx = next;
             drawn = ctx.section ?? { scale: 1, x: 0, y: 0 };
-            // a move which goes on, e.g. a finger still on the map, else the section drawn
-            if (moving && (timer !== null || frame !== null || pointers.size > 0)) {
+            // a move which goes on, e.g. a finger still on the map, else the
+            // section drawn, also of a state the page has set meanwhile
+            const set = ctx.store.zoom !== section;
+            section = ctx.store.zoom;
+            if (set)
+                stop();
+            if (moving && !set && (timer !== null || frame !== null || pointers.size > 0)) {
                 now = within(now);
             } else {
                 moving = false;
                 now = drawn;
             }
             transform();
-            // (the maps of a chart show the same section: one has the buttons)
-            const first = root.closest('.vis')?.querySelector('.vis-zoom') ?? buttons;
-            patch(buttons, { class: 'vis-zoom', style: `top: ${ctx.margins.top + 4}px; right: ${ctx.margins.right + 4}px;${first === buttons ? '' : ' display: none;'}` });
+            // (one of the maps of a chart has the buttons, see comp/facets.js)
+            Object.assign(buttons.style, { top: `${ctx.margins.top + 4}px`, right: `${ctx.margins.right + 4}px` });
             render();
         },
         reveal(place) {

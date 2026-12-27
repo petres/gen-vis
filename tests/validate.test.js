@@ -1581,3 +1581,15 @@ describe('more mistakes the check names (review after 6.0.0)', () => {
         expect(bars({ x0: 'lo', x1: 'hi', y: 'y', stack: true })).toEqual([]);
     });
 });
+
+describe('unknown columns beside data of a file (review of 6.2)', () => {
+    test('of a filter, of a panel and of the hover', () => {
+        const rows = [{ year: 2020, value: 1 }];
+        const def = more => ({ data: 'data.csv', dims: { x: 'year', y: 'value' }, marks: { type: 'line' }, ...more });
+        const named = path => expect.stringMatching(new RegExp(`^${path.replace(/[[\].]/g, '\\$&')}: .*'yaer'.*'year'`));
+        expect(validateDef(def({ filter: { yaer: 2020 } }), rows)).toEqual([named('filter.yaer')]);
+        expect(validateDef(def({ hover: { columns: ['yaer'] } }), rows)).toEqual([named('hover.columns')]);
+        expect(validateDef(def({ marks: undefined, panels: [{ filter: { yaer: 2020 }, marks: { type: 'line' } }] }), rows)).toEqual([named('panels[0].filter.yaer')]);
+        expect(validateDef(def({ filter: { year: 2020 } }), rows)).toEqual([]);
+    });
+});

@@ -568,7 +568,7 @@ const valueFormat = locale => format => {
     };
 };
 
-const prepare = (defOrg, authored, rows, files, state, globals, { symbols = {}, ranks = {}, markTypes = builtInTypes } = {}) => {
+const prepare = (defOrg, authored, rows, files, state, globals, choices, { symbols = {}, ranks = {}, markTypes = builtInTypes } = {}) => {
     let columns = applyTransforms(rows, defOrg.transform, defOrg.globals, dateColumns(defOrg), null, files, defOrg.locale);
     addDataValues(defOrg, rows, columns, valueFormat(defOrg.locale));
     inferTypes(defOrg, rows, columns);
@@ -583,8 +583,10 @@ const prepare = (defOrg, authored, rows, files, state, globals, { symbols = {}, 
     const defaults = snapshot(prepared);
     applyState(prepared, state);
     applyGlobals(prepared, globals);
+    // the choices of the user of a reload, also of a control the page gave a value
+    applyState(prepared, { globals: choices });
     // the globals of the controls of the user are the ones of a state, see setState of store.js
-    applyResolved(prepared, defOrg, { ...resolving, transform, kept: state ? userControls(prepared).map(e => e.global) : [] });
+    applyResolved(prepared, defOrg, { ...resolving, transform, kept: state || choices ? userControls(prepared).map(e => e.global) : [] });
     transform();
     // the values of the columns of the transforms of the globals of the
     // state and the page, not of the definition, e.g. the classes of a bin,
@@ -674,7 +676,7 @@ const loadGeo = (geometries, module, prepared) => {
 // definition and the geometry of its map. The coordinate systems and the
 // geometries of all values of the controls are kept, a control can switch
 // them.
-const load = async ({ def = null, defUrl = null, data = null, state = null, globals = null, check = false, defaults: chartDefaults = null }) => {
+const load = async ({ def = null, defUrl = null, data = null, state = null, globals = null, choices = null, check = false, defaults: chartDefaults = null }) => {
     // the mark types with the defaults of their marks of the page and of the chart
     const markTypes = withMarkDefaults(builtInTypes, chartDefaults);
     const resolved = await resolveDef({ def, defUrl, data, check, markTypes });
@@ -714,7 +716,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
             defOrg = build();
         }
         const options = { symbols: symbolDefaults(chartDefaults), ranks: rankDefaults(chartDefaults), markTypes };
-        ready = prepare(defOrg, authored, rows, files, state, globals, options);
+        ready = prepare(defOrg, authored, rows, files, state, globals, choices, options);
         // a column of the data which an attribute references is a dim of it
         // (E4, see columnRefs), of every resolution, translated and prepared again
         const refs = columnRefs(ready.prepared, rows, ready.columns);
@@ -722,7 +724,7 @@ const load = async ({ def = null, defUrl = null, data = null, state = null, glob
             const typed = authored[typedOf];
             authored[typedOf] = (d, names, open) => ({ ...Object.fromEntries(refs.map(n => [n, { column: n }])), ...typed?.(d, names, open) });
             defOrg = build();
-            ready = prepare(defOrg, authored, rows, files, state, globals, options);
+            ready = prepare(defOrg, authored, rows, files, state, globals, choices, options);
         }
     } catch (error) {
         throw authoredError(error);

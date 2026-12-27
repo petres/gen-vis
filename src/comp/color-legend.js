@@ -5,6 +5,7 @@ import { formatOf } from "@/utils/def";
 import { evaluate } from "@/utils/expr";
 import { create, setAttr } from "@/utils/dom";
 import { el, patch, setText } from "@/comp/html";
+import { textWidth } from "@/utils/measure";
 import { legendSize } from "@/schema/defaults";
 
 // the gradients of the legends of a page have their own ids
@@ -51,10 +52,15 @@ const spacedTicks = (domain, position, space) => {
     return ticks.sort((a, b) => position(a) - position(b));
 };
 
-// the digits of the smallest tick, e.g. 0,02 and 0,1, without trailing zeros
+// the digits of the smallest tick, e.g. 0,02 and 0,1, without trailing zeros,
+// more until every tick is told, e.g. 1.5, the middle of a diverging domain
 const fixedFormat = (locale, ticks) => {
     const small = d3.min(ticks.filter(v => v != 0).map(Math.abs));
-    return locale.number.format(`,.${small ? d3.precisionFixed(small) : 0}~f`);
+    const [lo, hi] = d3.extent(ticks);
+    let digits = small ? d3.precisionFixed(small) : 0;
+    while (digits < 6 && ticks.some(v => Math.abs(+v.toFixed(digits) - v) > 0.005*(hi - lo || Math.abs(v))))
+        digits++;
+    return locale.number.format(`,.${digits}~f`);
 };
 
 // the format of the limits of classes: as the ticks of an axis (the
@@ -104,6 +110,8 @@ function createColorLegend(vis, legend) {
     let drawnSize = null;
     // the breadth of a vertical one, e.g. wider of long labels of classes
     let drawnBreadth = null;
+    // the space before and after a horizontal one, e.g. of a long label at its end
+    let space = [padding, padding];
     const draw = vertical => {
         drawnBreadth = null;
         const m = store.dim(legend);
@@ -122,18 +130,22 @@ function createColorLegend(vis, legend) {
             [vertical ? "y" : "x"]: vertical ? at(x + w) : x, [vertical ? "x" : "y"]: 0,
             [vertical ? "height" : "width"]: w, [vertical ? "width" : "height"]: 10, fill,
         });
+        // the labels drawn: their nodes, positions and widths
+        const labels = [];
         const label = (x, v, format, tick = true) => {
             const p = at(x);
+            const text = format(v);
+            const node = attrs => labels.push({ node: append(g, "text", { ...attrs, fill: "currentColor" }, text), p,
+                width: textWidth(text, `11px ${store.env?.fontFamily || 'sans-serif'}`) });
             const [t0, t1] = before ? [-4, 0] : [10, 14];
             if (vertical) {
                 if (tick)
                     append(g, "line", { y1: p, y2: p, x1: t0, x2: t1, stroke: "currentColor" });
-                append(g, "text", { y: p, x: before ? -6 : 16, "text-anchor": before ? "end" : "start",
-                    "dominant-baseline": "middle", fill: "currentColor" }, format(v));
+                node({ y: p, x: before ? -6 : 16, "text-anchor": before ? "end" : "start", "dominant-baseline": "middle" });
             } else {
                 if (tick)
                     append(g, "line", { x1: p, x2: p, y1: t0, y2: t1, stroke: "currentColor" });
-                append(g, "text", { x: p, y: before ? -8 : (tick ? 26 : 22), "text-anchor": "middle", fill: "currentColor" }, format(v));
+                node({ x: p, y: before ? -8 : (tick ? 26 : 22), "text-anchor": "middle" });
             }
         };
         // a gradient of `color(t)` of t from 0 to 1 along the scale
@@ -157,9 +169,10 @@ function createColorLegend(vis, legend) {
             categories.forEach((c, i) => label((i + 0.5)*w, c, String));
             g.querySelectorAll("line").forEach(line => line.remove());
         } else if (s.invertExtent) {
-            // a box per class, the limits between them
-            const colors = s.range();
-            const limits = colors.slice(1).map(c => s.invertExtent(c)[0]);
+            // a box per class, the limits between them (not of its color,
+            // which can be the one of another class)
+            const limits = (s.quantiles ?? s.thresholds ?? s.domain)().slice(0, s.range().length - 1);
+            const colors = s.range().slice(0, limits.length + 1);
             // (the limits of a threshold scale are given, the ones of
             // quantize and quantile scales computed)
             const format = given || limits.length == 0 ? formatter(limits) : limitFormat(store.locale, limits, !s.quantiles && !s.thresholds);
@@ -213,6 +226,27 @@ function createColorLegend(vis, legend) {
             ticks.forEach(v => label(x(v), v, format));
         }
         drawnSize = width;
+        // the space of the labels as they are measured, e.g. of 8,000,000
+        const widest = Math.ceil(Math.max(0, ...labels.map(l => l.width)));
+        space = [padding, padding];
+        if (vertical && before && widest + 10 > (drawnBreadth ?? 0) - 14 && widest + 10 > along) {
+            g.setAttribute('transform', `translate(${widest + 10}, ${padding})`);
+            drawnBreadth = widest + 24;
+        } else if (vertical && !before)
+            drawnBreadth = Math.max(drawnBreadth ?? 64, 2 + 16 + widest + 4);
+        else if (!vertical && labels.length) {
+            // the labels which overlap are thinned, as the ones of an axis
+            const sorted = labels.sort((a, b) => a.p - b.p);
+            const fits = n => sorted.filter((l, i) => i % n == 0).every((l, i, all) => i == 0 || l.p - all[i - 1].p >= (l.width + all[i - 1].width)/2 + 2);
+            let every = 1;
+            while (every < sorted.length && !fits(every))
+                every++;
+            sorted.forEach((l, i) => i % every && l.node.remove());
+            const shown = sorted.filter((l, i) => i % every == 0);
+            space = [Math.max(padding, ...shown.map(l => Math.ceil(l.width/2 - l.p))), Math.max(padding, ...shown.map(l => Math.ceil(l.p + l.width/2 - width)))];
+            if (space[0] > padding)
+                g.setAttribute('transform', `translate(${space[0]}, ${before ? 20 : 2})`);
+        }
     };
 
     // the parts of the legend, the title, the image and the missing values
@@ -223,7 +257,7 @@ function createColorLegend(vis, legend) {
         setText(title, name);
         patch(scaleBox, { class: 'vis-color-scale', style: vertical ? { flexDirection: 'column' } : null });
         const length = drawnSize ?? size();
-        patch(svg, { role: 'img', 'aria-label': name || undefined, width: vertical ? drawnBreadth ?? 64 : length + 2*padding, height: vertical ? length + 2*padding : 34 });
+        patch(svg, { role: 'img', 'aria-label': name || undefined, width: vertical ? drawnBreadth ?? 64 : length + space[0] + space[1], height: vertical ? length + 2*padding : 34 });
         // the regions without a value, e.g. the color of geo:base
         const missing = options().missing;
         if (missing) {

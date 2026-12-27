@@ -12,7 +12,7 @@ import { inferTypes } from "@/utils/data";
 import { escapeHtml } from "@/utils/values";
 import { markTypes } from "@/marks";
 import { panelCoord } from "@/marks/names";
-import { applyGlobals, applyState, copyOf, diffState, shownIn, shownOf, snapshot, userControls, withShown, zoomOf } from "@/utils/state";
+import { applyGlobals, applyState, choicesOf, copyOf, diffState, shownIn, shownOf, snapshot, userControls, withShown, zoomOf } from "@/utils/state";
 import { getLocale } from "@/utils/locale";
 import { evaluate, formatter, isOperator, refNames } from "@/utils/expr";
 import { formatExpression } from "@/utils/expr-parse";
@@ -374,9 +374,13 @@ class Store {
     // keys, e.g. of a click on an entry of its legend
     show(n, keys) { this.shown = withShown(this.shown, n, keys) }
 
+    // the values of the controls of the user, see choicesOf of utils/state.js
+    get choices() { return this.def ? choicesOf(this.def) : null }
+
     // replaces the state of the loaded visualisation, null for the defaults,
-    // the globals of the page are kept
-    setState(state) {
+    // the globals of the page are kept, but for the `choices` of the user (of
+    // a reload, see comp/app.js)
+    setState(state, choices = null) {
         // the state has the globals of the controls of the user, the
         // globals of their entries do not change them, see entryGlobals of
         // utils/def.js
@@ -384,6 +388,7 @@ class Store {
             applyState(def, this.defaults);
             applyState(def, state);
             applyGlobals(def, this.globals);
+            applyState(def, { globals: choices });
         });
         // the entries of the legends are the ones of the definition and of the state, not the ones before
         this.shown = shownOf(this.def, state?.visible);
