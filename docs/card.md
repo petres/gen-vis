@@ -3,7 +3,10 @@
 The main keys of a definition with the first sentence of their texts. All keys with their types and
 defaults: [reference.md](https://github.com/petres/gen-vis/blob/main/docs/reference.md); the language with examples: [definition.md](https://github.com/petres/gen-vis/blob/main/docs/definition.md).
 Values can be expressions: `"=@innerWidth * 0.5"`, `"@globals.year"`, `"=match(@kind, {...}, ...)"`.
-The keys of a mark are the ones of its type, e.g. channels of the row (`"stroke": "@color"`, `"r": 3`, `"opacity": 0.5`),
+A dim by its name is its value on its scale, `"@dim"` the raw value of the row: `"fill": "share"` and `"r": "pop"` are a color and
+a radius, `"fill": "@share"` and `"r": "@pop"` the number itself, no color. `"@color"` is the color of the category (`by`).
+A number at a channel is a value (`"y": 100`), a text is a dim; a date or a category is `"x": "=literal('2023-01-01')"`.
+The keys of a mark are the ones of its type, e.g. `"stroke-width": 2`, `"r": 3`, `"opacity": 0.5`,
 any other svg attribute is one of its `"props"` (`"props": { "dominant-baseline": "middle" }`);
 a dim's categories have props (`"categories": { "AT": { "name": "Austria", "color": "#1E4F77" } }`).
 Texts in several languages are objects of language tags, e.g. `"title": { "de": "Bevölkerung", "en": "Population" }`.
@@ -65,14 +68,14 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `zero`: The domain taken from the data includes 0
 - `nice`: Rounds the ends of the domain taken from the data, e.g. 0.951 to 1
 - `reverse`: The range of the scale in the other direction, e.g. the largest value at the bottom
-- `order`: `ascending`, `descending`, `rows`
-- `categories`: The categories by their key (the value of the column) and their props, e.g. colors, in the order of the legend, the facets and the stacks, a text is the color
-- `fromData`: `rows`, `ascending`
+- `order`: `"ascending"`, `"descending"` (by the name or the number of the category), `"rows"`, a list of keys, or by the values of a dim, e.g. bars by their length: `{ "by": "x", "descending": true }`
+- `categories`: The categories by their key (the value of the column) and their props, a text is the color, in the order of the legend, the facets and the stacks
+- `fromData`: the values which are not in `categories`: `"rows"` (default) or `"ascending"` after them, false none
 - `scheme`: The colors of the categories in their order as the prop color, a d3 scheme, e.g. Tableau10
 
 ## `dims.<name>.scale`
 
-- `type`: By default linear for a numeric dim, time for a date one, band (bars) or point for a categorical position and ordinal for other categorical ones: `band`, `diverging`, `divergingLog`, `divergingPow`, `divergingSqrt`, `divergingSymlog`, `identity`, `linear`, `log`, `ordinal`, `point`, `pow`, `quantile`, `quantize`, `radial`, `sequential`, `sequentialLog`, `sequentialPow`, `sequentialQuantile`, `sequentialSqrt`, `sequentialSymlog`, `sqrt`, `symlog`, `threshold`, `time`, `utc`
+- `type`: By default `linear` (numbers), `time` (dates), `band` (bars) or `point` of the categories of a position, `ordinal` of others; also `log`, `sqrt`, `pow`, `symlog`, `utc`, `sequential` and `diverging` (colors of numbers, also `sequentialLog`, ...), `threshold`, `quantile`, `quantize` (classes), `radial`, `identity`
 - `range`: By default the width or height of the plot, e.g. colors, references to the sizes of the coordinate system, e.g. "@radius"
 - `scheme`: The colors of the range, a d3 scheme, e.g. Blues or Tableau10
 - `interpolator`: The colors of a sequential or diverging scale, a d3 interpolator, e.g. Blues, Viridis or RdYlGn
@@ -84,7 +87,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `format`: A d3 number or time format, or an expression of the value (the name of the dim), e.g. "=format(@y / 1000, ',.0f')" of an axis in thousands
 - `ticks`: The number of the ticks, null for the ones of tickSpacing, e.g. of a parent
 - `grid`: Lines at the ticks
-- `rotate`: The angle of the labels in degrees, positive counterclockwise, negative clockwise, also an expression of the names of the facet, e.g. "=@innerWidth < 400 ? 45 : 0"
+- `rotate`: The angle of the labels in degrees, positive counterclockwise, e.g. "=@innerWidth < 400 ? 45 : 0"
 
 ## `dims.<name>.legend`
 
@@ -94,26 +97,31 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 
 ## `marks[]`
 
-- `type`: The type of the mark, line, area, bar, rule, rect, tick, point, label, text or cell of cartesian charts, arc and rule of polar ones, base, region, mesh of maps, with the default attributes of the type, a definition writes only the ones which differ; also `circle` (svg elements) or a full name, e.g. `polar:line`, `svg:circle`
+- `type`: `line`, `area`, `bar`, `rule`, `rect`, `tick` (a short rule), `point`, `label` (a text beside its position), `text`, `cell` (of a heatmap); polar: `line`, `area`, `arc`, `point`, `text`, `rule`; maps: `base`, `region`, `mesh`, `point`, `text`; or an svg element, e.g. `svg:circle`
 - `by`: The rows are grouped by this dim or these dims, e.g. a line per category, the props of their categories are known to the attributes (@color, @name, ...)
 - `x`: The dim of the horizontal position (x by default)
 - `y`: The dim of the vertical position (y by default)
+- `x0`: The start of a bar of a class (`"x0": "start", "x1": "end"` of a `bin`), an area, a rule or a rect
+- `x1`: The end of it, of a rect without one the edge of the plot
 - `y0`: The start of a bar, an area, a rule or a rect (a dim, a number on the scale of y)
 - `y1`: The end of a bar, an area or a rule, e.g. the upper edge of a band
-- `stack`: Stacks the values of the mark (bars, areas, arcs) by the groups of `by`, the first category nearest to 0 (above and below it), true all rows or the condition of the rows which are stacked, the others have their own value as start and end
+- `fill`: A color, `"@color"`, or a dim: `"fill": "share"` the color of its scale, e.g. of a cell or a region
+- `r`: The radius of points in pixels, or a dim: `"r": "pop"` of a scale `{ "type": "sqrt", "range": [0, 20] }`
+- `text`: Of texts and labels: `"@country"` (a column), `"@name"` (of the category), `"@y:formatted"`, `"=format(@y, ',.0f')"`
+- `stack`: Stacks the values (bars, areas, arcs) by the groups of `by`, the first category nearest to 0
 - `dodge`: Bars: the groups of `by` (true, the first one) or of this dim beside each other in the band of their position, with `stack` a stack per slot
-- `spread`: Texts: the texts are moved apart to at least this distance in pixels (vertically, of polar charts along the radius), e.g. labels at the ends of lines
+- `spread`: Texts: moved apart to at least this distance in pixels, e.g. labels at the ends of lines
 - `orientation`: Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not: `horizontal`, `vertical`
 - `anchor`: `start`, `end`, `top`, `bottom`, `center`, `top-start`, `top-end`, `bottom-start`, `bottom-end`, `inside`
 - `filter`: The rows of the mark, an expression of the row or the values of dims, see filter of the definition
 - `curve`: `linear` (default), `monotoneX`, `natural`, `catmullRom`, `basis`, `step`, `stepBefore`, `stepAfter`, `linearClosed`, `catmullRomClosed`, `basisClosed`
 - `layer`: below: below the axes and grid lines, above: above the other marks, between them by default
-- `label`: Rules, rects and arcs: a label of each element, a text (a template of the globals) or its text and its position ({ "text", "position" }), e.g. "Projection" of a rect from a date on
-- `legend`: The name of the mark in the legend (a template of the globals, or in several languages), an entry with a symbol of it after the legends of the dims: a vertical line of a rule at a value of x, a horizontal one of others, a box of a rect, a bar, an area or an arc, a dot of a point
+- `label`: Rules, rects and arcs at values: a text at each element, e.g. "Projection", or `{ "text", "position": "outside" }`
+- `legend`: The name of the mark in the legend, e.g. `"Target"` of a rule at a value
 
 ## `hover`
 
-- `title`: The title, {title} is the default one, e.g. the date, the names of the nearest row (e.g. {x}, the position, or {hi}, the end of a bar of a dim hi with a hover) and the globals
+- `title`: A template of the names of the nearest row and the globals, {title} is the default one, e.g. the date
 - `row`: A row instead of the table: {land} the name of a category, {land.unit} another hover prop, {y} the formatted value, {y.value} the value, {x} the position, and the globals
 - `mode`: The rows of the nearest position of the axis (position, by default) or the row of the nearest point, e.g. of a scatter plot
 
@@ -123,7 +131,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `column`: The column of the values, a template of the globals, of a lookup the one of the keys
 - `as`: The name of the new column, by default the one of `column`, which it replaces
 - `by`: The groups of the rows of the same values of these columns, e.g. a line per category
-- `expr`: calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0"
+- `expr`: calc: the value of the row, filter: which rows are kept, of the columns and the globals, e.g. "@value / @inno * 100", "@value > 0"
 - `op`: `sum`, `mean`, `min`, `max`, `count`, `median`, `q1`, `q3`, `quantile`, `first`, `last`, `lag`, `lead`, `diff`, `pct`
 - `"type": "year"`: the year of a date
 - `"type": "align"`: the date in the year `year`
@@ -138,7 +146,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `"type": "rank"`: the rank in the group
 - `"type": "random"`: a random number of the row in `range`, the same of every draw (`seed`)
 - `"type": "lookup"`: the `value` of the row of a file of `data` of the `key`
-- `"type": "bin"`: a row per class of `edges` and group of `by` with its `start`, `end` and the number of the values of `column` in it (`as`), after the rows or instead of them (`replace`)
+- `"type": "bin"`: a row per class (`step` its width, or `edges`) and group of `by`, with its ends in the columns `start` and `end` and the number of the values of `column` in `as` (`"count"`), after the rows or instead of them (`"replace": true`)
 - `"type": "fold"`: wide to long, a row per row and column of `columns` with its name (`key`) and its value (`value`)
 - `"type": "aggregate"`: the `op` (sum, mean, median, q1, ...) of the values of the group, a column or a row per group (`rows`)
 - `"type": "window"`: the value `offset` rows before or after the row (`op` lag, lead, diff, pct) or the `op` (sum, mean, min, max, median, ...) of a window of `size` rows
@@ -146,10 +154,10 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 
 ## `panels[]`
 
-- `title`: The title of the panel, above it of panels in columns and of maps, else the header of its row (see rowHeaders of facets), a template of the globals
+- `title`: The title of the panel, a template of the globals
 - `row`: The row of the panel, from 0 at the top
 - `col`: The column of the panel, from 0 at the left
-- `height`: The share of the row of the panel of the height of the plots, a weight, 1 by default: the height of the chart less the margins of the rows is split by the weights, e.g. 2 of a row twice as high as one of 1
+- `height`: The share of its row of the height of the plots, a weight, 1 by default
 - `width`: The share of the column of the panel of the width of the plots, a weight
 - `marks`: see `marks[]`
 
@@ -157,7 +165,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 
 - `by`: The dim of the facets, or the dims of the rows and the columns of a grid
 - `cols`: The number of the columns of the facets of `by`, at least 1, 1 by default, e.g. steps of totalWidth
-- `scales`: The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and shared, row or col, or an expression of a global
+- `scales`: `"own"` (default), `"shared"`, a list of the dims which share their scale, of a grid e.g. `{ "x": "shared", "y": "row" }`
 
 ## `controls[]`
 
@@ -165,3 +173,29 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `global`: The global the control sets, the parts of the definition refer to it in expressions, e.g. "=match(@scale, {log: 'log'}, 'linear')"
 - `name`: The label of the control
 - `values`: The entries: a list of values or of { "value": ..., "name": ... }, or the values of a column of the data, e.g. { "column": "year" }
+
+## `geo`
+
+- `data`: Url of GeoJSON or TopoJSON, relative to the definition, or the GeoJSON or TopoJSON itself
+- `object`: The object of TopoJSON, the first one by default
+- `key`: The key of the features, id (default) or a property, e.g. NUTS_ID
+- `join`: The dim whose values are the keys of the features
+- `fit`: What the map shows: `"all"` features (default), `"data"` the ones with rows, or a list of keys
+- `projection`: A d3 projection, `{ "type": "mercator" }` by default, and its parameters, e.g. rotate, center, parallels
+
+```json
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "rates.csv",
+    "coord": "geo",
+    "geo": { "data": "regions.json", "key": "id", "join": "region" },
+    "dims": {
+        "region": "region",
+        "rate": { "column": "rate", "name": "Rate, %", "format": ".1f", "scale": { "type": "sequential", "interpolator": "Blues" }, "hover": {} }
+    },
+    "marks": [
+        { "type": "region", "by": "region", "fill": "rate", "stroke": "white" },
+        { "type": "text", "by": "region", "text": "@rate:formatted", "halo": true }
+    ]
+}
+```
