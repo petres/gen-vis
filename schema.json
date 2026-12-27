@@ -86,7 +86,7 @@
         },
         "width": {
             "type": "number",
-            "description": "The width of the image of the export without one given, the one of the container otherwise."
+            "description": "A fixed width of the chart in pixels, on the page and of its images; without it (usual) the chart fills the width of its element, an image is 800 wide."
         },
         "margins": { "$ref": "#/definitions/margins" },
         "coord": {
@@ -179,7 +179,7 @@
         "panels": {
             "type": "array",
             "items": { "$ref": "#/definitions/panel" },
-            "description": "Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; with facets of a dim (`facets.by`) its categories are the columns, of panels in columns the rows; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit)."
+            "description": "Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; with facets of a dim (`facets.by`) its categories are the columns, of panels in columns the rows; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. Cartesian charts and maps (each panel a map of the geometry with its own fit)."
         },
         "facets": { "$ref": "#/definitions/facets" },
         "geo": {
@@ -341,10 +341,22 @@
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
-                        "top": { "anyOf": [{ "$ref": "#/definitions/number" }, { "const": "auto" }] },
-                        "right": { "anyOf": [{ "$ref": "#/definitions/number" }, { "const": "auto" }] },
-                        "bottom": { "anyOf": [{ "$ref": "#/definitions/number" }, { "const": "auto" }] },
-                        "left": { "anyOf": [{ "$ref": "#/definitions/number" }, { "const": "auto" }] }
+                        "top": {
+                            "anyOf": [{ "$ref": "#/definitions/number" }, { "const": "auto" }],
+                            "description": "The margin at the top in pixels, or \"auto\"."
+                        },
+                        "right": {
+                            "anyOf": [{ "$ref": "#/definitions/number" }, { "const": "auto" }],
+                            "description": "The margin at the right in pixels, or \"auto\"."
+                        },
+                        "bottom": {
+                            "anyOf": [{ "$ref": "#/definitions/number" }, { "const": "auto" }],
+                            "description": "The margin at the bottom in pixels, or \"auto\"."
+                        },
+                        "left": {
+                            "anyOf": [{ "$ref": "#/definitions/number" }, { "const": "auto" }],
+                            "description": "The margin at the left in pixels, or \"auto\"."
+                        }
                     }
                 },
                 {
@@ -679,7 +691,7 @@
                         },
                         "between": {
                             "type": "boolean",
-                            "description": "Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (of a format of a coarser unit, years \"%Y\" of half years, in the middle of the unit, a tick at its start) (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle of its unit of the calendar (the one its format names: month of \"%b %y\", quarter of \"Q%q\", year of \"%Y\"; else the one of the ticks), the tick marks stay; of ticks of several units (every third month) every unit gets a tick mark, the ticks keep their labels in the middle of their units; the label of a unit only partly in the domain is in the middle of that part, if it fits."
+                            "description": "Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (of a format of a coarser unit, years \"%Y\" of half years, in the middle of the unit, a tick at its start) (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle of its unit of the calendar (the one its format names: month of \"%b %y\", quarter of \"Q%q\", year of \"%Y\"; else the one of the ticks), the tick marks stay; of ticks of several units (every third month) every unit gets a tick mark, the ticks keep their labels in the middle of their units."
                         }
                     },
                     "description": "The props of the labels of the ticks (svg attributes and text), of the props of the categories of the tick and of the categories of its row of the dims `by`, its values and the names of the facet, e.g. { \"by\": [\"level\"], \"props\": { \"font-weight\": \"@weight\", \"text\": \"@short\", \"max-width\": 300 } }, of all axes, e.g. { \"props\": { \"fill\": \"#777\", \"font-size\": 10, \"stroke-width\": 2 } } of the values of a radial axis in the background, the stroke and its width replace the halo of the labels of radial axes."
@@ -691,8 +703,8 @@
                             "type": "object",
                             "additionalProperties": false,
                             "properties": {
-                                "size": { "type": "number", "minimum": 0 },
-                                "inset": { "type": "number" },
+                                "size": { "type": "number", "description": "Their length in pixels.", "minimum": 0 },
+                                "inset": { "type": "number", "description": "The pixels of their length inside the plot area." },
                                 "props": { "$ref": "#/definitions/props" }
                             }
                         }
@@ -765,9 +777,10 @@
                         "type": {
                             "if": { "type": "string", "pattern": "^=" },
                             "then": { "type": "string", "pattern": "^=" },
-                            "else": { "enum": ["line", "rect", "circle", "auto"] }
+                            "else": { "enum": ["line", "rect", "circle", "auto"] },
+                            "description": "The shape of the symbol, auto the one of the marks of the category."
                         },
-                        "size": { "type": "number" },
+                        "size": { "type": "number", "description": "The width and the height of the box in pixels." },
                         "width": {
                             "type": "number",
                             "description": "The width of the box, size by default, e.g. a longer line of a dash."
@@ -789,9 +802,9 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
-                "size": { "type": "number" },
-                "width": { "type": "number" },
-                "height": { "type": "number" },
+                "size": { "type": "number", "description": "The width and the height of the box in pixels." },
+                "width": { "type": "number", "description": "The width of the box, size by default." },
+                "height": { "type": "number", "description": "The height of the box, size by default." },
                 "elements": {
                     "type": "array",
                     "items": {
@@ -802,7 +815,8 @@
                             "props": { "$ref": "#/definitions/props" }
                         },
                         "required": ["type"]
-                    }
+                    },
+                    "description": "The svg elements of the symbol, in their order."
                 }
             }
         },
@@ -896,7 +910,11 @@
                     "type": "string",
                     "description": "The color of the category, the fill and stroke of its marks by default."
                 },
-                "visible": { "type": "boolean", "default": true },
+                "visible": {
+                    "type": "boolean",
+                    "description": "false: hidden at the start, the legend shows it.",
+                    "default": true
+                },
                 "legend": {
                     "type": "boolean",
                     "description": "false: the category has no entry in the legend, it stays visible, e.g. headers.",
@@ -961,7 +979,7 @@
                     "if": { "type": "string", "pattern": "^=" },
                     "then": { "type": "string", "pattern": "^=" },
                     "else": { "enum": ["numeric", "date", "categorical"] },
-                    "description": "Without a type it follows from the other parts (categories or a band, point or ordinal scale are categorical, a time or utc scale date, other scales numeric, a dim of the facets categorical, not one only used as `by` of a mark) or from the values of the column: numbers numeric, dates date, otherwise categorical (a column without values, e.g. of empty data, date of a time format of the dim, its axis or its hover, numeric of the parts of numbers, otherwise categorical). The usual texts of missing values, e.g. NA, NaN, n/a, -, . or :, are missing values; other texts among numbers are missing values with a warning if the dim has parts of numbers (a number format, a domain or include of numbers, zero, nice, pad, an open domain) or if more than half of the values are numbers and the texts have digits, e.g. 1,234 or <5. Missing and invalid numeric and date values are null, dates are timestamps or strings, a date without a time zone, e.g. 2024-06-01 or 01.06.2024 13:00, is the one of the time zone of the scale, local or UTC (utc). Categorical values are strings of every format of the data, e.g. \"2004\" of the number 2004 of JSON or parquet."
+                    "description": "Without a type it follows from the other parts (categories or a band, point or ordinal scale are categorical, a time or utc scale date, other scales numeric, a dim of the facets categorical, not one only used as `by` of a mark) or from the values of the column: numbers numeric, dates date, otherwise categorical. The usual texts of missing values, e.g. NA, NaN, n/a, -, . or :, are missing values; other texts among numbers are missing values with a warning if the dim has parts of numbers (a number format, a domain or include of numbers, zero, nice, pad, an open domain) or if more than half of the values are numbers and the texts have digits, e.g. 1,234 or <5. Missing and invalid numeric and date values are null, dates are timestamps or strings, a date without a time zone, e.g. 2024-06-01 or 01.06.2024 13:00, is the one of the time zone of the scale, local or UTC (utc). Categorical values are strings of every format of the data, e.g. \"2004\" of the number 2004 of JSON or parquet."
                 },
                 "format": {
                     "if": { "type": "string" },
@@ -971,22 +989,24 @@
                 },
                 "parse": {
                     "type": "string",
-                    "description": "The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or of a rule at a date, are read as usual (2024-06-01)."
+                    "description": "The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or of a rule at a date, are read as usual (2024-06-01)."
                 },
                 "interval": {
                     "type": "string",
                     "pattern": "^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$",
-                    "description": "Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. \"6 months\": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and the values of the definition stay at their dates, e.g. a rule at a date (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats)."
+                    "description": "Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. \"6 months\": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and the values of the definition stay at their dates, e.g. a rule at a date; the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats)."
                 },
                 "scale": {
                     "if": { "type": "object" },
                     "then": { "$ref": "#/definitions/scale" },
-                    "else": { "$ref": "#/definitions/removed" }
+                    "else": { "$ref": "#/definitions/removed" },
+                    "description": "The scale of the dim, null or false removes the one of a parent."
                 },
                 "axis": {
                     "if": { "type": "object" },
                     "then": { "$ref": "#/definitions/axis" },
-                    "else": { "$ref": "#/definitions/switch" }
+                    "else": { "$ref": "#/definitions/switch" },
+                    "description": "The axis of the dim, by default of x and y, false (or null) none."
                 },
                 "legend": {
                     "if": { "type": "object" },
@@ -997,7 +1017,8 @@
                 "hover": {
                     "if": { "type": "object" },
                     "then": { "$ref": "#/definitions/dimHover" },
-                    "else": { "$ref": "#/definitions/switch" }
+                    "else": { "$ref": "#/definitions/switch" },
+                    "description": "The dim in the hover, true or {} with its defaults, false (or null) not."
                 },
                 "domain": {
                     "anyOf": [
@@ -1581,7 +1602,8 @@
                             "description": "Texts: a label per group inside the band of its categories of an area mark, at the place of the most room over the width of the text, at the positions of its rows (e.g. a filter of x).",
                             "required": ["in"]
                         }
-                    ]
+                    ],
+                    "description": "The place of texts: of maps the pole or the centroid of the feature, of others inside the bands of an area mark ({ \"in\": its id })."
                 },
                 "fit": {
                     "type": "boolean",
