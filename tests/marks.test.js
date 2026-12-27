@@ -472,6 +472,7 @@ describe('dodged rules and points', () => {
             marks: [{ type: 'bar', by: 'c', dodge: true }, { type: 'rule', by: 'c', dodge: true, y: 'y', x0: 'lo', x1: 'hi' }],
         };
         const el = await mount({ def, data: rows });
+        expect(rects(el)).toHaveLength(2);
         rects(el).forEach(b => {
             const rule = lines(el).find(l => l[itemOf][rowOf] === b[itemOf][rowOf]);
             expect(Math.abs(num(rule, 'y1') - (num(b, 'y') + num(b, 'height')/2))).toBeLessThanOrEqual(0.5);
@@ -753,6 +754,8 @@ describe('lines and areas of a band scale', () => {
         const def = { dims: { y: { column: 'k', type: 'categorical' }, x: 'v' }, marks: [{ type: 'bar' }, { type: 'line' }] };
         const el = await mount({ def, data });
         const mid = centers(el).map(c => c[1]);
+        expect(mid).toHaveLength(3);
+        expect(paths(el)[0]).toHaveLength(3);
         paths(el)[0].forEach((p, i) => expect(p[1]).toBeCloseTo(mid[i], 2));
     });
 
@@ -760,6 +763,8 @@ describe('lines and areas of a band scale', () => {
         const def = { dims: { x: { column: 'k', type: 'categorical' }, y: 'v' }, marks: [{ type: 'line' }, { type: 'point' }] };
         const el = await mount({ def, data });
         const points = [...el.querySelectorAll('g.vis-mark circle')].map(c => num(c, 'cx'));
+        expect(points).toHaveLength(3);
+        expect(paths(el)[0]).toHaveLength(3);
         paths(el)[0].forEach((p, i) => expect(p[0]).toBeCloseTo(points[i], 2));
     });
 });
