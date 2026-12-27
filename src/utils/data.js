@@ -78,10 +78,14 @@ const rowsOf = (rows, warn) => {
  * (it would be the prototype of its rows), `warn(message)` tells of it.
  */
 const delimited = (text, delimiter, warn) => {
+    // the lines with more cells than the header, e.g. of a decimal comma
+    let longer = 0;
+    let first = null;
     // the names of the columns and their places in a line
     let names = [];
     let at = [];
     let header = false;
+    let cells = 0;
     // (the rows are made line by line, not of a list of all lines)
     const rows = (formats[delimiter] ??= d3.dsvFormat(delimiter)).parseRows(text, line => {
         // a blank line is no row and no header, e.g. the ones at the end of a file
@@ -89,6 +93,7 @@ const delimited = (text, delimiter, warn) => {
             return null;
         if (!header) {
             header = true;
+            cells = line.length;
             if (line.includes('__proto__'))
                 warn?.(`the column '__proto__' is left out, it is no name of a column`);
             const places = line.map((name, i) => [name, i]).filter(([name]) => name !== '__proto__');
@@ -99,8 +104,15 @@ const delimited = (text, delimiter, warn) => {
         const row = {};
         for (let j = 0; j < names.length; j++)
             row[names[j]] = line[at[j]] || '';
+        if (line.length > cells && line.slice(cells).some(v => v.trim() !== '')) {
+            longer++;
+            first ??= line;
+        }
         return row;
     });
+    if (longer > 0)
+        warn?.(`${longer == 1 ? 'a line has' : `${longer} lines have`} more values than the header has columns (${cells}), the ones beyond it are left out, e.g. ${JSON.stringify(first.join(delimiter).slice(0, 80))}`
+            + `${delimiter == ',' ? '; a value with a comma needs quotes, e.g. "1,5"' : ''}`);
     rows.columns = names;
     return rows;
 };
@@ -352,7 +364,7 @@ const toDate = (v, utc = false) => {
         t = yearNumber(Number(v)) ? wallTime(utc, Number(v)) : Number(v);
     else
         t = textTime(String(v).trim(), utc);
-    return isNaN(t) ? null : t;
+    return Number.isFinite(t) ? t : null;
 };
 // the number of the two digits of a text at i, NaN of other characters
 const twoDigits = (text, i) => {
@@ -631,6 +643,16 @@ class PreparedRow {
 const rawOf = PreparedRow.raw;
 const rawIndexOf = PreparedRow.index;
 
+// the values a dim cannot use (see convertColumn) of the rows which the
+// transforms `filter` keep, e.g. not the text of a row "Total"
+const keptOdd = (data, def, n, columns) => {
+    const value = columnValues(data, columns, def.dims[n].column);
+    const odd = new Map();
+    const convert = checked(n, def.dims[n], columnConverter(def, n, columns), odd);
+    columns.kept.forEach(i => convert(value(i)));
+    return odd.get(n);
+};
+
 // maps the parsed rows to the dims, e.g. column `share` to `y`, also the
 // columns of transforms; `odd` collects the values the dims cannot use,
 // see oddValues
@@ -638,7 +660,11 @@ const prepareData = (data, def, columns = null, odd = null) => {
     const dims = Object.keys(def.dims).map(n => ({ name: n, ...convertedColumn(data, def, n, columns) }));
     // (in the order of their first rows, as of a conversion row by row)
     if (odd)
-        dims.filter(c => c.odd).sort((a, b) => a.first - b.first).forEach(c => odd.set(c.name, c.odd));
+        dims.filter(c => c.odd).sort((a, b) => a.first - b.first).forEach(c => {
+            const found = columns?.kept ? keptOdd(data, def, c.name, columns) : c.odd;
+            if (found)
+                odd.set(c.name, found);
+        });
     return sourceRows(data, columns).map((d, i) => {
         const e = new PreparedRow(d, i);
         for (const c of dims)
@@ -1254,6 +1280,8 @@ const absent = v => missing(v) || missingToken(v);
  * (Prognose)" among "2023", "2024", e.g. the categories of a legend. `value(i)` is the one of the row i of `n` rows
  * (or `values` an array).
  */
+// (infinite numbers, e.g. of parquet, are missing values too, see toNumber)
+const none = v => absent(v) || v === Infinity || v === -Infinity;
 const inferType = (values, n = values.length, hint = undefined) => {
     const at = typeof values == 'function' ? values : i => values[i];
     // (the times of the texts, of the rows of the dims afterwards, see dateReader)
@@ -1267,7 +1295,7 @@ const inferType = (values, n = values.length, hint = undefined) => {
         const checked = new Set();
         for (let j = 0; j < n; j++) {
             const v = at(j);
-            if (checked.has(v) || absent(v))
+            if (checked.has(v) || none(v))
                 continue;
             checked.add(v);
             if (!(typeof v == 'string' || yearNumber(v)) || (date ??= dateReader())(v) === null)
@@ -1288,7 +1316,7 @@ const inferType = (values, n = values.length, hint = undefined) => {
         // compared with them)
         if (toNumber(v) !== null)
             present = true;
-        else if (!absent(v))
+        else if (!none(v))
             break;
     }
     if (i == n)
@@ -1298,7 +1326,7 @@ const inferType = (values, n = values.length, hint = undefined) => {
     let dates = true;
     for (let j = 0; j < n && dates; j++) {
         const v = at(j);
-        if (date(v) === null && !absent(v))
+        if (date(v) === null && !none(v))
             dates = false;
     }
     if (dates)
@@ -1314,7 +1342,7 @@ const inferType = (values, n = values.length, hint = undefined) => {
         if (j == 0 || v !== before) {
             before = v;
             wasNumber = toNumber(v) !== null;
-            if (!wasNumber && absent(v)) {
+            if (!wasNumber && none(v)) {
                 wasNumber = null;
                 continue;
             }
@@ -1379,17 +1407,28 @@ const inferTypes = (def, rows, columns = null, known = () => true) => {
         const unknown = !types.has(key) && !columns?.has(column) && nowhere(sourceRows(rows, columns), column);
         if (!types.has(key) && !unknown)
             types.set(key, inferType(columnValues(rows, columns, column), sourceRows(rows, columns).length, hint));
+        let type = types.get(key);
+        // the rows a transform `filter` left out are none of the values, e.g.
+        // a row "Total" among years: the numbers or dates of the others
+        if (type == 'categorical' && columns?.kept && hint === undefined) {
+            const value = columnValues(rows, columns, column);
+            type = inferType(i => value(columns.kept[i]), columns.kept.length) ?? type;
+        }
+        // the text of a date is a text, also one which could be read as a date
+        // again, e.g. "01.06.2024" of the format "%d.%m.%Y"
+        if (type == 'date' && hint === undefined && columns?.texts?.has(column))
+            type = 'categorical';
         // a dim on the scale of another one without values of its own, e.g.
         // of a column of the rows of a mark only (the ends of an arrow), has
         // the type of that one (below), so the values of the rows are
         // converted as its ones
-        if (types.get(key) === undefined && typeof m.scale?.of == 'string' && isObject(def.dims?.[m.scale.of])) {
+        if (type === undefined && typeof m.scale?.of == 'string' && isObject(def.dims?.[m.scale.of])) {
             ofScale.push(m);
             return;
         }
         if (unknown)
             return;
-        m.type = types.get(key) ?? typeWithout(m, hint);
+        m.type = type ?? typeWithout(m, hint);
     };
     const ofScale = [];
     Object.values(def.dims ?? {}).forEach(infer);

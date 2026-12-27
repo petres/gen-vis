@@ -11,7 +11,7 @@ import { madeBy, rowColumns } from "@/utils/transform-descriptors";
 import { regressionMethods, replacesRows, transformOps, windowOps, transformMin, transformSeed, transformScale, transformOffset, transformYear, transformMethod, transformDegree } from "@/utils/transform-details";
 import { getLocale } from "@/utils/locale";
 import { timeFormat } from "@/utils/formats";
-import { fail } from "@/utils/messages";
+import { fail, suggest } from "@/utils/messages";
 
 /**
  * The transforms of a definition compute columns of the data in the browser,
@@ -66,10 +66,9 @@ const groupsOf = (n, get, by, order, utc, parsed) => {
         const values = Array.from({ length: n }, (_, i) => get(i, order));
         const value = comparable(values, utc, parsed);
         const keys = values.map(value);
-        const rank = v => v === null ? Infinity : v;
         groups.forEach(g => g.sort((a, b) => {
-            const [x, y] = [rank(keys[a]), rank(keys[b])];
-            return x < y ? -1 : (x > y ? 1 : a - b);
+            const [x, y] = [keys[a], keys[b]];
+            return x === null || y === null ? (x === null) - (y === null) || a - b : x < y ? -1 : (x > y ? 1 : a - b);
         }));
     }
     return [...groups.values()];
@@ -104,6 +103,9 @@ const sumOf = values => values.reduce((s, v) => s.add(v), new Sum()).value;
 // 0 and 1, interpolated between the two nearest values as the median, the
 // R-7 rule of d3-array, Excel and R) or the first or the last one, none of
 // no numbers
+// (of a column of texts or dates, `others`, the count, the first, the last,
+// the least and the largest one are of these values, as they are, see
+// groupValues; the other ones have none)
 const aggregateOps = transformOps.aggregate;
 const checkOp = t => {
     const ops = [t.op].flat();
@@ -130,7 +132,11 @@ const probabilityOf = (op, t) => {
         throw new Error(`${t?.type ?? 'aggregate'}: the quantile needs 'p', a number from 0 to 1, e.g. 0.9`);
     return p;
 };
-const aggregateOf = (op, values, t) => {
+const aggregateOf = (op, values, t, others = null) => {
+    if (others && ['count', 'min', 'max', 'first', 'last'].includes(op))
+        return op == 'count' ? others.length : others.length == 0 ? null
+            : op == 'first' ? others[0].value : op == 'last' ? others.at(-1).value
+            : others.reduce((a, b) => (op == 'min' ? b.at < a.at : b.at > a.at) ? b : a).value;
     if (op == 'count')
         return values.length;
     if (Object.hasOwn(quantiles, op) || op == 'quantile') {
@@ -310,15 +316,18 @@ const transformTypes = {
     // in the group, times `scale` (100 by default), e.g. 100 in the base year
     index: (t, { n, numbers, groups, matches }) => {
         const result = new Array(n).fill(null);
+        let based = 0;
         groups.forEach(g => {
             const base = g.filter(matches).map(numbers).filter(v => v !== null);
+            based += base.length;
             const mean = base.length ? sumOf(base)/base.length : null;
             g.forEach(i => {
                 const v = numbers(i);
                 result[i] = v === null || !mean ? null : v/mean*(t.scale ?? transformScale);
             });
         });
-        return result;
+        // (a base of no row at all is a mistake, one missing in a group is not)
+        return based > 0 || n == 0 ? result : { values: result, notes: [`no row with a value of '${t.column}' is one of the base ${JSON.stringify(t.base ?? null)}, the column '${madeBy(t)[0]}' has no values`] };
     },
 
     // the mean of the values of the rows of `base` (all of them by default)
@@ -432,10 +441,14 @@ const transformTypes = {
             if (!byKey.has(k))
                 byKey.set(k, r[t.value]);
         });
-        return Array.from({ length: n }, (_, i) => {
+        const result = Array.from({ length: n }, (_, i) => {
             const v = values(i);
             return missing(v) ? null : byKey.get(String(v)) ?? null;
         });
+        // a column which no row of the file has, e.g. a typo
+        const names = columnNames(rows);
+        const unknown = rows.length == 0 ? [] : ['key', 'value'].filter(k => !names.includes(t[k]));
+        return { values: result, notes: unknown.map(k => `'${t[k]}' (${k}) is not a column of '${t.data}'${suggest(t[k], names)}, so '${madeBy(t)[0]}' has no values`) };
     },
 };
 
@@ -682,6 +695,10 @@ const foldRows = (t, { n, get, names }) => {
     const [key, value] = [t.key ?? 'key', t.value ?? 'value'];
     const others = names.filter(c => !folded.has(c));
     const notes = [];
+    // a listed column which no row has, its rows have no value
+    const unknown = n == 0 ? [] : columns.filter(c => !names.includes(c));
+    if (unknown.length > 0)
+        notes.push(`${unknown.map(c => `'${c}'`).join(', ')} ${unknown.length > 1 ? 'are not columns' : 'is not a column'} of the rows, the folded rows of ${unknown.length > 1 ? 'them' : 'it'} have no value`);
     // a column of the name of the key or the value is replaced by it
     const replaced = others.filter(c => c == key || c == value);
     if (replaced.length > 0)
@@ -696,13 +713,33 @@ const foldRows = (t, { n, get, names }) => {
     return { rows, notes };
 };
 
+// the values of the column of an aggregate of the rows `g` of a group: the
+// `numbers` and, of a column of other values, e.g. texts or dates, the
+// `present` ones with their comparable value (`at`, see comparable), null of numbers;
+// the rows of a count without a column
+const groupValues = (t, { n, values, numbers, utc, parsedDates }) => {
+    if (t.column === undefined)
+        return g => ({ numbers: g, present: null });
+    const parsed = parsedDates(t.column);
+    const all = Array.from({ length: n }, (_, i) => values(i));
+    const given = all.filter(v => !absent(v));
+    const own = g => g.map(numbers).filter(v => v !== null);
+    // (a few texts among numbers are no values, e.g. "n/a")
+    if (!parsed && given.filter(v => toNumber(v) !== null).length >= given.length/2)
+        return g => ({ numbers: own(g), present: null });
+    const value = comparable(all, utc, parsed);
+    return g => ({ numbers: own(g), present: g.map(i => ({ value: all[i], at: value(all[i]) })).filter(e => e.at !== null) });
+};
+
 // the rows of an aggregate with `rows`: a row per group, in the order of
 // their first rows, with the values of the columns `by` of the first row
 // of the group (as they are) and the aggregate (`as`, of the values in the
 // order of `order`, e.g. of `last`), without `by` one row of all rows, also
 // without rows
-const aggregateRows = (t, { n, get, numbers, groups }) => {
+const aggregateRows = (t, context) => {
+    const { n, get, groups } = context;
     checkOp(t);
+    const valuesOf = groupValues(t, context);
     const by = [t.by ?? []].flat();
     const all = n == 0 && by.length == 0 ? [[]] : groups;
     const ops = [t.op].flat();
@@ -710,8 +747,8 @@ const aggregateRows = (t, { n, get, numbers, groups }) => {
     const rows = all.map(g => {
         const first = g.reduce((a, b) => Math.min(a, b), Infinity);
         const keys = Object.fromEntries(by.map(c => [c, get(first, c) ?? null]));
-        const values = t.column === undefined ? g : g.map(numbers).filter(v => v !== null);
-        return { ...keys, ...Object.fromEntries(ops.map((op, j) => [names[j], aggregateOf(op, values, t)])) };
+        const { numbers, present } = valuesOf(g);
+        return { ...keys, ...Object.fromEntries(ops.map((op, j) => [names[j], aggregateOf(op, numbers, t, present)])) };
     });
     // the aggregate replaces a column of the groups of its name
     const notes = names.filter(as => by.includes(as)).map(as => `the aggregate '${as}' replaces the column '${as}' of 'by', see 'as'`);
@@ -762,15 +799,17 @@ const windowOf = (t, context) => {
 // group, e.g. the total of a country of all years; with `rows` a row per
 // group instead, see aggregateRows; of a list of ops a column of each
 // (`columns`, the names and the values)
-const aggregateOfGroups = (t, { n, numbers, groups }) => {
+const aggregateOfGroups = (t, context) => {
+    const { n, groups } = context;
     checkOp(t);
+    const valuesOf = groupValues(t, context);
     const ops = [t.op].flat();
     const results = ops.map(() => new Array(n).fill(null));
     groups.forEach(g => {
         // (of a count without a column the rows)
-        const values = t.column === undefined ? g : g.map(numbers).filter(v => v !== null);
+        const { numbers, present } = valuesOf(g);
         ops.forEach((op, j) => {
-            const value = aggregateOf(op, values, t);
+            const value = aggregateOf(op, numbers, t, present);
             g.forEach(i => results[j][i] = value);
         });
     });
@@ -818,13 +857,15 @@ const timeLocale = locale => formatsOf(locale).time;
 // utils/expr.js) in the locale of the chart: a number format of numbers (also
 // the texts of numbers of CSV), a time format of dates, of a column of a
 // dim on a UTC scale (`isUtc(column)`) in UTC, other values as they are
-const formatterOf = (locale, isUtc) => (format, column) => {
+const formatterOf = (locale, isUtc, dates) => (format, column) => {
     const { time, number } = formatsOf(locale);
     const dated = timeFormat.test(format);
     const utc = dated && isUtc(column);
+    // (of a column of a dim of a time format, `parse`, as the transform `format`)
+    const read = (dated && dates(column)) || (v => toDate(v, utc));
     const f = !dated ? number.format(format) : (utc ? time.utcFormat : time.format)(format);
     return v => {
-        const value = dated ? toDate(v, utc) : toNumber(v);
+        const value = dated ? read(v) : toNumber(v);
         return value === null ? String(v) : f(dated ? new Date(value) : value);
     };
 };
@@ -934,7 +975,7 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
         });
         // an expression of the row, its names are the columns of the row and
         // the globals (`globals.<name>` of no global has no value)
-        const formats = formatterOf(locale, c => inUtc || dates.get(c)?.utc);
+        const formats = formatterOf(locale, c => inUtc || dates.get(c)?.utc, parsedDates);
         const expr = raw => bind(raw, name => {
             if (typeof name == 'symbol')
                 return name === formatter ? () => formats : undefined;
@@ -995,7 +1036,8 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
             continue;
         }
         // the columns of the transform, of an aggregate of several ops one per op
-        const added = result.columns ?? [[madeBy(t)[0], result]];
+        (result.notes ?? []).forEach(note => notes.push(`transform[${k}] (${t.type}): ${note}`));
+        const added = result.columns ?? [[madeBy(t)[0], Array.isArray(result) ? result : result.values]];
         added.forEach(([name, values]) => {
             // the values of all rows, none of the ones of the filters before
             const all = index ? new Array(base.length).fill(null) : values;
@@ -1008,5 +1050,7 @@ const applyTransforms = (rows, transforms = [], globals = {}, dates = new Map(),
     }
     columns.rows = base === rows ? null : base;
     columns.notes = notes;
+    // the columns of the texts of dates, see inferTypes of utils/data.js
+    columns.texts = new Set(list.filter(({ t }) => t.type == 'format').flatMap(({ t }) => madeBy(t)));
     return columns;
 };

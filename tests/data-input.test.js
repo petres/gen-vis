@@ -613,3 +613,53 @@ describe('how the numbers of CSV are written (dataFormat) (review of 5.2)', () =
         expect(validateDef({ ...def, dataFormat: { thousands: 1 } })).toEqual([expect.stringContaining('dataFormat.thousands')]);
     });
 });
+
+describe('types and formulas (review of 6.2)', () => {
+    beforeAll(loadTransforms);
+    const lines = el => [...el.querySelectorAll('.vis-mark path')].map(p => p.getAttribute('d'));
+    const texts = el => [...el.querySelectorAll('.vis-mark text')].map(t => t.textContent);
+    const ticks = el => [...el.querySelectorAll('.vis-axis .tick text')].map(t => t.textContent);
+
+    test('the formula of a calc without =', async () => {
+        const of = expr => mount({ def: { transform: { type: 'calc', expr, as: 'z' }, dims: { x: 'x', y: 'y', z: 'z' }, marks: { type: 'text', text: '@z' } }, data: 'x,y\n1,30\n2,60' });
+        expect(texts(await of('100 - @y'))).toEqual(['70', '40']);
+        expect(texts(await of('(@x + @y) / 2'))).toEqual(['15.5', '31']);
+        // a text without a column is the text
+        expect(texts(await of('a@b.org'))).toEqual(['a@b.org', 'a@b.org']);
+        expect(texts(await of('Total'))).toEqual(['Total', 'Total']);
+        expect((await of('sqt(@y)')).textContent).toMatch(/transform.*expr.*sqt/);
+        errors.length = 0;
+    });
+
+    test('an infinite value is a missing one, its column stays one of numbers', async () => {
+        const el = await mount({ def: { dims: { x: 'x', y: 'y' }, marks: { type: 'point' } }, data: [{ x: 1, y: 10.5 }, { x: 2, y: Infinity }, { x: 3, y: 30.5 }] });
+        expect(el.querySelectorAll('.vis-mark circle')).toHaveLength(2);
+        expect(ticks(el)).toContain('30');
+        errors.length = 0;
+    });
+
+    test('the text of a date of the transform format is a text', async () => {
+        const def = { transform: { type: 'format', column: 'date', format: '%d.%m.%Y', as: 'l' }, dims: { x: 'date', y: 'value' }, marks: [{ type: 'line' }, { type: 'text', text: '@l' }] };
+        expect(texts(await mount({ def, data: 'date,value\n2024-06-01,1\n2024-06-02,3' }))).toEqual(['01.06.2024', '02.06.2024']);
+    });
+
+    test('the type of the rows which a filter keeps', async () => {
+        const def = { width: 600, transform: { type: 'filter', expr: "@year != 'Total'" }, dims: { x: 'year', y: 'value' }, marks: { type: 'line' } };
+        const el = await mount({ def, data: 'year,value\n2010,1\n2020,2\n2021,4\nTotal,7' });
+        const xs = [...lines(el)[0].matchAll(/[ML]([\d.]+),/g)].map(m => +m[1]);
+        expect((xs[1] - xs[0])/(xs[2] - xs[1])).toBeCloseTo(10, 3);
+        // declared numeric without a warning of the row left out
+        await mount({ def: { ...def, dims: { x: { column: 'year', type: 'numeric' }, y: 'value' } }, data: 'year,value\n2010,1\n2020,2\nTotal,7' });
+        expect(errors).toEqual([]);
+    });
+
+    test('a line of CSV with more values than columns is told', async () => {
+        const warnings = [];
+        expect(await parseData('year,value\n2020,1,5\n2021,2\n2022,3,', 'csv', null, m => warnings.push(m))).toHaveLength(3);
+        expect(warnings).toEqual([`a line has more values than the header has columns (2), the ones beyond it are left out, e.g. "2020,1,5"; a value with a comma needs quotes, e.g. "1,5"`]);
+    });
+
+    test('INT96 timestamps of parquet have no time zone', async () => {
+        expect((await parseParquet(fixture('int96.parquet')))[0].t).toMatch(/^\d{4}-\d\d-\d\d(T\d\d:\d\d:\d\d(\.\d+)?)?$/);
+    });
+});

@@ -405,6 +405,7 @@ describe('validateDef', () => {
 
     test('unknown keys of controls and of their entries, other fields of entries are names of templates', () => {
         const def = base();
+        def.title = '{g}';
         def.controls = [{ type: 'radio', global: 'g', name: 'G', default: 'a', values: [
             { value: 'a', name: 'A', dims: { y: { column: 'share' } } },
             { value: 'b', name: 'B', label: 'B' },
@@ -1591,5 +1592,55 @@ describe('unknown columns beside data of a file (review of 6.2)', () => {
         expect(validateDef(def({ hover: { columns: ['yaer'] } }), rows)).toEqual([named('hover.columns')]);
         expect(validateDef(def({ marks: undefined, panels: [{ filter: { yaer: 2020 }, marks: { type: 'line' } }] }), rows)).toEqual([named('panels[0].filter.yaer')]);
         expect(validateDef(def({ filter: { year: 2020 } }), rows)).toEqual([]);
+    });
+});
+
+describe('mistakes the check did not name (review of 6.2)', () => {
+    const rows = [{ x: 2020, y: 1, land: 'A' }, { x: 2021, y: 3, land: 'B' }, { x: 2022, y: 2, land: 'A' }];
+    const def = more => ({ data: 'd.csv', dims: { x: 'x', y: 'y' }, marks: [{ type: 'line', by: 'land' }], ...more });
+
+    test('the global of a control which nothing reads', () => {
+        const controls = [{ type: 'radio', global: 'contry', values: [{ id: 'A', value: 'A' }] }];
+        const message = `controls[0].global: nothing of the definition reads the global 'contry', the control changes nothing`;
+        expect(validateDef(def({ controls }), rows)).toEqual([message]);
+        // (declared with a value it can be one of the page)
+        expect(validateDef(def({ controls, globals: { contry: 'A' } }), rows)).toEqual([]);
+        expect(validateDef(def({ controls, globals: { country: 'A' }, filter: { land: '@globals.country' } }), rows)).toEqual([`${message}, did you mean 'country'?`]);
+        for (const more of [{ title: 'In {contry}' }, { title: '{contry:name}' }, { filter: { land: '@globals.contry' } }, { height: '=if(@contry == \'A\', 200, 300)' }])
+            expect(validateDef(def({ controls, ...more }), rows)).toEqual([]);
+    });
+
+    test('the domain, include and the numbers of a mark', () => {
+        const of = (y, mark = {}) => validateDef(def({ dims: { x: 'x', y: { column: 'y', ...y } }, marks: [{ type: 'line', by: 'land', ...mark }] }), rows);
+        expect(of({ domain: ['a', 5] })).toEqual([expect.stringMatching(/^dims\.y\.domain: "a" is no number/)]);
+        expect(of({ domain: [1] })).toEqual([expect.stringMatching(/^dims\.y\.domain: the domain of a position is its two ends/)]);
+        expect(of({ include: 'abc' })).toEqual([expect.stringMatching(/^dims\.y\.include: expected a number/)]);
+        expect(of({}, { opacity: 'half' })).toEqual([expect.stringMatching(/^marks\[0\]\.opacity: 'half' is no number and no dim/)]);
+        expect(of({}, { 'stroke-width': 'thick' })).toEqual([expect.stringMatching(/^marks\[0\]\.stroke-width: 'thick' is no number and no dim/)]);
+        for (const y of [{ domain: [0, null] }, { domain: ['0', 5] }, { domain: [0, '=1 + 2'] }, { include: [0, 5] }])
+            expect(of(y)).toEqual([]);
+        for (const width of [2, '2px', '0.1em', 'inherit', 'var(--w)', '=1 + 1'])
+            expect(of({}, { 'stroke-width': width })).toEqual([]);
+    });
+
+    test('a key of a later row of JSON is a column', () => {
+        const many = Array.from({ length: 1500 }, (_, i) => i < 1200 ? { x: i, y: i % 7 } : { x: i, y: i % 7, forecast: i % 5 });
+        expect(validateDef({ data: 'd.json', dims: { x: 'x', y: 'y' }, marks: [{ type: 'line' }, { type: 'line', y: 'forecast' }] }, many)).toEqual([]);
+    });
+
+    test('a column of texts of numbers, which is one of categories', () => {
+        const of = values => validateDef(def({ marks: { type: 'line' } }), values.map((y, x) => ({ x, y })));
+        expect(of(['10,234', '950', '1,020'])).toEqual([expect.stringMatching(/^dims\.y\.type: the values of 'y' are texts, e\.g\. "10,234", so categories; "dataFormat": \{"thousands": ","\}/)]);
+        expect(of(Array.from({ length: 20 }, (_, i) => `${i}%`))).toEqual([expect.stringMatching(/^dims\.y\.type: the values of 'y' are texts, e\.g\. "0%"/)]);
+        expect(of(['10 %', '20 %'])).toEqual([]);
+    });
+
+    test('the transforms: a listed column of a fold, a base of no row, a format without a directive', () => {
+        const of = transform => validateDef(def({ transform, marks: { type: 'line' }, dims: { x: 'x', y: 'v' } }), rows);
+        expect(of({ type: 'fold', columns: ['y', 'yy'], value: 'v' })).toEqual([expect.stringMatching(/^transform\[0\]\.columns: 'yy' is not a column/)]);
+        expect(of({ type: 'index', column: 'y', base: { x: 1999 }, as: 'v' })).toEqual([expect.stringMatching(/^transform\[0\]: no row with a value of 'y' is one of the base \{"x":1999\}/)]);
+        expect(of([{ type: 'calc', expr: '@y', as: 'v' }, { type: 'format', column: 'x', format: 'abc', as: 'l' }])).toEqual([expect.stringMatching(/^transform\[1\]\.format: 'abc' has no directive/)]);
+        // the rows a filter leaves out are no texts of a numeric dim
+        expect(validateDef(def({ transform: { type: 'filter', expr: "@x != 'Total'" }, marks: { type: 'line' }, dims: { x: { column: 'x', type: 'numeric' }, y: 'y' } }), [...rows, { x: 'Total', y: 6 }])).toEqual([]);
     });
 });

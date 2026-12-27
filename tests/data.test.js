@@ -904,7 +904,7 @@ describe('the faster dates and types are the ones of before', () => {
     const missingTexts = ['na', 'n/a', 'n.a.', 'nan', 'null', 'none', '-', '--', '\u2013', '\u2014', '.', '..', '...', '\u2026', ':', '?', '#n/a', 'n.v.', 'k.a.'];
     const inferTypeBefore = (values, hint) => {
         const absent = v => v === null || v === undefined || (typeof v == 'string' && (v.trim() === '' || missingTexts.includes(v.trim().toLowerCase())))
-            || (typeof v == 'number' && isNaN(v));
+            || (typeof v == 'number' && !Number.isFinite(v));
         const present = values.filter(v => !absent(v));
         if (present.length == 0)
             return undefined;

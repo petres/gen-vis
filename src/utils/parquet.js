@@ -128,9 +128,10 @@ const f16round = v => {
 };
 
 // the columns of dates without a time and of timestamps without a time zone
-// (e.g. of pandas, polars and duckdb), the reader reads them as UTC
+// (e.g. of pandas, polars and duckdb), the reader reads them as UTC; INT96 has
+// no zone, it is one without, as pyarrow and duckdb read it
 const kindOf = e => e.converted_type == 'DATE' || e.logical_type?.type == 'DATE' ? 'date'
-    : (e.logical_type?.type == 'TIMESTAMP' && e.logical_type.isAdjustedToUTC === false ? 'local' : null);
+    : (e.logical_type?.type == 'TIMESTAMP' && e.logical_type.isAdjustedToUTC === false) || (e.type == 'INT96' && !e.logical_type) ? 'local' : null;
 
 // the digits of the fraction of a second of the columns of times of the
 // day, by their unit, e.g. 3 of milliseconds, the reader keeps the number

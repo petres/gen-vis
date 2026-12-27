@@ -863,3 +863,37 @@ describe('the sums of the transforms (review of 5.2)', () => {
         expect(bins.rows.map(r => r.count)).toEqual([1]);
     });
 });
+
+describe('values the transforms lost (review of 6.2)', () => {
+    test('aggregate: the number, the first, the last, the least and the largest one of texts and dates', () => {
+        const rows = [['A', '2024-03-01', 'x'], ['A', '2024-01-01', ''], ['B', '2023-05-01', 'y'], ['A', '2024-02-01', 'z']].map(([g, d, t]) => ({ g, d, t }));
+        const of = (column, op) => applyTransforms(rows, { type: 'aggregate', column, by: 'g', op, rows: true }).rows.map(r => op.map(o => r[o]));
+        expect(of('t', ['count', 'first', 'last', 'min', 'max', 'sum'])).toEqual([[2, 'x', 'z', 'x', 'z', null], [1, 'y', 'y', 'y', 'y', null]]);
+        expect(of('d', ['count', 'min', 'max'])).toEqual([[3, '2024-01-01', '2024-03-01'], [1, '2023-05-01', '2023-05-01']]);
+        // a text among numbers is no value
+        expect(applyTransforms([{ v: '1' }, { v: '3' }, { v: 'n/a' }, { v: '<5' }], { type: 'aggregate', column: 'v', op: ['count', 'max'], as: ['n', 'm'] }).get('n')).toEqual([2, 2, 2, 2]);
+    });
+
+    test('the order of a column of texts or numbers with missing values, which are last', () => {
+        const of = (values, by) => applyTransforms(values.map(o => ({ o, v: 1 })), { type: 'cumulative', column: 'v', order: 'o', as: 'c' }).get('c');
+        expect(of(['c', null, 'a', 'b', ''])).toEqual([3, 4, 1, 2, 5]);
+        expect(of([3, null, 1, '', 2])).toEqual([3, 4, 1, 5, 2]);
+    });
+
+    test('a column of a file or a fold which no row has, a base of no row', () => {
+        const files = new Map([['names.csv', [{ code: 'AT', name: 'Austria' }]]]);
+        const of = (t, rows = [{ c: 'AT', y: 2020, v: 1 }]) => applyTransforms(rows, t, {}, new Map(), null, files).notes;
+        const lookup = { type: 'lookup', column: 'c', data: 'names.csv', key: 'code', value: 'name', as: 'n' };
+        expect(of(lookup)).toEqual([]);
+        expect(of({ ...lookup, key: 'cod' })).toEqual([`transform[0] (lookup): 'cod' (key) is not a column of 'names.csv', did you mean 'code'?, so 'n' has no values`]);
+        expect(of({ ...lookup, value: 'x' })).toEqual([`transform[0] (lookup): 'x' (value) is not a column of 'names.csv', expected one of 'code', 'name', so 'n' has no values`]);
+        expect(of({ type: 'fold', columns: ['v', 'w'] })).toEqual([`transform[0] (fold): 'w' is not a column of the rows, the folded rows of it have no value`]);
+        expect(of({ type: 'index', column: 'v', base: { y: 2019 }, as: 'i' })).toEqual([`transform[0] (index): no row with a value of 'v' is one of the base {"y":2019}, the column 'i' has no values`]);
+        expect(of({ type: 'index', column: 'v', by: 'c', base: { y: 2020 }, as: 'i' }, [{ c: 'AT', y: 2020, v: 1 }, { c: 'DE', y: 2021, v: 1 }])).toEqual([]);
+    });
+
+    test('format of an expression reads the dates of a column in the time format of its dim', () => {
+        const dates = new Map([['d', { utc: false, parse: '%Y%m%d' }]]);
+        expect(applyTransforms([{ d: '20240601' }, { d: 20240702 }], { type: 'calc', expr: { format: ['@d', '%d.%m.%Y'] }, as: 'l' }, {}, dates).get('l')).toEqual(['01.06.2024', '02.07.2024']);
+    });
+});

@@ -1,4 +1,4 @@
-export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, byProblems, byMessage, compileStrings, isFilterText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, labelOf, dimScaleKeys };
+export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, byProblems, byMessage, compileStrings, isFilterText, isCalcText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, labelOf, dimScaleKeys };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
@@ -58,6 +58,7 @@ const compileStrings = (value, path = '') => {
     for (const [k, v] of Object.entries(value)) {
         const at = path ? `${path}.${k}` : k;
         out[k] = nameKeys.has(k) && typeof v == 'string' && v.startsWith('@') ? v
+            : isCalcText(at, value, v) ? parsed(v, at)
             : isFilterText(at, value) ? filterResults(typeof v == 'string' ? v : compileStrings(v, at), at) : compileStrings(v, at);
     }
     return out;
@@ -95,6 +96,12 @@ const filterResults = (v, path) => {
     return v;
 };
 const isFilterText = (path, parent) => filterPath.test(path) || (/^transform(?:\[\d+\])?\.expr$/.test(path) && parent?.type == 'filter');
+
+// a text of a `calc` which reads a column is an expression too, e.g. "100 -
+// @value" or "(@a + @b) / 2", as the one of a filter; other texts without =
+// are the text itself, e.g. "Total" or an address "a@b.org"
+const isCalcText = (path, parent, v) => typeof v == 'string' && /^transform(?:\[\d+\])?\.expr$/.test(path) && parent?.type == 'calc'
+    && /(?:^|[^\p{L}\d_.])@[\p{L}_{]/u.test(v);
 
 const parsed = (text, path) => {
     try {

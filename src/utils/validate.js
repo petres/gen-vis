@@ -18,8 +18,8 @@ import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { categoricalScales, defaultScaleType, dimPartExpected, dimParts, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
-import { absent, attributeNames, continuous, continuous as continuousType, convert, inferTypes, parsedDate, rowTypes, toDate } from "@/utils/data";
-import { numberSpecifier, thousandsNumber, wholeNumber } from "@/utils/formats";
+import { absent, attributeNames, columnNames, continuous, continuous as continuousType, convert, inferTypes, keptRows, parsedDate, rowTypes, toDate } from "@/utils/data";
+import { numberSpecifier, thousandsNumber, thousandsOf, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { authoredPath, byMessage, byProblems, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
 import { migrate } from "@/v5/rules.js";
@@ -442,6 +442,20 @@ const checkDims = ctx => {
             warn(`${path}.order`, `expected 'ascending', 'descending', 'rows', a list of keys or the dim of the values, e.g. { "by": "x", "descending": true }`);
         if (m.ranks !== undefined && !(Array.isArray(m.ranks) && m.ranks.every(isObject)) && !(typeof m.ranks == 'string' && m.ranks))
             warn(`${path}.ranks`, `expected a list of props, of the first category, the second one, ..., or the name of a list of the defaults (ranks)`);
+        // the ends of a dim of numbers are numbers (or the texts of them, null of
+        // the data, a reference), two of a position
+        const numeric = m.type == 'numeric' && (m.scale === undefined || isObject(m.scale));
+        const own = v => v === null || typeof v == 'number' || isObject(v) || (typeof v == 'string' && (/^[@=]/.test(v) || isTemplate(v) || toNumber(v) !== null));
+        const written = isObject(ctx.authored?.dims?.[n]) ? ctx.authored.dims[n] : {};
+        if (numeric && Array.isArray(written.domain)) {
+            const bad = written.domain.find(v => !own(v));
+            if (bad !== undefined)
+                warn(`${path}.domain`, `${JSON.stringify(bad)} is no number, the domain of a numeric dim is e.g. [0, 100] (null of an end is the one of the data)`);
+            else if (m.scale?.orientation !== undefined && [undefined, 'linear', 'sqrt', 'pow', 'log', 'symlog'].includes(m.scale.type) && written.domain.length != 2 && !(m.scale.range?.length > 2))
+                warn(`${path}.domain`, `the domain of a position is its two ends, e.g. [0, 100], not ${written.domain.length}`);
+        }
+        if (numeric && [written.include ?? []].flat().some(v => !own(v)))
+            warn(`${path}.include`, `expected a number or a list of numbers, which the domain includes, e.g. 0`);
         if (m.scheme !== undefined && !d3.named(d3.schemeNames, m.scheme))
             ctx.refuse(`${path}.scheme`, 'scheme', m.scheme, d3.schemeNames);
         if (m.scale)
@@ -1206,9 +1220,20 @@ const checkMarkDomains = ({ def, dims, rows, warn, coord, marks, asWritten }) =>
 };
 
 // the controls and their entries
-const checkControls = ({ controls, warn }) => {
+const checkControls = ({ controls, warn: report, asWritten: authored }) => {
+    let told = false;
+    const warn = (...args) => {
+        told = true;
+        report(...args);
+    };
+    // what reads the globals of the controls: a template or a reference
+    // anywhere else, not of a global which `globals` declares (e.g. for the page)
+    const { controls: own, globals, ...others } = isObject(authored) ? authored : {};
+    const text = JSON.stringify([others, globals, controls.map(([, e]) => isObject(e) ? { ...e, global: undefined, id: undefined } : e)]);
+    const reads = g => new RegExp(`(^|[^\\p{L}\\p{N}_])${g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}\\p{N}_])`, 'u').test(text);
     controls.forEach(([i, e]) => {
         const path = `controls[${i}]`;
+        told = false;
         // parts of entries are merged into the ones of a parent (by their
         // id), the merged ones are complete
         if (typeof e.global != 'string')
@@ -1222,6 +1247,8 @@ const checkControls = ({ controls, warn }) => {
             if (!('value' in v))
                 warn(`${path}.values`, `no value of '${v.id}'`);
         });
+        if (!told && typeof e.global == 'string' && isObject(authored) && !Object.hasOwn(globals ?? {}, e.global) && !reads(e.global))
+            warn(`${path}.global`, `nothing of the definition reads the global '${e.global}', the control changes nothing${suggest(e.global, Object.keys(globals ?? {}), '')}`);
     });
 };
 
@@ -1529,6 +1556,8 @@ const transformChecks = {
             warn(`${path}.format`, `the time format is needed, e.g. "%W" (the week of the year) or "%u" (the weekday)`);
         else if (!isTemplate(t.format) && timeProblem(t.format))
             warn(`${path}.format`, `'${t.format}' is no d3 time format (${timeProblem(t.format)}), e.g. "%W" (the week of the year) or "%u" (the weekday)`);
+        else if (!t.format.includes('%'))
+            warn(`${path}.format`, `'${t.format}' has no directive, it is the same text of every row, e.g. "%W" (the week of the year)`);
     },
     // the x of a regression, its method and the degree of a polynomial
     regression: (t, path, warn) => {
@@ -1558,10 +1587,20 @@ const transformChecks = {
     },
 };
 
+// the columns of the rows given, of all of them (a key of JSON can start at a
+// later row, e.g. of a forecast), see columnNames of utils/data.js
+const namesIn = rows => rows.every(isObject) ? columnNames(rows) : [...new Set(rows.flatMap(r => isObject(r) ? Object.keys(r) : []))];
+
 // the transforms, a column of the values, the globals of their templates
-const checkTransforms = ({ def, globals, warn, rows, refuse }) => {
+const checkTransforms = ({ def, globals, warn: report, rows, refuse }) => {
+    // (the transforms with a warning, whose notes would tell the same again)
+    const told = new Set();
+    const warn = (path, ...rest) => {
+        told.add(/^transform\[\d+\]/.exec(path)?.[0]);
+        report(path, ...rest);
+    };
     // the columns of the rows given
-    const present = Array.isArray(rows) && rows.length ? new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])) : null;
+    const present = Array.isArray(rows) && rows.length ? new Set(namesIn(rows)) : null;
     [def.transform ?? []].flat().forEach((t, i) => {
         const path = `transform[${i}]`;
         if (!isObject(t))
@@ -1595,6 +1634,13 @@ const checkTransforms = ({ def, globals, warn, rows, refuse }) => {
             warn(path, `unknown global '${r}' in the template`));
         checkTransformColumns(def, t, i, path, present, globals, warn);
     });
+    // and what the computation of them tells, e.g. of a base of no row or of
+    // values outside the edges of a bin, as the draw
+    (transformed.get(def)?.notes ?? []).forEach(note => {
+        const [, path, message] = /^(transform\[\d+\]) \([^)]*\): (.*)$/s.exec(note) ?? [null, 'transform', note];
+        if (!told.has(path))
+            warn(path, message);
+    });
 };
 
 // the columns a transform reads, of the rows given: the ones of the data
@@ -1608,7 +1654,7 @@ const checkTransformColumns = (def, t, i, path, present, globals, warn) => {
     const names = [...known].filter(c => typeof c == 'string');
     const unknown = c => typeof c == 'string' && !isTemplate(c) && !known.has(c);
     // (of the keys of the columns of its descriptor, e.g. `column`, `by`, `x`)
-    const fields = [...columnKeys(t).flatMap(k => [t[k] ?? []].flat().map(c => [k, c])), ...Object.keys(isObject(t.base) ? t.base : {}).map(c => ['base', c])];
+    const fields = [...columnKeys(t).flatMap(k => [t[k] ?? []].flat().map(c => [k, c])), ...(t.type == 'fold' && Array.isArray(t.columns) ? t.columns.map(c => ['columns', c]) : []), ...Object.keys(isObject(t.base) ? t.base : {}).map(c => ['base', c])];
     fields.filter(([, c]) => unknown(c)).forEach(([k, c]) =>
         warn(`${path}.${k}`, `'${c}' is not a column of the data or of a transform before it${droppedOr(known, c, names)}`));
     if (t.expr !== undefined)
@@ -1642,10 +1688,24 @@ const checkData = ctx => {
             .reduce((o, k) => o?.[k] ?? (k == '0' ? o : undefined), authored);
         return typeof mark?.data == 'string';
     };
+    // the rows of a column of the data which the transforms `filter` keep
+    const made = transformed.get(ctx.def);
+    const rowsLeft = column => made && !made.rows && !made.has(column) ? keptRows(rows, made) : rows;
     Object.entries(dims).forEach(([n, m]) => {
         const column = typeof m.column == 'string' ? fillTemplate(m.column, raw.globals ?? {}) : undefined;
         if (column === undefined || templateKeys(column).length > 0)
             return;
+        // a column of only numbers with separators of thousands or a unit is one of
+        // texts, so of categories, without a message of the draw
+        if (Array.isArray(rows) && m.type == 'categorical' && authored?.dims?.[n]?.type === undefined && !isObject(m.categories) && !made?.has(column)) {
+            const texts = distinctTexts(rows, column);
+            const thousands = texts.length > 1 && texts.every(v => wholeNumber.test(v) || thousandsNumber.test(v)) ? texts.map(thousandsOf).find(t => t !== undefined) : undefined;
+            if (thousands !== undefined)
+                warn(`dims.${n}.type`, `the values of '${column}' are texts, e.g. ${JSON.stringify(texts.find(thousandsOf))}, so categories; "dataFormat": {"thousands": ${JSON.stringify(thousands)}} reads the numbers of CSV, "type": "categorical" keeps them`);
+            // (a few are categories, e.g. the scenarios "10 %" and "20 %")
+            else if (texts.length > 12 && texts.every(v => /^\s*[€$£]?\s*[+-]?\d+([.,]\d+)?\s*[%€$£]?\s*$/.test(v)) && texts.every(v => toNumber(v) === null))
+                warn(`dims.${n}.type`, `the values of '${column}' are texts, e.g. ${JSON.stringify(texts[0])}, so categories; numbers are written without a unit, "type": "categorical" keeps them`);
+        }
         if (!columns.has(column) && (own.has(column) || !Object.hasOwn(named, n) && ofFile(implicit.get(column))))
             return;
         if (!columns.has(column)) {
@@ -1660,7 +1720,7 @@ const checkData = ctx => {
         }
         // the texts of a numeric dim, of the rows of the data
         if (raw.dims?.[n]?.type == 'numeric' && Array.isArray(rows)) {
-            const texts = rows.map(r => r?.[column]).filter(v => typeof v == 'string' && !missing(v) && toNumber(v) === null);
+            const texts = rowsLeft(column).map(r => r?.[column]).filter(v => typeof v == 'string' && !missing(v) && toNumber(v) === null);
             if (texts.length > 0)
                 warn(`dims.${n}.type`, `numeric, but ${texts.length} of the values of '${column}' are texts, e.g. ${JSON.stringify(texts[0])}, they are no values (left out); "type": "categorical" keeps them`);
         }
@@ -2024,7 +2084,7 @@ const checkResolved = (authored, names, rows) => {
     // a stacked arc of a column of names is a rose and a column of the data
     // an attribute references (no global or prop of the categories) a dim of
     // it, as of the load (see typedOf of utils/compile.js, columnRefs of utils/load.js)
-    const known = Array.isArray(rows) ? new Set([...rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : []), ...madeColumns(authored.transform)]) : null;
+    const known = Array.isArray(rows) ? new Set([...namesIn(rows), ...madeColumns(authored.transform)]) : null;
     const f = forms(authored, names, markTypes, known ? (d, n, open) => {
         const own = new Set([...Object.keys(d.globals ?? {}), ...[d.controls ?? []].flat().map(c => c?.global),
             ...Object.values(d.dims ?? {}).flatMap(m => isObject(m) ? categoryNames(m) : [])]);
@@ -2036,7 +2096,7 @@ const checkResolved = (authored, names, rows) => {
     const normalized = withTypes(props, rows);
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0
-        ? transformedColumns(engine.transform, new Set(rows.slice(0, 1000).flatMap(r => isObject(r) ? Object.keys(r) : [])), engine.globals) : null;
+        ? transformedColumns(engine.transform, new Set(namesIn(rows)), engine.globals) : null;
     const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, asWritten: authored, implicit: f.implicit, parents: parentsOf.get(authored) ?? [] })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...stackFilters(resolved, readers),
         ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine), ...colorWarnings(resolved, columns), ...replacedMarks(authored)];
@@ -2157,6 +2217,10 @@ const markKeyWarnings = (resolved, columns = null) => {
         if (type === undefined)
             return Object.keys(m).filter(k => !anyKeys.includes(k)).map(k => [`${path}.${k}`, similar(k, anyKeys) !== undefined
                 ? `unknown key of a mark, did you mean '${similar(k, anyKeys)}'?` : isAttribute(k) ? `no key of a mark, an attribute of svg is one of its props` : `unknown key of a mark`]);
+        // (a number, one with a unit or a dim, not a word)
+        const words = ['opacity', 'fill-opacity', 'stroke-opacity', 'stroke-width'].flatMap(k => [[k, m[k]], [`props.${k}`, m.props?.[k]]])
+            .filter(([, v]) => typeof v == 'string' && !/[\d@={(]/.test(v) && !/^(inherit|initial|unset|revert)$/.test(v) && !Object.hasOwn(dims, v) && !columns?.has(v));
+        const wrong = words.map(([k, v]) => [`${path}.${k}`, `'${v}' is no number and no dim, e.g. ${k.includes('width') ? 2 : 0.5}`]);
         const keys = keysOf(type, m.type, ownKeys.get(type) ?? []);
         const element = elementOf[type];
         const kind = kindOf(type);
@@ -2200,6 +2264,7 @@ const markKeyWarnings = (resolved, columns = null) => {
         });
         const props = isObject(m.props) ? m.props : {};
         return [
+            ...wrong,
             ...Object.keys(m).filter(k => !keys.includes(k)).map(k => [`${path}.${k}`, keyWarning(k)]),
             ...Object.keys(props).filter(k => keys.includes(k) && k != 'props').map(k => [`${path}.props.${k}`, `'${k}' is a key of ${aMark}, beside its type, not one of its props`]),
             ...attributeWarnings(Object.fromEntries(Object.entries(props).filter(([k]) => !keys.includes(k))), `${path}.props`),
