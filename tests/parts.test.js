@@ -3,6 +3,8 @@
 // of a definition, globals of the page, filters, props, scales, the hover,
 // the highlight, legends, texts, transforms and messages
 import { describe, test, expect, vi, onTestFinished } from 'vitest';
+import { tickCount } from '@/coords/ticks';
+import { toNumber, truthy } from '@/utils/values';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { fitText } from '@/utils/draw';
 import { tickValues } from '@/coords/ticks';
@@ -839,6 +841,34 @@ describe('ticks of null', () => {
         // 550 pixels, about 2 ticks
         expect(el.querySelectorAll('.vis-axis-bottom .tick').length).toBeLessThanOrEqual(3);
     });
+});
+
+// review of 6.2
+test('a tickSpacing below a pixel is at most one tick per pixel', () => {
+    expect([0.00001, 0.5, 1, 100].map(tickSpacing => tickCount({ tickSpacing }, {}, 500))).toEqual([500, 500, 500, 5]);
+});
+
+test('a legend of a dim named as a property of every object', async () => {
+    for (const name of ['constructor', 'toString', 'hasOwnProperty']) {
+        const el = await mount({ def: { dims: { x: 'x', y: 'y', [name]: { column: 'g' } }, marks: { type: 'line', by: name } }, data: [{ x: 1, y: 1, g: 'p' }, { x: 2, y: 2, g: 'q' }] });
+        expect([...el.querySelectorAll('.vis-legend-entry')].map(e => e.dataset.key)).toEqual(['p', 'q']);
+    }
+});
+
+test('the texts of the rows and of the geometry of a definition are no expressions', async () => {
+    const names = ['=1+1', '= Total', '=', '=@g', '@x', '=match(@g, {})'];
+    const el = await mount({ def: { controls: [{ global: 'g', type: 'radio', values: [{ value: 1, name: 'one' }] }], data: names.map((a, i) => ({ a, b: i + 1 })), dims: { x: 'a', y: 'b' }, marks: { type: 'bar' }, width: 900 } });
+    expect([...el.querySelectorAll('.vis-axis-bottom .tick text')].map(t => t.textContent)).toEqual(names);
+    const feature = { type: 'Feature', id: 'a', properties: { name: '=1+1' }, geometry: { type: 'Polygon', coordinates: [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]] } };
+    const map = await mount({ def: { coord: 'geo', geo: { data: { type: 'FeatureCollection', features: [feature] }, projection: { type: 'equirectangular' } }, marks: [{ type: 'base' }] }, data: [] });
+    expect(map.querySelector('.vis-error')).toBeNull();
+    expect(map.querySelectorAll('.vis-mark path')).toHaveLength(1);
+});
+
+test('a very long text of digits is no number, at once', () => {
+    const start = performance.now();
+    expect([toNumber(`${'1'.repeat(100000)}x`), toNumber('1'.repeat(500)), toNumber('1'.repeat(30)), truthy('0'.repeat(100000) + 'x')]).toEqual([null, null, Number('1'.repeat(30)), true]);
+    expect(performance.now() - start).toBeLessThan(200);
 });
 
 describe('labels of a horizontal axis which overlap', () => {

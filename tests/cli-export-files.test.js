@@ -143,6 +143,60 @@ describe.skipIf(!browser)('gen-vis export', () => {
         }
     }, 60000);
 
+    // (review of 6.2)
+    test('a second signal does not leave the profile, a closed pipe does not end the export', async () => {
+        const tmp = mkdtempSync(path.join(tmpdir(), 'gen-vis-cli-tmp-'));
+        try {
+            const charts = (name, length) => Array.from({ length }, (_, i) => ['data/bev/def.json', path.join(dir, `${name}-${i}.svg`)]).flat();
+            const [twice, pipe] = await Promise.all([
+                run(['export', ...charts('twice', 30)], { env: { TMPDIR: tmp }, started: c => c.stdout.once('data', () => {
+                    c.kill('SIGINT');
+                    setTimeout(() => c.kill('SIGINT'), 20);
+                }) }),
+                run(['export', ...charts('pipe', 4)], { started: c => c.stdout.once('data', () => c.stdout.destroy()) }),
+            ]);
+            expect(twice.code).toBe(130);
+            expect(readdirSync(tmp)).toEqual([]);
+            expect(processesOf(tmp)).toEqual([]);
+            expect([pipe.code, pipe.stderr.includes('EPIPE')]).toEqual([0, false]);
+            expect(existsSync(path.join(dir, 'pipe-3.svg'))).toBe(true);
+        } finally {
+            rmSync(tmp, { recursive: true, force: true });
+        }
+    }, 60000);
+
+    test('a chart whose page is busy ends in its time, the next one is drawn; a PNG too large is an error', () => {
+        const file = path.join(dir, 'small.json');
+        writeFileSync(file, JSON.stringify({ $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: [{ x: 1, y: 1 }, { x: 2, y: 3 }], dims: { x: 'x', y: 'y' }, marks: { type: 'line' } }));
+        const out = name => JSON.stringify(path.join(dir, name));
+        const script = `import { createExporter } from ${JSON.stringify(path.join(root, 'bin/export.js'))};
+            const exporter = await createExporter({ browser: ${JSON.stringify(browser)} });
+            const errorOf = async promise => promise.then(() => null, error => error.message);
+            await exporter.evaluate('window.genVisExport = () => { for (;;); }');
+            const busy = await errorOf(exporter.exportChart(${JSON.stringify(file)}, [${out('busy.svg')}], { timeout: 100 }));
+            const next = await errorOf(exporter.exportChart(${JSON.stringify(file)}, [${out('next.svg')}, ${out('next.png')}]));
+            const large = await errorOf(exporter.exportChart(${JSON.stringify(file)}, [${out('large.svg')}, ${out('large.png')}], { dpi: 3000 }));
+            await exporter.close();
+            console.log(JSON.stringify({ busy, next, large }));`;
+        const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8' });
+        expect(r.status).toBe(0);
+        const { busy, next, large } = JSON.parse(r.stdout);
+        expect(busy).toMatch(/not drawn in 5\.1 s, its page is ended \(--timeout\)/);
+        expect(next).toBeNull();
+        expect(large).toMatch(/the PNG has 347 million pixels \(25000x13875\), at most 150 million are drawn: a smaller --dpi/);
+        expect(['busy.svg', 'next.svg', 'next.png', 'large.svg'].map(f => existsSync(path.join(dir, f)))).toEqual([false, true, true, false]);
+    }, 60000);
+
+    test('a file which is no object is no definition', async () => {
+        writeFileSync(path.join(dir, 'null.json'), 'null');
+        writeFileSync(path.join(dir, 'list.json'), '[1]');
+        const r = await run(['export', path.join(dir, 'null.json'), path.join(dir, 'null.svg'), path.join(dir, 'list.json'), path.join(dir, 'list.svg'), '--no-check']);
+        expect(r.code).toBe(1);
+        expect(r.stderr).toMatch(/null\.json' is no definition, .* but null\n/);
+        expect(r.stderr).toMatch(/list\.json' is no definition, .* but a list\n/);
+        expect((await run(['check', path.join(dir, 'null.json')])).stderr).toMatch(/null\.json' is no definition, .* but null\n/);
+    }, 60000);
+
     test('the close of the browser leaves no timer, the process ends at once', () => {
         const script = `import { createExporter } from ${JSON.stringify(path.join(root, 'bin/export.js'))};
             const exporter = await createExporter({ browser: ${JSON.stringify(browser)} });

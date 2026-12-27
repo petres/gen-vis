@@ -1,4 +1,4 @@
-export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, byProblems, byMessage, compileStrings, isFilterText, isCalcText, pieDims, typedDims, optionKeys, markKeys, nameKeys, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, labelOf, dimScaleKeys };
+export { isContinuous, markAliases, stackParts, drawsColors, translate, translated, checkDims, byProblems, byMessage, compileStrings, isFilterText, isCalcText, pieDims, typedDims, optionKeys, markKeys, nameKeys, isInlineData, typeOf, positionChannels, authoredPath, entryOf, entriesOf, implicitDims, labelOf, dimScaleKeys };
 
 import { isObject } from '@/utils/values';
 import { isExpressionText, isReference, parseExpression } from '@/utils/expr-parse';
@@ -39,6 +39,11 @@ const optionKeys = ['title', 'subtitle', 'source', 'height', 'width', 'margins',
 // not expressions, e.g. a column named "@x"
 const nameKeys = new Set(['$schema', 'parent', 'data', 'dataFormat', 'column', 'columns', 'key', 'as']);
 
+// the rows of the data and the geometry (`geo.data`) of a definition, no
+// expression of either (an expression of `data` is a text or a `match`), by
+// their path; not the rows of a mark, their values are expressions
+const isInlineData = (path, value) => /^(?:panels(?:\[\d+\]|\.[^.]+)\.)?(?:geo\.)?data$/.test(path) && value !== null && typeof value == 'object' && !isOperator(value);
+
 /**
  * The strings of the string syntax of expressions (see utils/expr-parse.js)
  * of a part of a definition as the objects of the expressions, e.g.
@@ -47,6 +52,10 @@ const nameKeys = new Set(['$schema', 'parent', 'data', 'dataFormat', 'column', '
  * expressions. Errors name the place.
  */
 const compileStrings = (value, path = '') => {
+    // the rows and the geometry of the definition itself are data, their
+    // texts no expressions, e.g. "= Total"
+    if (typeof value != 'string' && isInlineData(path, value))
+        return value;
     if (typeof value == 'string')
         return isExpressionText(value) ? parsed(value, path) : value;
     if (Array.isArray(value))

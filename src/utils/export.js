@@ -1,12 +1,12 @@
 // the images (PNG, SVG) and the CSV of a visualisation, loaded with the
 // first one, see comp/app.js, the SVG is composed by utils/export-svg.js
-export { selection, staticCopy, selectParts, partsBox, backgroundOf, renderImage, renderSvg, saveFile, csvOf, csvCell, defaultWidth, padding };
+export { selection, staticCopy, selectParts, partsBox, backgroundOf, renderImage, renderSvg, saveFile, csvOf, csvCell, csvFormat, defaultWidth, padding };
 
 import { facetBy } from "@/utils/normalize";
 import { selectedEntry } from "@/utils/def";
 import { globalOf, templateRefs } from "@/utils/templates";
 import { isOperator, refNames } from "@/utils/expr";
-import { isObject } from "@/utils/values";
+import { isObject, toNumber } from "@/utils/values";
 import { tableOf } from "@/utils/table";
 import { lazy } from "@/utils/lazy";
 
@@ -296,18 +296,19 @@ const saveFile = (blob, name) => {
 };
 
 // a text of a cell which a spreadsheet would read as a formula (=, +, -, @,
-// a tab or a carriage return first, e.g. "=HYPERLINK(...)" of the data of
+// a tab or a line break first, e.g. "=HYPERLINK(...)" of the data of
 // someone else) with a ' before it, so it is a text; numbers stay as they
 // are, also negative ones and ones of a string, e.g. "-1.5"
-const csvCell = value => typeof value == 'string' && value.length > 1 && /^[=+\-@\t\r]/.test(value)
-    && !/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(value) ? `'${value}` : value;
+const csvCell = value => typeof value == 'string' && value.length > 1 && /^[=+\-@\t\r\n]/.test(value)
+    && toNumber(value) === null ? `'${value}` : value;
 
 // the text of CSV of `rows` (objects) in their `columns`, as csvFormat of
 // d3-dsv: the names in the first line, a value of a comma, a quote or a
-// line break in quotes (RFC 4180), a date of UTC as ISO 8601 without the
+// line break in quotes (RFC 4180), also of a semicolon or a tab, at which
+// spreadsheets of some languages split a line, a date of UTC as ISO 8601 without the
 // parts which are 0, e.g. 2024-06-01 of midnight
 const csvValue = v => v == null ? '' : v instanceof Date ? (isNaN(v) ? 'Invalid Date' : v.toISOString().replace(/\.000Z$/, 'Z').replace(/:00Z$/, 'Z').replace(/T00:00Z$/, ''))
-    : /["\n\r,]/.test(v += '') ? `"${v.replace(/"/g, '""')}"` : v;
+    : /["\n\r\t,;]/.test(v += '') ? `"${v.replace(/"/g, '""')}"` : v;
 const csvFormat = (rows, columns) => [columns, ...rows.map(row => columns.map(c => row[c]))].map(r => r.map(csvValue).join(',')).join('\n');
 
 // the rows shown as CSV, in the columns of the dims, the values as the

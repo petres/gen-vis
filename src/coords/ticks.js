@@ -39,7 +39,8 @@ const tickCount = (axis, scope, length, scale) => {
     }
     if (ticks !== undefined || !axis.tickSpacing)
         return ticks;
-    return Math.max(2, Math.round(length / evaluate(axis.tickSpacing, scope)));
+    // (at most one per pixel)
+    return Math.max(2, Math.round(length / Math.max(1, evaluate(axis.tickSpacing, scope))));
 };
 
 // the values of the ticks of an axis, also of the grid lines, fixed ones are

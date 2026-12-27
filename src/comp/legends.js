@@ -3,6 +3,7 @@ export { createLegends, marksLegend };
 // the name of the legend of the marks with a name among the ones of the dims
 const marksLegend = Symbol('marks');
 
+import { ownValue } from "@/utils/values";
 import { place } from "@/comp/html";
 import { createLegend, createMarkLegend } from "@/comp/legend";
 
@@ -22,7 +23,7 @@ const createLegends = (vis, parent) => {
         names.forEach(name => {
             // the legend of the marks with a name, see createMarkLegend
             const kind = name === marksLegend ? 'marks' : store.dim(name).categoryProps ? 'entries'
-                : store.colorLegend && view?.colors[name] ? 'colors' : null;
+                : store.colorLegend && ownValue(view?.colors, name) ? 'colors' : null;
             if (!kind)
                 return;
             let legend = shown.get(name);
@@ -35,7 +36,7 @@ const createLegends = (vis, parent) => {
                 // their names in its font, see createLegend
                 parent.append(legend.el);
             }
-            legend.update(kind == 'entries' ? view?.inData[name] : view?.colors[name]);
+            legend.update(ownValue(kind == 'entries' ? view?.inData : view?.colors, name));
             next.set(name, legend);
             shown.delete(name);
         });

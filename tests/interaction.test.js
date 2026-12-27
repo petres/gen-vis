@@ -149,3 +149,26 @@ describe.skipIf(!executable)('the hover of a finger', () => {
         expect(await page.run(() => document.querySelector('.vis-hover') !== null)).toBe(true);
     }, 30000);
 });
+
+describe.skipIf(!executable)('the html and the images (review of 6.2)', () => {
+    let page;
+    beforeAll(async () => {
+        page = await openPage(`<meta http-equiv="content-security-policy" content="style-src 'self' 'nonce-n1'">`);
+        await page.run(setup);
+    }, 200000);
+    afterAll(() => page?.close());
+
+    test('the styles of the html of a definition are kept under a content security policy', async () => {
+        await page.run(def => window.show(def, { nonce: 'n1' }), lines({ source: '<b style="color: rgb(255, 0, 0); position: fixed">s</b>' }));
+        expect(await page.run(() => { const b = document.querySelector('.vis-footer b'); return [getComputedStyle(b).color, b.style.position]; })).toEqual(['rgb(255, 0, 0)', '']);
+    }, 30000);
+
+    test('the characters XML has not are left out of the images', async () => {
+        await page.run(def => window.show(def, { nonce: 'n1' }), lines({ title: 'a\u000bb\u0000c\ufffed\te' }));
+        const [title, error, type] = await page.run(async () => {
+            const svg = new DOMParser().parseFromString(await window.chart.exportSvg(), 'image/svg+xml');
+            return [svg.documentElement.textContent.trim().slice(0, 5), svg.querySelector('parsererror') !== null, (await window.chart.image()).type];
+        });
+        expect([title, error, type]).toEqual(['a bcd', false, 'image/png']);
+    }, 30000);
+});

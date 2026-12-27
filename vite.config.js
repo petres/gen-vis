@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, copyFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, copyFileSync, writeFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import pkg from './package.json' with { type: 'json' };
 
@@ -66,6 +66,29 @@ const injectCss = () => ({
             // the one of a script of the page, which has the policy's
             entry.code = `(() => { if (typeof document == "undefined") return; const s = document.createElement("style"); s.setAttribute("data-gen-vis", ""); s.nonce = document.querySelector("script[nonce]")?.nonce ?? ""; s.textContent = ${fontCode(url)} + "\\n" + ${JSON.stringify(css)}; document.head.appendChild(s); })();\n${entry.code}`;
         }
+    },
+});
+
+// the licenses of the code of other packages in the module (their notice is
+// a condition of them): the ones of the vendored d3 (src/vendor/d3/LICENSE)
+// and of every package of node_modules with a module in the build
+const licenses = () => ({
+    name: 'licenses',
+    apply: 'build',
+    generateBundle(options, bundle) {
+        const ids = Object.values(bundle).filter(f => f.type == 'chunk').flatMap(f => Object.keys(f.modules));
+        const names = [...new Set(ids.map(id => /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(id)?.[1]).filter(Boolean))].sort();
+        const texts = names.map(name => {
+            const dir = fileURLToPath(new URL(`./node_modules/${name}/`, import.meta.url));
+            const file = readdirSync(dir).find(f => /^licen[sc]e/i.test(f));
+            if (!file)
+                throw new Error(`the package ${name} of the build has no file of its license`);
+            const { version, license } = JSON.parse(readFileSync(`${dir}package.json`, 'utf8'));
+            return `${name} ${version} (${license}, https://www.npmjs.com/package/${name})\n\n${readFileSync(`${dir}${file}`, 'utf8').trim()}`;
+        });
+        const vendored = readFileSync(fileURLToPath(new URL('./src/vendor/d3/LICENSE', import.meta.url)), 'utf8').replace(/^.*\n\n/, '').trim();
+        this.emitFile({ type: 'asset', fileName: 'THIRD-PARTY-LICENSES.txt',
+            source: `The code of these packages is part of the files of this directory:\n\n${[vendored, ...texts].join(`\n\n${'-'.repeat(72)}\n\n`)}\n` });
     },
 });
 
@@ -198,7 +221,7 @@ const inlineRuntime = () => ({
 // server (src/dev/)
 export default defineConfig(({ command }) => {
     return {
-        plugins: [vue(), injectCss(), inlineRuntime(), exportPage()],
+        plugins: [vue(), injectCss(), inlineRuntime(), licenses(), exportPage()],
         resolve: {
             alias: [
                 { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },

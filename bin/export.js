@@ -18,6 +18,12 @@ import { findBrowser, launch } from './cdp.js';
 const origin = 'http://gen-vis.local';
 const lib = fileURLToPath(new URL('../dist-lib/', import.meta.url));
 
+// the time of a chart by default (as the one of src/export.js) and the one
+// the program waits after it, both in ms, see evaluateWithin
+const drawTimeout = 30000, grace = 5000;
+// the pixels of a PNG at most, a screenshot of more is empty below them
+const maxPixels = 150e6;
+
 // the formats of the outputs by their extensions
 export const formats = ['svg', 'png', 'pdf'];
 
@@ -205,9 +211,33 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
             return result.value;
         };
 
-        const exporter = await page(`${origin}/__gen-vis/export.html`);
-        if (await evaluate(exporter, 'typeof window.genVisExport') != 'function')
-            throw new Error(`the export page has no genVisExport: ${messages.join(' ')}`);
+        const exportPage = async () => {
+            const p = await page(`${origin}/__gen-vis/export.html`);
+            if (await evaluate(p, 'typeof window.genVisExport') != 'function')
+                throw new Error(`the export page has no genVisExport: ${messages.join(' ')}`);
+            return p;
+        };
+        let exporter = await exportPage();
+        // the value of an expression of the export page within `limit` ms:
+        // the timeout of a chart is a timer of the page, which a busy page
+        // does not run; such a page is ended (its process, by its thread
+        // for the commands), the next chart has a new one
+        const evaluateWithin = async (expression, limit) => {
+            let timer;
+            const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`the chart was not drawn in ${limit/1000} s, its page is ended (--timeout)`)), limit); });
+            const value = evaluate(exporter, expression);
+            value.catch(() => {});
+            try {
+                return await Promise.race([value, late.catch(async error => {
+                    sessions.delete(exporter.sessionId);
+                    exporter.send('Page.crash').catch(() => {});
+                    exporter = null;
+                    throw error;
+                })]);
+            } finally {
+                clearTimeout(timer);
+            }
+        };
         let printer = null;
 
         // the PDF of an SVG of the size of the box, printed by the browser
@@ -249,9 +279,11 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
             };
             messages = [];
             // the page of the chart in the front, a page in the background draws no frames
+            exporter ??= await exportPage();
             await exporter.send('Page.bringToFront');
-            const r = await evaluate(exporter,
-                `window.genVisExport(${JSON.stringify(given)}).then(r => ({ result: r }), e => ({ error: String(e && e.message || e) }))`);
+            const r = await evaluateWithin(
+                `window.genVisExport(${JSON.stringify(given)}).then(r => ({ result: r }), e => ({ error: String(e && e.message || e) }))`,
+                (options.timeout ?? drawTimeout) + grace);
             // the notes of the page without the url of the definition, e.g.
             // "warning: marks[0]: none of its rows is drawn, ..."
             const own = `gen-vis ${given.defUrl}: `;
@@ -264,6 +296,10 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
             // the pixels of the PNG: of the scale of the dpi, its width a whole number of them
             const perPx = dpi ? dpi / 96 : (scale ?? 2);
             const pngScale = Math.max(1, Math.round(box.width * perPx)) / box.width;
+            // (the browser leaves the lower part of a larger one empty)
+            const pixels = Math.round(box.width*pngScale)*Math.round(box.height*pngScale);
+            if (kinds.includes('png') && pixels > maxPixels)
+                throw Object.assign(new Error(`the PNG has ${Math.round(pixels/1e6)} million pixels (${Math.round(box.width*pngScale)}x${Math.round(box.height*pngScale)}), at most ${maxPixels/1e6} million are drawn: a smaller --dpi or --scale, or an SVG or a PDF`), { messages: [...messages] });
             let pdf = null;
             let pngSize = null;
             for (const [i, out] of outputs.entries()) {
@@ -288,7 +324,7 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
         // the value of an expression of the export page (awaited), e.g. of
         // genVisExport.resolve or of options with functions, which the
         // command line has not
-        const evaluatePage = expression => evaluate(exporter, expression);
+        const evaluatePage = async expression => evaluate(exporter ??= await exportPage(), expression);
 
         return { exportChart, evaluate: evaluatePage, close: () => cdp.close() };
     } catch (error) {

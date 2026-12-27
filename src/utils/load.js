@@ -140,6 +140,8 @@ const parseDef = (text, source, what = 'definition') => {
 // utils/version.js): one of the keys of gen-vis 4, also a parent, or of a
 // `$schema` of another version, `source` is its url or the inline definition
 const checkVersion = (def, source, required = false) => {
+    if (!isObject(def))
+        throw new Error(`${source} is no definition, an object of its parts, e.g. {"dims": {}, "marks": []}, but ${def === null ? 'null' : Array.isArray(def) ? 'a list' : `a ${typeof def}`}`);
     const old = languageError(def);
     if (old)
         throw new Error(`${source} is ${old}`);
@@ -436,6 +438,8 @@ const resolveDef = async ({ def: given, defUrl, data, check, markTypes = builtIn
     // (of `'auto'` after the draw, see checkLater of load)
     const checks = check === true ? loadValidator() : null;
     const { def, url } = await readDef(given, defUrl);
+    if (!isObject(def))
+        checkVersion(def, url === undefined ? 'the inline definition' : `'${url}'`);
 
     if (data === null && plainUrl(def.data)) {
         const dataUrl = resolveUrl(def.data, url);

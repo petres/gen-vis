@@ -275,7 +275,10 @@ const exportCommand = async args => {
     // a signal ends the browser and removes its profile, the exit code is
     // the one of the shells, 128 and the number of the signal
     let stopping = false;
-    Object.entries({ SIGHUP: 129, SIGINT: 130, SIGTERM: 143 }).forEach(([signal, code]) => process.once(signal, async () => {
+    Object.entries({ SIGHUP: 129, SIGINT: 130, SIGTERM: 143 }).forEach(([signal, code]) => process.on(signal, async () => {
+        // (another signal does not end the program before its browser)
+        if (stopping)
+            return;
         stopping = true;
         await stopBrowsers();
         process.exit(code);
@@ -398,6 +401,13 @@ const definitionFiles = (inputs, root) => {
     const relative = file => (r => r && !r.startsWith('..') && !path.isAbsolute(r) ? r : file)(path.relative(process.cwd(), file));
     return [...new Set([...given, ...[...found.keys()].filter(f => !parents.has(f)).map(relative)])];
 };
+
+// a reader which ended before (`gen-vis check data | head -1`): the rest of
+// the text is not wanted, the files are written all the same
+[process.stdout, process.stderr].forEach(stream => stream.on('error', error => {
+    if (error.code != 'EPIPE')
+        throw error;
+}));
 
 const [command, ...rest] = process.argv.slice(2);
 if (command == 'export')

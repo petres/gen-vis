@@ -18,6 +18,8 @@ const ownValue = (row, name) => row !== null && row !== undefined && Object.hasO
 
 // a decimal number, also with an exponent and spaces around it, e.g. " 12 ",
 // "-.5" or "1e3", not the other texts of Number, e.g. "0x10" or "Infinity"
+// (a longer text than `longest` is none, reading it takes the square of its length)
+const longest = 400;
 const decimalNumber = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
 
 // missing, invalid and infinite values are null, only numbers and texts of
@@ -25,7 +27,7 @@ const decimalNumber = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
 // 1, integers of 64 bits are numbers
 const toNumber = v => {
     const n = typeof v == 'number' || typeof v == 'bigint' ? Number(v)
-        : (typeof v == 'string' && decimalNumber.test(v) ? Number(v) : NaN);
+        : (typeof v == 'string' && v.length <= longest && decimalNumber.test(v) ? Number(v) : NaN);
     return Number.isFinite(n) ? n : null;
 };
 
@@ -62,7 +64,7 @@ const sameValue = (a, b) => {
 // any case, e.g. the flags "0" and "FALSE" of a column of csv, all other
 // values are true
 const falseText = /^\s*(?:false|[+-]?(?:0+\.?0*|\.0+)(?:e[+-]?\d+)?)?\s*$/i;
-const truthy = v => typeof v == 'string' ? !falseText.test(v) : (Array.isArray(v) ? v.length > 0 : Boolean(v));
+const truthy = v => typeof v == 'string' ? v.length > longest || !falseText.test(v) : (Array.isArray(v) ? v.length > 0 : Boolean(v));
 
 // a text as html, e.g. a value of a global in a template of html
 const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

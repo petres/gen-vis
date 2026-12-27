@@ -3,7 +3,7 @@ export { resolve, possible, namesOf, dimChannels };
 import { escapeHtml, isObject, sameValue } from '@/utils/values';
 import { evaluate, formatter, isMatch, isOperator, refNames } from '@/utils/expr';
 import { isExpressionText, parsedOr } from '@/utils/expr-parse';
-import { entriesOf, nameKeys, markKeys } from '@/utils/language';
+import { entriesOf, isInlineData, nameKeys, markKeys } from '@/utils/language';
 import { globalParts } from '@/utils/channels';
 import { colorChannels, positionChannels, sizeChannels } from '@/marks/keys';
 
@@ -60,6 +60,9 @@ const rows = new Set(['filter', 'stack', 'stacked', 'expr']);
 const markOptions = new Set(markKeys.filter(k => !['filter', 'stack', 'data', 'highlight', 'others'].includes(k)));
 
 const resolveIn = (value, names, key, inside) => {
+    // (the rows of a mark are not resolved here, see markOptions)
+    if (!inside && key == 'data' && isInlineData('data', value))
+        return value;
     // an operator at the marks (a mark is no operator) is an expression of
     // the whole part, as a text of one
     if (!inside && key == 'marks' && isOperator(value)) {

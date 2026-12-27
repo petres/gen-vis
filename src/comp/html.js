@@ -154,13 +154,13 @@ const cleanAttributes = e => {
             e.removeAttribute(a.name);
     });
     if (e.hasAttribute('style')) {
+        // (a content security policy of the page ignores the attribute, not the property)
         const style = e.style;
+        style.cssText = e.getAttribute('style');
         Array.from({ length: style.length }, (_, i) => style.item(i)).filter(p => !styleProperty.test(p) || loads.test(style.getPropertyValue(p))).forEach(p => style.removeProperty(p));
-        // (as the browser writes it, as the one of setHtml)
+        // (the attribute is the one of the property, as the browser writes it)
         if (style.length == 0)
             e.removeAttribute('style');
-        else
-            e.setAttribute('style', style.cssText);
     }
     if (link && e.hasAttribute('target')) {
         const rel = new Set((e.getAttribute('rel') ?? '').split(/\s+/).filter(Boolean));

@@ -78,10 +78,11 @@ const paint = v => {
 };
 
 // a length or a list of them without px, e.g. "4 3" of "4px, 3px"
-const unitless = v => v.replace(/(-?[\d.]+)px/g, '$1').replace(/,\s*/g, ' ');
+const unitless = v => v.replace(/(-?[\d.]{1,40})px/g, '$1').replace(/,\s*/g, ' ');
 
 // lengths in em and rem (e.g. "0.71em", "0 1em") as pixels of a font size
-const emToPx = (v, size) => v.replace(/(-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(r?em)\b/g,
+// (of at most 20 digits, the time is not one of the length of a text)
+const emToPx = (v, size) => v.replace(/(-?(?:\d{1,20}\.?\d{0,20}|\.\d{1,20})(?:e[-+]?\d{1,3})?)(r?em)\b/g,
     (_, n, u) => String(r2(n * (u == 'rem' ? parseFloat(getComputedStyle(document.documentElement).fontSize) : size))));
 
 // the opacity of an attribute, none of 1
@@ -561,7 +562,8 @@ const compose = (root, B, unit, asked) => {
     if (defs.childNodes.length)
         out.prepend(defs);
     prefixIds(out);
-    return new XMLSerializer().serializeToString(out);
+    // (without the characters XML has not, e.g. a vertical tab of a text pasted)
+    return new XMLSerializer().serializeToString(out).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '');
 };
 
 // the ids of an svg (e.g. of the clips and the gradients) and their

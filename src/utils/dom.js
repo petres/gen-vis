@@ -91,8 +91,9 @@ const attrKinds = new Map();
 const attrKind = name => {
     let kind = attrKinds.get(name);
     if (kind === undefined) {
-        kind = /^(?:[\w-]+:)?on/i.test(name) ? 'handler'
-            : /^(?:[\w-]+:)?(?:href|src|action|formaction)$/i.test(name) ? 'link'
+        // (a list of images as a handler: none)
+        kind = /^(?:[\w-]+:)?(?:on|(?:image)?srcset$)/i.test(name) ? 'handler'
+            : /^(?:[\w-]+:)?(?:href|src|action|formaction|poster|background)$/i.test(name) ? 'link'
             : /^(?:data-|aria-|title$)/i.test(name) ? 'text' : 'value';
         if (attrKinds.size < 1000)
             attrKinds.set(name, kind);

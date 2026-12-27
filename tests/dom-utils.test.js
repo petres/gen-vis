@@ -42,6 +42,13 @@ describe('attributes and elements which run script', () => {
         expect(scriptAttr('opacity', 'javascript:x')).toBe(false);
     });
 
+    // review of 6.2: elements of xhtml of a symbol of a legend
+    test('no list of images, no poster and no background of another origin', () => {
+        expect([['srcset', 'a.png 1x', 'img'], ['imagesrcset', 'a.png', 'link'], ['poster', 'https://evil.example/a.png', 'video'],
+            ['background', '//evil.example/a.png', 'table'], ['xhtml:poster', 'https://evil.example/a.png', 'video']].map(a => scriptAttr(...a))).toEqual([true, true, true, true, true]);
+        expect([['poster', 'a.png', 'video'], ['background', 'data:image/png;base64,AAAA', 'td']].map(a => scriptAttr(...a))).toEqual([false, false]);
+    });
+
     // review of 5.0: styles of legends, marks and symbols, image and use loaded files of other origins
     test('nothing of another origin is loaded: no url() of it, no link of an image or a use to it', () => {
         expect(loadsElsewhere('fill: url(http://evil.example/a.png)')).toBe(true);

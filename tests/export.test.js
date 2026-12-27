@@ -7,7 +7,7 @@
 import { describe, test, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createGenVis, registerMarkType } from '@/index.js';
 import { composeSvg } from '@/utils/export-svg.js';
-import { selection, csvCell } from '@/utils/export.js';
+import { selection, csvCell, csvFormat } from '@/utils/export.js';
 import { errors, useDom, rendered, measureWith, stubFetch, idle, html, nextTick, mount, projectFiles } from './dom.js';
 import { prepareDef } from '@/utils/def';
 import { markTypes } from '@/marks';
@@ -504,6 +504,9 @@ describe('the cells of the CSV', () => {
             .toEqual(["'=1+2", "'+A1", "'-A1", "'@SUM(A1)", "'\tx", "'\r=1", '\'=HYPERLINK("http://x")']);
         expect(['-1.5', '+3', '-.5', '-1e3', '-', '=', 'Wien', 'a=b', '', null, -2, 3].map(csvCell))
             .toEqual(['-1.5', '+3', '-.5', '-1e3', '-', '=', 'Wien', 'a=b', '', null, -2, 3]);
+        // review of 6.2: a line feed before it, a semicolon a spreadsheet splits a line at
+        expect(csvCell('\n=1+1')).toBe("'\n=1+1");
+        expect(csvFormat([{ a: 'x;=1+1', b: 'x\t=1', c: 'a, b' }, { a: 1.5, b: 'x', c: null }], ['a', 'b', 'c'])).toBe('a,b,c\n"x;=1+1","x\t=1","a, b"\n1.5,x,');
     });
 });
 
