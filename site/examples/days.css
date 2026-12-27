@@ -20,7 +20,7 @@
 
 .theme-field .vis-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
 .theme-field .vis-slider input { accent-color: #E8590C; width: 180px; }
-.theme-field .vis-slider-value { font-weight: 700; color: #E8590C; }
+.theme-field .vis-slider-value { font-weight: 700; color: #C2410C; }
 
 /* the years of the strip plot without a line */
 .theme-field .vis-axis[data-dim="year"] path.domain { display: none; }

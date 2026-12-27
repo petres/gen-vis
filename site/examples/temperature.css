@@ -36,7 +36,7 @@
 .theme-poster .vis-subtitle { font-size: 13px; max-width: 34em; margin-top: 8px; }
 
 .theme-poster .vis-axis-angular text { font-size: 12px; font-weight: 600; text-transform: uppercase; }
-.theme-poster .vis-axis-radial text { font-size: 11px; fill: #0078BF; }
+.theme-poster .vis-axis-radial text { font-size: 11px; fill: #006399; }
 
 .theme-poster .vis-legends { margin-top: 6px; }
 .theme-poster .vis-legend-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; }

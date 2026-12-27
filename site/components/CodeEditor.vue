@@ -17,7 +17,7 @@ const theme = EditorView.theme({
     '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', lineHeight: '1.55' },
     // the lines wrapped are indented
     '.cm-line': { paddingLeft: 'calc(6px + 6ch)', textIndent: '-6ch' },
-    '.cm-gutters': { backgroundColor: '#FAFAF9', color: '#A8A29E', borderRight: '1px solid #EEECE9' },
+    '.cm-gutters': { backgroundColor: '#FAFAF9', color: '#6F6A64', borderRight: '1px solid #EEECE9' },
     '.cm-activeLineGutter': { backgroundColor: '#F1EFEC' },
     '.cm-activeLine': { backgroundColor: '#F7F6F4' },
     '&.cm-focused': { outline: 'none' },

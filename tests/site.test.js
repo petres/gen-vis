@@ -98,6 +98,9 @@ describe('the gallery of the page', () => {
     test('the entries are in the order of their groups', () => {
         const ids = groups.map(g => g.id);
         expect(new Set(ids).size).toBe(ids.length);
+        // the anchors of the page: `section-<id>` of a section, the id of an
+        // entry (the page also finds the old links `#<id>` of sections)
+        gallery.forEach(e => expect(e.id.startsWith('section-'), e.id).toBe(false));
         gallery.forEach(e => expect(ids, e.id).toContain(e.group));
         const order = gallery.map(e => ids.indexOf(e.group));
         expect(order).toEqual([...order].sort((a, b) => a - b));

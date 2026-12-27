@@ -29,7 +29,7 @@
             "type": "numeric",
             "format": "d",
             "pad": 0,
-            "axis": {"values": [2019, 2022, 2025], "tickMarks": false}
+            "axis": {"values": "=steps(@totalWidth, {0: literal([2019, 2025]), 560: literal([2019, 2022, 2025])})", "tickMarks": false}
         },
         "y": {
             "column": "share",
@@ -45,7 +45,7 @@
             "column": "source",
             "categories": {
                 "renewable": {"name": "Renewable", "color": "#2F855A"},
-                "nuclear": {"name": "Nuclear", "color": "#B7791F"},
+                "nuclear": {"name": "Nuclear", "color": "#9A6414"},
                 "non-renewable": {"name": "Fossil and other", "color": "#4A5568"}
             },
             "legend": false

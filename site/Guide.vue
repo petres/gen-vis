@@ -17,7 +17,7 @@
                 The ideas behind a definition, the way from it to the SVG, and a chart built step by step.
                 Every option is in the documentation: the <a :href="`${docs}/definition.md`">definition
                 language</a>, the <a :href="`${docs}/usage.md`">usage</a> and the
-                <a :href="`${docs}/export.md`">static export</a>.
+                <a :href="`${docs}/usage.md#static-export`">static export</a>.
             </p>
             <nav class="toc" aria-label="Contents">
                 <a href="#perspective">What it is</a>
@@ -41,14 +41,14 @@
                 </p>
                 <p>
                     That has its price. A definition is longer than the one of a library which decides more for
-                    you, there are a few kinds of marks which are combined rather than many chart types, it is
-                    SVG only, and a new major version changes definitions when a better way turns up (2.0 to
-                    5.0 did, and a definition of the version before is not read: the changelog says what to
-                    write instead). There is one author, no company and no promise of support.
+                    you, there are a few kinds of marks which are combined rather than many chart types, it draws
+                    SVG (many points or cells on a canvas), no WebGL, and a new major version changes
+                    definitions when a better way turns up (2.0 to 6.0 did: 6 still reads the definitions of 5,
+                    <code>gen-vis migrate</code> rewrites them, older ones are not read). There is one author, no company and no promise of support.
                 </p>
                 <p>
-                    If it fits your charts, use it. If it nearly fits, fork it: the code is about 13 000 lines of
-                    JavaScript without a framework (and without comments), the parts and their files are below.
+                    If it fits your charts, use it. If it nearly fits, fork it: the code is plain
+                    JavaScript without a framework, the parts and their files are below.
                     The <a href="./#comparison">comparison</a> on the examples page names the libraries which
                     are the better choice for most other cases.
                 </p>
@@ -149,14 +149,15 @@
                     <code>arc</code>, of maps <code>base</code>, <code>region</code> and <code>mesh</code>. Its
                     channels name the dims of its positions, <code>x</code> and <code>y</code> by default, the
                     ends of bars and bands (<code>x0</code>, <code>x1</code>, <code>y0</code>,
-                    <code>y1</code>), the other end of a rule (<code>x2</code>, <code>y2</code>), e.g. of error
+                    <code>y1</code>), also the ones of a rule, e.g. of error
                     bars, and <code>lon</code> and <code>lat</code> of maps. <code>by</code> groups the rows,
                     e.g. a line per country in the color of its category, <code>stack</code> stacks bars, areas
                     and arcs, <code>dodge</code> puts bars and their labels side by side, <code>select</code>
                     picks a row per group, e.g. the last one for a label at the end of a line,
                     <code>filter</code> leaves rows out and <code>data</code> gives a mark rows of its own, e.g.
-                    events. Its other keys are the attributes of its elements, the ones of its type by default,
-                    <code>null</code> removes one; <code>highlight</code> and <code>others</code> are the
+                    events. Its style and the attributes of its type are its keys, too, e.g. <code>fill</code>,
+                    <code>stroke-width</code> or <code>r</code> of a point, <code>null</code> removes a default;
+                    any other attribute of SVG is one of its <code>props</code>. <code>highlight</code> and <code>others</code> are the
                     attributes of the elements under the pointer and of the other ones. The <code>svg:</code>
                     types draw an element per row with the attributes as they are, in any coordinate system.
                 </p>
@@ -172,7 +173,6 @@
                             <tr><th><code>3</code>, <code>"none"</code></th><td>a value</td></tr>
                             <tr><th><code>"@y"</code></th><td>a reference to a name of the place of the expression</td></tr>
                             <tr><th><code>"=@innerWidth * 0.5"</code></th><td>a text starting with <code>=</code>: operators and calls, <code>+ - * / min max round</code>, comparisons, <code>a ? b : c</code>, <code>and</code>, <code>or</code>, <code>not</code>, <code>cat</code> (texts), <code>format</code> (a text of a number or a date), <code>steps</code> (e.g. of the width of the chart, <code>steps(@totalWidth, {0: 3, 560: 5})</code>), <code>match</code> (the value of a case) and <code>literal</code> (a value as it is)</td></tr>
-                            <tr><th><code>{ "*": ["@innerWidth", 0.5] }</code></th><td>the same as an object of one operator and its arguments, close to JSON Logic, the form of the spec</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -251,7 +251,7 @@
                 <h2>Changing it</h2>
                 <p>
                     A new mark type is a function from the groups of rows to a layer, registered by its name, the
-                    channels of its marks are the scaled positions of their dims, see <a :href="`${docs}/extensions.md`">extensions</a>; a
+                    channels of its marks are the scaled positions of their dims, see <a :href="`${docs}/usage.md#extensions`">extensions</a>; a
                     coordinate system is registered the same way, a scheme of colors of a house style
                     (<code>registerScheme</code>) and the defaults of the axes and the margins
                     (<code>registerDefaults</code>) for all charts of a page as well. The look is CSS:

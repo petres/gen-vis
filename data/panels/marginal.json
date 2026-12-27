@@ -14,7 +14,7 @@
     "locale": { "base": "de" },
     "hover": { "title": "{klasse}", "row": "{detail}" },
     "dims": {
-        "x": { "column": "jobs", "name": "Arbeitsplätze", "domain": [0, 220], "ticks": 4, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Beschäftigte am Arbeitsort je 100 Einwohner" } } },
+        "x": { "column": "jobs", "name": "Arbeitsplätze", "domain": [0, 220], "ticks": 4, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Arbeitsplätze je 100 Einwohner" } } },
         "y": { "column": "commuters", "name": "Auspendler", "domain": [10, 100], "grid": true, "ticks": 6, "hover": { "format": ",.1f" }, "axis": { "title": { "name": "Auspendler, % der Erwerbstätigen" } } },
         "xcount": { "column": "xcount", "name": "Gemeinden", "ticks": 2, "format": ",.0f", "grid": true },
         "ycount": { "column": "ycount", "name": "Gemeinden", "ticks": 2, "format": ",.0f", "grid": true },
