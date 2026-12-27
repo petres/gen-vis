@@ -375,11 +375,13 @@ column:
   number is missing or of a division by 0, e.g. a value relative to the one
   of a group in another column, `{"type": "calc", "expr": "@value / @inno *
   100", "as": "rel"}`, or the larger one of two columns, e.g. the end of a
-  band above a mean, `"=max(@value, @mean)"`.
+  band above a mean, `"=max(@value, @mean)"`. A text with a column (`@value`) is an
+  expression with or without `=`, another one without `=` the text itself, e.g. `"Total"`.
 - `filter`: only the rows whose expression `expr` is true (the names are
   the ones of `calc`), the later transforms, the marks and the scales have
   only them, e.g. `{"type": "filter", "expr": "@value > 0"}`, a
-  `share` after it is the one of these rows. The values of controls of
+  `share` after it is the one of these rows. The type of a dim is the one of these
+  rows too: without the row `Total` the years are numbers. The values of controls of
   a column and the categories of the data are the ones of all rows. The
   `filter` of the definition is one of the values of dims, see
   [`filter`](#filter).
@@ -471,7 +473,8 @@ column:
   `column` the number of rows, named `count` by default), `median`,
   `q1` and `q3` (the lower and the upper quartile), `quantile` (of `p`, from
   0 to 1, e.g. `"p": 0.9`), `first` or `last` (in the order of `order`),
-  missing values are left out. The median, the quartiles and the quantiles
+  missing values are left out. Of a column of texts or dates `count`, `min`, `max`,
+  `first` and `last` are the ones of these values, the other ops have none. The median, the quartiles and the quantiles
   are interpolated between the two nearest values (R-7, as Excel, R and
   d3), e.g. the box of a box plot, see the [recipes](recipes.md).
   By default a column, the value of every row of the group, e.g. the total
@@ -505,7 +508,7 @@ column:
   (`Q%q`): `{"type": "format", "column": "date", "format": "%W", "as":
   "week"}`. The names of months and days (`%b`, `%a`) are the ones of the
   `locale` of the chart (also of a switch of the language), e.g. `Mrz` of
-  `de`, `Mar` of `en`.
+  `de`, `Mar` of `en`. The column is one of texts, a dim of it is categorical.
 - `regression`: the fitted value of the least squares fit of the values of
   `column` on the ones of the column `x` (numbers or dates) in the group, a
   value of every row with an x, so a `line` of it draws the trend through
@@ -1031,6 +1034,8 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   of a global, the domain of a `point` or `band` scale are its categories
   in their order. A `log` scale has no 0: a fixed end of 0 (or of the
   other sign than the values) is taken from the data, with a warning.
+  If all values are beyond the one end given, e.g. `[0, null]` of values below 0, it
+  is the other end of the axis, which is not turned around.
   Values outside of a fixed domain are drawn outside of the plot area,
   `"clip": true` of a [mark](#marks) clips them.
 - `pad` of the dim extends the ends taken from the data relative to

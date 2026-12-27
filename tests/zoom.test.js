@@ -67,7 +67,16 @@ describe.skipIf(!executable)('the zoom of a map', () => {
     // the zoom of the state, once the map is drawn
     const zoom = async () => {
         await wait(500);
-        return await run(() => window.chart.state.zoom ?? null);
+        // (on a busy computer the frames of the move take longer)
+        return await run(async () => {
+            const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+            await frame();
+            await frame();
+            for (let i = 0; i < 600 && document.querySelector('.vis-mark[transform]'); i++)
+                await frame();
+            await frame();
+            return window.chart.state.zoom ?? null;
+        });
     };
 
     beforeAll(async () => {

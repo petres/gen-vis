@@ -201,7 +201,7 @@ plugin of another Vue, the types are the ones of `@preschen/gen-vis/vue`.
 
 | Prop       | Attribute       | Description |
 |------------|-----------------|-------------|
-| `defFile`  | `data-def-file` | url of the definition; with `def` the url of its file, its parents and data are relative to it (e.g. a definition edited on a page). A definition file needs the [`$schema`](definition.md#schema) of gen-vis 6 or 5 (in itself or a parent), a `def` object may have none: a file outlives the page and may be one of gen-vis 4, an object is written with the code of the page |
+| `defFile`  | `data-def-file` | url of the definition; with `def` the url of its file, its parents and data are relative to it (e.g. a definition edited on a page). A definition file needs the [`$schema`](definition.md#schema) of gen-vis 6 or 5 (in itself or a parent), a `def` object may have none, also beside a `defFile`: a file outlives the page and may be one of gen-vis 4, an object is written with the code of the page |
 | `def`      | `data-def`      | the definition, an object or a JSON string |
 | `data`     | `data-data`     | the data as rows, a CSV/JSON string or bytes (an `ArrayBuffer` or `Uint8Array`, parquet or the text of CSV/JSON), if not given it is loaded from the `data` url of the definition |
 | `debug`    | `data-debug`    | shows the prepared definition, with the warnings of `check` |
@@ -502,7 +502,8 @@ state of the chart, as if the page had passed it back: the choices which
 still apply (the control and its value, the category of an entry of a
 legend) are kept, the others are the defaults (a choice of the user also wins
 over the value of the `globals` of the page, until the page gives another
-one), and if the state is another
+one; a page which takes its value back, with `null` or without the key, gives the
+definition its own again), and if the state is another
 one then, `update:state` is emitted. A `state` given in the same `update()`
 (or a new prop of the component) is applied instead.
 
@@ -862,7 +863,9 @@ options above:
   (repeatable).
 - PNG resolution: `--scale` (pixels per CSS pixel, default 2) or `--dpi`.
   The width is rounded to whole pixels, e.g. 1890 for 16cm at 300 dpi.
-- `--timeout` (ms per chart, default 30000).
+  A PNG of more than 150 million pixels is an error.
+- `--timeout` (ms per chart, default 30000). It also ends a page which computes
+  without an end, 5 seconds later, the next charts are drawn in a new one.
 - `--root <dir>`: the directory of site-absolute paths (see below).
 - `--allow-net`: the page may load `http://` and `https://` urls, e.g.
   remote data or a stylesheet of web fonts (see below).

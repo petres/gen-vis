@@ -39,6 +39,38 @@ pictures have the ones named under "Pictures".
 - The choice of the user in a control whose global the page gives (`globals`) stays
   after new data or a new definition, and the PNG and the SVG have it; both fell back to the
   value of the page. Another value of the page still replaces the choice.
+- A page which takes the value of a global back (`null`, or `globals` without the key) gives
+  the definition its own again; the value of the page stayed.
+- A control without a name has no lone ":", screen readers have its global as the name.
+
+**Data and transforms**
+
+- The `expr` of a `calc` with a column needs no `=`, as the one of a `filter`: `"100 - @value"`
+  was the text itself in every row.
+- The type of a dim is the one of the rows a transform `filter` keeps: years beside a
+  row `Total` which is filtered out are numbers, no longer categories.
+- `aggregate` of texts and dates: `count`, `min`, `max`, `first` and `last` are the ones of these
+  values, they were empty.
+- An infinite value (parquet, JavaScript) is a missing one, its column stays one of numbers.
+- Missing values of an `order` of texts are last. The texts of the transform `format`
+  are texts, `01.06.2024` was read as a date again. `format(...)` of an expression reads a
+  date in the `parse` of its dim. Parquet timestamps of INT96 have no time zone.
+- A line of CSV with more values than columns (`2020,1,5`), a `lookup` or `fold` of a
+  column no row has, and an `index` whose base has no row give a warning.
+- The rows of `data` and `geo.data` in a definition are data: a text beginning with `=` is no
+  expression.
+
+**Hover, touch and pages**
+
+- A swipe across a chart moves the hover on touch screens; the browser took the gesture away.
+  A tap keeps its hover at the place after scrolling.
+- Taps, clicks and keys made while the part of the hover is loaded are no longer lost.
+- The hover of a chart keeps its highlight when the page sets or clears its own.
+- Charts in a scaled element (`transform: scale(...)`): the width, the hover and its box are
+  right.
+- Maps of categories or of names without a value have a hover, with the names.
+- `imageWidth: 'screen'` of a definition with a `width` has this width. Screen readers are told the
+  keys of a zoomable map. A `def` object together with a `defFile` needs no `$schema`.
 
 **Pictures**
 
@@ -50,6 +82,14 @@ pictures have the ones named under "Pictures".
   band, as the ticks and the arcs.
 - A category given in the definition (`"x": "=literal('Q2')"`, of a rule or a text) is at the
   centre of its band also if the dim has no `type`.
+- Bars from `x0` to `x1` with a column of names on `y` (a Gantt chart) are horizontal
+  without `"type": "categorical"`.
+- An open domain with all values beyond its end (`[0, null]` of negative values) no longer turns
+  the axis around.
+- Axes: a log axis within a decade has labels, thinned labels of times keep the ones of the
+  days, of two labels which overlap one is drawn, a long title of a horizontal axis stays in
+  the chart (cut with "…" if it has no room). A colour legend far from 0 has ticks.
+- The muted text of the hover is a little darker (`--gen-vis-muted-color`).
 
 **Security**
 
@@ -59,9 +99,36 @@ pictures have the ones named under "Pictures".
 - The export (CLI) sends its page a content security policy: scripts of a
   definition do not run and nothing (WebSockets, frames, workers) connects past the check of
   the requests ([static export](docs/usage.md#static-export)).
+- `srcset` of the HTML of a definition is left out, `poster` and `background` are only of the same
+  origin. Its styles hold under a content security policy.
+- Numbers of more than 400 characters are texts, an axis has at most one tick per pixel: a small
+  definition could block the page.
+- CSV: a cell which begins with a line break is guarded as the ones with `=`, cells with `;` or a
+  tab are quoted.
 
-The size budget is a little higher: the first load 116.4 kB gzip (was 115.8), the
-canvas 4.6 (4.4), the colour legend 2.7 (2.3), the package 526 kB packed (524).
+**Export and check**
+
+- `--timeout` also ends a page which computes without an end, the next charts are drawn. A PNG of
+  more than 150 million pixels is an error instead of a partly empty image, a closed pipe ends nothing,
+  a file which is `null` or a list is named as no definition.
+- SVG and PNG: characters XML does not allow are left out, the file was broken.
+- The check warns of more mistakes: a control whose global nothing reads, a `domain`
+  or an `include` which is no number, a word as an `opacity` or a `stroke-width`, columns of texts
+  like `10,234` or `5%`, a `format` without a directive. It no longer warns of a column which begins
+  after row 1,000 and of the rows a `filter` leaves out.
+- The check and the schema accept `"label": "{name}"` of a column of the rows of a mark and `"@g"`
+  at values of a fixed list.
+
+**Docs**
+
+- The README starts with a first chart of two files. `loadTransforms`, `parseData`, `dataFormat`,
+  `findings`, `chainCategories` and `chainLocale` are described, the card has maps, histograms and
+  dates, the schema more texts. The definitions of the docs are checked and drawn by a test.
+- The package has the licenses of its dependencies (`dist-lib/esm/THIRD-PARTY-LICENSES.txt`).
+
+The size budget is higher: the first load 118.8 kB gzip (was 115.8), the check 52.8 (51.4), the
+transforms 7.8 (7.3), the canvas 4.6 (4.4), the colour legend 2.7 (2.3), the package 536 kB
+packed (524).
 
 ## 6.2.0
 
