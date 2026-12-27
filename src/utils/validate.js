@@ -1844,7 +1844,11 @@ const checkUnseen = ctx => {
             const column = columnOf(ctx, m);
             if ((typeof lo != 'number' && lo !== null) || (typeof hi != 'number' && hi !== null) || column === undefined)
                 return;
-            const outside = columnValuesOf(ctx, column).map(toNumber).filter(v => Number.isFinite(v) && ((lo !== null && v < Math.min(lo, hi ?? lo)) || (hi !== null && v > Math.max(hi, lo ?? hi))));
+            const values = columnValuesOf(ctx, column).map(toNumber).filter(v => Number.isFinite(v));
+            // (all of them beyond the one end given, which is the other end then, see makeScale)
+            if ((lo === null) != (hi === null) && values.length > 0 && values.every(v => lo !== null ? v < lo : v > hi))
+                return warn(`dims.${n}.domain`, `all values of the column '${column}' are ${lo !== null ? `below ${lo}, the start` : `above ${hi}, the end`} of the domain ${JSON.stringify([lo, hi])}: it is the other end of the axis, ${lo !== null ? `"domain": [null, ${lo}]` : `"domain": [${hi}, null]`} says so`);
+            const outside = values.filter(v => Number.isFinite(v) && ((lo !== null && v < Math.min(lo, hi ?? lo)) || (hi !== null && v > Math.max(hi, lo ?? hi))));
             if (outside.length > 0)
                 warn(`dims.${n}.domain`, `${outside.length} value${outside.length > 1 ? 's' : ''} of the column '${column}' ${outside.length > 1 ? 'are' : 'is'} outside of the domain ${JSON.stringify([lo, hi])}, e.g. ${outside[0]}: `
                     + `their marks are drawn beyond the plot area, over the axes; "clip": true of a mark cuts them at its edge, a wider domain (or null of an end) shows them`);

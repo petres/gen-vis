@@ -490,6 +490,15 @@ const makeScale = (name, dim, rows, { dims = {}, coord = {}, scope = {}, stackOf
         else if (domain.length < 2)
             domain = [domain[0] ?? null, null];
         const last = domain.length - 1;
+        // an end of the data on the other side of the fixed one, e.g. [0, null]
+        // of values from -9 to -2: the fixed one is the other end, [-9, 0],
+        // the axis is not turned around
+        if (!diverging && !cyclic && domain.length == 2 && (domain[0] === null) != (domain[1] === null)) {
+            const fixedAt = domain[0] === null ? 1 : 0;
+            const [v, lo, hi] = [+domain[fixedAt], +extent[0], +extent[1]];
+            if (fixedAt == 0 ? hi <= v && lo < v : lo >= v && hi > v)
+                domain.reverse();
+        }
 
         // without fixed values the domain of a position is extended a bit, not
         // if it is cyclic, e.g. not the domain of colors

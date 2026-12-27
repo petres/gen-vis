@@ -1,4 +1,4 @@
-export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, shownLabels, axisLabels, axisDefaultsOf };
+export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, shownLabels, dateLevel, axisLabels, axisDefaultsOf };
 
 import * as d3 from "@/utils/d3";
 import { formatOf } from "@/utils/def";
@@ -156,11 +156,12 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
  * start at it, see drawAxis of utils/axis.js), e.g. labels of 90 degrees
  * of a horizontal axis by their heights, of 45 degrees by the distance of
  * their ticks across them (not their boxes, parallel labels of a box
- * which overlaps are apart).
+ * which overlaps are apart). `level(i)` is the unit of the label i of a time
+ * (see dateLevel), a year above a month above a day.
  */
-const shownLabels = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = 4, across = 0, keep = [] } = {}) => {
+const shownLabels = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = texts.length > 2 ? 4 : 1, across = 0, keep = [], level = null } = {}) => {
     const n = texts.length;
-    if (n < 3)
+    if (n < 2)
         return texts.map(() => true);
     // the direction of the texts to the one of the axis, its cosine and
     // sine, and the part of a text before its anchor (the middle of
@@ -191,8 +192,8 @@ const shownLabels = (texts, positions, font, { height = () => 12, vertical = fal
         // every n-th of the labels (not of the ticks without one, e.g. the
         // ones of the months between the quarters of `labels.between`)
         const all = texts.map((_, i) => i).filter(i => labelled[i]);
-        const fits = step => {
-            for (let j = step; j < all.length; j += step)
+        const fits = (step, from = 0) => {
+            for (let j = from + step; j < all.length; j += step)
                 if (!apart(all[j - step], all[j]))
                     return false;
             return true;
@@ -200,8 +201,20 @@ const shownLabels = (texts, positions, font, { height = () => 12, vertical = fal
         let step = 1;
         while (step < all.length && !fits(step))
             step++;
-        const shown = new Set(all.filter((_, j) => j % step == 0));
-        return texts.map((_, i) => shown.has(i) || !labelled[i] && i % step == 0);
+        // of the times of an axis the n-th ones with the most labels of its
+        // largest unit, e.g. of the days between the labels "12:00", which
+        // alone would not tell the day
+        let from = 0;
+        if (level && step > 1) {
+            const levels = all.map(level);
+            const top = Math.max(...levels);
+            const tops = start => levels.filter((l, j) => l == top && j % step == start).length;
+            for (let start = 1; start < Math.min(step, all.length) && top > Math.min(...levels); start++)
+                if (tops(start) > tops(from) && fits(step, start))
+                    from = start;
+        }
+        const shown = new Set(all.filter((_, j) => j % step == from));
+        return texts.map((_, i) => shown.has(i) || !labelled[i] && i % step == from);
     }
     const all = texts.map((_, i) => i).filter(i => labelled[i]);
     const kept = [];
@@ -211,6 +224,12 @@ const shownLabels = (texts, positions, font, { height = () => 12, vertical = fal
     });
     const shown = new Set(kept);
     return texts.map((_, i) => shown.has(i));
+};
+
+// the unit a time starts: 3 a year, 2 a month, 1 a day, 0 none of them
+const dateLevel = (date, utc) => {
+    const [year, month, day] = utc ? [d3.utcYear, d3.utcMonth, d3.utcDay] : [d3.timeYear, d3.timeMonth, d3.timeDay];
+    return +year.floor(date) == +date ? 3 : +month.floor(date) == +date ? 2 : +day.floor(date) == +date ? 1 : 0;
 };
 
 /**

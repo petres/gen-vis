@@ -698,6 +698,10 @@ const mark = (raw, i, dims, coord, stacks, used = new Set(), implicitDims = [], 
             // the tasks of a Gantt chart) are their ends
             const ranged = x0 && x1 && y;
             const horizontal = ranged ? horizontalOf(undefined, y) : horizontalOf(x, y);
+            // (horizontal ones too if y turns out to be a column of names)
+            const along = x0?.dim ?? x?.dim;
+            if (ranged && !horizontal && orient === undefined && along !== undefined && untyped(y.dim) && !centered(along))
+                open.push({ x: ownerOf(along), y: ownerOf(y.dim), horizontal, values: false });
             // of `y0` and `y1` and an `x` (no `y`) horizontal ones over the
             // range with `"orientation": "horizontal"` or of an `x` of the
             // horizontal value dim of a panel (of no categories or periods),

@@ -1608,4 +1608,9 @@ describe('the legend of a scale of colors (review of 6.2)', () => {
         const el = await mount({ def: cells({ type: 'diverging', interpolator: 'RdBu' }, {}, { domain: [1, null, 2] }, [1, 1.2, 1.4, 1.6, 1.8, 2]) });
         expect(texts(el)).toEqual(['1', '1.5', '2']);
     });
+
+    test('a domain far from 0 has ticks', async () => {
+        expect(texts(await mount({ def: cells({ type: 'diverging', interpolator: 'RdBu' }, {}, { domain: [95, 100, 108] }, [95, 97, 100, 103, 105, 108]) }))).toEqual(['96', '98', '100', '102', '104', '106', '108']);
+        expect(texts(await mount({ def: cells({ type: 'sequentialSqrt', interpolator: 'Blues' }, {}, {}, [1500, 1600, 1700, 1800, 1850, 1900]) })).length).toBeGreaterThan(2);
+    });
 });

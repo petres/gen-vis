@@ -1,12 +1,13 @@
 import * as d3 from "@/utils/d3";
 import { bandCenter, baseOf, centerOf, periodExtent } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
-import { axisDefaultsOf, axisLabels, domainProps, shownLabels } from "@/coords/ticks";
+import { axisDefaultsOf, axisLabels, dateLevel, domainProps, shownLabels } from "@/coords/ticks";
 import { rect, placeLine, placeBand, raise } from "@/coords/hover";
 import { pixelOffset, tickPosition } from "@/utils/axis";
 import { convert } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
-import { textFont } from "@/utils/measure";
+import { textFont, textWidth } from "@/utils/measure";
+import { formatOf } from "@/utils/def";
 import { propDim } from "@/marks/elements";
 import { axisTitleGap } from "@/schema/defaults";
 
@@ -204,7 +205,7 @@ const axes = ctx => {
         // values given (`values`), of a vertical axis by their heights,
         // rotated ones by the distance across them, see shownLabels
         const vertical = ['left', 'right'].includes(i.position);
-        if (!i.values && values.length > 2) {
+        if (!i.values && values.length > 1) {
             const texts = values.map(v => {
                 const t = format(v);
                 return t === null || t === undefined ? '' : String(t);
@@ -212,7 +213,9 @@ const axes = ctx => {
             const font = j => textFont(labelsOf ? labelsOf(values[j]) : null, 12, ctx.env?.fontFamily);
             const height = j => (size => size > 0 ? size : 12)(parseFloat(labelsOf?.(values[j])?.['font-size']));
             const keep = m?.type == 'numeric' ? values.flatMap((v, j) => +v === 0 ? [j] : []) : [];
-            const shown = shownLabels(texts, values.map(labels.along), font, { height, rotate, vertical, keep });
+            // (of the default labels of times, e.g. "12:00" and the day at its start)
+            const level = m?.type == 'date' && !s.period && !s.step && formatOf(m, 'axis') === undefined ? j => dateLevel(values[j], m.scale?.type == 'utc') : null;
+            const shown = shownLabels(texts, values.map(labels.along), font, { height, rotate, vertical, keep, level });
             if (shown.includes(false)) {
                 const before = format;
                 const index = new Map(values.map((v, j) => [valueKey(v), j]));
@@ -269,7 +272,19 @@ const axes = ctx => {
             // the middle of the range of the scale, e.g. of a scale of the
             // upper part of the plot area
             const [lo, hi] = d3.extent(s.range());
-            const middle = (lo + hi)/2;
+            let middle = (lo + hi)/2;
+            // a title of a horizontal axis longer than the plot area: as near to
+            // its middle as the chart has room, cut if it is longer than that
+            let text = ctx.store.text(i.title.name);
+            if (!vertical && typeof text == 'string') {
+                const font = textFont(null, 12, ctx.env?.fontFamily);
+                const [left, right] = [2 - ctx.margins.left, innerWidth + ctx.margins.right - 2];
+                const full = text;
+                for (let n = full.length; n > 1 && textWidth(text, font) > right - left; n--)
+                    text = `${full.slice(0, n - 1).trimEnd()}…`;
+                const half = textWidth(text, font)/2;
+                middle = Math.max(left + half, Math.min(right - half, middle));
+            }
             // a title of a vertical axis at the top: horizontal, above the
             // range of the scale, starting at the distance of the title from
             // the axis, e.g. the unit at the top left
@@ -285,7 +300,7 @@ const axes = ctx => {
                 element: "text",
                 attrs: { class: `vis-axis-title${top ? ' vis-axis-title-top' : ''}`, y: 0, x: 0,
                     "text-anchor": top ? (i.position == 'left' ? 'start' : 'end') : "middle", "dominant-baseline": top ? "auto" : "middle", ...(transform ? { transform } : {}) },
-                text: ctx.store.text(i.title.name),
+                text,
             });
         }
         return parts;

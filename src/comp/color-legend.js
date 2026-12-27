@@ -49,6 +49,10 @@ const spacedTicks = (domain, position, space) => {
             if (ticks.every(t => Math.abs(position(v) - position(t)) >= space))
                 ticks.push(v);
         });
+    // (a domain far from 0, e.g. 95 to 108, has one or none of them: the ones
+    // of a linear scale)
+    if (ticks.length < 3)
+        d3.ticks(lo, hi, 5).filter(v => Number.isFinite(position(v)) && ticks.every(t => Math.abs(position(v) - position(t)) >= space)).forEach(v => ticks.push(v));
     return ticks.sort((a, b) => position(a) - position(b));
 };
 

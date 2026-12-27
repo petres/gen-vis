@@ -47,6 +47,7 @@ const locales = {
             zoomOut: 'Verkleinern',
             zoomReset: 'Ganze Karte zeigen',
             keys: 'Die Pfeiltasten zeigen die Werte der Positionen und Zeilen, die Eingabetaste wählt sie aus, Escape schließt sie.',
+            zoomKeys: 'Plus und Minus vergrößern und verkleinern die Karte, 0 zeigt die ganze.',
         },
     },
     'en': {
@@ -85,6 +86,7 @@ const locales = {
             zoomOut: 'Zoom out',
             zoomReset: 'Show the whole map',
             keys: 'The arrow keys show the values of the positions and rows, enter selects them, escape hides them.',
+            zoomKeys: 'Plus and minus zoom the map in and out, 0 shows all of it.',
         },
     },
 }
@@ -215,7 +217,11 @@ const getLocale = (locale = localeBase) => {
             // SI prefixes, e.g. 10m of 0.01), thousands separators as above
             if (type == 'log' && scale.tickFormat) {
                 const [d0, d1] = scale.domain();
-                return scale.tickFormat(count, number.format(Math.max(Math.abs(d0), Math.abs(d1)) >= 10000 ? ',' : ''));
+                const all = number.format(Math.max(Math.abs(d0), Math.abs(d1)) >= 10000 ? ',' : '');
+                const format = scale.tickFormat(count, all);
+                // (within a decade, e.g. 23 to 53, one or none is left: all of
+                // them, the ones which overlap are left out, see shownLabels)
+                return scale.ticks(count).filter(v => format(v)).length < 2 ? all : format;
             }
             // (the ticks of periods of weeks are the starts of the weeks,
             // e.g. Mondays of data from Mondays, of the format of a week)

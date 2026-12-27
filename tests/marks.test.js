@@ -1255,3 +1255,66 @@ describe('the axes of columns and dims without the names of the axes (review of 
         }
     });
 });
+
+describe('the axes and their labels (review of 6.2)', () => {
+    const ticks = (el, axis = '.vis-axis') => [...el.querySelectorAll(`${axis} .tick text`)].map(t => t.textContent).filter(Boolean);
+    const draw = async (def, data) => mount({ def: { height: 160, marks: { type: 'point' }, ...def, data } });
+
+    test('the ranges of a column of names on y are horizontal bars, of numbers vertical ones', async () => {
+        const tasks = [{ task: 'Plan', from: 1, to: 4 }, { task: 'Build', from: 3, to: 8 }];
+        const bars = el => [...el.querySelectorAll('.vis-mark rect')].map(r => ['x', 'width', 'height'].map(k => +r.getAttribute(k)));
+        const def = type => ({ width: 400, dims: { x: 'from', y: type ? { column: 'task', type } : 'task' }, marks: { type: 'bar', x0: 'from', x1: 'to' } });
+        const untyped = bars(await draw(def(), tasks));
+        expect(untyped).toHaveLength(2);
+        expect(untyped.every(([, w, h]) => w > 50 && h > 10)).toBe(true);
+        expect(untyped).toEqual(bars(await draw(def('categorical'), tasks)));
+        const bins = bars(await draw({ width: 400, dims: { x: 'from', y: 'n' }, marks: { type: 'bar', x0: 'from', x1: 'to' } }, [{ from: 0, to: 5, n: 10 }, { from: 5, to: 10, n: 5 }]));
+        expect(bins[0][2]).toBeCloseTo(2*bins[1][2], 3);
+    });
+
+    test('the thinned labels of times keep the ones of the days and years', async () => {
+        const hours = Array.from({ length: 121 }, (_, i) => ({ x: `2024-06-0${3 + Math.floor(i/24)} ${String(i % 24).padStart(2, '0')}:00`, y: i }));
+        const labels = ticks(await draw({ width: 300, locale: 'en', dims: { x: 'x', y: { column: 'y', axis: false } } }, hours));
+        expect(new Set(labels).size).toBe(labels.length);
+        expect(labels.length).toBeGreaterThan(2);
+    });
+
+    test('a log axis within a decade has labels', async () => {
+        const el = await draw({ width: 300, dims: { x: 'x', y: { column: 'y', scale: { type: 'log' }, ticks: 3 } } }, [{ x: 1, y: 23 }, { x: 2, y: 53 }]);
+        expect(ticks(el, '.vis-axis-left')).toEqual(['30', '40', '50']);
+    });
+
+    test('of two labels which overlap the first one is drawn', async () => {
+        const of = async width => ticks(await draw({ width, dims: { x: 'x', y: { column: 'y', axis: false } }, marks: { type: 'bar' } }, [{ x: 'Burgenland', y: 1 }, { x: 'Niederösterreich', y: 2 }]));
+        expect(await of(150)).toEqual(['Burgenland']);
+        expect(await of(400)).toEqual(['Burgenland', 'Niederösterreich']);
+    });
+
+    test('an open domain whose values are all beyond the end given is not turned around', async () => {
+        const at = async (domain, ys) => {
+            const el = await draw({ width: 300, dims: { x: 'x', y: { column: 'y', domain } } }, ys.map((y, x) => ({ x, y })));
+            return [...el.querySelectorAll('.vis-mark circle')].map(c => +c.getAttribute('cy'));
+        };
+        const [a, b, c] = await at([0, null], [-5, -2, -9]);
+        expect(b < a && a < c).toBe(true);
+        const [d, e] = await at([null, 0], [2, 9]);
+        expect(e).toBeLessThan(d);
+        expect(validateDef({ dims: { x: 'x', y: { column: 'y', domain: [0, null] } }, marks: { type: 'line' } }, [{ x: 1, y: -5 }, { x: 2, y: -2 }]))
+            .toEqual([expect.stringMatching(/^dims\.y\.domain: all values of the column 'y' are below 0/)]);
+    });
+
+    test('a long title of a horizontal axis is in the chart', async () => {
+        const of = async (title, width = 320) => {
+            const el = await draw({ width, margins: { left: 60, right: 10 }, dims: { x: { column: 'x', axis: { title } }, y: 'y' } }, [{ x: 1, y: 1000 }, { x: 2, y: 2000 }]);
+            const node = el.querySelector('.vis-axis-title');
+            return [node.textContent, +/translate\(([\d.-]+)/.exec(node.getAttribute('transform'))[1]];
+        };
+        expect(await of('GDP')).toEqual(['GDP', 125]);
+        const [text, x] = await of('GDP per person, international dollars');
+        expect(text).toBe('GDP per person, international dollars');
+        const half = text.length*0.55*12/2;
+        expect(x - half).toBeGreaterThanOrEqual(-60);
+        expect(x + half).toBeLessThanOrEqual(260);
+        expect((await of('GDP per person, inflation-adjusted international dollars of the year 2017'))[0]).toMatch(/^GDP per person, .*…$/);
+    });
+});
