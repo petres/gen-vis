@@ -20,7 +20,7 @@ component](#vue-component)), `vue` is an optional peer dependency.
 
 The browser module includes d3 and the styles, for pages without a
 bundler, e.g. from a CDN (`dist-lib/esm/gen-vis.js`): it is one file of
-110 kB (gzipped) and fetches optional parts, e.g. for maps, from `chunks/`
+about 115 kB (gzipped) and fetches optional parts, e.g. for maps, from `chunks/`
 next to it when a chart needs them:
 
 ```html
@@ -31,6 +31,10 @@ import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-v
 mountGenVisByClass('genVis');
 </script>
 ```
+
+The page needs a web server, also on your own computer (e.g. `npx serve` in its
+directory): a browser does not load the definition and the data of a page opened as a
+file (`file:`).
 
 The module also sets `mountGenVisElement`, `mountGenVisByClass` and
 `unmountGenVisElement` as globals of the window, e.g. for the scripts of a
@@ -131,22 +135,23 @@ const line: Mark = { type: 'line', by: 'land' };
 const def: Definition = { data: 'data.csv', dims: { x: 'Jahr', y: 'Einwohner', land: 'Bundesland' }, marks: line };
 ```
 
-An application gets the module as a page does: one file of 110 kB gzipped
+An application gets the module as a page does: one file of about 115 kB gzipped
 (Vite and webpack 5 copy the parts and the fonts next to it as they are).
-Optional parts load on demand, from `chunks/`. The sizes are gzipped: the check of the
-definitions (~49 kB, with the texts of the schema) with the first one of `check` (on a local page after the first draw, see the prop), the colors of d3
+Optional parts load on demand, from `chunks/`. The sizes are gzipped and rounded: the check of the
+definitions (~50 kB, with the texts of the schema) with the first one of `check` (on a local page after the first draw, see the prop), the colors of d3
 (`d3-scale-chromatic`, ~8 kB) for definitions which name a scheme or an
 interpolator, the parts of maps (`d3-geo`, `topojson-client`, their mark
-types, ~18 kB) with the first map, the parts of polar charts (~7 kB) with
-the first one, the rare scales and curves (~4.5 kB: `log`, `pow`, `sqrt`,
+types, ~18 kB) with the first map, the zoom of maps (~2 kB) for one with
+`zoom`, the parts of polar charts (~7 kB) with
+the first one, the rare scales and curves (~5 kB: `log`, `pow`, `sqrt`,
 `sequential`, `threshold`, `symlog`, `quantile`, `diverging`, ... and the
 curves other than `linear`, `linearClosed` and `monotoneX`) for
 definitions which name one,
-the transforms (~7 kB), the labels inside areas (~3 kB), the layout of
-panels (~2.4 kB), the legend of scales of colors (~2.3 kB), the languages of
+the transforms (~7 kB), the canvas of many marks (~5 kB), the labels inside areas (~3 kB), the layout of
+panels (~3 kB), the legend of scales of colors (~3 kB), the languages of
 `Intl` (~1 kB) other than `de` and `en`, the parquet reader (~18 kB) for
-parquet data, the PNG, the SVG and the CSV (~11 kB) with the first one, and
-the hover (~7 kB) when the browser is idle after the first chart is drawn, or
+parquet data, the PNG, the SVG and the CSV (~10 kB) with the first one, and
+the hover (~8 kB) when the browser is idle after the first chart is drawn, or
 with the first move of a pointer or key on a chart, which it then shows.
 
 ### Parquet
@@ -892,12 +897,22 @@ How it works and what to expect:
   check is of the paths (links in these directories are followed: they are
   the choice of their owner, not of the definition), the check before the
   draw reads the same files.
+- A server which exports the definitions of its users: the export keeps
+  their scripts, other files and the network out (without `--allow-net`), so
+  it may draw them; such a definition does not belong on a page of others,
+  see [the HTML of a definition](definition.md#parents-and-mixins). It
+  does not limit what a chart costs: give the process limits of its own of
+  time and memory (e.g. of a container or `timeout`) and the number of
+  exports at once.
 - Requests to other origins (`http://`, `https://`, e.g. remote data, or a
   `url()` of an expression of a style) fail, with `refused <url>: requests
   to other origins need --allow-net`, so an export does not reach the
   network or the local network. With `--allow-net` the program fetches
-  `http(s)` urls itself (also of servers without CORS headers); other
-  schemes stay refused. A content security policy of the page allows no
+  `http(s)` urls itself (also of servers without CORS headers), also the ones
+  of internal servers (`localhost`, addresses of the local network, services
+  of a cloud): the rules of a browser for them do not hold. Do not set it for
+  definitions of others, or only on a computer whose network allows no more
+  than they may read. Other schemes stay refused. A content security policy of the page allows no
   scripts of a definition, no frames and no workers.
 - Every chart is checked first, as by `gen-vis check`, its warnings are
   printed to the standard error with `check:` before them
@@ -1296,7 +1311,26 @@ of its column (of all rows; not a key of a parent) and of a closed list
 (`"fromData": false`) the values of no category; the names of filters are the dims, the columns and the
 globals (without rows any plain name may be a column). Dims without a type
 get the type the load infers from the values (also for transform
-columns). `gen-vis check` runs it on files, see [export](#check).
+columns, once `await loadTransforms()` has loaded the transforms). The
+list has the texts, its property `findings` the same as objects
+`{ severity, id, path, message }`: `error` of what the draw refuses, else
+`warning`, the `path` null of a message without one. `gen-vis check` runs
+it on files, see [export](#check).
+
+The rows are the ones of `await parseData(data, format)`: a text or bytes
+(parquet) as the load reads them, `format` is `dataFormat(url)`, the one of
+the extension of the url (or the one given as its second argument, e.g. the
+`dataFormat` of the definition):
+
+```js
+import { readFileSync } from 'node:fs';
+import { dataFormat, loadTransforms, parseData, validateDef } from '@preschen/gen-vis/check';
+
+const def = JSON.parse(readFileSync('data/bev/def.json'));
+await loadTransforms();
+const rows = await parseData(readFileSync('data/bev/data.csv'), dataFormat('data.csv'));
+validateDef(def, rows).findings.forEach(f => console.log(f.severity, f.path, f.message));
+```
 
 A definition of gen-vis 4 is not read: `resolveParents` rejects of a part
 (the definition or a parent) with the keys of 4.x (`mapping`, `plot`,
@@ -1312,7 +1346,10 @@ scripts: `{ def, changes, notes }`, the definition of 6 (a new object),
 the changes and what it does not decide, each `{ path, message }`;
 `chainLegends(parts)` the dims of a chain of parts (the root first) which
 get a legend in 6 and not in 5, with the parts which declare them (the
-CLI writes `"legend": false` into the first of them). See
+CLI writes `"legend": false` into the first of them), likewise
+`chainCategories(parts)` the dims whose listed `categories` were all of them
+in 5 (`"fromData": false`), and `chainLocale(parts)` whether the chart had the
+locale of 5 by default (`"locale": "de"`). See
 [migration-6.md](migration-6.md).
 
 The steps of the load are exported as well, each JSON to JSON:

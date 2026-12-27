@@ -106,7 +106,7 @@ marks`).
 
 ### Annotations are marks
 
-`annotations` are gone (D16): a line, a band, a text or a point at values
+`annotations` are gone: a line, a band, a text or a point at values
 is a mark, drawn by the same code as the marks of the rows, with their
 keys (`stroke`, `props`, `filter`, `facet`, `before`, ...). What only
 annotations could do, every mark can now:
