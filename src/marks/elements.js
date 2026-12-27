@@ -206,7 +206,7 @@ const withGaps = (pts, mark, ctx) => {
  * of `one` alone its band, of a date of an `interval` its period; within the
  * range of the scale, sorted unless `sorted` is false (e.g. the angles of an
  * arc across the top). The dims of the channels are the `spans` of the mark
- * (see spanned of utils/language.js), a channel without one is a position
+ * (see spanned of utils/language-marks.js), a channel without one is a position
  * in pixels. `{ span, outside }`, `outside` if the values are all beyond the
  * same end of a continuous scale (e.g. a period before a fixed domain: not
  * drawn); undefined without a channel of them.

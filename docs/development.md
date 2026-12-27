@@ -91,7 +91,8 @@ an `anyOf`; `option` is a name of a fixed list or an expression of the
 globals (`"=..."`), the types of TypeScript make the branches a union and
 the expression a template literal type (`scripts/types.js`). A change of
 the language is a change of the source, `npm run schema`, the translator
-(`src/utils/language.js`) and its tests (`tests/language.test.js`).
+(`src/utils/language.js`, of a mark `src/utils/language-marks.js`) and its
+tests (`tests/language.test.js`).
 
 `tests/snapshots/` has the html of every definition in `data/`, drawn,
 hovered and with the first entry of the legend toggled (`tests/examples.test.js`,
@@ -322,7 +323,10 @@ renderer (JS only): facets, keyed draw of the layers, hover, highlight styleshee
   stacks of the mark, `spread` and `dodge` into expressions, `anchor` into the
   attributes of the text, the hover columns into the `hover` of the dims.
   `authoredPath` maps the paths of the `props` back, so errors and warnings
-  name `marks[1].fill`.
+  name `marks[1].fill`. A mark (`translateMark` of
+  `src/utils/language-marks.js`) has a context, what all kinds share (its
+  channels, stack, slot, anchor), and a function per kind which gives the
+  attributes their positions (`cartesianKinds`, the ones of `polarMark`).
 - `normalize` (`src/utils/normalize.js`, `spec/normalize`) is pure, JSON to
   JSON: every default which does not depend on the rows. The type of a dim
   is inferred of the definition where it follows from it, of the rows

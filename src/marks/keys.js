@@ -27,7 +27,7 @@ const markOptions = ['type', 'id', 'by', 'filter', 'curve', 'stack', 'dodge', 's
 const positionChannels = { x: 'x', y: 'y', x0: 'x', x1: 'x', y0: 'y', y1: 'y', lon: null, lat: null };
 
 // a channel of a color names a dim: of categories their colors, else its
-// scale of colors (see mark of utils/language.js)
+// scale of colors (see translateMark of utils/language-marks.js)
 const colorChannels = ['fill', 'stroke'];
 // a channel of a size or an opacity names a continuous dim, its scaled value
 const sizeChannels = ['r', 'opacity', 'stroke-width', 'font-size'];

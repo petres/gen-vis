@@ -199,7 +199,7 @@ const node = raw => {
     }
     // (of the engine's form only: the position of a value on the scale of a
     // dim, { "@scale": ["@y:scale", value] }, a channel of an expression of
-    // values, see channelOf of utils/language.js)
+    // values, see channelOf of utils/language-marks.js)
     if (Array.isArray(raw['@scale']) && Object.keys(raw).length == 1)
         return { kind: 'op', f: ([f, v]) => typeof f == 'function' && !missing(v) ? f(v) : undefined, items: raw['@scale'].map(compile) };
     return { kind: 'object', entries: Object.entries(raw).map(([k, v]) => [k, compile(v)]) };
