@@ -117,6 +117,15 @@ describe.skipIf(!executable)('the hover of a finger', () => {
         await page.send('Input.dispatchTouchEvent', { type, touchPoints: at.length ? [{ x: at[0], y: at[1] }] : [] });
         await wait(20);
     };
+    // a page which still scrolls after a swipe takes the next tap to stop, without a click
+    const still = async () => {
+        for (let i = 0, last = null, same = 0; i < 100 && same < 5; i++) {
+            const at = await page.run(() => window.scrollY);
+            same = at === last ? same + 1 : 0;
+            last = at;
+            await wait(100);
+        }
+    };
 
     test('moves with a swipe across the chart, a vertical one scrolls the page', async () => {
         const b = await page.run(def => window.show(def), lines());
@@ -131,7 +140,7 @@ describe.skipIf(!executable)('the hover of a finger', () => {
         for (let i = 1; i < 8; i++)
             await touch('touchMove', b.x + 100, b.y + 150 - i*15);
         await touch('touchEnd');
-        await wait(200);
+        await still();
         expect(await page.run(() => window.scrollY)).toBeGreaterThan(30);
     }, 30000);
 
@@ -139,7 +148,8 @@ describe.skipIf(!executable)('the hover of a finger', () => {
         const b = await page.run(def => window.show(def, {}, 'width: 600px; overflow-x: auto'), lines({ width: 1200 }));
         await touch('touchStart', b.x + 220, b.y + 60);
         await touch('touchEnd');
-        await wait(300);
+        for (let i = 0; i < 50 && await page.run(() => window.events.length) < 2; i++)
+            await wait(100);
         const tapped = await page.run(() => window.taken());
         expect(tapped.map(e => e[0])).toEqual(['hover', 'select']);
         await page.run(() => { document.querySelector('[style*="overflow-x"]').scrollLeft = 200; });
