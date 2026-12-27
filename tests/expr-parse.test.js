@@ -295,5 +295,8 @@ describe('the string syntax (review of 5.1)', () => {
         expect(parseExpression('=@y:scaled:-5 + 1')).toEqual({ '+': ['@y:scaled:-5', 1] });
         expect(parseExpression('=@a-1')).toEqual({ '-': ['@a', 1] });
         expect(() => parseExpression('=@c ? @a:0')).toThrow(`expected ":", the ":" of "@a:0" is a part of the name, a space before it ends the name`);
+        // (not of another error, e.g. a missing ":")
+        expect(() => parseExpression('=@c ? @a 5')).toThrow(/expected ":"/);
+        expect(() => parseExpression('=@c ? @a 5')).not.toThrow(/part of the name/);
     });
 });

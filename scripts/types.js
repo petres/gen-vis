@@ -35,8 +35,6 @@ const typed = node => {
     // symbol) is the named type of the part, as a reference without one
     if (out.$ref && Object.keys(out).every(k => k == '$ref' || k == 'default'))
         return { $ref: out.$ref };
-    if (out.type == 'string' && out.pattern == '^=')
-        return { ...out, tsType: '`=${string}`' };
     if (out.type == 'string' && out.pattern == '^[=@]')
         return { ...out, tsType: '`=${string}` | `@${string}`' };
     return out;
@@ -58,7 +56,7 @@ export const definitionTypes = async () => {
         }
         t.anyOf = branches;
         // (a registered mark type has a prefix, e.g. "my:spike")
-        t.anyOf.filter(b => b.pattern && b.pattern != '^=').forEach(b => b.tsType = b.pattern.endsWith(':[\\w-]+$') ? '`${string}:${string}`' : 'string & {}');
+        t.anyOf.filter(b => b.pattern && b.pattern != '^[=@]').forEach(b => b.tsType = b.pattern.endsWith(':[\\w-]+$') ? '`${string}:${string}`' : 'string & {}');
     });
     // the mark is the union of the marks of its types (see markBranches of
     // src/schema/definition.js): `MarkKeys` has all keys, a mark of a type

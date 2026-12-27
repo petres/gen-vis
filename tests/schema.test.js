@@ -194,7 +194,7 @@ describe('the schema', () => {
         // not a text which is no expression, the types of TypeScript keep the names
         expect(errors({ dims: { x: { scale: { type: 'lin' } } } })).not.toEqual([]);
         expect(errors({ coord: 'Polar' })).not.toEqual([]);
-        expect(readFileSync(new URL('../types/definition.d.ts', import.meta.url), 'utf8')).toMatch(/curve\?:\s*\| `=\$\{string\}`\s*\| \(\s*\| 'linear'/);
+        expect(readFileSync(new URL('../types/definition.d.ts', import.meta.url), 'utf8')).toMatch(/curve\?:\s*\| `=\$\{string\}`\s*\| `@\$\{string\}`\s*\| \(\s*\| 'linear'/);
     });
 
     test('a typo is one error, not one of every alternative (if/then/else of the type of a value)', () => {
@@ -227,7 +227,7 @@ describe('the schema', () => {
 
     test('the types of TypeScript keep the built-in mark types and coordinate systems of registered ones', async () => {
         const types = readFileSync(new URL('../types/definition.d.ts', import.meta.url), 'utf8');
-        expect(types).toContain('coord?: `=${string}` | (\'cartesian\' | \'polar\' | \'geo\') | (string & {});');
+        expect(types).toContain('coord?: `=${string}` | `@${string}` | (\'cartesian\' | \'polar\' | \'geo\') | (string & {});');
         // a registered mark type by its full name; a mark of a built-in type has the keys of its type (E8)
         expect(types).toMatch(/'geo:mesh'\n\s+\)\n\s+\| `\$\{string\}:\$\{string\}`;/);
         expect(types).toContain("| (Pick<MarkKeys, MarkGeneralKeys | 'x' | 'y' | 'cx' | 'cy' | 'r' | 'stack' | 'dodge' | 'orientation'> & { type: 'svg:circle' | 'circle' })");

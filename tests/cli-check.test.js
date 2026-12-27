@@ -17,6 +17,19 @@ describe('gen-vis check', () => {
     }, 120000);
     afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
+    test('a label has the names of the rows of its mark; the value of a list is named', async () => {
+        const file = path.join(dir, 'labels.json');
+        const def = { $schema: 'https://unpkg.com/@preschen/gen-vis@6/schema.json', data: [{ x: 2019, y: 1 }, { x: 2022, y: 3 }], dims: { x: 'x', y: 'y' } };
+        const events = [{ x: 2021, name: 'Event E' }];
+        writeFileSync(path.join(dir, 'events.json'), JSON.stringify(events));
+        writeFileSync(file, JSON.stringify({ ...def, marks: [{ type: 'line' }, { type: 'rule', data: events, label: '{name} {x}' }, { type: 'rule', data: 'events.json', label: '{name}' }] }));
+        expect(await run(['check', file, '--strict'])).toMatchObject({ code: 0 });
+        writeFileSync(file, JSON.stringify({ ...def, marks: [{ type: 'line', curve: 'steps' }, { type: 'rule', data: events, label: '{nam}' }] }));
+        const { code, stdout } = await run(['check', file, '--strict']);
+        expect([code, stdout]).toEqual([1, expect.stringContaining("marks[1].label: unknown global 'nam' in the text")]);
+        expect(stdout).not.toContain('undefined is none of');
+    }, 60000);
+
     // a definition file in `dir`
     const file = (name, def) => {
         writeFileSync(path.join(dir, name), typeof def == 'string' ? def : JSON.stringify(def));

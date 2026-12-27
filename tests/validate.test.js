@@ -1272,6 +1272,8 @@ describe('mistakes which give a wrong or an empty chart without a message', () =
         const of = parts => validateDef(def({ transform: [aggregate], dims: { x: 'month', y: 'revenue' }, marks: { type: 'line' }, ...parts }), rows);
         expect(of({ filter: "@region == 'North'" })).toEqual([`filter: expression "@region == 'North'": unknown reference 'region': ${removed}`]);
         expect(of({ marks: { type: 'line', filter: { region: 'North' } } })).toEqual([`marks[0].filter.region: no dim and no column 'region' in the data: ${removed}`]);
+        expect(of({ filter: { region: 'North' } })).toEqual([expect.stringContaining(removed)]);
+        expect(of({ hover: { filter: { region: 'North' } } })).toEqual([expect.stringContaining(removed)]);
         expect(of({ dims: { x: 'month', y: 'revenue', region: 'region' } })).toEqual([`dims.region.column: 'region' is not a column of the data: ${removed}`]);
         expect(of({ transform: [aggregate, { type: 'calc', as: 'r', expr: '@region' }] })).toEqual([
             `transform[1].expr: 'region' is neither a column of the data or of a transform before it nor a global, its values are null: ${removed}`]);

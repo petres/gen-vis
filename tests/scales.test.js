@@ -53,6 +53,15 @@ describe('makeScale', () => {
         expect(p.nearest(p(new Date(2024, 3, 10)))).toBe(months[2].d);
     });
 
+    test('one period and no dates: its band is the whole range, the ticks are the ones of the domain (review of 6.2)', () => {
+        const dim = domain => ({ type: 'date', interval: 'month', scale: { type: 'time', orientation: 'horizontal', domain } });
+        const one = makeScale('d', dim([null, null]), [{ d: +new Date(2024, 1, 1) }], options);
+        expect(one.domain().map(d => d.getMonth())).toEqual([1, 2]);
+        expect(one.range()[1] - one.range()[0]).toBeGreaterThan(0);
+        const none = makeScale('d', dim([+new Date(2024, 0, 1), +new Date(2024, 3, 1)]), [], options);
+        expect(none.ticks(10).map(d => [d.getMonth(), d.getDate()])).toEqual([[0, 1], [1, 1], [2, 1], [3, 1]]);
+    });
+
     test('categories keep their order, the nearest is the band under a position', () => {
         const dim = { type: 'categorical', scale: { type: 'band', orientation: 'horizontal', domain: [null, null] } };
         const s = makeScale('c', dim, [{ c: 'b' }, { c: 'a' }, { c: 'b' }], options);

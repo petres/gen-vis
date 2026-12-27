@@ -1,7 +1,7 @@
 // the labels inside the bands of areas (marks/inside.js): the spots of
 // a label in a band, the choice of the spots of several labels
 import { describe, test, expect } from 'vitest';
-import { bestSpots, chooseSpots } from '@/marks/inside.js';
+import { bestSpots, chooseSpots, unwrapped } from '@/marks/inside.js';
 
 // a band of 200 pixels of x from y `lo(x)` to `hi(x)` (pixels of y, 0 at the top)
 const band = (lo, hi) => {
@@ -85,4 +85,12 @@ describe('polar labels inside thin bands (review of 4.1)', () => {
         expect(spots.length).toBeGreaterThan(0);
         expect(chooseSpots([{ spots }], { fit: false })[0]).not.toBeNull();
     });
+});
+
+test('the angles of a line across the top of the circle are continuous, in both directions (review of 6.2)', () => {
+    // points of the radius 10 at these degrees, clockwise from the top
+    const at = degrees => [10*Math.sin(degrees*Math.PI/180), -10*Math.cos(degrees*Math.PI/180)];
+    const degrees = line => unwrapped([line.map(at)])[0].map(([a, r]) => [Math.round(a*180/Math.PI), Math.round(r)]);
+    expect(degrees([300, 350, 10, 60])).toEqual([[300, 10], [350, 10], [370, 10], [420, 10]]);
+    expect(degrees([60, 10, 350, 300])).toEqual([[60, 10], [10, 10], [-10, 10], [-60, 10]]);
 });

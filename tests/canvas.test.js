@@ -189,6 +189,8 @@ describe.skipIf(!executable)('many marks on a canvas', () => {
 
     test('values a canvas does not know: opacities beyond 1, colors of the color scheme', async () => {
         await both({ by: 'g', r: 6, 'fill-opacity': '=@v/3' }, { dims: { x: 'x', y: 'y', g: 'g', v: 'v' } });
+        // (review of 6.2) the opacity of the strokes of the rows
+        await both({ r: 6, fill: 'none', stroke: 'black', 'stroke-width': 3, 'stroke-opacity': '=@v/10' }, {});
         await both({ r: 5, fill: 'light-dark(red, blue)' }, {}, () => run(() => { document.documentElement.style.colorScheme = 'dark'; }));
     }, 30000);
 

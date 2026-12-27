@@ -167,7 +167,7 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
     const schema = JSON.parse(readFileSync(schemaFile, 'utf8'));
     try {
         const Ajv = require('ajv').default ?? require('ajv');
-        validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+        validate = new Ajv({ allErrors: true, strict: false, verbose: true }).compile(schema);
     } catch {
         // without ajv only validateDef, which walks the same schema
     }

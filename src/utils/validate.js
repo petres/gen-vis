@@ -282,7 +282,7 @@ const describe = node => {
     node = resolveNode(node);
     // the values of all branches of an if/then/else, not of an expression of the globals
     if (node.if)
-        return [...new Set([node.then, node.else].filter(b => b && b.pattern != '^=').map(describe))].join(' or ');
+        return [...new Set([node.then, node.else].filter(b => b && b.pattern != '^[=@]').map(describe))].join(' or ');
     const branches = node.anyOf ?? node.oneOf;
     if (branches)
         return [...new Set(branches.map(describe))].join(' or ');
@@ -1337,7 +1337,7 @@ const checkTexts = ({ def, dims, globals, warn, marks, authored }) => {
     Object.entries(dims).forEach(([n, m]) => templateRefs(m.column).filter(r => !globals.has(r)).forEach(r =>
         warn(`dims.${n}.column`, `unknown global '${r}' in the column template`)));
     // and the ones of the texts, e.g. "Durchschnitt {base} = 100" of the subtitle
-    const checkText = (text, path) => templateRefs(text).filter(r => !globals.has(r)).forEach(r =>
+    const checkText = (text, path, known = () => false) => templateRefs(text).filter(r => !globals.has(r) && !known(r)).forEach(r =>
         warn(path, `unknown global '${r}' in the text`));
     ['title', 'subtitle', 'source', 'empty', 'class'].forEach(o => checkText(def[o], o));
     checkText(def.message, 'message');
@@ -1358,7 +1358,10 @@ const checkTexts = ({ def, dims, globals, warn, marks, authored }) => {
         Object.entries(m.categories ?? {}).forEach(([k, e]) => checkText(e?.name, `dims.${n}.categories.${k}.name`));
     });
     marks.forEach(([i, p]) => {
-        checkText(p.label?.text, `marks[${i}].label`);
+        // (a label has the names of the rows of the mark, too: the dims and
+        // the columns of its `data`, of a file any name)
+        const rowNames = new Set([...Object.keys(dims), ...(Array.isArray(p.data) ? namesIn(p.data) : [])]);
+        checkText(p.label?.text, `marks[${i}].label`, r => rowNames.has(r) || typeof p.data == 'string');
         checkText(p.legend, `marks[${i}].legend`);
     });
     (def.facets?.panels ?? []).forEach(p => checkText(p.title, `${p.path}.title`));

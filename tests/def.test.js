@@ -343,6 +343,10 @@ describe('mergeAll', () => {
         ]);
         // values without ids, e.g. the ones of a switch, are replaced
         expect(mergeAll([{ v: [{ id: 'a' }, 'x'] }, { v: [{ id: 'a', n: 1 }] }]).v).toEqual([{ id: 'a', n: 1 }]);
+        // a list of a parent and the values of a column of its child, and the other way
+        const values = [{ id: 'a', value: 1 }], column = { column: 'c' };
+        const control = (...of) => mergeAll(of.map(v => ({ controls: [{ id: 'k', values: v }] }))).controls[0].values;
+        expect([control(values, column), control(column, values)]).toEqual([column, values]);
     });
 });
 

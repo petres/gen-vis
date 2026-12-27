@@ -11,6 +11,9 @@ import { validateDef } from '@/utils/validate';
 import { loadTransforms } from '@/utils/transform';
 import { exampleDefs } from './helpers/fixtures.js';
 import { schema } from '@/schema/definition.js';
+import { compile } from '@/utils/compile';
+import { namesOf } from '@/utils/resolve';
+import { markTypes } from '@/marks';
 
 const ajv = new Ajv({ allErrors: true, strict: false }).compile(schema);
 
@@ -106,4 +109,30 @@ test('texts in several languages, empty objects and texts, operators of one key,
     expect(validateDef({ ...base, dataFormat: { thousands: '' } })).toEqual(['dataFormat.thousands: an empty text, expected at least one character']);
     expect(validateDef({ ...base, dims: { ...base.dims, c: { column: 'a', legend: { missing: { color: '#eee' } } } } }))
         .toEqual(['dims.c.legend.missing.name: missing, it is needed']);
+});
+
+// review of 6.2: ajv (an editor, gen-vis check with it installed) refused
+// "@g" at the keys of listed values, which the load reads as "=@g"
+test('a reference to a global at a key of listed values is the value: of the schema, the check and the load', () => {
+    const def = () => ({ $schema: schema.$id, globals: { g: null }, data: [{ a: 1, b: 2, c: 'p' }, { a: 2, b: 3, c: 'q' }],
+        dims: { x: { column: 'a', type: 'numeric', axis: { position: 'bottom' } }, y: { column: 'b', scale: { type: 'linear' } } },
+        marks: [{ type: 'line', curve: 'linear', layer: 'above' }] });
+    const values = [[['dims', 'x', 'type'], 'numeric'], [['dims', 'x', 'axis', 'position'], 'top'], [['dims', 'y', 'scale', 'type'], 'sqrt'],
+        [['marks', 0, 'type'], 'area'], [['marks', 0, 'curve'], 'step'], [['marks', 0, 'layer'], 'below'], [['coord'], 'cartesian']];
+    const loaded = d => {
+        const { globals: _, ...rest } = compile(d, namesOf(d), markTypes);
+        return rest;
+    };
+    for (const [at, value] of values) {
+        const [plain, reference, expression] = [value, '@g', '=@g'].map(v => {
+            const d = changed({ coord: 'cartesian', ...def() }, at, () => v);
+            d.globals.g = value;
+            return d;
+        });
+        for (const d of [reference, expression]) {
+            expect([at, ajv(d), ajv.errors]).toEqual([at, true, null]);
+            expect([at, [...validateDef(d, d.data)]]).toEqual([at, []]);
+            expect(loaded(d)).toEqual(loaded(plain));
+        }
+    }
 });

@@ -30,8 +30,8 @@ const isArray = { type: 'array' };
 const isString = { type: 'string' };
 const isObject = { type: 'object' };
 // an expression of the globals in the string syntax, e.g. "=match(@scale,
-// {log: 'log'}, 'linear')", resolved before the engine reads the value
-const globalText = { type: 'string', pattern: '^=' };
+// {log: 'log'}, 'linear')", or a reference, "@scale", resolved before the engine reads the value
+const globalText = { type: 'string', pattern: '^[=@]' };
 // one of the values or an expression of the globals of one, e.g. a scale type
 const option = (values, description, more) => cases([[globalText, globalText]], { enum: values }, description, more);
 // an object of the keys `properties`, other keys are unknown (`additional`

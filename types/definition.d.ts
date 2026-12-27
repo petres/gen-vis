@@ -169,12 +169,12 @@ export type Switch = true | null | false;
  */
 export type LegendSymbol =
     | null
-    | (`=${string}` | ('line' | 'rect' | 'circle' | 'auto'))
+    | (`=${string}` | `@${string}` | ('line' | 'rect' | 'circle' | 'auto'))
     | {
           /**
            * The shape of the symbol, auto the one of the marks of the category.
            */
-          type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+          type: `=${string}` | `@${string}` | ('line' | 'rect' | 'circle' | 'auto');
           /**
            * The width and the height of the box in pixels.
            */
@@ -288,7 +288,7 @@ export interface GenVisDefinition {
     /**
      * The coordinate system of the marks, cartesian (a horizontal and a vertical axis) by default, polar (an angle and a radius) or geo (a map).
      */
-    coord?: `=${string}` | ('cartesian' | 'polar' | 'geo') | (string & {});
+    coord?: `=${string}` | `@${string}` | ('cartesian' | 'polar' | 'geo') | (string & {});
     locale?: Locale;
     /**
      * The language of the texts in several languages (e.g. { "de": "Bevölkerung", "en": "Population" }), a tag, e.g. en, or a global, e.g. @lang of a control or of the page; the locale of the numbers and dates without `locale`; by default the language of `locale`.
@@ -665,7 +665,7 @@ export interface Hover {
     /**
      * The rows of the nearest position of the axis (position, by default) or the row of the nearest point, e.g. of a scatter plot.
      */
-    mode?: `=${string}` | ('position' | 'point');
+    mode?: `=${string}` | `@${string}` | ('position' | 'point');
     /**
      * The distance of the nearest point in pixels, 30 by default.
      */
@@ -693,16 +693,16 @@ export interface Hover {
     /**
      * The hover is beside the marker of the position (or the center of a region) or at the pointer.
      */
-    position?: `=${string}` | ('marker' | 'pointer');
+    position?: `=${string}` | `@${string}` | ('marker' | 'pointer');
     /**
      * The side of the hover, by default the one with more space, center on the position, e.g. in the center of a polar plot.
      */
-    side?: `=${string}` | ('left' | 'right' | 'above' | 'below' | 'center');
+    side?: `=${string}` | `@${string}` | ('left' | 'right' | 'above' | 'below' | 'center');
     offset?: Pair;
     /**
      * The area of the hover, the plot area or the facet with its margins, e.g. the labels of the rows of horizontal bars.
      */
-    area?: `=${string}` | ('plot' | 'facet');
+    area?: `=${string}` | `@${string}` | ('plot' | 'facet');
     /**
      * The title, {title} is the default one, e.g. the date, the names of the nearest row (e.g. {x}, the position, or {hi}, the end of a bar of a dim hi with a hover) and the globals.
      */
@@ -710,7 +710,7 @@ export interface Hover {
     /**
      * The values of a row beside each other (table, by default) or a line per value, its name at the left (lines), e.g. of a row of many values.
      */
-    layout?: `=${string}` | ('table' | 'lines');
+    layout?: `=${string}` | `@${string}` | ('table' | 'lines');
     /**
      * A row instead of the table: {land} the name of a category, {land.unit} another hover prop, {y} the formatted value, {y.value} the value, {x} the position, and the globals.
      */
@@ -740,7 +740,7 @@ export interface Dim {
     /**
      * Without a type it follows from the other parts (categories or a band, point or ordinal scale are categorical, a time or utc scale date, other scales numeric, a dim of the facets categorical, not one only used as `by` of a mark) or from the values of the column: numbers numeric, dates date, otherwise categorical. The usual texts of missing values, e.g. NA, NaN, n/a, -, . or :, are missing values; other texts among numbers are missing values with a warning if the dim has parts of numbers (a number format, a domain or include of numbers, zero, nice, pad, an open domain) or if more than half of the values are numbers and the texts have digits, e.g. 1,234 or <5. Missing and invalid numeric and date values are null, dates are timestamps or strings, a date without a time zone, e.g. 2024-06-01 or 01.06.2024 13:00, is the one of the time zone of the scale, local or UTC (utc). Categorical values are strings of every format of the data, e.g. "2004" of the number 2004 of JSON or parquet.
      */
-    type?: `=${string}` | ('numeric' | 'date' | 'categorical');
+    type?: `=${string}` | `@${string}` | ('numeric' | 'date' | 'categorical');
     /**
      * The d3 format of the values (a time format of dates), the one of the axis and of the hover without their own, e.g. ",.0f"; or an expression of the value (the name of the dim), e.g. "=format(@y / 1000, ',.0f')" in thousands.
      */
@@ -828,7 +828,7 @@ export interface Dim {
      * The order of the categories: the one of categories (keys which are integers ascending first), ascending, descending (numbers by their value), rows (all in the order of the rows of the data, also the listed ones) or a list of keys which are first, also of their colors, the legend, the stacks and the facets; or the order of the positions of a band, point or ordinal scale by the value of a dim of their first row ({ "by": "x", "descending": true }), e.g. bars by their length, the colors of the categories stay.
      */
     order?:
-        | (`=${string}` | ('ascending' | 'descending' | 'rows'))
+        | (`=${string}` | `@${string}` | ('ascending' | 'descending' | 'rows'))
         | Key[]
         | {
               /**
@@ -855,6 +855,7 @@ export interface Scale {
      */
     type?:
         | `=${string}`
+        | `@${string}`
         | (
               | 'band'
               | 'diverging'
@@ -894,7 +895,7 @@ export interface Scale {
     /**
      * The end of the classes of a threshold scale they include, the lower one (left, value >= limit) or the upper one (right, value > limit).
      */
-    closed?: `=${string}` | ('left' | 'right');
+    closed?: `=${string}` | `@${string}` | ('left' | 'right');
     domainAbs?: Pair1;
     /**
      * The conditions of the filter of the definition (their dims, true all) the domain taken from the data ignores, e.g. ["month"] of a slider over months: the scale is the same for all months, the marks draw the rows of the month.
@@ -949,7 +950,7 @@ export interface Axis {
     /**
      * top, bottom, left or right of the cartesian coordinate system, angular (around the circle) or radial (from the center) of the polar one.
      */
-    position?: `=${string}` | ('top' | 'bottom' | 'left' | 'right' | 'angular' | 'radial');
+    position?: `=${string}` | `@${string}` | ('top' | 'bottom' | 'left' | 'right' | 'angular' | 'radial');
     /**
      * Cartesian axes: the line of the axis at this value of the dim of the other axis, e.g. 0 of an axis of x at y = 0 or a date of an axis of y, converted as the values of the data, also a reference to a global (e.g. "@base"), null at the edge, by default the one of the defaults (e.g. "bandAxis": { "at": 0 }); a value outside of the domain of the other scale leaves it at its edge (`position`, also the side of its labels and tick marks).
      */
@@ -961,7 +962,7 @@ export interface Axis {
     /**
      * The grid lines of a radial axis, circles or polygons through the ticks of the angle, e.g. of radar charts.
      */
-    gridShape?: `=${string}` | ('circle' | 'polygon');
+    gridShape?: `=${string}` | `@${string}` | ('circle' | 'polygon');
     /**
      * The number of the ticks, null for the ones of tickSpacing, e.g. of a parent; also `ticks` of the dim.
      */
@@ -990,7 +991,7 @@ export interface Axis {
         /**
          * Of an axis at a value (`at`): the labels at the edge of the plot area (edge, by default), only the line and the tick marks at the value, or with them (axis), without the label where the other axis crosses, the label of a category of bars only on its side (e.g. negative ones below a bottom axis at 0) on the other side of the line.
          */
-        at?: `=${string}` | ('edge' | 'axis');
+        at?: `=${string}` | `@${string}` | ('edge' | 'axis');
         /**
          * Angular axes: the labels along the circle, centered at the tick (true) or between it and the next one (between), e.g. the names of the months, the ones of the lower half are not upside down.
          */
@@ -1044,7 +1045,7 @@ export interface Axis {
               /**
                * Of a vertical axis: beside it, rotated, in the middle of the range of its scale (side), or horizontal above its range (top), e.g. the unit at the top left, starting at the distance offset from the axis.
                */
-              position?: `=${string}` | ('side' | 'top');
+              position?: `=${string}` | `@${string}` | ('side' | 'top');
               /**
                * Of a title at the top: its distance above the range of the scale, 8 pixels by default.
                */
@@ -1092,7 +1093,7 @@ export interface Legend {
     /**
      * The labels of the scale of colors after it (below, right of a vertical one) or before it.
      */
-    labels?: `=${string}` | ('before' | 'after');
+    labels?: `=${string}` | `@${string}` | ('before' | 'after');
     /**
      * The format of the values of the colors of a scale, by default the one of the hover.
      */
@@ -1194,12 +1195,12 @@ export interface CategoryProps {
      */
     symbol?:
         | null
-        | (`=${string}` | ('line' | 'rect' | 'circle' | 'auto'))
+        | (`=${string}` | `@${string}` | ('line' | 'rect' | 'circle' | 'auto'))
         | {
               /**
                * The shape of the symbol, auto the one of the marks of the category.
                */
-              type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+              type: `=${string}` | `@${string}` | ('line' | 'rect' | 'circle' | 'auto');
               /**
                * The width and the height of the box in pixels.
                */
@@ -1222,7 +1223,7 @@ export interface CategoryProps {
         | InLanguages
         | boolean
         | null
-        | `=${string}`
+        | (`=${string}` | `@${string}`)
         | 'line'
         | 'rect'
         | 'circle'
@@ -1231,7 +1232,7 @@ export interface CategoryProps {
               /**
                * The shape of the symbol, auto the one of the marks of the category.
                */
-              type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+              type: `=${string}` | `@${string}` | ('line' | 'rect' | 'circle' | 'auto');
               /**
                * The width and the height of the box in pixels.
                */
@@ -1275,12 +1276,12 @@ export interface CategoryProps1 {
      */
     symbol?:
         | null
-        | (`=${string}` | ('line' | 'rect' | 'circle' | 'auto'))
+        | (`=${string}` | `@${string}` | ('line' | 'rect' | 'circle' | 'auto'))
         | {
               /**
                * The shape of the symbol, auto the one of the marks of the category.
                */
-              type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+              type: `=${string}` | `@${string}` | ('line' | 'rect' | 'circle' | 'auto');
               /**
                * The width and the height of the box in pixels.
                */
@@ -1303,7 +1304,7 @@ export interface CategoryProps1 {
         | InLanguages
         | boolean
         | null
-        | `=${string}`
+        | (`=${string}` | `@${string}`)
         | 'line'
         | 'rect'
         | 'circle'
@@ -1312,7 +1313,7 @@ export interface CategoryProps1 {
               /**
                * The shape of the symbol, auto the one of the marks of the category.
                */
-              type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+              type: `=${string}` | `@${string}` | ('line' | 'rect' | 'circle' | 'auto');
               /**
                * The width and the height of the box in pixels.
                */
@@ -1370,6 +1371,7 @@ export interface MarkKeys {
      */
     type?:
         | `=${string}`
+        | `@${string}`
         | null
         | (
               | 'arc'
@@ -1599,12 +1601,13 @@ export interface MarkKeys {
     /**
      * Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.
      */
-    orientation?: `=${string}` | ('horizontal' | 'vertical');
+    orientation?: `=${string}` | `@${string}` | ('horizontal' | 'vertical');
     /**
      * Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.
      */
     anchor?:
         | `=${string}`
+        | `@${string}`
         | (
               | 'start'
               | 'end'
@@ -1626,6 +1629,7 @@ export interface MarkKeys {
      */
     curve?:
         | `=${string}`
+        | `@${string}`
         | (
               | 'linear'
               | 'monotoneX'
@@ -1670,7 +1674,7 @@ export interface MarkKeys {
      * One row of every group: the first or the last one along the dim of x (as the points of a line, see order), or the one with the least or the most value of a dim, e.g. labels at the ends of lines.
      */
     select?:
-        | (`=${string}` | ('first' | 'last'))
+        | (`=${string}` | `@${string}` | ('first' | 'last'))
         | {
               min?: string;
               max?: string;
@@ -1678,11 +1682,11 @@ export interface MarkKeys {
     /**
      * Lines and areas (and the first and the last row of select): the order of the points, along x (the angle of polar charts) by default, along y if y is categorical and x is not; along a categorical dim in the order of its categories, a continuous one ascending; rows keeps the order of the rows, e.g. of a connected scatter plot.
      */
-    order?: `=${string}` | ('x' | 'y' | 'rows');
+    order?: `=${string}` | `@${string}` | ('x' | 'y' | 'rows');
     /**
      * below: below the axes and grid lines, above: above the other marks, between them by default; in its layer the marks are drawn in their order.
      */
-    layer?: `=${string}` | ('below' | 'above');
+    layer?: `=${string}` | `@${string}` | ('below' | 'above');
     /**
      * The facets of the mark, a key or a list of them, all by default; of a grid also the values of the dims of its rows and columns, e.g. { "group": "Bau" } (a column, a row or a cell).
      */
@@ -1697,7 +1701,7 @@ export interface MarkKeys {
      * The place of texts: of maps the pole or the centroid of the feature, of others inside the bands of an area mark ({ "in": its id }).
      */
     place?:
-        | (`=${string}` | ('pole' | 'centroid'))
+        | (`=${string}` | `@${string}` | ('pole' | 'centroid'))
         | {
               /**
                * The id of the area mark (cartesian or polar), its bands are the ones of the same categories.
@@ -1729,7 +1733,7 @@ export interface MarkKeys {
     /**
      * Of the stairs of a line of x0 and x1: down to the base at both ends (base) or from the first step to the last one (open), e.g. of shares.
      */
-    ends?: `=${string}` | ('base' | 'open');
+    ends?: `=${string}` | `@${string}` | ('base' | 'open');
     /**
      * Clips the elements of the mark to the plot area, e.g. the lines and bars of values outside of a fixed `domain`, which are drawn over the axes and the margins otherwise; also the half of a stroke or a point at its edge.
      */
@@ -1749,7 +1753,7 @@ export interface MarkKeys {
     /**
      * geo:mesh: all borders, the ones between two features (inner) or the outline (outer).
      */
-    borders?: `=${string}` | ('all' | 'inner' | 'outer');
+    borders?: `=${string}` | `@${string}` | ('all' | 'inner' | 'outer');
     /**
      * Right before the mark of this id, in its layer, e.g. lines above the bars but below the labels whose halo cuts them.
      */
@@ -1790,7 +1794,7 @@ export interface MarkKeys {
     props?: Props1;
     [k: string]:
         | PropEntry
-        | `=${string}`
+        | (`=${string}` | `@${string}`)
         | null
         | 'arc'
         | 'area'
@@ -1838,7 +1842,6 @@ export interface MarkKeys {
         | InLanguages
         | Value
         | 'diverging'
-        | (`=${string}` | `@${string}`)
         | {
               /**
                * The dim of the positions of the stacks, e.g. the start of the class of a bin (lo) of a histogram whose x are the values of the rows; rows without a value of it are not stacked.
@@ -2007,6 +2010,7 @@ export interface Panel {
         projection?: {
             type?:
                 | `=${string}`
+                | `@${string}`
                 | (
                       | 'albers'
                       | 'albersUsa'
@@ -2030,7 +2034,7 @@ export interface Panel {
         /**
          * The features the projection is fitted to, all (default), the ones with data (the rows of the filter of the panel) or a list of keys.
          */
-        fit?: (`=${string}` | ('all' | 'data')) | Key[];
+        fit?: (`=${string}` | `@${string}` | ('all' | 'data')) | Key[];
     };
     /**
      * Maps: a rectangle around the features of the fit of the panel in the other panels, e.g. the part of the map of a zoom, true or its svg attributes, e.g. { "stroke": "#C00" }.
@@ -2072,7 +2076,7 @@ export interface Facets {
      * The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { "side": "left", "vertical": true }, e.g. as a title of an axis.
      */
     rowHeaders?:
-        | (`=${string}` | ('left' | 'right'))
+        | (`=${string}` | `@${string}` | ('left' | 'right'))
         | {
               /**
                * Left or right of the rows.
@@ -2086,7 +2090,7 @@ export interface Facets {
     /**
      * The titles of the axes in every facet (all) or only at the outer ones (outer): of the bottom axis in the bottom row, of the left one in the first column, of the right one in the last column, of the top one in the first row; all by default, outer of panels (`panels`).
      */
-    axisTitles?: `=${string}` | ('all' | 'outer');
+    axisTitles?: `=${string}` | `@${string}` | ('all' | 'outer');
     /**
      * The titles of the facets (.vis-facet-title).
      */
@@ -2097,7 +2101,7 @@ export interface Facets {
      * The scales of the facets, own (default), shared, the dims which share their scale, of a grid an object of the dims and shared, row or col, or an expression of a global.
      */
     scales?:
-        | (`=${string}` | ('own' | 'shared'))
+        | (`=${string}` | `@${string}` | ('own' | 'shared'))
         | string[]
         | {
               [k: string]: 'shared' | 'row' | 'col';
@@ -2153,6 +2157,7 @@ export interface Geo {
     projection?: {
         type?:
             | `=${string}`
+            | `@${string}`
             | (
                   | 'albers'
                   | 'albersUsa'
@@ -2176,7 +2181,7 @@ export interface Geo {
     /**
      * The features the projection is fitted to, all (default), the ones with data or a list of keys.
      */
-    fit?: (`=${string}` | ('all' | 'data')) | Key[];
+    fit?: (`=${string}` | `@${string}` | ('all' | 'data')) | Key[];
     /**
      * The reader can zoom into the map: buttons, a double click, two fingers, the wheel with ctrl, the keys + - 0, and move it; true up to 20 times, or the largest factor, e.g. 8. Not of panels with a projection or a fit of their own.
      */
