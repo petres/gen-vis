@@ -69,7 +69,7 @@ of the position (`"value": false`).
 
 `dodge` puts the bars of the periods side by side in the band of their month,
 a `rule` with the same `dodge` is at the middle of the bar of its period, from
-`lo` to `hi` (`y1`, `y2`), on the scale of `y`. The legend draws the rects of
+`lo` to `hi` (`y0`, `y1`), on the scale of `y`. The legend draws the rects of
 the bars (`"symbol": "rect"`), not the rule through them. The bounds are
 in the hover by `columns` (the ends of ranges are not by default).
 
@@ -213,7 +213,7 @@ global. A line per country has the color and the width of its category: the
 two countries of the title are listed with theirs, the other categories of
 the data (`fromData`) have the gray of `common`. A text after the last point
 of each line (`select: "last"`) writes the name, the texts are moved apart
-vertically to at least 13 pixels (`dodge`). The right margin is measured of
+vertically to at least 13 pixels (`spread`). The right margin is measured of
 them. The rule at 100 is one of the index only (a `match` without a
 value of the other entry leaves it out), below the axes (`"layer": "below"`).
 
@@ -241,7 +241,7 @@ value of the other entry leaves it out), below the axes (`"layer": "below"`).
         {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
         {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6,
         "props": {"dominant-baseline": "middle"}, "text": "@name", "font-size": 12,
-            "fill": "=@width > 2 ? @color : '#6B727B'", "font-weight": "=@width > 2 ? 600 : 400"},
+            "fill": "=@width > 2 ? @color : '#5F6670'", "font-weight": "=@width > 2 ? 600 : 400"},
         {
             "type": "rule",
             "y": "=match(@values, {index: 100})",
@@ -428,7 +428,7 @@ with its sign.
 
 ## A lollipop chart
 
-A `rule` from 0 (`x1`, a number on the scale of x) to the value (`x2`) at
+A `rule` from 0 (`x0`, a number on the scale of x) to the value (`x1`) at
 the band of every country (`"y": "y"`) and a `point` at its end; the fill
 of the points is an expression of the row, one country stands out. The
 countries are in the order of their values, the labels after the points
@@ -500,7 +500,7 @@ lines span the plot), a line per country, colored by a dim of the
 direction of its change (a `window` of `diff` to the year before, its
 `max` per country is the change of every row of the country, a `calc` of
 its sign). The labels at the ends are texts of the first and the last row
-of each line (`select`), moved apart (`dodge`); the axis of the values is
+of each line (`select`), moved apart (`spread`); the axis of the values is
 left out, the labels are the values.
 
 <!-- data/recipes/slope.json -->
@@ -512,7 +512,6 @@ left out, the labels are the values.
     "subtitle": "unemployment rate 2015 and 2025 in %: the five largest falls, every rise (in red) and Austria",
     "source": "Eurostat (une_rt_a)",
     "height": 440,
-    "width": 560,
     "transform": [
         {"type": "window", "column": "rate", "by": "country", "order": "year", "op": "diff", "as": "diff"},
         {"type": "aggregate", "column": "diff", "by": "country", "op": "max", "as": "change"},

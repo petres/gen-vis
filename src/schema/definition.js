@@ -197,7 +197,7 @@ const markProperties = {
             near: { description: 'A value of x (of the angle of polar charts) the labels are near of the places of the same room, by default the middle of the positions of their rows.' },
             padding: number('The pixels around a text inside its band, besides the halo.', { default: 2 }),
         }, 'Texts: a label per group inside the band of its categories of an area mark, at the place of the most room over the width of the text, at the positions of its rows (e.g. a filter of x).', { required: ['in'] }),
-    ]),
+    ], 'The place of texts: of maps the pole or the centroid of the feature, of others inside the bands of an area mark ({ "in": its id }).'),
     fit: boolean('geo:text: only the labels which fit into the area around the pole of their feature (estimated of their characters and font size), also of place centroid; texts of place in: true (default) leaves out a label without room in its band, false places it where it violates the least.'),
     overlap: boolean('geo:text: false leaves out the labels which overlap the one of a larger area, so a map needs no list of the labels shown; texts of place in: false (default) places the labels apart, true lets them overlap.', { default: true }),
     gaps: anyOf([{ type: 'number', exclusiveMinimum: 0 }, { type: 'string', pattern: intervalPattern }], 'Lines and areas: the step of their points along x (of a vertical line along y), a number of a numeric dim, an interval of a date one, e.g. "month" or "3 months": the line breaks where a step is missing, where the next point is more than one and a half steps away, e.g. the months left out of an event study, without rows of missing values.'),
@@ -291,7 +291,7 @@ const definitions = {
     ], 'Number and date formats and the texts of the buttons and screen readers, the name of a built-in locale, a language of Intl (e.g. fr or de-CH) or a d3 locale definition merged into one; without one the one of `language` (if it is one), else en.'),
 
     margins: anyOf([
-        object(Object.fromEntries(['top', 'right', 'bottom', 'left'].map(side => [side, anyOf([ref('number'), constant('auto')])]))),
+        object(Object.fromEntries(['top', 'right', 'bottom', 'left'].map(side => [side, anyOf([ref('number'), constant('auto')], `The margin at the ${side} in pixels, or "auto".`)]))),
         constant('auto', 'The same as no margins: the sides of the styles or the defaults of the page, else measured.'),
     ], 'The space around the plot area of a facet in pixels, of the axes and their titles, measured by default: leave it out (a fixed side cuts a longer text, gen-vis check notes it), set a side only to align charts, e.g. { "left": 60 }; a side without one is the one of the styles of the page (--gen-vis-margin-left: 60px, also of rem, em or pt, or auto) or of its defaults (registerDefaults, e.g. of a house style), else measured ("auto") of the labels of the axes, their tick marks and their titles; an expression of totalWidth, e.g. steps of it, also of "auto" (an expression without a value is no side).'),
 
@@ -354,13 +354,13 @@ const definitions = {
             props: props(),
             at: option(['edge', 'axis'], 'Of an axis at a value (`at`): the labels at the edge of the plot area (edge, by default), only the line and the tick marks at the value, or with them (axis), without the label where the other axis crosses, the label of a category of bars only on its side (e.g. negative ones below a bottom axis at 0) on the other side of the line.', { default: 'edge' }),
             curved: anyOf([{ type: 'boolean' }, constant('between')], 'Angular axes: the labels along the circle, centered at the tick (true) or between it and the next one (between), e.g. the names of the months, the ones of the lower half are not upside down.'),
-            between: boolean('Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (of a format of a coarser unit, years "%Y" of half years, in the middle of the unit, a tick at its start) (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle of its unit of the calendar (the one its format names: month of "%b %y", quarter of "Q%q", year of "%Y"; else the one of the ticks), the tick marks stay; of ticks of several units (every third month) every unit gets a tick mark, the ticks keep their labels in the middle of their units; the label of a unit only partly in the domain is in the middle of that part, if it fits.'),
+            between: boolean('Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (of a format of a coarser unit, years "%Y" of half years, in the middle of the unit, a tick at its start) (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle of its unit of the calendar (the one its format names: month of "%b %y", quarter of "Q%q", year of "%Y"; else the one of the ticks), the tick marks stay; of ticks of several units (every third month) every unit gets a tick mark, the ticks keep their labels in the middle of their units.'),
         }, 'The props of the labels of the ticks (svg attributes and text), of the props of the categories of the tick and of the categories of its row of the dims `by`, its values and the names of the facet, e.g. { "by": ["level"], "props": { "font-weight": "@weight", "text": "@short", "max-width": 300 } }, of all axes, e.g. { "props": { "fill": "#777", "font-size": 10, "stroke-width": 2 } } of the values of a radial axis in the background, the stroke and its width replace the halo of the labels of radial axes.'),
         tickMarks: anyOf([
             constant(false),
             object({
-                size: number(undefined, { minimum: 0 }),
-                inset: number(),
+                size: number('Their length in pixels.', { minimum: 0 }),
+                inset: number('The pixels of their length inside the plot area.'),
                 props: props(),
             }),
         ], 'The tick marks: false leaves them out (the labels stay at their places), their length (size, 9 pixels across the line of cartesian axes, 6 outside of the circle of angular ones by default, the labels move with it), the part of it inside the plot area (inset, by default 4 pixels of bottom and right axes, 5 of top and left ones, 0 of angular ones, e.g. 0 for marks outside only) and their props (svg attributes of the names of the facet), e.g. { "props": { "stroke": "var(--gen-vis-grid-color)" } }, radial axes have none.'),
@@ -380,8 +380,8 @@ const definitions = {
         { type: 'null' },
         option(['line', 'rect', 'circle', 'auto']),
         object({
-            type: option(['line', 'rect', 'circle', 'auto']),
-            size: number(),
+            type: option(['line', 'rect', 'circle', 'auto'], 'The shape of the symbol, auto the one of the marks of the category.'),
+            size: number('The width and the height of the box in pixels.'),
             width: number('The width of the box, size by default, e.g. a longer line of a dash.'),
             height: number('The height of the box, size by default.'),
             props: props(),
@@ -390,13 +390,13 @@ const definitions = {
         ref('symbolElements'),
     ], 'The symbol before the name of a category: auto (the default) of the marks of the categories (a box of their bars or areas, a line of their lines, a dot of their points), line, rect or circle in its color with the style of the first mark of its kind of the categories (e.g. the dash and the width of the lines), or the svg elements, drawn in a box of width x height pixels (size both, by default the one of the defaults of the chart, 16) from 0, 0, at the middle of the capitals of the name; null (or an object without elements) is none, e.g. instead of the one of a parent.'),
     symbolElements: object({
-        size: number(),
-        width: number(),
-        height: number(),
+        size: number('The width and the height of the box in pixels.'),
+        width: number('The width of the box, size by default.'),
+        height: number('The height of the box, size by default.'),
         elements: array(object({
             type: string('An svg element, e.g. line or circle.'),
             props: props(),
-        }, undefined, { required: ['type'] })),
+        }, undefined, { required: ['type'] }), 'The svg elements of the symbol, in their order.'),
     }),
 
     legend: object({
@@ -420,7 +420,7 @@ const definitions = {
         properties: {
             name: text('The key by default.'),
             color: string('The color of the category, the fill and stroke of its marks by default.'),
-            visible: boolean(undefined, { default: true }),
+            visible: boolean('false: hidden at the start, the legend shows it.', { default: true }),
             legend: boolean('false: the category has no entry in the legend, it stays visible, e.g. headers.', { default: true }),
             symbol: ref('legendSymbol', 'The symbol of the entry of the category in the legend instead of the one of the legend, e.g. a rect of an area beside lines.'),
         },
@@ -438,14 +438,14 @@ const definitions = {
     dim: object({
         column: string('The column of the data, can be a template of globals, e.g. "{values}{share}", see controls.'),
         name: text('The title of the legend (the title of the axis is axis.title).'),
-        type: option(['numeric', 'date', 'categorical'], 'Without a type it follows from the other parts (categories or a band, point or ordinal scale are categorical, a time or utc scale date, other scales numeric, a dim of the facets categorical, not one only used as `by` of a mark) or from the values of the column: numbers numeric, dates date, otherwise categorical (a column without values, e.g. of empty data, date of a time format of the dim, its axis or its hover, numeric of the parts of numbers, otherwise categorical). The usual texts of missing values, e.g. NA, NaN, n/a, -, . or :, are missing values; other texts among numbers are missing values with a warning if the dim has parts of numbers (a number format, a domain or include of numbers, zero, nice, pad, an open domain) or if more than half of the values are numbers and the texts have digits, e.g. 1,234 or <5. Missing and invalid numeric and date values are null, dates are timestamps or strings, a date without a time zone, e.g. 2024-06-01 or 01.06.2024 13:00, is the one of the time zone of the scale, local or UTC (utc). Categorical values are strings of every format of the data, e.g. "2004" of the number 2004 of JSON or parquet.'),
+        type: option(['numeric', 'date', 'categorical'], 'Without a type it follows from the other parts (categories or a band, point or ordinal scale are categorical, a time or utc scale date, other scales numeric, a dim of the facets categorical, not one only used as `by` of a mark) or from the values of the column: numbers numeric, dates date, otherwise categorical. The usual texts of missing values, e.g. NA, NaN, n/a, -, . or :, are missing values; other texts among numbers are missing values with a warning if the dim has parts of numbers (a number format, a domain or include of numbers, zero, nice, pad, an open domain) or if more than half of the values are numbers and the texts have digits, e.g. 1,234 or <5. Missing and invalid numeric and date values are null, dates are timestamps or strings, a date without a time zone, e.g. 2024-06-01 or 01.06.2024 13:00, is the one of the time zone of the scale, local or UTC (utc). Categorical values are strings of every format of the data, e.g. "2004" of the number 2004 of JSON or parquet.'),
         format: text('The d3 format of the values (a time format of dates), the one of the axis and of the hover without their own, e.g. ",.0f"; or an expression of the value (the name of the dim), e.g. "=format(@y / 1000, \',.0f\')" in thousands.'),
-        parse: string('The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or of a rule at a date, are read as usual (2024-06-01).'),
-        interval: pattern(intervalPattern, 'Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and the values of the definition stay at their dates, e.g. a rule at a date (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).'),
-        scale: removable(ref('scale')),
-        axis: switchable(ref('axis')),
+        parse: string('The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or of a rule at a date, are read as usual (2024-06-01).'),
+        interval: pattern(intervalPattern, 'Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and the values of the definition stay at their dates, e.g. a rule at a date; the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).'),
+        scale: removable(ref('scale'), 'The scale of the dim, null or false removes the one of a parent.'),
+        axis: switchable(ref('axis'), 'The axis of the dim, by default of x and y, false (or null) none.'),
         legend: switchable(ref('legend'), 'The legend, by default of a dim whose categories or scale color a mark (a dim of `by` of a mark in the colors of its categories, of a fill or a stroke), false (or null) none.'),
-        hover: switchable(ref('dimHover')),
+        hover: switchable(ref('dimHover'), 'The dim in the hover, true or {} with its defaults, false (or null) not.'),
         domain: ofGlobals(array(ref('domainValue'), undefined, { minItems: 1 }), 'Fixes the domain of the scale, e.g. [0, null]; a null first or last entry is taken from the data, the values are converted as the ones of the data, e.g. dates, and can be references, e.g. to a global. A diverging scale has a middle entry, a threshold scale the values between its classes, a point or band scale its categories in their order.'),
         zero: boolean('The domain taken from the data includes 0; an end at 0 is not extended (by pad), e.g. of bars, negative values below it; bars and areas from 0 and the radius of points (r) include it by default (false: not, the domain of the data), not of a log scale.'),
         nice: anyOf([{ type: 'boolean' }, { type: 'number' }, { type: 'string', pattern: intervalPattern }], 'Rounds the ends of the domain taken from the data, e.g. 0.951 to 1; true for steps of about a tenth of the domain or the number of steps; of dates to the units of the calendar of such steps (e.g. quarters of a few years) or to an interval, e.g. "year" (also "2 years", "quarter", "month"), without the 2% the domain is extended by otherwise.'),
@@ -632,7 +632,7 @@ const schema = {
         subtitle: text('The text below the title, e.g. the unit, a template of the globals.'),
         source: text('The source of the data below the chart, HTML, e.g. a link, a template of the globals, their values are text.'),
         height: ref('number', `The height of a facet in pixels (of the panels together), ${defaults.height} by default, e.g. steps of totalWidth.`, { default: defaults.height }),
-        width: number('The width of the image of the export without one given, the one of the container otherwise.'),
+        width: number('A fixed width of the chart in pixels, on the page and of its images; without it (usual) the chart fills the width of its element, an image is 800 wide.'),
         margins: ref('margins'),
         coord: cases([[globalText, globalText], [{ type: 'string', pattern: registeredName }, anyOf([
             choice(coordNames),
@@ -649,7 +649,7 @@ const schema = {
         fontFamily: string('Css font-family, by default the css variable --gen-vis-font-family or Inter (in the package).'),
         dims: map(cases([[isObject, ref('dim')], [isString, string('The column, e.g. "year".')]], ref('none')), 'The dims of the columns of the data by their names, the marks and all other parts of the definition refer to them, a text is the column, null removes a dim, e.g. of a parent.'),
         marks: cases([[isArray, array(ref('mark'))], [isString, expressionText]], ref('mark'), 'A mark or a list of marks, the layers of the chart, drawn in order; also an expression of a global, e.g. "=match(@kind, {map: literal([...])}, literal([...]))".'),
-        panels: array(ref('panel'), 'Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; with facets of a dim (`facets.by`) its categories are the columns, of panels in columns the rows; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).'),
+        panels: array(ref('panel'), 'Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; with facets of a dim (`facets.by`) its categories are the columns, of panels in columns the rows; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. Cartesian charts and maps (each panel a map of the geometry with its own fit).'),
         facets: ref('facets'),
         geo: anyOf([ref('geo'), ref('none')], 'The geometry of a map (coord geo), the rows are joined to its features, null removes the one of a parent.'),
     },

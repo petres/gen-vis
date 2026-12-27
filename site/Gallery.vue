@@ -22,7 +22,7 @@
             </p>
             <nav class="toc" aria-label="Contents">
                 <div v-for="s in sections" :key="s.id" class="toc-group">
-                    <a class="toc-group-name" :href="`#${s.id}`">{{ s.name }}</a>
+                    <a class="toc-group-name" :href="`#section-${s.id}`">{{ s.name }}</a>
                     <a v-for="e in s.entries" :key="e.id" :href="`#${e.id}`">
                         <span>{{ String(e.index + 1).padStart(2, '0') }}</span> {{ e.name }}
                     </a>
@@ -33,9 +33,9 @@
         <main>
             <p v-if="error" class="intro">{{ error }}</p>
             <template v-if="texts">
-                <section v-for="s in sections" :key="s.id" class="gallery-group" :aria-labelledby="`${s.id}-name`">
-                    <header :id="s.id" class="gallery-group-head">
-                        <h2 :id="`${s.id}-name`">{{ s.name }}</h2>
+                <section v-for="s in sections" :key="s.id" class="gallery-group" :aria-labelledby="`section-${s.id}-name`">
+                    <header :id="`section-${s.id}`" class="gallery-group-head">
+                        <h2 :id="`section-${s.id}-name`">{{ s.name }}</h2>
                         <p>{{ s.description }}</p>
                     </header>
                     <GalleryItem v-for="e in s.entries" :key="e.id" :entry="e" :index="e.index" :text="texts[e.file]"/>
@@ -44,7 +44,7 @@
             <p v-else-if="!error" class="intro">Loading the definitions ...</p>
         </main>
 
-        <footer class="foot">
+        <footer class="footer">
             <p>
                 The definitions are the ones of <a :href="`${repo}/tree/${branch}/data`">data/</a> of the
                 repository, drawn by the tests of every version; the <a href="./">examples</a> show the library
@@ -83,9 +83,11 @@ export default {
                 return [e.file, await response.text()];
             }));
             this.texts = Object.fromEntries(entries);
-            // the entry of the link to the page, the browser looked for it before it was there
+            // the entry or the section of the link to the page, the browser looked for it before it was there
+            // (the sections had no prefix before, e.g. #time)
             await this.$nextTick();
-            document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+            const id = decodeURIComponent(location.hash.slice(1));
+            (document.getElementById(id) ?? document.getElementById(`section-${id}`))?.scrollIntoView();
         } catch (e) {
             this.error = `The definitions could not be loaded: ${e.message}`;
         }

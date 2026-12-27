@@ -19,7 +19,8 @@
     "dims": {
         "land": "land",
         "district": { "column": "district", "type": "categorical" },
-        "y": { "column": "name", "type": "categorical", "order": { "by": "share", "descending": true } },
+        "y": { "column": "name", "type": "categorical", "order": { "by": "share", "descending": true },
+            "axis": { "labels": { "props": { "max-width": "=steps(@totalWidth, {0: 76, 560: 160})" } } } },
         "share": { "column": "share", "name": "Tertiärer Abschluss", "format": ",.1f", "ticks": 4, "grid": true },
         "color": { "column": "share", "domain": [10, 50], "scale": { "type": "sequential", "interpolator": "YlGnBu" }, "legend": false }
     },

@@ -5,7 +5,6 @@
     "subtitle": "unemployment rate 2015 and 2025 in %: the five largest falls, every rise (in red) and Austria",
     "source": "Eurostat (une_rt_a)",
     "height": 440,
-    "width": 560,
     "transform": [
         {"type": "window", "column": "rate", "by": "country", "order": "year", "op": "diff", "as": "diff"},
         {"type": "aggregate", "column": "diff", "by": "country", "op": "max", "as": "change"},

@@ -31,8 +31,10 @@ const steps = [
             years. A mark of the type <code>point</code> draws a circle per row at the positions of its
             <code>x</code> and <code>y</code>, its other keys are the ones of its type which differ from its
             defaults, e.g. <code>r</code> or <code>fill</code>, any other attribute of svg is one of its
-            <code>props</code>. Nothing else is drawn: no axes, no legend, no hover.`,
+            <code>props</code>. The <code>title</code> is also the name of the chart for screen readers. Nothing else
+            is drawn: no axes, no legend, no hover.`,
         add: {
+            title: 'Renewables in the electricity of Europe',
             data: 'data/electricity.csv',
             locale: 'en',
             filter: { source: 'renewable', year: ['2019', '2025'] },
@@ -50,11 +52,12 @@ const steps = [
         title: 'Categories and their props',
         text: `A dim with <code>categories</code> has props of every category, e.g. a name and a color, any
             other prop as well. <code>by</code> of a mark groups its rows by them, the color of the category of
-            the row is the default color of a point: the earlier year is muted, the later one stands out. A dim
+            the row is the default color of a point: the earlier year is muted, the later one stands out.
+            <code>fromData</code> is <code>false</code>: only these two years are categories, not the other ones of the data. A dim
             whose categories color a mark has a legend of them, without <code>"legend": false</code>.`,
         add: {
             dims: {
-                year: { categories: {
+                year: { fromData: false, categories: {
                     2019: { name: '2019', color: colors.from },
                     2025: { name: '2025', color: colors.to },
                 } },
@@ -107,7 +110,6 @@ const steps = [
             highlights their year in the legend. The attributes of <code>highlight</code> replace the ones of the
             elements of the country under the pointer.`,
         add: {
-            title: 'Renewables in the electricity of Europe',
             subtitle: 'Share of the generation, 2019 and 2025',
             dims: {
                 year: { name: 'Year', legend: { symbol: 'auto', onlyData: true }, hover: {} },

@@ -9,7 +9,7 @@
     --gen-vis-font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
     --gen-vis-grid-color: #FFFFFFB3;
     --gen-vis-marker-color: #1E1B4B;
-    --gen-vis-axis-label-color: #9CA3AF;
+    --gen-vis-axis-label-color: #6B7280;
     --gen-vis-muted-color: #6B7280;
     --gen-vis-hover-border-color: #EDE9FE;
     --gen-vis-button-color: #A5B4FC;
@@ -48,4 +48,4 @@
 }
 .theme-soft .vis-hover-title { border: 0; color: #6B7280; font-weight: 600; }
 
-.theme-soft .vis-footer span { font-size: 11px; color: #9CA3AF; }
+.theme-soft .vis-footer span { font-size: 11px; color: #6B7280; }

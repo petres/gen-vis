@@ -66,6 +66,11 @@ browser than the one of the baselines, and a failure there would block the
 deploy of the site, so the images are compared on the development box
 before a push (`npm test`, or `npm run test:png`).
 
+`tests/docs.test.js` checks and draws the whole definitions of the readme,
+[definition](definition.md) and [usage](usage.md): the blocks of JSON with
+`dims` and with `marks` or `panels`. Their rows are in the test, a new
+example with other columns needs a table there.
+
 `spec/` has the fixtures of the parts of the definitions which other
 languages can implement ([spec/README.md](../spec/README.md)),
 `tests/spec.test.js` runs them. The design of the definition language
@@ -149,7 +154,7 @@ a chart shows its finding before its features:
 - **One ink and one accent.** A single series is navy (`#1E4F77`), the series
   or the mark the title names is red (`#C3423F`), a third one ochre
   (`#E0A400`), context is gray (`#B8BDC4` of lines, `#9DB4C8` of bars; a text
-  on it `#6B727B`), not the defaults of other schemes.
+  on it `#5F6670`), not the defaults of other schemes.
 - **The finding is drawn, not only written.** Line chart: the two countries of
   the title in color, the others gray (`common`), bold names. Horizontal bars:
   the two bars of the title dark. Scatter plot: the two groups of the finding
@@ -455,7 +460,7 @@ more). A done item leaves this list and gets its line in the CHANGELOG.
 
 - `createFacetHover` (`comp/facet-hover.js`, about 800 lines, its `init` 460)
   and `createFacet` (about 400) are large closures (medium).
-- `validate.js` (~1,950 lines) and `utils/data.js` (~1,330) have clear seams:
+- `validate.js` (about 2,500 lines) and `utils/data.js` (about 1,400) have clear seams:
   the schema walker, dims and scales, formats and dates, marks, transforms;
   the parse, the dates, convert, the filters, the values, the types
   (mechanical).
@@ -513,8 +518,7 @@ panels as a direction of the grid of the facets):
 **Docs:** the Default column of [reference.md](reference.md) is filled for
 the defaults which depend on nothing (142 of 204 keys); band padding, the
 columns of facets of a `minWidth` and the channels of marks are in the text
-only. "The rest is ~68 kB gzipped" of [usage.md](usage.md) (the build of a
-bundler) is not measured again.
+only.
 
 ## d3
 

@@ -11,8 +11,8 @@
     --gen-vis-grid-color: #1E293B;
     --gen-vis-marker-color: #64748B;
     --gen-vis-axis-color: #334155;
-    --gen-vis-axis-label-color: #64748B;
-    --gen-vis-muted-color: #64748B;
+    --gen-vis-axis-label-color: #8494AB;
+    --gen-vis-muted-color: #8494AB;
     --gen-vis-hover-background: #020617;
     --gen-vis-hover-border-color: #334155;
     --gen-vis-halo-color: #0F172A;
@@ -42,7 +42,7 @@
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #64748B;
+    color: #8494AB;
 }
 .theme-dashboard .vis-radio {
     background: #1E293B;
@@ -79,4 +79,4 @@
     padding: 4px 2px;
 }
 
-.theme-dashboard .vis-footer span { font-size: 11px; color: #475569; }
+.theme-dashboard .vis-footer span { font-size: 11px; color: #8494AB; }

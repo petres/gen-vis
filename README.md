@@ -12,9 +12,50 @@ and maps, with legends, hover, facets (also grids of them) and controls. A page
 draws a chart from a definition file or object and styles it with CSS; the
 same definition exports to SVG, PNG or PDF for documents.
 
+## A first chart
+
+Two files in a directory. The definition `chart.json`, with its few rows in
+it:
+
+```json
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "title": "Visitors of the museum",
+    "data": [
+        { "year": 2020, "visitors": 41000 },
+        { "year": 2021, "visitors": 58000 },
+        { "year": 2022, "visitors": 97000 },
+        { "year": 2023, "visitors": 112000 },
+        { "year": 2024, "visitors": 109000 },
+        { "year": 2025, "visitors": 126000 }
+    ],
+    "dims": { "x": "year", "y": "visitors" },
+    "marks": { "type": "line" }
+}
+```
+
+And the page `index.html` which draws it:
+
+```html
+<!DOCTYPE html>
+<meta charset="utf-8">
+<div class="genVis" data-def-file="chart.json"></div>
+
+<script type="module">
+import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
+mountGenVisByClass('genVis');
+</script>
+```
+
+The page needs a web server: a browser does not load the definition of a page opened as a
+file. `npx serve` in the directory starts one, open the url it prints. Then
+change the definition, e.g. `"type": "bar"` or `"y": { "column": "visitors",
+"zero": true }`, and reload. What a page can do with a chart is in
+[usage](docs/usage.md).
+
 ## Example
 
-A definition `def.json` next to its data
+A definition usually lies next to its data, here `def.json` next to
 [`data.csv`](data/bev/data.csv) (the population of the Austrian states; a
 longer version is `data/bev/def.json`):
 
@@ -48,19 +89,11 @@ English by default (`1,234,567`; a `language` of the texts is the locale
 without one). The marks are drawn in their order, `"layer": "below"` draws
 one below the others (e.g. a band at values).
 
-A page which draws it:
+The page is the one above, with `data-def-file="def.json"` (and e.g.
+`data-download` for a button which saves the chart as a PNG).
 
-```html
-<div class="genVis" data-def-file="def.json" data-download></div>
-
-<script type="module">
-import { mountGenVisByClass } from 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
-mountGenVisByClass('genVis');
-</script>
-```
-
-On a page of your own computer (`localhost`, `127.0.0.1`, a host of a
-private network or a file) the check of the definition runs by itself
+On a page of your own computer (`localhost`, `127.0.0.1` or a host of a
+private network) the check of the definition runs by itself
 after the chart is drawn and writes what it finds to the console, e.g. a
 typo of a key or a column which is not in the data, which otherwise often
 draw a wrong or an empty chart without a message. On the published page
@@ -70,9 +103,10 @@ nowhere. A chart whose marks draw nothing says so in the console.
 The `$schema` declares the definition language version (gen-vis 6).
 Editors like VS Code use it to complete and check the definition. Next:
 the [card](docs/card.md) (the main keys on one page), then the
-[recipes](docs/recipes.md) (common charts); the definition language is
-described in full in [docs/definition.md](docs/definition.md), to look
-things up.
+[recipes](docs/recipes.md) (common charts); [usage](docs/usage.md) is for the
+page around them (its script, events, styles, images); the definition
+language is described in full in [docs/definition.md](docs/definition.md),
+to look things up.
 
 ## Usage
 
@@ -112,7 +146,7 @@ dependency). All three take the same props, events and methods (see
   ```
 
 - **Browser module** for a page without a bundler, e.g. from a CDN:
-  `dist-lib/esm/gen-vis.js` (above; 111 kB gzipped at first, optional parts
+  `dist-lib/esm/gen-vis.js` (above; about 115 kB gzipped at first, optional parts
   load when a chart needs them). `mountGenVisByClass(className)` mounts the
   elements with that class, the `data-` attributes are their props:
 
@@ -169,8 +203,8 @@ dependency). All three take the same props, events and methods (see
   and color schemes.
 
 ```sh
-npx gen-vis export data/bev/def.json bev.svg bev.png bev.pdf --width 16cm --font-size 8pt --dpi 300
-npx gen-vis check data/ --strict   # the definitions below data/: the schema, the checks and the data, without a browser
+npx gen-vis export chart.json chart.svg chart.png chart.pdf --width 16cm --font-size 8pt --dpi 300
+npx gen-vis check chart.json --strict   # the schema, the checks and the data, without a browser; also of a directory
 ```
 
 ## Documentation
@@ -181,7 +215,7 @@ npx gen-vis check data/ --strict   # the definitions below data/: the schema, th
 - [Reference](docs/reference.md): the keys of every part of a definition in
   tables, with their types and texts (generated of the schema).
 - [Card](docs/card.md): the example above, the main keys with a line each and the types of the
-  marks and the transforms (about 13,000 characters), e.g. for agents that write definitions.
+  marks and the transforms (about 14,000 characters), e.g. for agents that write definitions.
 - [Definition](docs/definition.md): the definition language, `$schema`,
   parents and mixins, [data](docs/definition.md#data),
   [`transform`](docs/definition.md#transform),

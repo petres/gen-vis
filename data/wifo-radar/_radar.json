@@ -45,6 +45,14 @@
         },
         {
             "type": "lookup",
+            "column": "indicator",
+            "data": "indicators.csv",
+            "key": "id",
+            "value": "wrapped",
+            "as": "wrapped"
+        },
+        {
+            "type": "lookup",
             "column": "country",
             "data": "countries.csv",
             "key": "code",
@@ -84,7 +92,8 @@
                     "props": {
                         "font-weight": "bold",
                         "font-size": "=steps(@totalWidth, {0: 10, 700: 12})",
-                        "max-width": 140,
+                        "text": "=@totalWidth < 560 ? @wrapped : @name",
+                        "max-width": "=@totalWidth >= 560 or @order == 1 or @order == 7 ? 140 : 84",
                         "text-overflow": "wrap"
                     }
                 }
@@ -100,12 +109,14 @@
                 "format": "d",
                 "angle": 15,
                 "line": {"props": {"stroke-opacity": 0}},
-                "labels": {"props": {"font-size": 10, "fill": "#777"}}
+                "labels": {"props": {"font-size": 10, "fill": "#666"}}
             },
             "hover": {"format": ".0f"},
             "grid": true
         },
         "order": "order",
+        "name": "name",
+        "wrapped": "wrapped",
         "group": "group",
         "definition": {"column": "definition", "fromData": "ascending", "hover": {}},
         "source": {"column": "source", "fromData": "ascending", "hover": {}}

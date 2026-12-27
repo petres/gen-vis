@@ -11,7 +11,8 @@ worse values, a higher rank is a higher competitiveness.
 - `values.csv`: `year`, `country` (the code), `indicator`, `value` (the
   percentile rank in %), `indicators.csv`: the German names, definitions and
   sources of the main indicators (`H1` to `H12`) and the supplementary ones
-  (`E1` to `E12`), their `group` and their `order`, `countries.csv`: the
+  (`E1` to `E12`), their `group`, their `order` and the names of a narrow chart (`wrapped`, with
+  hyphens where they are broken), `countries.csv`: the
   German names of the countries, the transforms look them up (`lookup`)
 - `radar-countries.json` (`_radar.json`): the comparison of countries, a
   year of the slider, the countries of the legend beside the radar (Austria

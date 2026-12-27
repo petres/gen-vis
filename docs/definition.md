@@ -1,6 +1,6 @@
 # Definition
 
-The definition language of gen-vis 5: a definition (a JSON object, the
+The definition language of gen-vis 6: a definition (a JSON object, the
 *def*) names its data, the dims of its columns, the marks drawn of them and
 the parts around them, the texts, the sizes, the legends, the hover and the
 controls. A dim can be just its column, `x` and `y` have a scale and an axis
@@ -157,10 +157,13 @@ page, `data:` and `url(#id)` stay; the SVG of the
 symbols of the legends draw no `script`, `foreignObject`, `iframe`,
 `style` or animations of SVG, and the props of the
 [highlight](#highlight-and-others) are names of CSS properties with values
-without `;{}<>`, quotes, comments and urls other than `url(#id)`. Still,
-texts of users, e.g. of a form of a page, must not be part of a
-definition, and so are its urls (`defFile`, `data`, the parents, maps and
-files), they are loaded as they are. All other texts, e.g. the title, the
+without `;{}<>`, quotes, comments and urls other than `url(#id)`. Still, a
+definition on a page is written by the ones who write the page: texts and
+urls of users, e.g. of a form, must not be part of it, as its urls (`defFile`,
+`data`, the parents, maps and files) are loaded as they are, with the
+rights of the reader. Values of users are data or
+[globals](#globals-and-controls). (Only the [export](usage.md#cli) of the
+CLI draws definitions of users, in a browser of its own.) All other texts, e.g. the title, the
 names of the legends and the hover and the titles of the axes, are text,
 `<` is shown as it is.
 
@@ -400,8 +403,12 @@ column:
   ```json
   {
       "transform": { "type": "random", "as": "jitter", "range": [0.06, 0.94], "seed": 1 },
-      "dims": { "jitter": { "column": "jitter", "type": "numeric" } },
-      "marks": { "type": "point", "by": "group", "y": "@group:scaled + @jitter * @group:bandwidth", "r": 1 }
+      "dims": {
+          "x": "value",
+          "y": { "column": "group", "type": "categorical", "scale": { "type": "band" } },
+          "jitter": { "column": "jitter", "type": "numeric" }
+      },
+      "marks": { "type": "point", "y": "@y:scaled + @jitter * @y:bandwidth", "r": 1 }
   }
   ```
 - `bin`: the classes of the values of `column`, e.g. a histogram. It adds a
@@ -530,8 +537,10 @@ The texts, the sizes and the look are keys of the top level:
 - `height`: the height of a facet in pixels, 400 by default, an
   [expression](#expressions) of `totalWidth` (the width of the
   visualisation), e.g. `"=steps(@totalWidth, {0: 220, 550: 250})"`.
-- `width`: the width of the image of the export (and of the PNG) without
-  one given, the chart fills the width of its element otherwise.
+- `width`: a fixed width of the chart in pixels, on the page (also in a
+  narrower element, whose page then scrolls sideways) and of its images
+  without a width given. A chart of a page needs none: it fills the width of
+  its element and follows it, its images are 800 pixels wide.
 
   Both are numbers of pixels: a text of pixels of css, e.g. `"300px"`, is
   read as its number with a warning, other texts, e.g. `"50%"`, are
@@ -1619,7 +1628,7 @@ which names neither a dim nor a column of the data (e.g. a typo, `"x":
   position on a scale, of a band or of a stack (`@y:scaled`,
   `@x:bandwidth`, `@y:end:scaled`, ...), of the plot area or of the size
   of the facet (`@plot:top`, `@innerWidth`, `@radius`) is the position in
-  pixels, e.g. `"y": "@group:scaled + @jitter * @group:bandwidth"` of the
+  pixels, e.g. `"y": "@y:scaled + @jitter * @y:bandwidth"` of the
   points of a strip plot within the band of their category, or `"x":
   "=@innerWidth + 10"` of texts in a column right of the plot area; a
   plain number of pixels is `"=literal(10)"`. References to scaled values
@@ -2281,7 +2290,7 @@ The years of daily data, the dates aligned to 2020, a line per year.
   and `cornerRadius`, e.g. the bars of a rose chart, or from `startAngle` to
   `endAngle` instead of `angle` and `width`, e.g. the slices of a pie),
   `point` and `text` (an element per row at the angle and the radius, texts
-  with a `halo` and `dodge`, see [marks](#marks)). The angles of a band
+  with a `halo` and `spread`, see [marks](#marks)). The angles of a band
   scale are in the center of the band. The `svg:` types draw with the
   center as origin, the cartesian types are cartesian only.
 - Stacked values (`stack` of an area or an arc) are stacked from the
@@ -2468,8 +2477,8 @@ rows), with the keys of every mark. The values are values on the scales of
 their dims (a number, `"=literal('2025-07-01')"` of a date or a category, a
 text alone names a dim), converted as the ones of the rows (`"x":
 "=literal('2020')"` and `"x": 2020` are the category `"2020"` of every
-format of the data), or expressions of the globals, e.g. `"@target"` (D16:
-these were the `annotations` of 5, see [migration-6.md](migration-6.md#annotations-are-marks)):
+format of the data), or expressions of the globals, e.g. `"@target"` (these
+were the `annotations` of 5, see [migration-6.md](migration-6.md#annotations-are-marks)):
 
 ```json
 {
@@ -2904,7 +2913,7 @@ it:
     "height": 130,
     "facets": { "by": "country", "scales": "shared", "rowHeaders": "left" },
     "transform": { "type": "bin", "column": "rate", "step": 1, "start": "lo", "end": "hi", "as": "n", "by": "country" },
-    "dims": { "x": "date", "y": "rate" },
+    "dims": { "x": "date", "y": "rate", "country": "country" },
     "panels": [
         { "title": "Monatlich", "width": 3, "marks": { "type": "line" } },
         { "title": "Verteilung", "row": 0, "col": 1, "marks": { "type": "bar", "y0": "lo", "y1": "hi", "x": "n" } }

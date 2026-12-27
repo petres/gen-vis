@@ -438,12 +438,12 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
 }
 /* the names of the values above the rows */
 .vis-hover table tr.vis-hover-head td {
-    color: var(--gen-vis-muted-color, #6B7280);
+    color: var(--gen-vis-muted-color, #5F6670);
     font-size: 11px;
 }
 /* a line per value, see hover.layout */
 .vis-hover table tr td.vis-hover-name {
-    color: var(--gen-vis-muted-color, #6B7280);
+    color: var(--gen-vis-muted-color, #5F6670);
 }
 .vis-hover table tr td.vis-value.vis-nearest {
     font-weight: 600;

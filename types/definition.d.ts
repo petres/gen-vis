@@ -17,9 +17,21 @@ export type None = null;
  */
 export type Margins =
     | {
+          /**
+           * The margin at the top in pixels, or "auto".
+           */
           top?: NumberValue | 'auto';
+          /**
+           * The margin at the right in pixels, or "auto".
+           */
           right?: NumberValue | 'auto';
+          /**
+           * The margin at the bottom in pixels, or "auto".
+           */
           bottom?: NumberValue | 'auto';
+          /**
+           * The margin at the left in pixels, or "auto".
+           */
           left?: NumberValue | 'auto';
       }
     | 'auto';
@@ -159,7 +171,13 @@ export type LegendSymbol =
     | null
     | (`=${string}` | ('line' | 'rect' | 'circle' | 'auto'))
     | {
+          /**
+           * The shape of the symbol, auto the one of the marks of the category.
+           */
           type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+          /**
+           * The width and the height of the box in pixels.
+           */
           size?: number;
           /**
            * The width of the box, size by default, e.g. a longer line of a dash.
@@ -263,7 +281,7 @@ export interface GenVisDefinition {
      */
     height?: number | `=${string}` | `@${string}`;
     /**
-     * The width of the image of the export without one given, the one of the container otherwise.
+     * A fixed width of the chart in pixels, on the page and of its images; without it (usual) the chart fills the width of its element, an image is 800 wide.
      */
     width?: number;
     margins?: Margins;
@@ -312,7 +330,7 @@ export interface GenVisDefinition {
      */
     marks?: Mark[] | `=${string}` | `@${string}` | Mark;
     /**
-     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; with facets of a dim (`facets.by`) its categories are the columns, of panels in columns the rows; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. With facets of a dim (`facets.by`) the panels of one column are the rows of a grid and the categories the columns. Cartesian charts and maps (each panel a map of the geometry with its own fit).
+     * Plots of their own marks in a grid (below each other by default), sharing x in a column and y in a row; with facets of a dim (`facets.by`) its categories are the columns, of panels in columns the rows; a panel whose marks use another dim of a position has its own scale and axis of it (its value dim, e.g. the counts of a histogram above a scatter plot), `height` and `width` are the shares of its row and its column, it has its own stacks; the labels of shared axes are at the outer panels, the marks of the top level are drawn in every panel. Cartesian charts and maps (each panel a map of the geometry with its own fit).
      */
     panels?: Panel[];
     facets?: Facets;
@@ -720,7 +738,7 @@ export interface Dim {
      */
     name?: string | InLanguages;
     /**
-     * Without a type it follows from the other parts (categories or a band, point or ordinal scale are categorical, a time or utc scale date, other scales numeric, a dim of the facets categorical, not one only used as `by` of a mark) or from the values of the column: numbers numeric, dates date, otherwise categorical (a column without values, e.g. of empty data, date of a time format of the dim, its axis or its hover, numeric of the parts of numbers, otherwise categorical). The usual texts of missing values, e.g. NA, NaN, n/a, -, . or :, are missing values; other texts among numbers are missing values with a warning if the dim has parts of numbers (a number format, a domain or include of numbers, zero, nice, pad, an open domain) or if more than half of the values are numbers and the texts have digits, e.g. 1,234 or <5. Missing and invalid numeric and date values are null, dates are timestamps or strings, a date without a time zone, e.g. 2024-06-01 or 01.06.2024 13:00, is the one of the time zone of the scale, local or UTC (utc). Categorical values are strings of every format of the data, e.g. "2004" of the number 2004 of JSON or parquet.
+     * Without a type it follows from the other parts (categories or a band, point or ordinal scale are categorical, a time or utc scale date, other scales numeric, a dim of the facets categorical, not one only used as `by` of a mark) or from the values of the column: numbers numeric, dates date, otherwise categorical. The usual texts of missing values, e.g. NA, NaN, n/a, -, . or :, are missing values; other texts among numbers are missing values with a warning if the dim has parts of numbers (a number format, a domain or include of numbers, zero, nice, pad, an open domain) or if more than half of the values are numbers and the texts have digits, e.g. 1,234 or <5. Missing and invalid numeric and date values are null, dates are timestamps or strings, a date without a time zone, e.g. 2024-06-01 or 01.06.2024 13:00, is the one of the time zone of the scale, local or UTC (utc). Categorical values are strings of every format of the data, e.g. "2004" of the number 2004 of JSON or parquet.
      */
     type?: `=${string}` | ('numeric' | 'date' | 'categorical');
     /**
@@ -728,19 +746,28 @@ export interface Dim {
      */
     format?: string | InLanguages;
     /**
-     * The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning), also one d3 would read as another date (20241301 of %Y%m%d); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or of a rule at a date, are read as usual (2024-06-01).
+     * The time format (d3-time-format) the dates of the column are written in, the dim is a date dim: %Q milliseconds since 1970 (e.g. 1704067200000 of a CSV, as a text no date otherwise: texts of digits are also years or ids), %s seconds (also numbers of JSON), e.g. %Y%m%d or %d/%m/%Y; the names of months and days in the locale of the chart. A value of another format is missing (with a warning); the transforms (year, align, format, an order) read the column in it; the values of the definition, e.g. of a domain or of a rule at a date, are read as usual (2024-06-01).
      */
     parse?: string;
     /**
-     * Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and the values of the definition stay at their dates, e.g. a rule at a date (the ticks at the starts of the units, e.g. days, not noons); the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).
+     * Of a date dim of a time or utc scale: a value is the period starting at it, minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months": the domain of the data reaches the end of the last period; @x:scaled (also @x:scaled:center) is the middle of the period of a row, so bars, points, lines and the hover are in the middle of their period, @x:scaled:start and @x:scaled:end are its start and end, @x:step its length in pixels (bars 80% of it by default, @x:band); ticks, grid lines and the values of the definition stay at their dates, e.g. a rule at a date; the hover shows the period, e.g. H2 2023 (%K is the half of the year in formats).
      */
     interval?: string;
+    /**
+     * The scale of the dim, null or false removes the one of a parent.
+     */
     scale?: Scale | Removed;
+    /**
+     * The axis of the dim, by default of x and y, false (or null) none.
+     */
     axis?: Axis | Switch;
     /**
      * The legend, by default of a dim whose categories or scale color a mark (a dim of `by` of a mark in the colors of its categories, of a fill or a stroke), false (or null) none.
      */
     legend?: Legend | Switch;
+    /**
+     * The dim in the hover, true or {} with its defaults, false (or null) not.
+     */
     hover?: DimHover | Switch;
     /**
      * Fixes the domain of the scale, e.g. [0, null]; a null first or last entry is taken from the data, the values are converted as the ones of the data, e.g. dates, and can be references, e.g. to a global. A diverging scale has a middle entry, a threshold scale the values between its classes, a point or band scale its categories in their order.
@@ -969,7 +996,7 @@ export interface Axis {
          */
         curved?: boolean | 'between';
         /**
-         * Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (of a format of a coarser unit, years "%Y" of half years, in the middle of the unit, a tick at its start) (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle of its unit of the calendar (the one its format names: month of "%b %y", quarter of "Q%q", year of "%Y"; else the one of the ticks), the tick marks stay; of ticks of several units (every third month) every unit gets a tick mark, the ticks keep their labels in the middle of their units; the label of a unit only partly in the domain is in the middle of that part, if it fits.
+         * Cartesian axes of the periods of dates (`interval`): the labels in the middle of their period (of a format of a coarser unit, years "%Y" of half years, in the middle of the unit, a tick at its start) (true, the default of the periods of bars, which are bands as the categories of bars: no label at the end of the domain and no tick marks by default, those of `tickMarks` at the starts of the periods) or at the starts of the periods (false, the default of other marks, with a label at the end of the domain). Continuous axes of dates (no `interval`, e.g. daily lines with monthly ticks): true puts the label of a tick in the middle of its unit of the calendar (the one its format names: month of "%b %y", quarter of "Q%q", year of "%Y"; else the one of the ticks), the tick marks stay; of ticks of several units (every third month) every unit gets a tick mark, the ticks keep their labels in the middle of their units.
          */
         between?: boolean;
     };
@@ -979,7 +1006,13 @@ export interface Axis {
     tickMarks?:
         | false
         | {
+              /**
+               * Their length in pixels.
+               */
               size?: number;
+              /**
+               * The pixels of their length inside the plot area.
+               */
               inset?: number;
               props?: Props;
           };
@@ -1083,9 +1116,21 @@ export interface Legend {
     };
 }
 export interface SymbolElements {
+    /**
+     * The width and the height of the box in pixels.
+     */
     size?: number;
+    /**
+     * The width of the box, size by default.
+     */
     width?: number;
+    /**
+     * The height of the box, size by default.
+     */
     height?: number;
+    /**
+     * The svg elements of the symbol, in their order.
+     */
     elements?: {
         /**
          * An svg element, e.g. line or circle.
@@ -1136,6 +1181,9 @@ export interface CategoryProps {
      * The color of the category, the fill and stroke of its marks by default.
      */
     color?: string;
+    /**
+     * false: hidden at the start, the legend shows it.
+     */
     visible?: boolean;
     /**
      * false: the category has no entry in the legend, it stays visible, e.g. headers.
@@ -1148,7 +1196,13 @@ export interface CategoryProps {
         | null
         | (`=${string}` | ('line' | 'rect' | 'circle' | 'auto'))
         | {
+              /**
+               * The shape of the symbol, auto the one of the marks of the category.
+               */
               type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+              /**
+               * The width and the height of the box in pixels.
+               */
               size?: number;
               /**
                * The width of the box, size by default, e.g. a longer line of a dash.
@@ -1174,7 +1228,13 @@ export interface CategoryProps {
         | 'circle'
         | 'auto'
         | {
+              /**
+               * The shape of the symbol, auto the one of the marks of the category.
+               */
               type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+              /**
+               * The width and the height of the box in pixels.
+               */
               size?: number;
               /**
                * The width of the box, size by default, e.g. a longer line of a dash.
@@ -1202,6 +1262,9 @@ export interface CategoryProps1 {
      * The color of the category, the fill and stroke of its marks by default.
      */
     color?: string;
+    /**
+     * false: hidden at the start, the legend shows it.
+     */
     visible?: boolean;
     /**
      * false: the category has no entry in the legend, it stays visible, e.g. headers.
@@ -1214,7 +1277,13 @@ export interface CategoryProps1 {
         | null
         | (`=${string}` | ('line' | 'rect' | 'circle' | 'auto'))
         | {
+              /**
+               * The shape of the symbol, auto the one of the marks of the category.
+               */
               type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+              /**
+               * The width and the height of the box in pixels.
+               */
               size?: number;
               /**
                * The width of the box, size by default, e.g. a longer line of a dash.
@@ -1240,7 +1309,13 @@ export interface CategoryProps1 {
         | 'circle'
         | 'auto'
         | {
+              /**
+               * The shape of the symbol, auto the one of the marks of the category.
+               */
               type: `=${string}` | ('line' | 'rect' | 'circle' | 'auto');
+              /**
+               * The width and the height of the box in pixels.
+               */
               size?: number;
               /**
                * The width of the box, size by default, e.g. a longer line of a dash.
@@ -1618,6 +1693,9 @@ export interface MarkKeys {
      * One element per facet, of no row: its attributes are the names of the facet, e.g. a header or a unit label at the edge of the plot area, "y": "@plot:top", "text": "@facet:name". A mark whose channels and attributes are the same for all rows (no reference to a dim or a column) and without "by" is drawn once without it, e.g. a rule at a value; false draws it once per row.
      */
     once?: boolean;
+    /**
+     * The place of texts: of maps the pole or the centroid of the feature, of others inside the bands of an area mark ({ "in": its id }).
+     */
     place?:
         | (`=${string}` | ('pole' | 'centroid'))
         | {

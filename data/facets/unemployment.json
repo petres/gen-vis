@@ -12,6 +12,6 @@
         "country": {"column": "country", "categories": {"Spain": {}, "Italy": {}, "Sweden": {}, "Austria": {}}},
         "age": {"column": "age", "categories": {"15–24": {"name": "aged 15–24"}, "25–74": {"name": "aged 25–74"}}}
     },
-    "facets": {"by": {"cols": "country", "rows": "age"}, "scales": {"x": "shared", "y": "row"}, "rowHeaders": "left"},
+    "facets": {"by": {"cols": "country", "rows": "age"}, "scales": {"x": "shared", "y": "row"}, "rowHeaders": {"side": "left", "vertical": true}},
     "marks": {"type": "line", "by": "sex", "stroke-width": 2}
 }
