@@ -4,7 +4,7 @@ import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { browser, buildExportPage, buildPackage } from './browser.js';
+import { browser, buildExportPage, buildPackage, openPage } from './browser.js';
 import { run } from './helpers/cli.js';
 import { validateDef } from '@/utils/validate';
 
@@ -68,3 +68,38 @@ describe.skipIf(!browser)('the images', () => {
         expect(auto).toBe(light);
     }, 60000);
 });
+
+// a color with a variable or of both themes is a style of the element, which
+// wins over a stylesheet, so the highlight and the others did nothing there
+test.skipIf(!browser)('the highlight and the others of a mark whose color is a variable or of both themes', async () => {
+    const page = await openPage('');
+    try {
+        const colors = await page.run(async $schema => {
+            const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+            const all = {};
+            for (const stroke of ['#00ff00', 'var(--none, #00ff00)', 'light-dark(#00ff00, #0000ff)', '@color']) {
+                const el = document.body.appendChild(document.createElement('div'));
+                const def = { $schema, height: 300, data: [1, 2, 3].flatMap(x => [{ x, y: x, k: 'a' }, { x, y: 2*x, k: 'b' }]),
+                    dims: { x: 'x', y: { column: 'y', zero: true }, k: { column: 'k', categories: { a: 'light-dark(#00ff00, #0000ff)', b: '#00ff00' } } },
+                    marks: { type: 'line', by: 'k', stroke, highlight: { stroke: '#ff0000' }, others: { stroke: '#cccccc' } } };
+                const chart = window.createGenVis(el, { def });
+                while (!el.querySelector('.vis-mark path'))
+                    await wait(10);
+                const area = el.querySelector('.vis-events');
+                const { left, top, width, height } = area.getBoundingClientRect();
+                for (let i = 0; i < 100 && !el.querySelector('.vis-highlight'); i++) {
+                    area.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: left + width/2 + i % 2, clientY: top + 0.65*height, pointerType: 'mouse' }));
+                    await wait(20);
+                }
+                all[stroke] = [...el.querySelectorAll('.vis-mark path')].map(path => getComputedStyle(path).stroke).sort();
+                chart.destroy();
+                el.remove();
+            }
+            return all;
+        }, $schema);
+        expect(Object.keys(colors).length).toBe(4);
+        Object.entries(colors).forEach(([stroke, drawn]) => expect(drawn, stroke).toEqual(['rgb(204, 204, 204)', 'rgb(255, 0, 0)']));
+    } finally {
+        await page.close();
+    }
+}, 60000);

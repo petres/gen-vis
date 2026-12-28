@@ -20,6 +20,8 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   each with `light-dark(#1E4F77, #6FA8DC)`, the check names one in the range of a continuous scale.
 - Polar lines and areas: `"curve": "round"` runs around the center between two points, so equal values are on
   a circle (straight lines, still the default, pass nearer to the center), e.g. of the months of a year.
+- Fixed: `highlight` and `others` of a mark whose color is a css variable changed nothing, e.g. the `stroke` of a
+  line of `"stroke": "var(--accent)"` (the style of the element won over them).
 - Fixed, a regression of 6.3.0: a chart without rows failed (`invalid format: .NaN~f`) if a dim of its axis had an
   unknown type.
 

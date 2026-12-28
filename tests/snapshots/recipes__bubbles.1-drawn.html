@@ -1,6 +1,8 @@
 <div class="vis" data-vis="N">
 <style>.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g) { fill-opacity: 1; stroke: var(--gen-vis-text-color, #1F2328); stroke-width: 2; }
+.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g)[style*="stroke:"], .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g)[style*="stroke:"] { stroke: var(--gen-vis-text-color, #1F2328) !important; }
 .vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"] { fill-opacity: 1; stroke: var(--gen-vis-text-color, #1F2328); stroke-width: 2; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"][style*="stroke:"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"][style*="stroke:"] { stroke: var(--gen-vis-text-color, #1F2328) !important; }
 .vis[data-vis="N"] .vis-highlighting [data-mark="mark-0"] *:not(g):not(.vis-highlight):not(.vis-highlight *) { opacity: 0.3; }</style>
 <div class="vis-header">
 <div class="vis-title">The poorer EU countries grew faster</div>

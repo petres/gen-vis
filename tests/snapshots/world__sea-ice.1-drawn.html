@@ -1,6 +1,8 @@
 <div class="vis" data-vis="N">
 <style>.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g) { stroke: #C3423F; stroke-width: 2.5; }
-.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"] { stroke: #C3423F; stroke-width: 2.5; }</style>
+.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g)[style*="stroke:"], .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g)[style*="stroke:"] { stroke: #C3423F !important; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"] { stroke: #C3423F; stroke-width: 2.5; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"][style*="stroke:"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"][style*="stroke:"] { stroke: #C3423F !important; }</style>
 <div class="vis-header">
 <div class="vis-title">Every summer since 2007 left less Arctic sea ice than any before</div>
 <div class="vis-subtitle">extent of the sea ice of the Arctic on every day since 1979, in million km², a line per year</div>

@@ -1,6 +1,8 @@
 <div class="vis" data-vis="N">
 <style>.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g) { stroke: var(--gen-vis-text-color, #333); }
-.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"] { stroke: var(--gen-vis-text-color, #333); }</style>
+.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g)[style*="stroke:"], .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g)[style*="stroke:"] { stroke: var(--gen-vis-text-color, #333) !important; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"] { stroke: var(--gen-vis-text-color, #333); }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"][style*="stroke:"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"][style*="stroke:"] { stroke: var(--gen-vis-text-color, #333) !important; }</style>
 <div class="vis-header">
 <div class="vis-title">Unemployment in Vienna is more than twice as high as in the west</div>
 <div class="vis-subtitle">unemployment rate by state 2025, in % of the labour force aged 15–74</div>

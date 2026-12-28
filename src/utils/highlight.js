@@ -1,7 +1,7 @@
 export { highlighter, marksOwn, highlightStyle, highlightVars, symbolVars };
 
 import { itemOf } from '@/utils/dom';
-import { groupAttribute, painted, rowOf } from '@/utils/draw';
+import { groupAttribute, isStyle, painted, rowOf } from '@/utils/draw';
 import { evaluate, refNames } from '@/utils/expr';
 import { refDim } from '@/utils/channels';
 import { styleChannels } from '@/marks/keys';
@@ -98,6 +98,22 @@ const declarations = (kind, names, values) => names.map(n => {
     return css === null ? null : `${n}: ${css}`;
 }).filter(Boolean).join('; ');
 
+// the props of a mark whose value may be a style of the element, not an
+// attribute: a color with a css variable or of two themes, also of a category
+// (see isStyle of utils/draw.js)
+const inStyle = (mark, n) => {
+    const own = mark.props?.[n];
+    const v = own === undefined ? null : fixed(own);
+    return v === undefined ? ['fill', 'stroke'].includes(n) : isStyle(n, v);
+};
+// the rules of the `names` of a mark for the elements of `selectors`; a style
+// of the element itself wins over a stylesheet, so there it is `!important`
+const rulesOf = (mark, kind, names, values, selectors) => {
+    const css = declarations(kind, names, values);
+    return css ? [`${selectors.join(', ')} { ${css}; }`, ...names.filter(n => inStyle(mark, n)).map(n => [n, declarations(kind, [n], values)]).filter(([, d]) => d)
+        .map(([n, d]) => `${selectors.map(s => `${s}[style*="${n}:"]`).join(', ')} { ${d} !important; }`)] : [];
+};
+
 // the props of the highlight or the others (`part`) of a mark which the
 // stylesheet has: names of css (see cssName) and safe values (see
 // unsafeValue), the others with a `warn(mark, message)`
@@ -128,21 +144,15 @@ const highlightStyle = (marks, { scope = '', transition = 0, warn = null } = {})
     marks.forEach(p => {
         const selector = `${scope} ${markSelector(p.id)}`;
         if (p.highlightProps.length > 0) {
-            const css = declarations('hl', p.highlightProps, p.highlight);
-            if (css)
-                rules.push(`${selector} .vis-highlight${leaves.slice(1)}, ${selector} .vis-highlight ${leaves} { ${css}; }`);
+            rules.push(...rulesOf(p, 'hl', p.highlightProps, p.highlight, [`${selector} .vis-highlight${leaves.slice(1)}`, `${selector} .vis-highlight ${leaves}`]));
             // the symbols of the mark of the highlighted entry of a legend and
             // of the nearest row of the hover (their elements have only the
             // props of the highlight they have, see symbolHighlight)
             const symbol = `[data-symbol-of=${quoted(p.id)}]`;
-            const own = declarations('hl', p.highlightProps.filter(n => symbolProps.has(n)), p.highlight);
-            if (own)
-                rules.push(`${scope} .vis-legend-highlight ${symbol}, ${scope} .vis-hover .vis-nearest ${symbol} { ${own}; }`);
+            rules.push(...rulesOf(p, 'hl', p.highlightProps.filter(n => symbolProps.has(n)), p.highlight, [`${scope} .vis-legend-highlight ${symbol}`, `${scope} .vis-hover .vis-nearest ${symbol}`]));
         }
         if (p.othersProps.length > 0) {
-            const css = declarations('ot', p.othersProps, p.others);
-            if (css)
-                rules.push(`${scope} .vis-highlighting ${markSelector(p.id)} ${leaves}:not(.vis-highlight):not(.vis-highlight *) { ${css}; }`);
+            rules.push(...rulesOf(p, 'ot', p.othersProps, p.others, [`${scope} .vis-highlighting ${markSelector(p.id)} ${leaves}:not(.vis-highlight):not(.vis-highlight *)`]));
         }
     });
     if (rules.length > 0 && transition > 0) {

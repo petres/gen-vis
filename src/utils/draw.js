@@ -1,4 +1,4 @@
-export { curves, setProps, setAttrs, groupAttrs, groupAttribute, groupKey, rowOf, keyOf, elementOf, directOf, childrenOf, shapeOf, replaceRow, painted, drawLayer, motion, withMotion, reducedMotion, dataAttribute, fitText };
+export { curves, isStyle, setProps, setAttrs, groupAttrs, groupAttribute, groupKey, rowOf, keyOf, elementOf, directOf, childrenOf, shapeOf, replaceRow, painted, drawLayer, motion, withMotion, reducedMotion, dataAttribute, fitText };
 
 import * as d3 from "@/utils/d3";
 import { animate, create, interrupt, itemOf, join, scriptAttr, setAttr, targetOf } from "@/utils/dom";
