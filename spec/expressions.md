@@ -47,6 +47,7 @@ and texts of decimal numbers, others are no number.
 | `floor` | the largest whole number which is not above the argument, e.g. `{"*": [{"floor": {"/": ["@year", 10]}}, 10]}` of a decade |
 | `==`, `!=` | the same values or not: numbers and texts of numbers by their value, as `<` (`"1.0"`, `" 5"` and `"01"` are 1, 5 and 1), others as texts, `0` and `""` are different, missing values (`null`, no value, `""` and whitespace) are the same, lists and objects by their JSON; more than two arguments are a chain of every pair of neighbours, e.g. `{"==": ["@a", "@b", "@c"]}` (all the same), `{"!=": ["@a", "@b", "@c"]}` (`a` not `b` and `b` not `c`) |
 | `<`, `<=`, `>`, `>=` | of numbers if both are numbers, otherwise of texts (by code units), false if one is missing (also `""`); more than two arguments are a chain, e.g. `{"<": [0, "@x", 10]}`; a chain of different ones is their `and`, e.g. `{"and": [{"<=": [0, "@x"]}, {"<": ["@x", 10]}]}` |
+| `in` | `[value, list]`: true if the value is the same (as of `==`) as one of the list, a list which is a single value is the list of it, a missing one has no values |
 | `and` | the first argument which is false, otherwise the last one |
 | `or` | the first argument which is true, otherwise the last one, e.g. a default `{"or": ["@color", "black"]}` |
 | `not` | true if its argument is false |
@@ -97,6 +98,7 @@ level nest from the left:
 | not | `not a` | `{"not": [a]}` |
 | comparison | `a == b`, `a != b`, `a < b`, `a <= b`, `a > b`, `a >= b` | `{"==": [a, b]}`, ... |
 | comparison | `a in [b, c]`, `a not in [b, c]` | `{"or": [{"==": [a, b]}, {"==": [a, c]}]}`, the `not` of it; of a list of one value only its comparison, of an empty one `false` |
+| comparison | `a in b`, `a not in b` | `{"in": [a, b]}` of an expression of a list, e.g. a reference to a global, the `not` of it; a text or a number is an error |
 | additive | `a + b`, `a - b` | `{"+": [a, b]}`, `{"-": [a, b]}` |
 | multiplicative | `a * b`, `a / b` | `{"*": [a, b]}`, `{"/": [a, b]}` |
 | unary | `-a` | `{"-": [a]}`; of a number a negative number, e.g. `-14` |

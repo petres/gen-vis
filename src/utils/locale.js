@@ -206,7 +206,7 @@ const getLocale = (locale = localeBase) => {
                 // (not of ticks between them, e.g. of a domain within two whole numbers)
                 const whole = scale.integers && scale.ticks(count).every(Number.isInteger);
                 // (the value of a domain of one as it is, up to 7 digits, e.g. 2.5, which has no step)
-                if (d0 === d1 && !Number.isInteger(d0))
+                if (d0 === d1 && Number.isFinite(d0) && !Number.isInteger(d0))
                     return number.format(`${Math.abs(d0) >= 10000 ? ',' : ''}.${Math.min(20, Math.max(0, 6 - Math.floor(Math.log10(Math.abs(d0)))))}~f`);
                 const precision = whole ? 0 : d3.precisionFixed(d3.tickStep(d0, d1, count));
                 const grouping = Math.max(Math.abs(d0), Math.abs(d1)) >= 10000 ? ',' : '';

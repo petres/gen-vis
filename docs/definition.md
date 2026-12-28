@@ -3100,6 +3100,10 @@ condition "the dim `region` is the value of the global `region`" (as
 ```
 
 is `"@year == @globals.year and (@land == 'Wien' or @land == 'Tirol')"`.
+A global which is a list, e.g. the countries a page lets its readers pick
+([a picker of the page](usage.md#a-picker-of-the-page)), is a list of values here, too:
+`{"land": "@globals.lands"}` or `"@land in @globals.lands"`, a title shows it as
+"AT, DE" (`{lands}`).
 The objects of a parent and a child are merged, an expression replaces the
 filter of the parent, `null` removes it. A condition of a dim is a value,
 a list of values, `null` or a reference; others are an expression, e.g.
@@ -3354,7 +3358,7 @@ The operators and their string syntax:
 | `+`, `-`, `*`, `/` | `a + b`, `a - b`, `-a`, `a * b`, `a / b` | the sum, the difference (of one argument its negation), the product, the quotient; no value if a value is no number (also a text of the data which is no decimal number) or of a division by 0 |
 | `min`, `max`, `round`, `floor` | `min(a, b)`, `max(a, b)`, `round(a, digits)`, `floor(a)` | the least, the largest value, the value rounded to digits (0 by default), halves up, or down to a whole number, e.g. `floor(@year / 10) * 10` of a decade |
 | `==`, `!=` | `a == b`, `a != b` | the same values: numbers and texts of numbers by their value, as `<`, e.g. `2024`, `"2024"` and `"2024.0"` of a column, others as texts, missing values are the same, e.g. `null` and `""`; more values are a chain, e.g. `@a == @b == @c` (all the same) |
-| `in` | `@land in ['AT', 'DE']`, `@land not in ['AT', 'DE']` | one of the values of a list, or none of them, compared as `==` |
+| `in` | `@land in ['AT', 'DE']`, `@land not in ['AT', 'DE']` | one of the values of a list, or none of them, compared as `==`; also of a global whose value is a list, `@land in @globals.lands` (a single value is a list of it, `null` has none) |
 | `<`, `<=`, `>`, `>=` | `a < b`, `0 < @x < 10`, `20 <= @x < 50` | numbers by their value, otherwise texts, false of a missing value, also of `""`; more values are a chain as in mathematics, also of different ones: `20 <= @x < 50` is `20 <= @x and @x < 50`; `==` and `!=` chain only with themselves, `@a == @b < 3` is an error, write `(@a == @b) < 3` |
 | `and`, `or`, `not` | `a and b`, `a or b`, `not a` | the first false value, the first true value (e.g. a default `@color or 'black'`), the negation |
 | `if` | `c ? a : b`, `if(c, a, c2, b, d)` | the value of the first true condition, otherwise the last one |

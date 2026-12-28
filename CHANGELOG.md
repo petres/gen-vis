@@ -5,6 +5,14 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
+## Unreleased
+
+- Expressions: `@land in @globals.lands` of a global which is a list, e.g. of a picker of several
+  countries on the page ([a picker of the page](docs/usage.md#a-picker-of-the-page)), `not in` too;
+  a list in a title is `AT, DE`. The check names a comparison with a list (`==`).
+- Fixed, a regression of 6.3.0: a chart without rows failed (`invalid format: .NaN~f`) if a dim of its axis had an
+  unknown type.
+
 ## 6.3.0
 
 Fixes of a review of 6.2.0 and of a test on 40 charts of public data of politics, the economy,

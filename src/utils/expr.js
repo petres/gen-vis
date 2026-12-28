@@ -122,6 +122,9 @@ const strict = {
     '<=': ordered(d => d <= 0),
     '>': ordered(d => d > 0),
     '>=': ordered(d => d >= 0),
+    // one of the values of a list, e.g. of a global of the page, a single
+    // value is a list of it, no value none
+    'in': ([a, list]) => !(list === null || list === undefined) && [list].flat().some(e => same(a, e)),
     'not': ([a]) => !truthy(a),
     // missing values are empty texts
     'cat': v => v.map(e => e === null || e === undefined ? '' : String(e)).join(''),

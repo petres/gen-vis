@@ -495,8 +495,7 @@ and runs the marks of texts once more per layout (`textBoxes`).
 
 **Language:**
 
-- Found by rebuilding famous charts (2026-12-25): `calc` has no `floor` and no
-  remainder (a decade is `round(@year / 10 - 0.45) * 10`), a stack has no
+- Found by rebuilding famous charts (2026-12-25): a stack has no
   offset around the middle (the streamgraph computes its edges by three
   transforms), the `anchor` of a label is no expression (its side per row is
   `dx` and `text-anchor` by a `match`) (small each).

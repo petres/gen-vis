@@ -31,6 +31,8 @@
   { "name": "none of a list, in a condition", "text": "@v > 0 and @c not in ['AT', 'DE']", "expr": { "and": [{ ">": ["@v", 0] }, { "not": [{ "or": [{ "==": ["@c", "AT"] }, { "==": ["@c", "DE"] }] }] }] }, "scope": { "c": "FR", "v": 1 }, "result": true },
   { "name": "not before in is the not of it", "text": "=not @c in ['AT']", "expr": { "not": [{ "==": ["@c", "AT"] }] }, "scope": { "c": "AT" }, "result": false },
   { "name": "in an empty list", "text": "@c in []", "expr": false, "scope": { "c": "AT" }, "result": false },
+  { "name": "in a list of a global", "text": "@c in @list", "expr": { "in": ["@c", "@list"] }, "scope": { "c": "2024", "list": ["AT", 2024] }, "result": true },
+  { "name": "not in a list of a global", "text": "@v > 0 and @c not in @globals.list", "expr": { "and": [{ ">": ["@v", 0] }, { "not": [{ "in": ["@c", "@globals.list"] }] }] }, "scope": { "c": "FR", "v": 1, "globals.list": ["AT", "DE"] }, "result": true },
   { "name": "in of a sum, in is no name", "text": "@a + 1 in [2, 3] ? 'in' : 'out'", "expr": { "if": [{ "or": [{ "==": [{ "+": ["@a", 1] }, 2] }, { "==": [{ "+": ["@a", 1] }, 3] }] }, "in", "out"] }, "scope": { "a": 1 }, "result": "in" },
   { "name": "the largest whole number not above a value, e.g. a decade", "text": "=floor(@y / 10) * 10", "expr": { "*": [{ "floor": [{ "/": ["@y", 10] }] }, 10] }, "scope": { "y": "1987" }, "result": 1980 },
   { "name": "a comparison", "text": "@value > 0", "expr": { ">": ["@value", 0] }, "scope": { "value": 10 }, "result": true },

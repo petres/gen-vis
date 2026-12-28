@@ -38,11 +38,13 @@ const templateRefs = text => templateKeys(text).map(globalOf);
 const filled = (text, names, show) => text.replace(template, (t, n) =>
     Object.hasOwn(names, n) && names[n] != null ? show(names[n]) : t);
 
-const fillTemplate = (text, names = {}) => filled(text, names, String);
+// (a list, e.g. of the countries a page selects, as "AT, DE")
+const textOf = v => Array.isArray(v) ? v.join(', ') : String(v);
+const fillTemplate = (text, names = {}) => filled(text, names, textOf);
 
 // a text of the definition with the values of the names, e.g. a title or a
 // name, other values are kept, e.g. undefined
 const fillText = (text, names) => typeof text == 'string' ? fillTemplate(text, names) : text;
 
 // a template of html, e.g. of the hover, with the values of `names` as text
-const fillHtml = (text, names) => filled(text, names, escapeHtml);
+const fillHtml = (text, names) => filled(text, names, v => escapeHtml(textOf(v)));

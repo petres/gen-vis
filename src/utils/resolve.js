@@ -121,7 +121,8 @@ const resolveIn = (value, names, key, inside) => {
 // part of the definition: its own expressions of the globals are resolved
 const chosen = (r, names, key, inside) => r !== null && typeof r == 'object' ? resolveIn(r, names, key, inside) : r;
 
-const escapedNames = names => ({ ...Object.fromEntries(Object.entries(names).map(([k, v]) => [k, typeof v == 'string' ? escapeHtml(v) : v])), [formatter]: names[formatter] });
+const escapedValue = v => typeof v == 'string' ? escapeHtml(v) : Array.isArray(v) ? v.map(escapedValue) : v;
+const escapedNames = names => ({ ...Object.fromEntries(Object.entries(names).map(([k, v]) => [k, escapedValue(v)])), [formatter]: names[formatter] });
 
 // the value of an expression of the names only, unresolved of others (also
 // of a reference to a name, so "@lang" of `language` stays)

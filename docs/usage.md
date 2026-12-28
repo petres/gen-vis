@@ -321,6 +321,35 @@ Without the slot `hover` of the definition has templates of HTML of the
 hover (`title` and `row`), its `filter`, `mode`, `box`, `marker`,
 `position`, `side`, `offset` and `area`, see [`hover`](definition.md#hover).
 
+## A picker of the page
+
+The controls of a definition choose one entry. To let readers choose several, e.g.
+countries with a search box, use a component of your page in the style of your page and pass its
+values as a list in a global:
+
+```json
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "life.csv",
+    "globals": { "lands": ["AT", "DE"] },
+    "filter": "@land in @globals.lands",
+    "dims": { "x": "year", "y": "life", "land": { "column": "land", "legend": { "onlyData": true } } },
+    "marks": { "type": "line", "by": "land" }
+}
+```
+
+```js
+const chart = createGenVis(el, { defFile: 'life.json' });
+// the page's own combobox, `values` are the ones of the column
+picker.addEventListener('change', () => chart.update({ globals: { lands: picker.values } }));
+```
+
+(Vue: `:globals="{ lands: selected }"`.) The list of the definition is the one of the
+start and of the static export. An empty list shows no row; for "no choice shows all" write
+`"@globals.lands == null or @land in @globals.lands"` and pass `null`.
+The colors of the categories stay the same whatever is chosen, `onlyData` keeps
+the others out of the legend.
+
 ## Linked charts
 
 The charts of a page can be linked by their events and props, e.g. a map

@@ -22,7 +22,8 @@ import { refParts } from '@/utils/channels';
  *   and of its runs, e.g. `0 <= @x < 10` is { "and": [{ "<=": [0, "@x"] },
  *   { "<": ["@x", 10] }] }, a mix with `==` or `!=` is an error;
  *   `a in [b, c]` is { "or": [{ "==": [a, b] }, { "==": [a, c] }] },
- *   `a not in [b, c]` the `not` of it
+ *   `a in @b` of a list in a global is { "in": [a, "@b"] }, `not in` the
+ *   `not` of it
  * - `+ -`, then `* /`, runs of the same operator are one operator, e.g.
  *   `a - b - c` is { "-": [a, b, c] }, mixed ones nest from the left, e.g.
  *   `a - b + c` is { "+": [{ "-": [a, b] }, c] }
@@ -284,10 +285,16 @@ const parseExpression = (text, problems = null) => {
     // `0 <= @x < 10` is { "and": [{ "<=": [0, "@x"] }, { "<": ["@x", 10] }] };
     // == and != chain only with themselves, a mix with them would compare
     // true or false with the next operand, so it is an error
-    // `a in [b, c]` is one of the comparisons a == b and a == c
+    // `a in [b, c]` is one of the comparisons a == b and a == c, `a in @b`
+    // reads a list, e.g. of a global of the page
     const oneOf = (value, raw) => {
-        if (!isPunct('['))
-            fail(`expected a list after "in", e.g. ['a', 'b'], not ${describe(peek())}`, peek().pos);
+        if (!isPunct('[')) {
+            const t = peek();
+            const list = additive(raw);
+            if (list === null || !(typeof list == 'object' || (typeof list == 'string' && list.startsWith('@'))))
+                fail(`expected a list after "in", e.g. ['a', 'b'] or @globals.list, not ${describe(t)}`, t.pos);
+            return { in: [value, list] };
+        }
         next();
         const list = items(']', () => ({ '==': [value, ternary(raw)] }));
         return list.length == 0 ? false : list.length == 1 ? list[0] : { or: list };
@@ -462,6 +469,8 @@ const node = (ast, raw) => {
         return [`not ${formatted(args[0], 3)}`, 3];
     if (op == '-' && args.length == 1)
         return [typeof args[0] == 'number' ? `-(${args[0]})` : `-${formatted(args[0], 8)}`, 7];
+    if (op == 'in' && args.length == 2)
+        return [args.map(a => formatted(a, 5)).join(' in '), 4];
     const level = levels[op];
     if (level !== undefined && args.length >= 2)
         // the operands of a comparison in parentheses, as a comparison of

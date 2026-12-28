@@ -28,5 +28,6 @@
   { "name": "other texts are true, also the ones of other numbers and of no", "scope": { "o": "1", "t": "true", "n": "no", "a": "00a", "h": "0.5" }, "expr": [{ "if": ["@o", 1, 2] }, { "if": ["@t", 1, 2] }, { "if": ["@n", 1, 2] }, { "if": ["@a", 1, 2] }, { "if": ["@h", 1, 2] }], "result": [1, 1, 1, 1, 1] },
   { "name": "and is the first false value or the last one", "scope": { "a": 1, "b": "x" }, "expr": [{ "and": ["@a", "@b"] }, { "and": ["@a", 0, "@b"] }], "result": ["x", 0] },
   { "name": "or is the first true value or the last one, e.g. a default", "scope": { "color": null }, "expr": [{ "or": ["@color", "black"] }, { "or": [0, ""] }], "result": ["black", ""] },
+  { "name": "in: one of a list, a single value is a list of it, no value none", "scope": { "a": "AT", "list": ["AT", "DE"], "one": "AT", "none": null }, "expr": [{ "in": ["@a", "@list"] }, { "in": ["FR", "@list"] }, { "in": ["@a", "@one"] }, { "in": [null, "@none"] }, { "in": ["@a", []] }], "result": [true, false, true, false, false] },
   { "name": "not", "scope": { "a": 0 }, "expr": [{ "not": "@a" }, { "not": [1] }], "result": [true, false] }
 ]

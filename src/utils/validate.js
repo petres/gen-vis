@@ -15,7 +15,7 @@ import { replacesRows, transformKeys, transformNames } from "@/utils/transform-d
 import { regressionMethods, transformOps, windowOps } from "@/utils/transform-types";
 import { isObject, missing, toNumber } from "@/utils/values";
 import { isOperator, operators, refNames } from "@/utils/expr";
-import { isExpressionText, parseExpression } from "@/utils/expr-parse";
+import { isExpressionText, parseExpression, parsedOr } from "@/utils/expr-parse";
 import { categoricalScales, defaultScaleType, dimPartExpected, dimParts, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
 import { absent, attributeNames, columnNames, continuous, continuous as continuousType, convert, filterRows, inferTypes, keptRows, parsedDate, prepareData, rowTypes, toDate } from "@/utils/data";
@@ -1393,6 +1393,31 @@ const checkShadowed = ({ columns, dims, globals, warn, asWritten }) => {
         })));
 };
 
+// a filter which compares with a global whose value is a list, e.g. "@land ==
+// @globals.lands", which is true for no row (of the definition as written)
+const checkLists = ({ warn, asWritten }) => {
+    if (!isObject(asWritten))
+        return;
+    const lists = new Set(Object.entries(isObject(asWritten.globals) ? asWritten.globals : {}).filter(([, v]) => Array.isArray(v)).map(([k]) => k));
+    if (lists.size == 0)
+        return;
+    const compared = raw => {
+        if (!raw || typeof raw != 'object')
+            return undefined;
+        const op = isOperator(raw) ? Object.keys(raw)[0] : undefined;
+        const of = op == '==' || op == '!=' ? raw[op].find?.(a => typeof a == 'string' && a.startsWith('@') && lists.has(globalOf(a.slice(1)))) : undefined;
+        return of !== undefined ? { op, of } : Object.values(raw).map(compared).find(Boolean);
+    };
+    const check = (spec, path) => {
+        const found = typeof spec == 'string' ? compared(parsedOr(spec.replace(/^=/, ''), null)) : undefined;
+        if (found)
+            warn(path, `'${found.of}' is a list, no value is the same: write "${found.op == '==' ? 'in' : 'not in'} ${found.of}"`);
+    };
+    check(asWritten.filter, 'filter');
+    markList(asWritten).filter(([m]) => isObject(m)).forEach(([m, path]) => check(m.filter, `${path}.filter`));
+    [asWritten.transform ?? []].flat().forEach((t, i) => t?.type == 'filter' && check(t.expr, `transform[${i}].expr`));
+};
+
 // the options: the locale and the sizes
 const checkOptions = ({ def, names, warn, tell, refuse }) => {
     checkProp(def.message, 'message', warn, names.global);
@@ -2056,7 +2081,7 @@ const checkDef = (def, normalized, rows, extra = {}) => {
     const tell = (path, id, ...args) => warnings.push([path, say(id, ...args), id]);
     const refuse = (path, id, ...args) => error(path, say(id, ...args), id);
     const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, tell, refuse, error, ...extra };
-    [checkDims, checkMarks, checkMarkDomains, checkStacks, checkGeo, checkFilters, checkControls, checkFacets, checkTexts, checkShadowed, checkOptions, checkTransforms, checkData,
+    [checkDims, checkMarks, checkMarkDomains, checkStacks, checkGeo, checkFilters, checkControls, checkFacets, checkTexts, checkShadowed, checkLists, checkOptions, checkTransforms, checkData,
         checkUnseen].forEach(check => check(ctx));
     return warnings;
 };

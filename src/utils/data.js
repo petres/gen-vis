@@ -742,7 +742,9 @@ const rowResolver = (dims, columns, scope = {}, converted = null) => {
         if (converted?.has(name)) {
             const { m, raw } = converted.get(name);
             const value = bind(raw, resolve);
-            return value.constant ? constant(convert(m, value(), dims)) : row => convert(m, value(row), dims);
+            // (the values of a list, see `in`)
+            const dateOf = v => Array.isArray(v) ? v.map(e => convert(m, e, dims)) : convert(m, v, dims);
+            return value.constant ? constant(dateOf(value())) : row => dateOf(value(row));
         }
         return resolveName(name);
     };
@@ -820,7 +822,7 @@ const ofFilters = spec => isOperator(spec) && ['and', 'or'].includes(Object.keys
  * the values converted at the row, see rowResolver; kept per expression.
  */
 // the operators of comparisons, see also withoutConditions
-const comparisons = ['==', '!=', '<', '<=', '>', '>='];
+const comparisons = ['==', '!=', '<', '<=', '>', '>=', 'in'];
 const convertedOf = new WeakMap();
 const datesAsDates = (spec, dims) => {
     if (!isObject(spec) && !Array.isArray(spec))
