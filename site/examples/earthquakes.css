@@ -17,6 +17,8 @@
     --gen-vis-hover-border-color: #33415E;
     --gen-vis-button-color: #5D6E92;
     --gen-vis-button-hover-color: #F8FAFC;
+    --gen-vis-zoom-background: #0F182DE6;
+    --gen-vis-button-disabled-color: #2A3650;
     --gen-vis-focus-color: #FDCA40;
     color: #C6D0E4;
 }

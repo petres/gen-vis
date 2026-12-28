@@ -159,5 +159,5 @@ The ridgeline plot reads `large/vienna-days.parquet`.
 
 `site/public/data/`: `earthquakes.parquet` are the 46,460 earthquakes of magnitude 5 or more of 2000 to 2025 of the
 [ANSS catalog](https://earthquake.usgs.gov/earthquakes/search/) of the U.S. Geological Survey (public domain), the
-longitudes shifted to −30° to 330°, so the Pacific is in one piece; `coast.csv` is the coastline 1:110m of
+longitudes shifted to −30° to 330°, so the Pacific is in one piece; `coast.json` is the coastline 1:110m of
 [Natural Earth](https://www.naturalearthdata.com) (public domain), shifted and cut in the same way.

@@ -115,5 +115,18 @@ describe.skipIf(!executable)('the examples of many rows', () => {
             return found;
         });
         expect(counts).toEqual({ 5: [1, 1], 6: [1, 1], 7: [0, 387], 8: [0, 28] });
+        // a zoom of the map: the section around Japan
+        const zoomed = await run(async () => {
+            document.querySelector('#place input[type="radio"][value="5"]').click();
+            await new Promise(resolve => setTimeout(resolve, 700));
+            const plot = document.querySelector('#place .vis-facet svg');
+            const { x, y, width, height } = plot.getBoundingClientRect();
+            for (let i = 0; i < 2; i++) {
+                plot.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: x + 0.475*width, clientY: y + 0.28*height }));
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+            return [document.querySelectorAll('.vis-mark canvas').length, [...document.querySelectorAll('.vis-mark text')].filter(t => { const r = t.getBoundingClientRect(); return r.right > x && r.left < x + width && r.bottom > y && r.top < y + height; }).map(t => t.textContent), document.querySelector('.vis-zoom-in').getAttribute('aria-disabled')];
+        });
+        expect(zoomed).toEqual([1, ['2011, magnitude 9.1'], null]);
     }, 60000);
 });
