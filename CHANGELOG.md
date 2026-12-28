@@ -43,6 +43,13 @@ pictures have the ones named under "Pictures".
   the definition its own again; the value of the page stayed.
 - A control without a name has no lone ":", screen readers have its global as the name.
 
+**Maps of many points**
+
+- 2,000 or more points at `lon` and `lat` of a map without a `join` are drawn on a canvas too, as the
+  ones of other charts, also while the map is zoomed and dragged. They had the attribute
+  `data-geo-key="undefined"`, which is gone. The earthquakes of the home page are such a map
+  with a zoom.
+
 **Data and transforms**
 
 - The `expr` of a `calc` with a column needs no `=`, as the one of a `filter`: `"100 - @value"`
@@ -127,7 +134,7 @@ pictures have the ones named under "Pictures".
 - The package has the licenses of its dependencies (`dist-lib/esm/THIRD-PARTY-LICENSES.txt`).
 
 The size budget is higher: the first load 118.8 kB gzip (was 115.8), the check 52.8 (51.4), the
-transforms 7.8 (7.3), the canvas 4.6 (4.4), the colour legend 2.7 (2.3), the package 536 kB
+transforms 7.8 (7.3), the canvas 4.8 (4.4), the colour legend 2.7 (2.3), the package 536 kB
 packed (524).
 
 ## 6.2.0

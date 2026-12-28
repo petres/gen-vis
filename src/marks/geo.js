@@ -82,6 +82,8 @@ const positioned = (type, x, y, labels = false) => ({
     update: true,
     marks(groups, mark, ctx) {
         const join = joined(ctx);
+        // (without a join the rows have no feature, so no key)
+        const keyed = ctx.store.def.geo.join !== undefined && ctx.store.def.geo.join !== null;
         const atPole = labels && mark.place != 'centroid';
         const places = new Map();
         // the halo of the texts (`halo`), as of the texts of other charts
@@ -107,7 +109,7 @@ const positioned = (type, x, y, labels = false) => ({
             }
             // a position the projection has not (e.g. albersUsa or the other
             // side of a globe) is not drawn
-            return { ...props, [x]: p?.[0] ?? NaN, [y]: p?.[1] ?? NaN, 'data-geo-key': keyOf(ctx, row) };
+            return { ...props, [x]: p?.[0] ?? NaN, [y]: p?.[1] ?? NaN, ...(keyed ? { 'data-geo-key': keyOf(ctx, row) } : {}) };
         });
         join.warn();
         without(layer, v => !finite(v[x], v[y]));

@@ -10,7 +10,7 @@ export { createZoom };
 
 import { create, pointer } from "@/utils/dom";
 import { el, patch } from "@/comp/html";
-import { reducedMotion } from "@/utils/draw";
+import { painted, reducedMotion } from "@/utils/draw";
 
 // the milliseconds without an event until the chart is drawn, of the move of
 // a button, and the pixels a pointer moves until it drags the map
@@ -63,8 +63,12 @@ const createZoom = ({ root, svg, inner, hide, change, guard, texts }) => {
     const moved = () => [...inner.children].filter(e => !e.matches('.vis-hover-marker, .vis-events'));
     const transform = () => {
         const s = now.scale/drawn.scale;
-        const t = moving ? `translate(${now.x - s*drawn.x} ${now.y - s*drawn.y}) scale(${s})` : null;
-        moved().forEach(e => t ? e.setAttribute('transform', t) : e.removeAttribute('transform'));
+        const [x, y] = [now.x - s*drawn.x, now.y - s*drawn.y];
+        moved().forEach(e => {
+            moving ? e.setAttribute('transform', `translate(${x} ${y}) scale(${s})`) : e.removeAttribute('transform');
+            // (many points are on a canvas, which ends somewhere)
+            e[painted]?.cover(moving ? { s, x, y } : null);
+        });
     };
 
     const buttons = el('div', { class: 'vis-zoom' });

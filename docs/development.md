@@ -412,7 +412,9 @@ highlight. Against 6.1.0: 5,000 bars mount 57 % faster warm and 22 %
 cold, 20,000 points 72 % and 43 %, their redraws 45–56 %. A path per group instead was
 as fast to build, but it takes 80 ms to paint at every move of the hover (5,000
 bars) and overlapping points of an opacity are another picture. Checked against
-the elements in Chromium (`tests/canvas.test.js`), Firefox and WebKit.
+the elements in Chromium (`tests/canvas.test.js`), Firefox and WebKit. While a map is
+moved its canvas has the scale and the part which is seen then, with some of what is
+around it (`cover`), and is drawn again when the map leaves it.
 
 **The first load** of the browser module is 112.7 kB gzip / 99.0 kB brotli
 in one request (5.4.0: 117.7 / 103.6 in two); about a quarter is d3 (vendored
@@ -514,7 +516,7 @@ panels as a direction of the grid of the facets):
 - a polar chart as a panel (its x and y are other positions than the ones of
   the plots beside it, the dims have one scale each);
 - the zoom of maps: two fingers on the trackpad of a Mac in Safari (it has gesture events of its own, not the wheel with ctrl;
-  not tried there), on a canvas and of charts with axes (decided 2026-12-25: maps only);
+  not tried there) and of charts with axes (decided 2026-12-25: maps only);
 - maps: a geometry of a panel of its own, the frame as the visible area of the zoom and a line to the zoom;
 - the stacks of `domainIgnores` per panel; a vertical scale shared by panels
   is one per panel.

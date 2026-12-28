@@ -114,8 +114,8 @@ describe.skipIf(!executable)('many marks on a canvas', () => {
         const [elements, canvases] = pictures;
         elements.forEach((a, i) => {
             const b = canvases[i];
-            // (the smoothing of the edges differs by some pixels)
-            expect(pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: 0.2 }), `picture ${i}`).toBeLessThan(150);
+            // (the smoothing of the edges differs by some pixels, by `most` of a step)
+            expect(pixelmatch(a.data, b.data, null, a.width, a.height, { threshold: 0.2 }), `picture ${i}`).toBeLessThan(steps[i - 1]?.most ?? 150);
             // every step changes the picture, so the comparison sees it
             if (i > 0)
                 expect(pixelmatch(a.data, elements[i - 1].data, null, a.width, a.height, { threshold: 0.1 }), `step ${i}`).toBeGreaterThan(100);
@@ -238,6 +238,59 @@ describe.skipIf(!executable)('many marks on a canvas', () => {
             return document.elementFromPoint(x + width/2, y + height/2).tagName;
         })).toBe('text');
     }, 30000);
+
+    // the points of a map at their longitude and latitude; the canvas follows a map
+    // which moves, also beyond the part it showed before
+    describe('the points of a map with a zoom', () => {
+        const square = { type: 'Feature', id: 'a', properties: {}, geometry: { type: 'Polygon', coordinates: [[[0, 0], [0, 50], [100, 50], [100, 0], [0, 0]]] } };
+        const map = { coord: 'geo', margins: { top: 10, right: 20, bottom: 10, left: 20 }, geo: { data: { type: 'FeatureCollection', features: [square] }, projection: { type: 'equirectangular' }, zoom: true } };
+        // (a section has fewer points than a canvas is for)
+        const points = { lon: 'x', lat: 'y', by: 'g', r: 3, canvas: true, highlight: { mode: 'row', r: 9, stroke: 'black' } };
+        const mouse = (type, x, y, more = {}) => browser.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type == 'mouseReleased' ? 0 : 1, clickCount: 1, ...more }, session);
+        const click = (name, times = 1) => async () => {
+            await run((n, k) => { for (let i = 0; i < k; i++) document.querySelector(`.vis-zoom-${n}`).click(); }, name, times);
+            await wait(500);
+        };
+        // (the button stays pressed)
+        const drag = (from, to) => async () => {
+            await mouse('mousePressed', ...from);
+            for (let i = 1; i <= 5; i++)
+                await mouse('mouseMoved', ...[0, 1].map(k => from[k] + (to[k] - from[k])*i/5));
+        };
+
+        test('zoomed, while it is dragged, after it, the whole map again', () => both(points, map, click('in', 2),
+            drag([500, 200], [120, 100]), async () => { await mouse('mouseMoved', 60, 40); }, async () => {
+                await mouse('mouseReleased', 60, 40);
+                await run(() => window.chart.update({ state: { zoom: { scale: 3, center: [0.5, 0.5] } } }));
+            }, hover, () => move(635, 355), click('reset')), 60000);
+
+        test('while two fingers make it smaller and larger', async () => {
+            const touch = (type, ...at) => browser.send('Input.dispatchTouchEvent', { type, touchPoints: at.map(([x, y], id) => ({ x, y, id })) }, session);
+            await browser.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 }, session);
+            try {
+                await both(points, map, click('in', 2), async () => {
+                    await touch('touchStart', [100, 150], [500, 150]);
+                    for (const d of [20, 60, 100, 130])
+                        await touch('touchMove', [100 + d, 150], [500 - d, 150]);
+                }, Object.assign(async () => {
+                    for (const d of [80, 0, -60, -95])
+                        await touch('touchMove', [100 + d, 150], [500 - d, 150]);
+                    // (the picture is a bit enlarged until the fingers are gone)
+                }, { most: 800 }), async () => { await touch('touchEnd'); });
+            } finally {
+                await browser.send('Emulation.setTouchEmulationEnabled', { enabled: false }, session);
+            }
+        }, 60000);
+
+        test('the key of the feature only with a join, whose points have elements', async () => {
+            const keys = async join => {
+                await run((...args) => window.show(...args), { ...points, canvas: undefined }, { ...map, geo: { ...map.geo, ...(join ? { join: 'g' } : {}) } }, {});
+                return run(() => [window.counts()[0], document.querySelectorAll('.vis-mark [data-geo-key="undefined"]').length, document.querySelectorAll('circle[data-geo-key="a"]').length]);
+            };
+            expect(await keys(false)).toEqual([1, 0, 0]);
+            expect(await keys(true)).toEqual([0, 0, 600]);
+        }, 30000);
+    });
 
     test('an image has the elements', async () => {
         const svgs = [];

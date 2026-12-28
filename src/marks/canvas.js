@@ -220,6 +220,10 @@ const sidesOf = (item, s, circle) => {
 
 // the pixels of a canvas browsers draw (the ones of Safari on a phone)
 const most = 16e6;
+// of a map which is moved: the picture reaches this share of what is seen
+// beyond each of its sides, and is drawn again if it is larger by more
+const beyond = 0.4;
+const larger = 1.2;
 
 /**
  * The canvas of a mark in its group `parent`, in the size of the svg of the
@@ -242,6 +246,9 @@ const createPainter = (parent, redraw) => {
     let element, box, rows, groupsOf, single, own, last = null, entry = null;
     // the highlighted row of the picture, its styles and its area
     let top = {};
+    // the part of the marks the canvas shows, as `box`, which it is at rest,
+    // and its scale, of a map which is moved another one, see `cover`
+    let part, scaled = 1;
 
     // the groups of now in the order they are drawn, the highlighted ones
     // are the last ones (see raise of utils/highlight.js), and their styles
@@ -268,8 +275,8 @@ const createPainter = (parent, redraw) => {
     const density = () => {
         const scale = parent.ownerSVGElement.getBoundingClientRect().width/box.width;
         const own = globalThis.devicePixelRatio || 1;
-        const fits = Math.sqrt(most/(box.width*box.height));
-        return fits < Math.min(1, own) ? 0 : Math.min(fits, own*Math.max(1, Number.isFinite(scale) ? Math.round(scale*100)/100 : 1));
+        const fits = Math.sqrt(most/(part.width*part.height));
+        return part === box && fits < Math.min(1, own) ? 0 : Math.min(fits, scaled*own*Math.max(1, Number.isFinite(scale) ? Math.round(scale*100)/100 : 1));
     };
 
     // the area of the highlighted row, in its styles and in the ones without
@@ -292,7 +299,7 @@ const createPainter = (parent, redraw) => {
         const circle = element == 'circle';
         c.save();
         c.setTransform(1, 0, 0, 1, 0, 0);
-        const [ox, oy] = [box.x*ratio, box.y*ratio];
+        const [ox, oy] = [part.x*ratio, part.y*ratio];
         const [l, t, r, b] = area ? [Math.floor(area[0]*ratio + ox) - 1, Math.floor(area[1]*ratio + oy) - 1, Math.ceil(area[2]*ratio + ox) + 1, Math.ceil(area[3]*ratio + oy) + 1]
             : [0, 0, canvas.width, canvas.height];
         if (area) {
@@ -310,7 +317,7 @@ const createPainter = (parent, redraw) => {
                 const [s, marked] = of.get(group.kindOf[i]);
                 if (own && item[rowOf] === own)
                     return above.push([item, marked]);
-                if (area) {
+                if (area || part !== box) {
                     const a = sidesOf(item, s, circle);
                     if (a[0] > right || a[2] < left || a[1] > bottom || a[3] < top)
                         return;
@@ -331,7 +338,7 @@ const createPainter = (parent, redraw) => {
             return false;
         // the same picture is not drawn again, e.g. of a class of the page; of
         // another highlighted row only the areas of the one before and of this one
-        const state = JSON.stringify([ratio, groups.map(g => [groupKey(g.group), g.styles.map(([signature, s]) => [signature, s])])]);
+        const state = JSON.stringify([ratio, part, groups.map(g => [groupKey(g.group), g.styles.map(([signature, s]) => [signature, s])])]);
         const marked = JSON.stringify(groups.map(g => g.own && g.styles.map(([, , m]) => m)));
         if (state === last && entry === top.entry && marked === top.marked)
             return true;
@@ -339,12 +346,12 @@ const createPainter = (parent, redraw) => {
         if (state === last) {
             [top.area, area].filter(Boolean).forEach(a => draw(groups, ratio, a));
         } else {
-            const [w, h] = [Math.ceil(box.width*ratio), Math.ceil(box.height*ratio)];
+            const [w, h] = [Math.ceil(part.width*ratio), Math.ceil(part.height*ratio)];
             if (canvas.width != w || canvas.height != h) {
                 canvas.width = w;
                 canvas.height = h;
             }
-            place(holder, { x: `${-box.x}px`, y: `${-box.y}px`, width: `${w/ratio}px`, height: `${h/ratio}px` });
+            place(holder, { x: `${-part.x}px`, y: `${-part.y}px`, width: `${w/ratio}px`, height: `${h/ratio}px` });
             place(canvas, { width: `${w/ratio}px`, height: `${h/ratio}px` });
             draw(groups, ratio, null);
         }
@@ -381,6 +388,8 @@ const createPainter = (parent, redraw) => {
         // the groups of a draw, see paintLayer, false if it has elements
         update(next) {
             ({ element, box } = next);
+            part = box;
+            scaled = 1;
             // (the mark of this draw, of another value of a global another one)
             const { by, highlight } = next.mark;
             own = by.length == 0 || highlight?.mode == 'row';
@@ -391,6 +400,28 @@ const createPainter = (parent, redraw) => {
             // (after the groups, also after new ones)
             parent.appendChild(holder);
             return paint();
+        },
+        // the marks are moved by `x` and `y` and scaled by `s` until they are
+        // drawn again (see comp/zoom.js; null: they are not): the canvas shows
+        // the part which is seen then, with some of what is around it, so
+        // it is not drawn again of every move
+        cover(move) {
+            if (!move) {
+                if (part === box)
+                    return;
+                part = box;
+                scaled = 1;
+                return painter.paint();
+            }
+            const { s, x, y } = move;
+            const [width, height] = [box.width/s, box.height/s];
+            const [left, up] = [(-box.x - x)/s, (-box.y - y)/s];
+            const e = 1e-6*width;
+            if (s <= scaled*larger && left >= -part.x - e && up >= -part.y - e && left + width <= part.width - part.x + e && up + height <= part.height - part.y + e)
+                return;
+            part = { width: width*(1 + 2*beyond), height: height*(1 + 2*beyond), x: beyond*width - left, y: beyond*height - up };
+            scaled = s;
+            painter.paint();
         },
         // whether a row is drawn here, its highlight is the one of the row
         // (see utils/highlight.js)
