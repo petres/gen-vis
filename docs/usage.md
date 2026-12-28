@@ -20,7 +20,7 @@ component](#vue-component)), `vue` is an optional peer dependency.
 
 The browser module includes d3 and the styles, for pages without a
 bundler, e.g. from a CDN (`dist-lib/esm/gen-vis.js`): it is one file of
-about 119 kB (gzipped) and fetches optional parts, e.g. for maps, from `chunks/`
+about 120 kB (gzipped) and fetches optional parts, e.g. for maps, from `chunks/`
 next to it when a chart needs them:
 
 ```html
@@ -135,7 +135,7 @@ const line: Mark = { type: 'line', by: 'land' };
 const def: Definition = { data: 'data.csv', dims: { x: 'Jahr', y: 'Einwohner', land: 'Bundesland' }, marks: line };
 ```
 
-An application gets the module as a page does: one file of about 119 kB gzipped
+An application gets the module as a page does: one file of about 120 kB gzipped
 (Vite and webpack 5 copy the parts and the fonts next to it as they are).
 Optional parts load on demand, from `chunks/`. The sizes are gzipped and rounded: the check of the
 definitions (~50 kB, with the texts of the schema) with the first one of `check` (on a local page after the first draw, see the prop), the colors of d3

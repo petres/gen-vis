@@ -5,7 +5,12 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
-## Unreleased
+## 6.4.0
+
+Names which do not overlap, a dark theme and lists in globals. Definitions draw as before; a hovered mark
+whose color is a css variable has its highlight now.
+
+**New**
 
 - Expressions: `@land in @globals.lands` of a global which is a list, e.g. of a picker of several
   countries on the page ([a picker of the page](docs/usage.md#a-picker-of-the-page)), `not in` too;
@@ -20,9 +25,14 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   each with `light-dark(#1E4F77, #6FA8DC)`, the check names one in the range of a continuous scale.
 - Polar lines and areas: `"curve": "round"` runs around the center between two points, so equal values are on
   a circle (straight lines, still the default, pass nearer to the center), e.g. of the months of a year.
-- Fixed: `highlight` and `others` of a mark whose color is a css variable changed nothing, e.g. the `stroke` of a
+- A chart in the gallery, a day around a circle: the `radial` scale gives the same value of a stack the same area
+  at every distance from the center ([polar charts](docs/definition.md#polar-charts)). The site has a dark variant.
+
+**Fixed**
+
+- `highlight` and `others` of a mark whose color is a css variable changed nothing, e.g. the `stroke` of a
   line of `"stroke": "var(--accent)"` (the style of the element won over them).
-- Fixed, a regression of 6.3.0: a chart without rows failed (`invalid format: .NaN~f`) if a dim of its axis had an
+- A regression of 6.3.0: a chart without rows failed (`invalid format: .NaN~f`) if a dim of its axis had an
   unknown type.
 
 ## 6.3.0
