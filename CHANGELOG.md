@@ -5,10 +5,28 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
-## Unreleased
+## 6.3.0
 
-Fixes of a review of 6.2.0. Definitions which drew as described draw as before; other
+Fixes of a review of 6.2.0 and of a test on 40 charts of public data of politics, the economy,
+health and the climate. Definitions which drew as described draw as before; other
 pictures have the ones named under "Pictures".
+
+**New**
+
+- Expressions: `@land in ['AT', 'DE']`, `not in [...]` and `floor(@year / 10) * 10`
+  ([expressions](docs/definition.md#expressions)). A single `=`, `&`, `|` or a `!` gets a
+  message with the operator which is meant.
+- `hover.title` and `hover.row` name columns of the data, `"{city}, {year}"`, without a dim
+  for each of them.
+- Rows of a mark's own `data` may have the names of the columns, as the data has them, not only
+  the ones of the dims.
+- A second column on the scale of a dim (`{"type": "line", "y": "z"}`) has its format in the hover and
+  in labels.
+- The names of categories which are longer than half of the chart (horizontal bars on a phone)
+  are cut with "…", long names of a legend wrap beside their symbol; both ran out of the chart.
+- Eight new charts in the gallery: the votes of the US House, the CO₂ of every country, health
+  spending, regimes, the deaths of the pandemic, cigarettes, the ice of the Arctic and the climate
+  spiral. Three others left it.
 
 **Regressions of 6.2.0**
 
@@ -33,6 +51,10 @@ pictures have the ones named under "Pictures".
   `"y": "value"` with `"dims": {"value": {"format": ".1f"}}`: it is the dim of the axis now,
   with its format, scale, categories and `axis`
   ([channels](docs/definition.md#channels)).
+- A column which is a position on the vertical axis in one mark and on the horizontal one in
+  another (e.g. `at` of the rows of a rule and of a text) was placed on the scale of the first,
+  far outside of the chart.
+- A line or a rule `by` categories without colours was not drawn, it has the colour of the text now.
 
 **Controls**
 
@@ -72,6 +94,9 @@ pictures have the ones named under "Pictures".
 - A swipe across a chart moves the hover on touch screens; the browser took the gesture away.
   A tap keeps its hover at the place after scrolling.
 - Taps, clicks and keys made while the part of the hover is loaded are no longer lost.
+- `{year}` of `hover.title` and `hover.row` is the dim `year` also if a global has this name, as in the
+  expressions of the marks (the global is `{globals.year}`).
+- `"hover": false` of the dim of a position leaves out its value, as the reference says.
 - The hover of a chart keeps its highlight when the page sets or clears its own.
 - Charts in a scaled element (`transform: scale(...)`): the width, the hover and its box are
   right.
@@ -93,6 +118,9 @@ pictures have the ones named under "Pictures".
   without `"type": "categorical"`.
 - An open domain with all values beyond its end (`[0, null]` of negative values) no longer turns
   the axis around.
+- A log axis of a few decades has the labels of all its powers of ten, then the ones of 2 and 5; it had one
+  label or uneven ones. The radial axis of small polar charts has fewer labels, not overlapping ones.
+- The dots of a legend of very small or pale points are large and opaque enough to be seen.
 - Axes: a log axis within a decade has labels, thinned labels of times keep the ones of the
   days, of two labels which overlap one is drawn, a long title of a horizontal axis stays in
   the chart (cut with "…" if it has no room). A colour legend far from 0 has ticks.
@@ -123,6 +151,10 @@ pictures have the ones named under "Pictures".
   or an `include` which is no number, a word as an `opacity` or a `stroke-width`, columns of texts
   like `10,234` or `5%`, a `format` without a directive. It no longer warns of a column which begins
   after row 1,000 and of the rows a `filter` leaves out.
+- And of a legend with all categories although a `filter` keeps a few of them (`"onlyData": true`), of
+  categories which share a colour of the scheme then, and of a column hidden by a global of its
+  name; it has hints for a list as `categories` and a `format` of the `hover`, and no
+  false warnings of lines with a second dim of the column of their `by`.
 - The check and the schema accept `"label": "{name}"` of a column of the rows of a mark and `"@g"`
   at values of a fixed list.
 
@@ -133,8 +165,8 @@ pictures have the ones named under "Pictures".
   dates, the schema more texts. The definitions of the docs are checked and drawn by a test.
 - The package has the licenses of its dependencies (`dist-lib/esm/THIRD-PARTY-LICENSES.txt`).
 
-The size budget is higher: the first load 118.8 kB gzip (was 115.8), the check 52.8 (51.4), the
-transforms 7.8 (7.3), the canvas 4.8 (4.4), the colour legend 2.7 (2.3), the package 536 kB
+The size budget is higher: the first load 120.2 kB gzip (was 115.8), the check 54.1 (51.4), the
+transforms 7.8 (7.3), the canvas 4.8 (4.4), the colour legend 2.7 (2.3), the package 542 kB
 packed (524).
 
 ## 6.2.0
