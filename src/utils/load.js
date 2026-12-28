@@ -306,7 +306,7 @@ const writtenDims = ({ at }, written) => at(written, 'dims', '{}').map(d => type
  * their zoom (`zoom`, see comp/zoom.js),
  * the transforms, the legend of a scale of colors (`colorLegend`, a dim with
  * a legend without categories), the labels inside the bands of an area
- * (`inside`, see marks/inside.js), the layout of panels (`panels`, see
+ * or which do not overlap (`inside`, see marks/inside.js), the layout of panels (`panels`, see
  * utils/panels.js) and the locales (`locales`, the one of the definition
  * first, also the languages of the texts which are locales).
  */
@@ -325,7 +325,7 @@ const requirements = (engine, written = engine, globals = null) => {
         zoom: at(written, 'geo', 'zoom').some(Boolean),
         transforms: at(written, 'transform').some(Boolean),
         colorLegend: Boolean(engine && dimsOf(engine).some(m => m.legend && !hasCategories(m))) || colorLegends(branches, written, marks),
-        inside: of(marks, 'place', 'in').length > 0,
+        inside: of(marks, 'place', 'in').length > 0 || of(marks, 'overlap').includes(false),
         panels: [...at(written, 'panels'), ...at(written, 'facets', 'panels')].some(p => Array.isArray(p) && p.some(isObject)),
         locales: [...new Set([...engine ? [engine.locale ?? undefined] : [],
             ...[...at(written, 'locale'), ...at(written, 'language')].filter(l => typeof l == 'string' && !isExpressionText(l) && isLocale(l))])],

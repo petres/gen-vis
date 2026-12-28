@@ -10,6 +10,11 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 - Expressions: `@land in @globals.lands` of a global which is a list, e.g. of a picker of several
   countries on the page ([a picker of the page](docs/usage.md#a-picker-of-the-page)), `not in` too;
   a list in a title is `AT, DE`. The check names a comparison with a list (`==`).
+- Texts: `"overlap": false` also of scatter plots, bars, polar charts and the points of a map
+  (`lon`, `lat`): the ones which overlap a point, a bar or another text are left out, without an
+  `anchor` a text goes to the first free side of its point; `"order": {"by": "pop", "descending":
+  true}` names the most important ones. It did nothing there before (of maps with points it only
+  left texts out).
 - Fixed, a regression of 6.3.0: a chart without rows failed (`invalid format: .NaN~f`) if a dim of its axis had an
   unknown type.
 

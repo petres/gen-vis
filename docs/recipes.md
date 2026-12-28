@@ -102,9 +102,8 @@ in the hover by `columns` (the ends of ranges are not by default).
 The size of a point is a dim on a `sqrt` scale (circle areas proportional to
 the population, `zero: true` so the smallest one is not a dot), its hover is
 the one of the nearest point (`"mode": "point"`, the country as its title and
-the values below it). A few points have labels above them: a `label` with
-`anchor: "top"`, moved up by the radius of its point (`dy`), filtered by an
-expression of the row. The points have the color of their group, a column
+the values below it). The names are a `label` with `"overlap": false`: each at a
+free side of its point, the largest points first, the ones without room are left out. The points have the color of their group, a column
 of a `calc` transform (below or above the EU average) with its categories
 and a legend; `x` is a log scale with fixed ticks (`axis.values`), so the
 two rich outliers do not squeeze the others.
@@ -131,8 +130,7 @@ two rich outliers do not squeeze the others.
     "hover": {"mode": "point", "title": "{country}", "columns": ["x", "y", "pop"]},
     "marks": [
         {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5, "highlight": {"fill-opacity": 1, "stroke": "#1F2328", "stroke-width": 2}, "others": {"opacity": 0.3}},
-        {"type": "label", "filter": "@pop > 60 or @growth > 3.7 or @country == 'Romania' or @country == 'Luxembourg' or @country == 'Italy'",
-         "text": "@country", "anchor": "top", "dy": "=-@pop:scaled - 3", "font-size": 11, "halo": true},
+        {"type": "label", "text": "@country", "overlap": false, "font-size": 11, "halo": true},
         {"type": "rule", "x": 100, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
         {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]

@@ -115,6 +115,9 @@ const positioned = (type, x, y, labels = false) => ({
         without(layer, v => !finite(v[x], v[y]));
         if (!labels || (!mark.fit && mark.overlap !== false))
             return layer;
+        // the names of points beside them, see marks/apart.js
+        if (mark.overlap === false && 'lon' in mark.props)
+            return ctx.store.inside.apart(layer, mark, ctx, false);
         // the labels which fit into their area and do not overlap, see
         // fitLabels of coords/geo-map.js
         const dropped = ctx.coord.fitLabels(layer.groups.flatMap(g => g.items), mark, x, y, v => places.get(v[rowOf]), ctx);

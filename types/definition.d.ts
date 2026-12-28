@@ -1680,9 +1680,17 @@ export interface MarkKeys {
               max?: string;
           };
     /**
-     * Lines and areas (and the first and the last row of select): the order of the points, along x (the angle of polar charts) by default, along y if y is categorical and x is not; along a categorical dim in the order of its categories, a continuous one ascending; rows keeps the order of the rows, e.g. of a connected scatter plot.
+     * Lines and areas (and the first and the last row of select): the order of the points, along x (the angle of polar charts) by default, along y if y is categorical and x is not; along a categorical dim in the order of its categories, a continuous one ascending; rows keeps the order of the rows, e.g. of a connected scatter plot. Texts of overlap false: { "by": dim, "descending": true } the ones which have their place first, by default the ones of the largest points.
      */
-    order?: `=${string}` | `@${string}` | ('x' | 'y' | 'rows');
+    order?:
+        | (`=${string}` | `@${string}` | ('x' | 'y' | 'rows'))
+        | {
+              /**
+               * The dim of the values, e.g. the population.
+               */
+              by: string;
+              descending?: boolean;
+          };
     /**
      * below: below the axes and grid lines, above: above the other marks, between them by default; in its layer the marks are drawn in their order.
      */
@@ -1723,7 +1731,7 @@ export interface MarkKeys {
      */
     fit?: boolean;
     /**
-     * geo:text: false leaves out the labels which overlap the one of a larger area, so a map needs no list of the labels shown; texts of place in: false (default) places the labels apart, true lets them overlap.
+     * Texts: false leaves out the ones which overlap a point, a bar or another text; without an anchor a text is at the first free side of its point (in it, beside, above, below it), rather where it crosses no line, e.g. the names of the bubbles of a scatter plot or of the cities of a map. The labels of regions: false leaves out the labels which overlap the one of a larger area, so a map needs no list of the labels shown; texts of place in: false (default) places the labels apart, true lets them overlap.
      */
     overlap?: boolean;
     /**
@@ -1906,6 +1914,13 @@ export interface MarkKeys {
         | 'x'
         | 'y'
         | 'rows'
+        | {
+              /**
+               * The dim of the values, e.g. the population.
+               */
+              by: string;
+              descending?: boolean;
+          }
         | 'below'
         | 'above'
         | {

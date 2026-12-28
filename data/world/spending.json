@@ -15,7 +15,7 @@
     "marks": [
         {"type": "line", "by": "country", "order": "rows", "curve": "monotoneX", "stroke-width": "@width", "clip": true, "others": {"stroke-opacity": 0.35}},
         {"type": "point", "by": "country", "filter": "@year in [1970, 1980, 1990, 2000, 2010, 2020] and @country in ['United States', 'Austria', 'Japan']", "r": 3, "stroke": "white", "stroke-width": 1},
-        {"type": "text", "filter": "@country == 'United States' and @year in [1970, 1980, 1990, 2000, 2010, 2020]", "text": "@year", "dx": 7, "dy": 13, "font-size": 11, "halo": true},
+        {"type": "text", "filter": "@country == 'United States' and @year in [1970, 1980, 1990, 2000, 2010, 2020]", "text": "@year", "overlap": false, "font-size": 11, "halo": true},
         {"type": "text", "by": "country", "select": "last", "filter": "@country in ['United States', 'Austria', 'Japan', 'Switzerland', 'Norway', 'South Korea', 'United Kingdom', 'Portugal', 'Germany']", "text": "@name", "dx": 6, "dy": 4, "font-size": 12, "fill": "=match(@country, {'United States': '#B03530', 'Austria': '#1F4E79', 'Japan': '#8F5E00'}, '#5F6670')", "spread": 13, "halo": true}
     ]
 }

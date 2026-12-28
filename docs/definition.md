@@ -1823,6 +1823,27 @@ dim of its column. Nested attributes are merged into the defaults, e.g.
   distance in pixels (gen-vis 5 wrote it as a number of `dodge`), e.g. labels at the ends of lines, the ones of a polar
   chart of the same angle along the radius (outwards from the inner radius,
   0 and 360° are the same angle), labels of other angles are not moved.
+- `"overlap": false` of texts leaves out the ones which would overlap a point,
+  a bar or another text of the plot (not of the marks of `"layer": "below"`),
+  so the names of many points need no list of the ones shown:
+  ```json
+  {
+      "marks": [
+          { "type": "point", "by": "country", "r": "pop" },
+          { "type": "label", "text": "@country", "overlap": false, "halo": true, "font-size": 11 }
+      ]
+  }
+  ```
+  Without an `anchor` (or a `text-anchor`) a text goes to the first free side of its point, the
+  circle at its position: in the middle of a point it fits into, after it, before it, above it, below
+  it, at its corners, in the plot area; rather one where it does not cross a line or a rule.
+  With an `anchor` it stays at this side or is left out, e.g. `top` of the
+  values of bars. The largest points have their names first, `order` names another dim,
+  e.g. `"order": {"by": "pop", "descending": true}`; a `filter` keeps the least
+  important ones out. The names are placed anew when the size, a filter or a zoom changes. Also in polar charts and
+  of the points of a map (`lon` and `lat`, e.g. cities); of the regions of a
+  map see [maps](#maps), of the bands of an area `place` below. Not with `spread`,
+  which keeps all texts, e.g. at the ends of lines.
 - `orientation`: `horizontal` or `vertical` bars, by default horizontal ones if
   `y` is categorical and `x` is not: as declared, or by the rows if a dim has
   no type, e.g. a column of names on `y` beside one of numbers on `x`. The
@@ -2168,7 +2189,8 @@ them (from 0), e.g. the counts of the categories at the top right:
   `--gen-vis-halo-color`, `true` (3 pixels) or its width in pixels, e.g.
   labels on areas, the attributes of the mark replace its `stroke`,
   `stroke-width`, `paint-order` and `stroke-linejoin`.
-- `place`, `fit`, `overlap`: of texts the labels inside the bands of an
+- `overlap`: `false` leaves out the texts which overlap a point, a bar or another text
+  (above); with `place` and `fit` of texts the labels inside the bands of an
   area mark (above), of maps the labels of the regions, see [maps](#maps).
 - `ends` (lines of `x0` and `x1`): `base` or `open`, see the histogram
   above.

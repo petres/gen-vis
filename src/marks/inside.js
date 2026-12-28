@@ -2,6 +2,7 @@
 // of svg:text and polar:text), loaded for definitions with them, see
 // utils/lazy.js and the marks of marks/elements.js and marks/polar.js
 export { placeInside, bestSpots, chooseSpots, unwrapped };
+export { apart } from '@/marks/apart';
 
 import { line, lineRadial } from '@/vendor/d3/d3-shape/index.js';
 import { areaPoints, curve, finite, propScale, bandOffset } from '@/marks/elements';

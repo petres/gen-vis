@@ -920,8 +920,13 @@ const checkMarks = ctx => {
             else if (!Object.hasOwn(dims, name))
                 warn(`${path}.select.${which}`, `unknown dim '${name}'`);
         }
-        if (p.order !== undefined && !['x', 'y', 'rows'].includes(p.order))
-            warn(`${path}.order`, `the order of the points of a line or an area, 'x' or 'y' (along the dim, the default is x) or 'rows' (the order of the rows)`);
+        // (of texts which do not overlap the ones which have their place first, see marks/apart.js)
+        const apart = String(p.type).endsWith('text') && p.overlap === false && p.place?.in === undefined;
+        if (apart && isObject(p.order)) {
+            if (!Object.hasOwn(dims, p.order.by))
+                warn(`${path}.order.by`, `unknown dim '${p.order.by}'`);
+        } else if (p.order !== undefined && !['x', 'y', 'rows'].includes(p.order))
+            warn(`${path}.order`, `the order of the points of a line or an area, 'x' or 'y' (along the dim, the default is x) or 'rows' (the order of the rows)${isObject(p.order) ? `; { "by": dim } is the order of texts with "overlap": false` : ''}`);
         if (p.ends !== undefined && p.type == 'cartesian:line' && !['base', 'open'].includes(p.ends))
             warn(`${path}.ends`, `the ends of the stairs of a line of x0 and x1, 'base' (down to the base, the default) or 'open'`);
         if (p.gaps !== undefined)
@@ -933,6 +938,8 @@ const checkMarks = ctx => {
         // (a key of another type of mark is one of markKeyWarnings)
         if (p.spread !== undefined && typeof p.spread != 'number' && ['svg:text', 'polar:text'].includes(p.type))
             warn(`${path}.spread`, `the distance of the texts of a mark of 'svg:text' or 'polar:text', a number`);
+        if (apart && p.spread)
+            warn(`${path}.overlap`, `not with 'spread', which moves the texts apart, all of them are drawn`);
         if (p.dodge !== undefined && !Object.hasOwn(elementOf, p.type) && ownKeys.get(p.type)?.includes('dodge'))
             warn(`${path}.dodge`, `the groups beside each other of a mark of a built-in type, e.g. bars, true or a dim`);
         // a text or label mark without a text draws empty texts

@@ -421,8 +421,11 @@ export default {
                 return { ...perRow(placed, "text", (v, row) => ({ ...props, ...v, ...centered, x: spots.get(row).x, y: spots.get(row).y })), fit: true };
             }
             // in the middle of its bar, if it fits (`"anchor": "inside"`)
-            if (!mark.spread)
-                return { ...perRow(groups, "text", v => v.inside ? insideBar({ ...props, ...v }, ctx, mark) : { ...props, ...v }), fit: true };
+            if (!mark.spread) {
+                const layer = { ...perRow(groups, "text", v => v.inside ? insideBar({ ...props, ...v }, ctx, mark) : { ...props, ...v }), fit: true };
+                // without the ones which overlap (`overlap` false), see marks/apart.js
+                return mark.overlap === false ? ctx.store.inside.apart(layer, mark, ctx) : layer;
+            }
             // the positions of the texts of all groups, moved apart
             const rows = groups.flatMap(g => g.rows.filter(g.complete).map(row => [row, parseFloat(g.at(row).y)]));
             const moved = dodge(rows.map(([, y]) => y), mark.spread);

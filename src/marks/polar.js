@@ -197,13 +197,15 @@ const positioned = (name, type, x, y) => ({
             return { ...perRow(groups, type, (v, row) => placed.has(row) ? { ...below, ...placed.get(row) } : null), fit: true };
         }
         const radii = text && mark.spread ? dodgedRadii(groups, mark.spread, r0) : null;
-        return perRow(groups, type, (v, row) => {
+        const layer = perRow(groups, type, (v, row) => {
             if (!('angle' in v && 'radius' in v))
                 throw new Error(`a ${kindOf(name)} of a polar chart needs an angle and a radius, the channels x and y (or the attributes angle and radius)`);
             const [px, py] = pointRadial(v.angle + offset, radii ? radii.get(row) : clampRadius(v.radius, r0));
             const { angle, radius, ...props } = v;
             return { ...below, ...props, [x]: px, [y]: py };
         });
+        // without the ones which overlap (`overlap` false), see marks/apart.js
+        return text && mark.overlap === false && !radii ? ctx.store.inside.apart(layer, mark, ctx) : layer;
     },
 });
 
