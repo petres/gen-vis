@@ -23,10 +23,11 @@ const fresh = async () => {
     const mount = async (def, props = { def, data: lineData }) => {
         const el = document.body.appendChild(document.createElement('div'));
         const events = [];
-        charts.push(createGenVis(el, { ...props, onHover: e => events.push(['hover', e?.key ?? null]), onSelect: e => events.push(['select', e.key]) }));
+        const chart = createGenVis(el, { ...props, onHover: e => events.push(['hover', e?.key ?? null]), onSelect: e => events.push(['select', e.key]) });
+        charts.push(chart);
         await rendered(el);
         await nextTick();
-        return { el, events };
+        return { el, events, chart };
     };
     const idle = () => idles.splice(0).forEach(fn => fn());
     onTestFinished(() => charts.forEach(c => c.destroy()));
@@ -138,16 +139,25 @@ describe('Z2: the hover loaded after the first draw', () => {
     });
 
     // (the PNG and snapshot tests draw with the hover loaded, see useDom)
-    test('the first draw of every example is the one with the hover loaded', async () => {
+    // (not the ones of tens of thousands of elements without a canvas, see large.test.js)
+    const drawn = examples.filter(url => !url.startsWith('/data/large/'));
+    test.each([0, 1])('the first draw of every example is the one with the hover loaded, half %i', async half => {
         const { mount, loads, loadHover } = await fresh();
+        const urls = drawn.filter((_, i) => i % 2 == half);
+        // (a chart is gone before the next one, all of them in one page are slow)
+        const draw = async url => {
+            const { el, chart } = await mount(null, { defFile: url });
+            const text = html(el);
+            chart.destroy();
+            el.remove();
+            return text;
+        };
         const before = [];
-        // (not the ones of tens of thousands of elements without a canvas, see large.test.js)
-        const drawn = examples.filter(url => !url.startsWith('/data/large/'));
-        for (const url of drawn)
-            before.push(html((await mount(null, { defFile: url })).el));
+        for (const url of urls)
+            before.push(await draw(url));
         expect(loads).not.toHaveBeenCalled();
         await loadHover();
-        for (const [i, url] of drawn.entries())
-            expect(html((await mount(null, { defFile: url })).el), url).toBe(before[i]);
+        for (const [i, url] of urls.entries())
+            expect(await draw(url), url).toBe(before[i]);
     }, 120000);
 });

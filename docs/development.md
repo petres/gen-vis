@@ -46,8 +46,8 @@ files they need are served from `data/` in dev and copied at the build, see
 `site/gallery/files.js`). The pages are light or dark as the
 system is, or as the switch at their lower edge says (`site/theme.js`, by the
 class `gen-vis-dark` on `<html>`), so a color of the pages, of the looks and of
-the definitions is a variable or a pair, `light-dark(#FFFFFF, #151515)`. Its look and the features its entries show are in
-[the gallery](#the-gallery) below; the data of a new
+the definitions is a variable or a pair, `light-dark(#FFFFFF, #151515)`. The look of
+the gallery and the features its entries show are in [the gallery](#the-gallery) below; the data of a new
 entry is real, with its source in `data/SOURCES.md`. The tests check and draw
 the examples, as the ones of `data/`.
 

@@ -2280,6 +2280,14 @@ The years of daily data, the dates aligned to 2020, a line per year.
 - The range of the radius is `[0, "@radius"]` by default, the half of the
   smaller side of the facet, e.g. `[20, "@radius"]` leaves a hole in the
   center.
+- The areas of a linear radius grow with the distance from the center: of a
+  stack the same value is larger at the outside, so the picture depends on the
+  order. `"scale": { "type": "radial" }` of the dim of the radius makes every
+  area proportional to its value, in any order and with a hole (`sqrt` only
+  without one), e.g. of stacked areas and rose charts; the circles of its
+  `grid` are nearer to each other at the outside. The distances from the
+  center are then not proportional to the values, so lines alone keep the
+  linear one.
 - `angular` axes are around the circle, `grid` draws lines from the center.
   `radial` axes go from the center outwards, at the `angle` of the axis
   (degrees, clockwise from the top, 0 by default), `grid` draws circles, or
