@@ -1,26 +1,26 @@
 /* An atlas plate: paper, a small-caps headline, the map in a frame */
 .theme-atlas {
-    background: #F4F1E8;
+    background: light-dark(#F4F1E8, #14211F);
     padding: 22px 24px 14px;
     border-radius: 4px;
 }
 
 .theme-atlas .vis {
     --gen-vis-font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    --gen-vis-muted-color: #35535C;
-    --gen-vis-hover-border-color: #0B2B26;
-    --gen-vis-background: #F4F1E8;
-    --gen-vis-button-color: #6B8A94;
-    --gen-vis-button-hover-color: #0B2B26;
-    --gen-vis-focus-color: #11573C;
-    color: #0B2B26;
+    --gen-vis-muted-color: light-dark(#35535C, #9DB8BF);
+    --gen-vis-hover-border-color: light-dark(#0B2B26, #E3EFEA);
+    --gen-vis-background: light-dark(#F4F1E8, #14211F);
+    --gen-vis-button-color: light-dark(#6B8A94, #5F7E88);
+    --gen-vis-button-hover-color: light-dark(#0B2B26, #E3EFEA);
+    --gen-vis-focus-color: light-dark(#11573C, #6CC08E);
+    color: light-dark(#0B2B26, #E3EFEA);
 }
 
 /* the sea and the neat line of the map */
 .theme-atlas .vis-svg {
     display: block;
-    background: #D3E3EA;
-    outline: 1px solid #0B2B26;
+    background: light-dark(#D3E3EA, #1B323C);
+    outline: 1px solid light-dark(#0B2B26, #E3EFEA);
     outline-offset: -1px;
 }
 
@@ -30,21 +30,21 @@
     font-size: 11px;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: #4E6E78;
+    color: light-dark(#4E6E78, #93AEB7);
     margin-bottom: 6px;
 }
 .theme-atlas .vis-title { font-size: 25px; font-weight: 600; font-variant: small-caps; letter-spacing: 0.02em; }
 
 .theme-atlas .vis-control-title { font-weight: 600; }
-.theme-atlas .vis-slider input { accent-color: #11573C; width: 150px; }
+.theme-atlas .vis-slider input { accent-color: light-dark(#11573C, #6CC08E); width: 150px; }
 .theme-atlas .vis-slider-value { font-weight: 700; font-variant-numeric: tabular-nums; }
-.theme-atlas .vis-radio input { accent-color: #11573C; }
+.theme-atlas .vis-radio input { accent-color: light-dark(#11573C, #6CC08E); }
 
 .theme-atlas .vis-legends { margin: 8px 0 10px; }
 .theme-atlas .vis-legend-title { font-size: 11px; font-weight: 600; }
 .theme-atlas .vis-color-scale svg { font-size: 10px; }
 
-.theme-atlas .vis-hover { box-shadow: 0 2px 10px #0B2B2633; }
+.theme-atlas .vis-hover { box-shadow: 0 2px 10px light-dark(#0B2B2633, #00000080); }
 
 .theme-atlas .vis-footer { margin-top: 8px; }
-.theme-atlas .vis-footer span { font-size: 11px; color: #4E6E78; }
+.theme-atlas .vis-footer span { font-size: 11px; color: light-dark(#4E6E78, #93AEB7); }

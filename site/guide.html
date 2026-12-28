@@ -4,6 +4,13 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="description" content="gen-vis: how a definition becomes a chart, its parts (dims, marks, controls, expressions) and a chart built step by step">
+        <!-- the theme before the first paint, then it is site/theme.js -->
+        <script>
+            try {
+                const theme = localStorage.getItem('gen-vis-theme');
+                document.documentElement.classList.toggle('gen-vis-dark', theme ? theme == 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+            } catch {}
+        </script>
         <link rel="icon" href="./icon.png">
         <title>gen-vis: how it works</title>
     </head>

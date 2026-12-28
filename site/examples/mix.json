@@ -44,9 +44,9 @@
         "source": {
             "column": "source",
             "categories": {
-                "renewable": {"name": "Renewable", "color": "#2F855A"},
-                "nuclear": {"name": "Nuclear", "color": "#9A6414"},
-                "non-renewable": {"name": "Fossil and other", "color": "#4A5568"}
+                "renewable": {"name": "Renewable", "color": "light-dark(#2F855A, #4FB584)"},
+                "nuclear": {"name": "Nuclear", "color": "light-dark(#9A6414, #D29A3F)"},
+                "non-renewable": {"name": "Fossil and other", "color": "light-dark(#4A5568, #94A3B8)"}
             },
             "legend": false
         },

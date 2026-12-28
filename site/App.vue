@@ -99,7 +99,7 @@ createApp(App).use(GenVis).mount('#app');
                     of this build instead of the CDN.
                 </p>
                 <div class="demo">
-                    <iframe class="demo-live" src="standalone.html" title="A page with the browser module" loading="lazy"/>
+                    <StandaloneDemo/>
 <pre class="demo-code"><code>{{ standaloneSource }}</code></pre>
                 </div>
                 <p>
@@ -158,6 +158,8 @@ createApp(App).use(GenVis).mount('#app');
             </section>
         </main>
 
+        <ThemeSwitch/>
+
         <footer class="footer">
             <p>
                 gen-vis {{ version }} · MIT licence · Data: spritpreisrechner.at, Eurostat,
@@ -169,9 +171,11 @@ createApp(App).use(GenVis).mount('#app');
 </template>
 
 <script>
+import ThemeSwitch from './components/ThemeSwitch.vue';
 import Example from './components/Example.vue';
 import Comparison from './components/Comparison.vue';
 import VueDemo from './components/VueDemo.vue';
+import StandaloneDemo from './components/StandaloneDemo.vue';
 import vueSource from './components/VueDemo.vue?raw';
 import examples from './examples/index.js';
 
@@ -179,7 +183,7 @@ const repo = 'https://github.com/petres/gen-vis';
 const cdn = 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
 
 export default {
-    components: { Example, Comparison, VueDemo },
+    components: { ThemeSwitch, Example, Comparison, VueDemo, StandaloneDemo },
     data: () => ({
         examples,
         repo,

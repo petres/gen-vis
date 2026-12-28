@@ -38,15 +38,13 @@
                         <h2 :id="`section-${s.id}-name`">{{ s.name }}</h2>
                         <p>{{ s.description }}</p>
                     </header>
-                    <GalleryItem v-for="e in s.entries" :key="e.id" :entry="e" :index="e.index" :text="texts[e.file]" :dark="dark"/>
+                    <GalleryItem v-for="e in s.entries" :key="e.id" :entry="e" :index="e.index" :text="texts[e.file]"/>
                 </section>
             </template>
             <p v-else-if="!error" class="intro">Loading the definitions ...</p>
         </main>
 
-        <p class="theme" title="the class gen-vis-dark around the charts">
-            <label><input v-model="dark" type="checkbox"> Dark charts</label>
-        </p>
+        <ThemeSwitch/>
 
         <footer class="footer">
             <p>
@@ -59,13 +57,14 @@
 </template>
 
 <script>
+import ThemeSwitch from './components/ThemeSwitch.vue';
 import GalleryItem from './components/GalleryItem.vue';
 import gallery, { groups } from './gallery/index.js';
 
 const repo = 'https://github.com/petres/gen-vis';
 
 export default {
-    components: { GalleryItem },
+    components: { ThemeSwitch, GalleryItem },
     data: () => ({
         gallery,
         // the groups of the page with their entries, numbered through
@@ -75,8 +74,6 @@ export default {
         branch: __BRANCH__,
         readme: `${repo}/blob/${__BRANCH__}/README.md`,
         texts: null,
-        // the charts in the dark theme, as the system is at first
-        dark: globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false,
         error: null,
     }),
     // the texts of the definitions as they are in their files, for the editors

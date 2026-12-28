@@ -102,8 +102,8 @@
             "y": "days",
             "x0": "lo",
             "x1": "hi",
-            "fill": "#E8590C",
-            "stroke": "#FFF8F0",
+            "fill": "light-dark(#E8590C, #FF7A33)",
+            "stroke": "light-dark(#FFF8F0, #211D18)",
             "stroke-width": 0.5
         },
         {
@@ -112,7 +112,7 @@
             "cx": "@x:scaled",
             "cy": "@year:scaled + @jitter * @year:bandwidth",
             "r": 1.7,
-            "fill": "@year == @selected ? '#E8590C' : '#8C8478'",
+            "fill": "@year == @selected ? 'light-dark(#E8590C, #FF7A33)' : '#8C8478'",
             "opacity": "@year == @selected ? 0.75 : 0.3"
         },
         {
@@ -125,7 +125,7 @@
             "text": "* 2026 until September",
             "props": {"text-anchor": "end"},
             "font-size": 10,
-            "fill": "#6F665A"
+            "fill": "light-dark(#6F665A, #B3A997)"
         }
     ]
 }

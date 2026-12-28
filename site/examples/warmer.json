@@ -60,7 +60,7 @@
             "id": "days",
             "width": "@x:step + 0.2",
             "props": {"shape-rendering": "crispEdges"},
-            "fill": "@y >= 0 ? '#D6452B' : '#2F6DB5'"
+            "fill": "@y >= 0 ? 'light-dark(#D6452B, #EF6A50)' : 'light-dark(#2F6DB5, #5E9BE0)'"
         },
         {
             "type": "text",
@@ -69,7 +69,7 @@
             "y": 5.5,
             "text": "warmer",
             "layer": "below",
-            "fill": "#BF3A22",
+            "fill": "light-dark(#BF3A22, #F58A74)",
             "font-size": 11
         },
         {
@@ -79,7 +79,7 @@
             "y": -5.5,
             "text": "colder",
             "layer": "below",
-            "fill": "#2F6DB5",
+            "fill": "light-dark(#2F6DB5, #5E9BE0)",
             "font-size": 11
         }
     ]

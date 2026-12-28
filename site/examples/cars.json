@@ -49,7 +49,7 @@
         "layer": "below",
         "stack": true,
         "fill-opacity": 0.85,
-        "stroke": "#FFFFFF",
+        "stroke": "light-dark(#FFFFFF, #17162B)",
         "stroke-width": 1.5,
         "d": {"y0": "@y:start:scaled"},
         "highlight": {"fill-opacity": 1},

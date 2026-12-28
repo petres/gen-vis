@@ -5,12 +5,12 @@
 import { deepMerge as merge } from '../../src/utils/merge.js';
 
 // the colors of the years, the earlier one is muted
-const colors = { from: '#A8A29E', to: '#0F766E' };
+const colors = { from: 'light-dark(#A8A29E, #78716C)', to: 'light-dark(#0F766E, #2DD4BF)' };
 
 // the marks of the step of the labels, and its rule at half of the generation
 // (drawn once, below the axes as the grid), also of the step of the controls
 const labelMarks = [
-    { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, props: { 'stroke-linecap': 'round' }, highlight: { stroke: '#78716C' } },
+    { type: 'line', by: 'y', stroke: 'light-dark(#D6D3D1, #4A4642)', 'stroke-width': 3, props: { 'stroke-linecap': 'round' }, highlight: { stroke: 'light-dark(#78716C, #C4BEB9)' } },
     { type: 'point', by: 'year', r: 4.5, highlight: { r: 6 } },
     {
         type: 'text', filter: { year: '2025' },
@@ -73,7 +73,7 @@ const steps = [
             circles.`,
         add: {
             marks: [
-                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, props: { 'stroke-linecap': 'round' } },
+                { type: 'line', by: 'y', stroke: 'light-dark(#D6D3D1, #4A4642)', 'stroke-width': 3, props: { 'stroke-linecap': 'round' } },
                 { type: 'point', by: 'year', r: 4.5 },
             ],
         },
@@ -116,7 +116,7 @@ const steps = [
                 x: { name: 'Share', hover: { format: '.1%' } },
             },
             marks: [
-                { type: 'line', by: 'y', stroke: '#D6D3D1', 'stroke-width': 3, props: { 'stroke-linecap': 'round' }, highlight: { stroke: '#78716C' } },
+                { type: 'line', by: 'y', stroke: 'light-dark(#D6D3D1, #4A4642)', 'stroke-width': 3, props: { 'stroke-linecap': 'round' }, highlight: { stroke: 'light-dark(#78716C, #C4BEB9)' } },
                 { type: 'point', by: 'year', r: 4.5, highlight: { r: 6 } },
             ],
         },

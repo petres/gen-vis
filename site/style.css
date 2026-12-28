@@ -1,15 +1,24 @@
-/* the page around the examples, neutral, the examples have their own looks */
+/* the page around the examples, neutral, the examples have their own looks; the
+   second colors are the ones of the dark page, the class `gen-vis-dark` on <html>
+   (see theme.js), its charts are dark by the same class */
 :root {
-    --ink: #1C1917;
-    --muted: #57534E;
-    --faint: #6F6A64;
-    --line: #E7E5E4;
-    --plane: #F5F5F4;
-    --accent: #1C1917;
-    --ok: #15803D;
-    --warning: #B45309;
-    --error: #B91C1C;
+    --ink: light-dark(#1C1917, #E8EAED);
+    --muted: light-dark(#57534E, #A9B0BA);
+    --faint: light-dark(#6F6A64, #8D949E);
+    --line: light-dark(#E7E5E4, #31353D);
+    /* the page, and the boxes on it: their bars and what is marked in them */
+    --plane: light-dark(#F5F5F4, #16181D);
+    --card: light-dark(white, #1D2026);
+    --bar: light-dark(#FAFAF9, #22252C);
+    --mark: light-dark(#F0EFED, #2C3038);
+    --chip: light-dark(#E7E5E4, #2C3038);
+    --ok: light-dark(#15803D, #4ADE80);
+    --warning: light-dark(#B45309, #FBBF24);
+    --error: light-dark(#B91C1C, #FF9A8F);
     color-scheme: light;
+}
+@media screen {
+    :root.gen-vis-dark { color-scheme: dark; }
 }
 
 * { box-sizing: border-box; }
@@ -37,7 +46,7 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
 .version {
     font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
     background: var(--ink);
-    color: white;
+    color: var(--card);
     padding: 2px 8px;
     border-radius: 999px;
 }
@@ -57,7 +66,7 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
     display: inline-block;
     margin: 14px 0 0;
     padding: 10px 16px;
-    background: white;
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: 8px;
     font-size: 14px;
@@ -69,7 +78,7 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
     text-decoration: none;
     font-size: 14px;
     padding: 6px 12px;
-    background: white;
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: 999px;
 }
@@ -99,7 +108,7 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
 .example-features code {
     font-size: 12px;
     padding: 2px 8px;
-    background: #E7E5E4;
+    background: var(--chip);
     border-radius: 4px;
 }
 
@@ -110,27 +119,29 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
     align-items: stretch;
 }
 .stage { min-width: 0; align-self: start; }
-.stage.gen-vis-dark { background: var(--gen-vis-background); padding: 16px; border-radius: 10px; }
-/* the switch of the theme of the charts, it stays in view */
-.theme {
+
+/* the switch between the light and the dark page, it stays in view */
+.theme-switch {
     position: fixed;
     right: 16px;
     bottom: 16px;
     z-index: 10;
-    margin: 0;
     padding: 6px 14px;
-    background: var(--ink);
-    color: white;
-    border-radius: 999px;
+    font: inherit;
     font-size: 14px;
+    background: var(--ink);
+    color: var(--card);
+    border: 1px solid var(--card);
+    border-radius: 999px;
+    cursor: pointer;
 }
-.theme label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.theme-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .panel {
     display: flex;
     flex-direction: column;
     min-height: 540px;
-    background: white;
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: 10px;
     overflow: hidden;
@@ -142,7 +153,7 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
     gap: 8px;
     padding: 6px 8px;
     border-bottom: 1px solid var(--line);
-    background: #FAFAF9;
+    background: var(--bar);
 }
 .tabs, .actions { display: flex; gap: 2px; }
 .panel button {
@@ -155,8 +166,8 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
     color: var(--muted);
     cursor: pointer;
 }
-.panel button:hover:not(:disabled) { background: #F0EFED; color: var(--ink); }
-.panel button[aria-selected="true"] { background: var(--ink); color: white; }
+.panel button:hover:not(:disabled) { background: var(--mark); color: var(--ink); }
+.panel button[aria-selected="true"] { background: var(--ink); color: var(--card); }
 .panel button:disabled { color: var(--faint); cursor: default; }
 .panel button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
@@ -168,7 +179,7 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
 .data-error { font-size: 13px; color: var(--error); }
 .data table { border-collapse: collapse; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .data th, .data td { text-align: left; padding: 2px 12px 2px 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.data th { position: sticky; top: -10px; background: white; border-bottom: 1px solid var(--line); }
+.data th { position: sticky; top: -10px; background: var(--card); border-bottom: 1px solid var(--line); }
 
 .status {
     display: flex;
@@ -199,7 +210,7 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
 .usage pre {
     margin: 0;
     padding: 14px 16px;
-    background: white;
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: 10px;
     font-size: 13px;
@@ -213,7 +224,7 @@ kbd {
     border: 1px solid var(--line);
     border-bottom-width: 2px;
     border-radius: 4px;
-    background: white;
+    background: var(--card);
 }
 
 /* the advantages below the install */
@@ -238,7 +249,7 @@ main > .intro + .example { border-top: 0; padding-top: 24px; }
     margin-top: 18px;
 }
 .demo-live {
-    background: white;
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: 10px;
     padding: 18px;
@@ -256,7 +267,8 @@ iframe.demo-live { width: 100%; height: 470px; padding: 0; }
     padding: 2px 8px;
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: white;
+    background: var(--card);
+    color: inherit;
     cursor: pointer;
 }
 .vue-demo button:disabled { color: var(--faint); cursor: default; }
@@ -265,7 +277,7 @@ iframe.demo-live { width: 100%; height: 470px; padding: 0; }
 .table-scroll {
     overflow-x: auto;
     margin-top: 18px;
-    background: white;
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: 10px;
 }
@@ -273,16 +285,16 @@ iframe.demo-live { width: 100%; height: 470px; padding: 0; }
 .comparison table { border-collapse: collapse; font-size: 13px; line-height: 1.4; min-width: 980px; width: 100%; }
 .comparison th, .comparison td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 .comparison tbody tr:last-child th, .comparison tbody tr:last-child td { border-bottom: 0; }
-.comparison thead th { font-weight: 600; white-space: nowrap; background: #FAFAF9; }
+.comparison thead th { font-weight: 600; white-space: nowrap; background: var(--bar); }
 .comparison thead a { text-decoration: none; }
 .comparison thead a:hover { text-decoration: underline; }
-.comparison tbody th { font-weight: 600; color: var(--muted); width: 150px; position: sticky; left: 0; background: white; }
+.comparison tbody th { font-weight: 600; color: var(--muted); width: 150px; position: sticky; left: 0; background: var(--card); }
 /* the column of gen-vis */
-.comparison th:nth-child(2), .comparison td:nth-child(2) { background: #F5F5F4; }
+.comparison th:nth-child(2), .comparison td:nth-child(2) { background: light-dark(#F5F5F4, #262A31); }
 .comparison td.none { color: var(--faint); }
 .comparison .note { font-size: 13px; color: var(--faint); max-width: 60em; }
 
-.footer { padding: 24px 0 40px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); }
+.footer { padding: 24px 0 64px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); }
 
 @media (max-width: 1080px) {
     .example-body, .demo { grid-template-columns: minmax(0, 1fr); }

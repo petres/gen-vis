@@ -63,9 +63,9 @@
             "fromData": "ascending",
             "order": "descending",
             "ranks": [
-                {"color": "#C2410C", "width": 3, "label": "visible"},
-                {"color": "#0F766E", "width": 2, "label": "hidden"},
-                {"color": "#94A3B8", "width": 1.2, "label": "hidden"}
+                {"color": "light-dark(#C2410C, #FB7A3C)", "width": 3, "label": "visible"},
+                {"color": "light-dark(#0F766E, #2DB5A5)", "width": 2, "label": "hidden"},
+                {"color": "light-dark(#94A3B8, #64748B)", "width": 1.2, "label": "hidden"}
             ]
         }
     },

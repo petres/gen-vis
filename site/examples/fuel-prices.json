@@ -42,8 +42,8 @@
                 }
             },
             "categories": {
-                "diesel": {"name": "Diesel", "color": "#C0392B"},
-                "petrol": {"name": "Petrol", "color": "#2563A8"}
+                "diesel": {"name": "Diesel", "color": "light-dark(#C0392B, #EF6F61)"},
+                "petrol": {"name": "Petrol", "color": "light-dark(#2563A8, #6FA8DC)"}
             },
             "hover": {}
         }
@@ -63,7 +63,7 @@
             "select": "last",
             "r": 4,
             "fill": "@color",
-            "stroke": "white",
+            "stroke": "light-dark(white, #151515)",
             "stroke-width": 2,
             "highlight": {"r": 5},
             "others": {"opacity": 0.25}
@@ -82,8 +82,8 @@
             "highlight": {"font-size": 14},
             "others": {"opacity": 0.25}
         },
-        {"type": "rect", "x0": "=literal('2022-02-24')", "label": {"text": "War in Ukraine", "position": "outside"}, "layer": "below", "fill": "#F3EFE6"},
-        {"type": "rule", "y": 2, "layer": "below", "stroke": "#121212", "stroke-dasharray": "2 3"},
+        {"type": "rect", "x0": "=literal('2022-02-24')", "label": {"text": "War in Ukraine", "position": "outside"}, "layer": "below", "fill": "light-dark(#F3EFE6, #2A2620)"},
+        {"type": "rule", "y": 2, "layer": "below", "stroke": "light-dark(#121212, #EDEDED)", "stroke-dasharray": "2 3"},
         {
             "type": "text",
             "x": "=literal('2021-01-15')",

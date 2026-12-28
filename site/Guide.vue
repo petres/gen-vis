@@ -266,6 +266,8 @@
             </section>
         </main>
 
+        <ThemeSwitch/>
+
         <footer class="footer">
             <p>gen-vis {{ version }} · MIT licence · Data: ENTSO-E Transparency Platform</p>
         </footer>
@@ -273,13 +275,14 @@
 </template>
 
 <script>
+import ThemeSwitch from './components/ThemeSwitch.vue';
 import Step from './components/Step.vue';
 import steps from './guide/steps.js';
 
 const repo = 'https://github.com/petres/gen-vis';
 
 export default {
-    components: { Step },
+    components: { ThemeSwitch, Step },
     data: () => ({
         steps,
         repo,

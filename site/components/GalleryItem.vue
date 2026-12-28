@@ -10,7 +10,7 @@
         </header>
 
         <div class="example-body">
-            <div class="stage" :class="{ 'gen-vis-dark': dark }">
+            <div class="stage">
                 <GenVis :def="def" :def-file="url" table download csv svg lazy/>
             </div>
 
@@ -63,7 +63,7 @@ import { liveDefinition, parseDef, json } from '../editor/live.js';
 export default {
     components: { GenVis, CodeEditor, DataPreview },
     mixins: [liveDefinition],
-    props: { entry: Object, index: Number, text: String, dark: Boolean },
+    props: { entry: Object, index: Number, text: String },
     data() {
         return { tab: 'def', copied: false, merged: null };
     },

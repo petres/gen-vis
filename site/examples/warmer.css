@@ -1,26 +1,26 @@
 /* A newspaper: newsprint, a serif headline, red and blue of the weather pages */
 .theme-news {
-    background: #F7F5F0;
+    background: light-dark(#F7F5F0, #1A1917);
     padding: 22px 24px 12px;
-    border-top: 1px solid #1A1A1A;
-    border-bottom: 1px solid #1A1A1A;
+    border-top: 1px solid light-dark(#1A1A1A, #ECE8DF);
+    border-bottom: 1px solid light-dark(#1A1A1A, #ECE8DF);
 }
 
 .theme-news .vis {
-    --gen-vis-grid-color: #E2DED4;
-    --gen-vis-axis-color: #1A1A1A;
-    --gen-vis-axis-label-color: #55524B;
-    --gen-vis-muted-color: #55524B;
-    --gen-vis-marker-color: #1A1A1A;
-    --gen-vis-hover-background: #FFFFFF;
-    --gen-vis-focus-color: #1A1A1A;
-    color: #1A1A1A;
+    --gen-vis-grid-color: light-dark(#E2DED4, #35332F);
+    --gen-vis-axis-color: light-dark(#1A1A1A, #ECE8DF);
+    --gen-vis-axis-label-color: light-dark(#55524B, #B0AB9F);
+    --gen-vis-muted-color: light-dark(#55524B, #B0AB9F);
+    --gen-vis-marker-color: light-dark(#1A1A1A, #ECE8DF);
+    --gen-vis-hover-background: light-dark(#FFFFFF, #262421);
+    --gen-vis-focus-color: light-dark(#1A1A1A, #ECE8DF);
+    color: light-dark(#1A1A1A, #ECE8DF);
 }
 
 .theme-news .vis-title { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
 .theme-news .vis-control-title { display: none; }
 .theme-news .vis-radio > div label { font-weight: 600; }
-.theme-news .vis-radio input { accent-color: #D6452B; }
+.theme-news .vis-radio input { accent-color: light-dark(#D6452B, #EF6A50); }
 /* the line at 0 crosses the bars, the labels of the months stay at the bottom */
 .theme-news .vis-axis-at path.domain { stroke-width: 1.2px; }
 .theme-news .vis-mark-text text { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
