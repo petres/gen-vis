@@ -168,6 +168,7 @@ files by `tests/gallery-numbers.test.js`.
 | `regimes.csv` | regimes | V-Dem, Regimes of the World (Lührmann et al.) via Our World in Data | 1900–2025, the people of the world by the regime of their country |
 | `deaths.csv` | deaths | Eurostat `demo_r_mwk_ts`, `sex=T`, AT, ES, IT, PL, PT, SE | the weeks 1 to 52 of 2015–2023 with the date of their Monday; the chart compares 2020–2022 with the mean of the week in 2015–2019 |
 | `cigarettes.csv` | cigarettes | International Smoking Statistics (Forey et al.) via Our World in Data | cigarettes sold per adult and day since 1900, eight countries |
+| `power-day.csv` | power-day | ENTSO-E Transparency Platform, Aggregated Generation Per Type (16.1.B, C) and Actual Total Load (6.1.A), Austria | average GW per season of 2026 (winter: December 2025 to February 2026) and hour of the day, local time; *storage* is reservoirs and pumped storage, *other* everything not named |
 | `sea-ice.parquet` | sea-ice | NSIDC Sea Ice Index, version 4, Northern Hemisphere, daily | 1979 to 2026, in million km², every day with a value (every second one until 1987) |
 
 ## data/large/

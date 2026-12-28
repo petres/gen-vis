@@ -185,6 +185,9 @@ export default [
     { id: 'polar-year', group: 'polar', name: 'A year around a circle', file: 'ecad/polar-tg.json',
         description: 'The days of a year around the circle (dates of every year aligned to one), a line per year in gray, the selected year and the mean of the day of all years, the band between them red above and cyan below; parquet data, selects of the year and of the smoothing, a radio of absolute or relative values, the hover in the center.',
         features: ['data: parquet', 'transform: year, align, mean, calc', 'scale: utc', 'axis.labels: curved between', 'area: innerRadius', 'controls: select, radio', 'hover: side center, row'] },
+    { id: 'power-day', group: 'polar', name: 'A day around a circle', file: 'world/power-day.json',
+        description: 'The sources of electricity stacked around the 24 hours, a circle per season, the consumption as a dashed line. On a linear radius the same amount is larger further out, so the picture depends on the order of the stack; the radial scale gives it the same area everywhere. The radio switches between them: look at the gas in winter.',
+        features: ['coord: polar', 'scale: radial, linear by a global', 'area: stack, curve catmullRomClosed', 'text: place in areas', 'facets: cols by the width', 'line: legend', 'controls: radio', 'transition'] },
     // elections in Austria
     { id: 'elections', group: 'elections', name: 'Party shares since 1945', file: 'politics/elections.json',
         description: 'A line and points per party of the dates of the elections, the names and the last shares at the ends, the periods of the grand coalitions as bands with labels; the axis of the dates rounded to decades, the other parties fade while one is hovered.',

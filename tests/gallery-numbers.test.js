@@ -174,6 +174,18 @@ describe('the numbers of politics, economy, health and climate', () => {
         expect([worst('Spain'), worst('Portugal')]).toEqual([['2020-03', 158], ['2021-01', 76]]);
     });
 
+    test('power-day: half solar at noon in summer, almost a third gas in winter', async () => {
+        const data = (await rows('data/world/power-day.csv')).filter(r => r.source != 'load');
+        const share = (source, of) => sum(data.filter(r => r.source == source && of(r)), r => r.gw)/sum(data.filter(of), r => r.gw);
+        const noon = share('solar', r => r.season == 'summer' && Number(r.hour) == 12);
+        expect(noon).toBeGreaterThan(0.5);
+        expect(noon).toBeLessThan(0.55);
+        const gas = share('gas', r => r.season == 'winter');
+        expect(gas).toBeGreaterThan(0.29);
+        expect(gas).toBeLessThan(1/3);
+        expect(text('data/world/power-day.json')).toContain('Half solar at noon in summer, almost a third gas in winter');
+    });
+
     test('cigarettes: eleven a day in 1963', async () => {
         const data = (await rows('data/world/cigarettes.csv')).filter(r => r.country == 'United States').sort((a, b) => b.cigarettes - a.cigarettes);
         expect([Number(data[0].year), Math.round(data[0].cigarettes)]).toEqual([1963, 11]);
