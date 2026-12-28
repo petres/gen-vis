@@ -20,12 +20,12 @@
         "country": {"column": "country", "fromData": false, "legend": false},
         "mw": {"column": "mw", "name": "Megawatts", "format": ",.0f", "zero": true, "scale": {"type": "sqrt", "range": [0, "=max(8, @totalWidth / 50)"]}},
         "fuel": {"column": "fuel", "legend": {}, "categories": {
-            "Coal": "#3B3F45", "Gas": "#E39A3B", "Nuclear": "#B0408F", "Hydro": "#2F73B8", "Wind": "#4FB39A", "Other": "#A9AFB7"}}
+            "Coal": "light-dark(#3B3F45, #C4C9D1)", "Gas": "#E39A3B", "Nuclear": "#B0408F", "Hydro": "#2F73B8", "Wind": "#4FB39A", "Other": "#A9AFB7"}}
     },
     "hover": {"mode": "point", "radius": 20, "title": "{name}, {country}", "columns": ["fuel", "mw"]},
     "marks": [
-        {"type": "base", "fill": "#ECEEF1", "stroke": "white", "stroke-width": 1},
-        {"type": "point", "by": "fuel", "lon": "lon", "lat": "lat", "r": "mw", "fill": "@color", "fill-opacity": 0.7, "stroke": "white", "stroke-width": 0.5,
-         "highlight": {"mode": "row", "stroke": "#111", "stroke-width": 1.5}, "others": {"fill-opacity": 0.15}}
+        {"type": "base", "fill": "light-dark(#ECEEF1, #2B3038)", "stroke": "var(--gen-vis-background, white)", "stroke-width": 1},
+        {"type": "point", "by": "fuel", "lon": "lon", "lat": "lat", "r": "mw", "fill": "@color", "fill-opacity": 0.7, "stroke": "var(--gen-vis-background, white)", "stroke-width": 0.5,
+         "highlight": {"mode": "row", "stroke": "var(--gen-vis-text-color, #111)", "stroke-width": 1.5}, "others": {"fill-opacity": 0.15}}
     ]
 }

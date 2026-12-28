@@ -15,6 +15,6 @@
     "hover": {"columns": ["period", "lo", "hi"]},
     "marks": [
         {"type": "bar", "by": "period", "dodge": true},
-        {"type": "rule", "by": "period", "dodge": true, "y0": "lo", "y1": "hi", "stroke": "#333", "stroke-width": 1.5}
+        {"type": "rule", "by": "period", "dodge": true, "y0": "lo", "y1": "hi", "stroke": "var(--gen-vis-text-color, #333)", "stroke-width": 1.5}
     ]
 }

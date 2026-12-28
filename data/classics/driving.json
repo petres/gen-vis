@@ -12,8 +12,8 @@
     },
     "hover": {"mode": "point", "title": "{year}"},
     "marks": [
-        {"type": "line", "order": "rows", "curve": "catmullRom", "stroke": "#1F2328", "stroke-width": 2},
-        {"type": "point", "r": 3, "fill": "white", "stroke": "#1F2328", "stroke-width": 1.5, "highlight": {"r": 6, "fill": "#C3423F"}},
+        {"type": "line", "order": "rows", "curve": "catmullRom", "stroke": "var(--gen-vis-text-color, #1F2328)", "stroke-width": 2},
+        {"type": "point", "r": 3, "fill": "white", "stroke": "var(--gen-vis-text-color, #1F2328)", "stroke-width": 1.5, "highlight": {"r": 6, "fill": "#C3423F"}},
         {"type": "label", "text": "@year", "overlap": false, "font-size": 11, "halo": true}
     ]
 }

@@ -13,7 +13,7 @@
         "celsius": {"column": "celsius", "name": "Temperature, °C", "format": ".0f", "domain": [-42, 4], "grid": true, "axis": {"position": "right", "values": [0, -10, -20, -30, -40]}},
         "day": "day",
         "men": {"column": "men", "name": "Men", "format": ",.0f", "zero": true, "scale": {"type": "linear", "range": [1, 58]}, "hover": {}},
-        "direction": {"column": "direction", "legend": {}, "categories": {"advance": {"name": "to Moscow", "color": "#DDBE94"}, "retreat": {"name": "the way back", "color": "#1F2328"}}}
+        "direction": {"column": "direction", "legend": {}, "categories": {"advance": {"name": "to Moscow", "color": "#DDBE94"}, "retreat": {"name": "the way back", "color": "var(--gen-vis-text-color, #1F2328)"}}}
     },
     "hover": {"mode": "point", "columns": ["men", "direction"], "value": false},
     "panels": [
@@ -24,8 +24,8 @@
             {"type": "text", "data": [{"x": 24.6, "y": 55.32, "n": "340,000"}, {"x": 32.6, "y": 55.12, "n": "145,000"}, {"x": 37.1, "y": 55.95, "n": "100,000"}, {"x": 33.6, "y": 54.55, "n": "37,000"}, {"x": 24.6, "y": 54.05, "n": "10,000"}], "text": "@n", "font-size": 12, "font-weight": 600, "fill": "#C3423F", "props": {"text-anchor": "middle"}}
         ]},
         {"height": 1, "marks": [
-            {"type": "line", "y": "celsius", "filter": "@celsius != null", "stroke": "#1E4F77", "stroke-width": 2},
-            {"type": "point", "y": "celsius", "highlight": {"r": 6}, "r": 3, "fill": "#1E4F77"},
+            {"type": "line", "y": "celsius", "filter": "@celsius != null", "stroke": "light-dark(#1E4F77, #6FA8DC)", "stroke-width": 2},
+            {"type": "point", "y": "celsius", "highlight": {"r": 6}, "r": 3, "fill": "light-dark(#1E4F77, #6FA8DC)"},
             {"type": "label", "y": "celsius", "filter": "@celsius != null", "text": "@day", "anchor": "bottom", "font-size": 10.5, "halo": true}
         ]}
     ]

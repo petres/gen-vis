@@ -26,9 +26,9 @@
     },
     "hover": {"layout": "lines"},
     "marks": [
-        {"type": "region", "by": "district", "fill": "winner", "fill-opacity": "@lead:scaled", "stroke": "white", "stroke-width": 0.5},
-        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.8},
-        {"type": "region", "by": "district", "fill": "none", "highlight": {"stroke": "#222", "stroke-width": 1.8}}
+        {"type": "region", "by": "district", "fill": "winner", "fill-opacity": "@lead:scaled", "stroke": "var(--gen-vis-background, white)", "stroke-width": 0.5},
+        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "var(--gen-vis-background, white)", "stroke-width": 1.8},
+        {"type": "region", "by": "district", "fill": "none", "highlight": {"stroke": "var(--gen-vis-text-color, #222)", "stroke-width": 1.8}}
     ],
     "panels": [
         {"id": "austria"},

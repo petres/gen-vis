@@ -19,7 +19,7 @@ const curves = {
 // know them, the names of data are attributes; custom properties, e.g. the
 // ones of the highlight of a group (`--vis-hl-stroke-width`), are styles
 const styles = Symbol('styles');
-const isStyle = (k, v) => (k.startsWith('--') && v !== null && v !== undefined) || (typeof v == 'string' && v.includes('var(') && !/^data-/.test(k));
+const isStyle = (k, v) => (k.startsWith('--') && v !== null && v !== undefined) || (typeof v == 'string' && /var\(|light-dark\(/.test(v) && !/^data-/.test(k));
 
 // the `style` of the props of an element, its text and its declarations
 const declared = Symbol('declared');

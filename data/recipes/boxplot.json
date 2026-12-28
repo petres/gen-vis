@@ -20,11 +20,11 @@
     },
     "hover": {"mode": "point", "layout": "lines", "title": "{x}, {country}", "columns": ["q1", "median", "q3"]},
     "marks": [
-        {"type": "rule", "by": "x", "select": "first", "y0": "lo", "y1": "hi", "stroke": "#5F6670"},
-        {"type": "tick", "by": "x", "select": "first", "y": "lo", "size": 0.4, "stroke": "#5F6670"},
-        {"type": "tick", "by": "x", "select": "first", "y": "hi", "size": 0.4, "stroke": "#5F6670"},
-        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "#1E4F77", "highlight": {"stroke-width": 2.5}},
-        {"type": "tick", "by": "x", "select": "first", "y": "median", "stroke": "#1E4F77", "stroke-width": 2.5},
-        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "#1E4F77", "highlight": {"r": 4.5, "fill": "#1E4F77"}}
+        {"type": "rule", "by": "x", "select": "first", "y0": "lo", "y1": "hi", "stroke": "var(--gen-vis-muted-color, #5F6670)"},
+        {"type": "tick", "by": "x", "select": "first", "y": "lo", "size": 0.4, "stroke": "var(--gen-vis-muted-color, #5F6670)"},
+        {"type": "tick", "by": "x", "select": "first", "y": "hi", "size": 0.4, "stroke": "var(--gen-vis-muted-color, #5F6670)"},
+        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "light-dark(#1E4F77, #6FA8DC)", "highlight": {"stroke-width": 2.5}},
+        {"type": "tick", "by": "x", "select": "first", "y": "median", "stroke": "light-dark(#1E4F77, #6FA8DC)", "stroke-width": 2.5},
+        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "light-dark(#1E4F77, #6FA8DC)", "highlight": {"r": 4.5, "fill": "light-dark(#1E4F77, #6FA8DC)"}}
     ]
 }

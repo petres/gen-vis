@@ -618,8 +618,13 @@ const checkScale = (ctx, n, m, path) => {
     const domain = Array.isArray(m.scale.domain) ? m.scale.domain : [];
     if (scale && typeof scale().step == 'function' && domain.some(v => v === null) && domain.some(v => v !== null))
         warn(at('domain'), `the categories of a ${type} scale are all the ones of the data (null) or a list of them`);
-    if (Array.isArray(m.scale.range))
+    if (Array.isArray(m.scale.range)) {
         m.scale.range.forEach((v, j) => checkProp(v, `${path}.scale.range[${j}]`, warn, names.range));
+        // the colors between the ones of a range are computed, a color of css has none
+        const css = m.scale.range.find(v => typeof v == 'string' && /^(light-dark|var)\(/.test(v));
+        if (css && !['threshold', 'quantize', 'quantile', 'ordinal', 'band', 'point'].includes(type))
+            warn(`${path}.scale.range`, `the colors between '${css}' and the next one are computed, not of a color only css knows: write colors, e.g. '#1E4F77', and choose them by a global for a dark page`);
+    }
     [m.scale.inset].flat().forEach(v => checkProp(v, `${path}.scale.inset`, warn, names.range));
     domain.forEach((v, j) => checkProp(v, `${at('domain')}[${j}]`, warn, names.facet));
     [m.scale.include ?? []].flat().forEach(v => checkProp(v, at('include'), warn, names.facet));
@@ -2525,7 +2530,7 @@ const colorNames = ['black', 'white', 'gray', 'grey', 'red', 'green', 'blue', 'y
     'silver', 'steelblue', 'tomato', 'crimson', 'olive', 'maroon', 'lightgray', 'darkgray', 'darkblue', 'darkred', 'darkgreen', 'transparent'];
 const colorWarnings = (resolved, columns) => {
     const dims = isObject(resolved.dims) ? resolved.dims : {};
-    const odd = v => typeof v == 'string' && !/^\s*([@=]|url\(|var\(|(rgb|hsl)a?\()/i.test(v) && !isTemplate(v) && !Object.hasOwn(dims, v) && !columns?.has(v) && cssColor(v) === undefined;
+    const odd = v => typeof v == 'string' && !/^\s*([@=]|[a-z-]+\()/i.test(v) && !isTemplate(v) && !Object.hasOwn(dims, v) && !columns?.has(v) && cssColor(v) === undefined;
     const warning = (path, v) => [path, `'${v}' is no color of CSS (and no dim or column), the element has none${choices(v.toLowerCase(), colorNames, `, e.g. 'steelblue' or '#1e4f77'`)}`];
     return [...markList(resolved).flatMap(([m, path]) => !isObject(m) ? [] : ['fill', 'stroke'].filter(k => odd(m[k])).map(k => warning(`${path}.${k}`, m[k]))),
         ...Object.entries(dims).flatMap(([n, m]) => isObject(m?.categories) ? Object.entries(m.categories)

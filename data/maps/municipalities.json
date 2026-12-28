@@ -24,9 +24,9 @@
         }
     },
     "marks": [
-        {"type": "region", "by": "id", "fill": "change", "stroke": "white", "stroke-width": 0.2},
-        {"type": "mesh", "object": "districts", "borders": "inner", "stroke": "white", "stroke-width": 1},
-        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 3},
+        {"type": "region", "by": "id", "fill": "change", "stroke": "var(--gen-vis-background, white)", "stroke-width": 0.2},
+        {"type": "mesh", "object": "districts", "borders": "inner", "stroke": "var(--gen-vis-background, white)", "stroke-width": 1},
+        {"type": "mesh", "object": "states", "borders": "inner", "stroke": "var(--gen-vis-background, white)", "stroke-width": 3},
         {"type": "region", "by": "id", "fill": "none", "highlight": {"stroke": "#999", "stroke-width": 2.5}}
     ],
     "hover": {"columns": ["pop2016", "pop2026", "change"]}

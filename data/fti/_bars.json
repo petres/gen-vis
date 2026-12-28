@@ -35,7 +35,7 @@
                     "props": {
                         "font-size": 13,
                         "font-weight": "@weight",
-                        "fill": "#222",
+                        "fill": "var(--gen-vis-text-color, #222)",
                         "max-width": "=steps(@totalWidth, {0: 170, 760: 290})"
                     }
                 }
@@ -62,7 +62,7 @@
             "column": "io",
             "categories": {
                 "input": {"name": "Input", "fill": "white"},
-                "output": {"name": "Output", "fill": "black"},
+                "output": {"name": "Output", "fill": "var(--gen-vis-text-color, black)"},
                 "none": {"legend": false}
             },
             "legend": {
@@ -70,7 +70,7 @@
                 "symbol": {
                     "type": "circle",
                     "size": 14,
-                    "props": {"fill": "@fill", "stroke": "black", "stroke-width": 1.5}
+                    "props": {"fill": "@fill", "stroke": "var(--gen-vis-text-color, black)", "stroke-width": 1.5}
                 }
             }
         }
@@ -93,7 +93,7 @@
             "x2": "@x:scaled:0",
             "y1": "@y:group:start",
             "y2": "@y:group:end",
-            "stroke": "black",
+            "stroke": "var(--gen-vis-text-color, black)",
             "stroke-width": 1.5
         },
         {
@@ -121,7 +121,7 @@
             "cx": "@x:scaled:0 + -14",
             "r": 5,
             "fill": "@fill",
-            "stroke": "black",
+            "stroke": "var(--gen-vis-text-color, black)",
             "stroke-width": 1.5
         },
         {

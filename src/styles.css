@@ -2,6 +2,62 @@
    `gen-vis` (see vite.config.js), so every style of the page overrides
    them, see docs/usage.md "Styles", the classes start with `vis-` */
 
+/* the dark theme: a class of the page or of any element around charts, always
+   (`gen-vis-dark`) or as the system is (`gen-vis-auto`), see docs/usage.md
+   "Dark"; `color-scheme` makes the controls dark and chooses the second color of
+   `light-dark(#1E4F77, #6FA8DC)` of a definition; paper stays light */
+@media screen {
+    .gen-vis-dark {
+        color-scheme: dark;
+        color: var(--gen-vis-text-color);
+        --gen-vis-background: #16181D;
+        --gen-vis-text-color: #E8EAED;
+        --gen-vis-halo-color: var(--gen-vis-background);
+        --gen-vis-muted-color: #A9B0BA;
+        --gen-vis-label-color: #A9B0BA;
+        --gen-vis-axis-label-color: #A9B0BA;
+        --gen-vis-axis-color: #6F7681;
+        --gen-vis-line-color: #7D8590;
+        --gen-vis-marker-color: #7D8590;
+        --gen-vis-grid-color: #FFFFFF1F;
+        --gen-vis-band-color: #262A31;
+        --gen-vis-missing-color: #3A3F48;
+        --gen-vis-hover-background: #23262D;
+        --gen-vis-hover-border-color: #3F454F;
+        --gen-vis-zoom-background: #23262DD9;
+        --gen-vis-button-color: #6F7681;
+        --gen-vis-button-hover-color: #C4C9D1;
+        --gen-vis-button-disabled-color: #3A3F48;
+        --gen-vis-focus-color: #7C9BFF;
+        --gen-vis-error-color: #FF9A8F;
+    }
+}
+@media screen and (prefers-color-scheme: dark) {
+    .gen-vis-auto {
+        color-scheme: dark;
+        color: var(--gen-vis-text-color);
+        --gen-vis-background: #16181D;
+        --gen-vis-text-color: #E8EAED;
+        --gen-vis-halo-color: var(--gen-vis-background);
+        --gen-vis-muted-color: #A9B0BA;
+        --gen-vis-label-color: #A9B0BA;
+        --gen-vis-axis-label-color: #A9B0BA;
+        --gen-vis-axis-color: #6F7681;
+        --gen-vis-line-color: #7D8590;
+        --gen-vis-marker-color: #7D8590;
+        --gen-vis-grid-color: #FFFFFF1F;
+        --gen-vis-band-color: #262A31;
+        --gen-vis-missing-color: #3A3F48;
+        --gen-vis-hover-background: #23262D;
+        --gen-vis-hover-border-color: #3F454F;
+        --gen-vis-zoom-background: #23262DD9;
+        --gen-vis-button-color: #6F7681;
+        --gen-vis-button-hover-color: #C4C9D1;
+        --gen-vis-button-disabled-color: #3A3F48;
+        --gen-vis-focus-color: #7C9BFF;
+        --gen-vis-error-color: #FF9A8F;
+    }
+}
 /* the space while the visualisation is loaded, e.g. 450px, set by the page */
 .vis-outer.vis-loading {
     min-height: var(--gen-vis-loading-height, 0px);

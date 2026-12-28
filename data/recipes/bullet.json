@@ -15,10 +15,10 @@
     },
     "hover": {"columns": ["target", "low", "mid", "high"]},
     "marks": [
-        {"type": "bar", "x": "high", "fill": "#E8EBEE"},
-        {"type": "bar", "x": "mid", "fill": "#D3D8DD"},
-        {"type": "bar", "x": "low", "fill": "#BCC3CA"},
-        {"type": "bar", "fill": "#1E4F77", "height": "=@y:bandwidth * 0.35"},
+        {"type": "bar", "x": "high", "fill": "light-dark(#E8EBEE, #2B3038)"},
+        {"type": "bar", "x": "mid", "fill": "light-dark(#D3D8DD, #424853)"},
+        {"type": "bar", "x": "low", "fill": "light-dark(#BCC3CA, #565D68)"},
+        {"type": "bar", "fill": "light-dark(#1E4F77, #6FA8DC)", "height": "=@y:bandwidth * 0.35"},
         {"type": "tick", "x": "target", "size": 0.7, "stroke": "#C3423F", "stroke-width": 2.5}
     ]
 }

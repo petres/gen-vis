@@ -57,15 +57,15 @@
                 "CY": {"name": "Zypern"}
             }
         },
-        "value": {"legend": {"missing": {"name": "keine Daten", "color": "#DADADA"}, "symbol": null}}
+        "value": {"legend": {"missing": {"name": "keine Daten", "color": "light-dark(#DADADA, #3A3F48)"}, "symbol": null}}
     },
     "marks": [
-        {"type": "base", "fill": "#DADADA", "stroke": "white", "stroke-width": 1},
+        {"type": "base", "fill": "light-dark(#DADADA, #3A3F48)", "stroke": "var(--gen-vis-background, white)", "stroke-width": 1},
         {
             "type": "region",
             "by": "country",
             "fill": "@value:scaled",
-            "stroke": "white",
+            "stroke": "var(--gen-vis-background, white)",
             "stroke-width": 1,
             "highlight": {"fill-opacity": 0.75}
         }

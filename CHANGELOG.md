@@ -15,6 +15,9 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   `anchor` a text goes to the first free side of its point; `"order": {"by": "pop", "descending":
   true}` names the most important ones. It did nothing there before (of maps with points it only
   left texts out).
+- A dark theme: the class `gen-vis-dark` on the page or an element around charts, or `gen-vis-auto`, as the
+  system is ([dark pages](docs/usage.md#dark-pages)); without them nothing changes. A definition gives a color for
+  each with `light-dark(#1E4F77, #6FA8DC)`, the check names one in the range of a continuous scale.
 - Fixed, a regression of 6.3.0: a chart without rows failed (`invalid format: .NaN~f`) if a dim of its axis had an
   unknown type.
 

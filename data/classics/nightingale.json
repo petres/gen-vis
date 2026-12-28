@@ -14,9 +14,9 @@
         "cause": {"column": "cause", "legend": {}, "categories": {
             "disease": {"name": "preventable disease", "color": "#8FB3C9"},
             "wounds": {"name": "wounds", "color": "#C3423F"},
-            "other": {"name": "all other causes", "color": "#3B3F46"}}},
+            "other": {"name": "all other causes", "color": "light-dark(#3B3F46, #8A919B)"}}},
         "year": "year"
     },
     "facets": {"by": "year", "cols": "=steps(@totalWidth, {0: 1, 600: 2})", "scales": "shared"},
-    "marks": {"type": "arc", "by": ["cause", "x"], "stroke": "white", "stroke-width": 0.75, "fill-opacity": 0.9, "highlight": {"fill-opacity": 1}, "others": {"fill-opacity": 0.35}}
+    "marks": {"type": "arc", "by": ["cause", "x"], "stroke": "var(--gen-vis-background, white)", "stroke-width": 0.75, "fill-opacity": 0.9, "highlight": {"fill-opacity": 1}, "others": {"fill-opacity": 0.35}}
 }

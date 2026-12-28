@@ -26,7 +26,7 @@
     },
     "filter": {"geo": "Österreich"},
     "marks": [
-        {"type": "bar", "by": "type", "dodge": true, "highlight": {"stroke": "#333", "stroke-width": 1.5}},
+        {"type": "bar", "by": "type", "dodge": true, "highlight": {"stroke": "var(--gen-vis-text-color, #333)", "stroke-width": 1.5}},
         {
             "type": "label",
             "by": "type",

@@ -17,14 +17,14 @@
     "dims": {
         "x": {"column": "component", "type": "categorical", "order": "rows", "scale": {"padding": 0.25}},
         "y": {"column": "to", "format": ".1f", "grid": true},
-        "sign": {"column": "sign", "legend": {"symbol": "rect"}, "categories": {"Increase": "#4B9847", "Decrease": "#C3423F", "Total": "#1E4F77"}},
+        "sign": {"column": "sign", "legend": {"symbol": "rect"}, "categories": {"Increase": "#4B9847", "Decrease": "#C3423F", "Total": "light-dark(#1E4F77, #6FA8DC)"}},
         "value": {"column": "value", "name": "Contribution", "format": "+.1f"}
     },
     "hover": {"value": false, "columns": ["value"]},
     "marks": [
         {"type": "bar", "y0": "from", "fill": "sign"},
         {"type": "rule", "filter": "@total != 'yes'", "y": "end", "x0": "=@x:scaled + @x:bandwidth", "x1": "=@x:scaled + @x:step",
-         "stroke": "#5F6670", "stroke-dasharray": "2 2"},
+         "stroke": "var(--gen-vis-muted-color, #5F6670)", "stroke-dasharray": "2 2"},
         {"type": "label", "y": "top", "anchor": "top", "text": "=format(@value, '+.1f')", "font-size": 11},
         {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]

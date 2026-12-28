@@ -26,7 +26,7 @@
         },
         "trend": {
             "column": "trend",
-            "categories": { "w": { "name": "wachsend", "color": "#1E4F77" }, "s": { "name": "schrumpfend", "color": "#C3423F" } },
+            "categories": { "w": { "name": "wachsend", "color": "light-dark(#1E4F77, #6FA8DC)" }, "s": { "name": "schrumpfend", "color": "#C3423F" } },
             "scale": { "type": "band", "padding": 0.08 },
             "legend": false
         },
@@ -34,10 +34,10 @@
         "n": { "column": "n", "type": "numeric" }
     },
     "panels": [
-        { "height": 2, "marks": { "type": "bar", "x0": "lo", "x1": "hi", "fill": "#1E4F77", "stack": { "by": "lo" } } },
+        { "height": 2, "marks": { "type": "bar", "x0": "lo", "x1": "hi", "fill": "light-dark(#1E4F77, #6FA8DC)", "stack": { "by": "lo" } } },
         { "marks": [
             { "type": "point", "by": "trend", "y": "trend", "cy": "@trend:scaled + @jitter * @trend:bandwidth", "r": 1.5, "opacity": 0.4 },
-            { "type": "label", "by": "trend", "x": 42, "y": "trend", "anchor": "end", "dx": 6, "text": "=cat('n=', format(@n, ',.0f'))", "fill": "#333", "font-size": 11 }
+            { "type": "label", "by": "trend", "x": 42, "y": "trend", "anchor": "end", "dx": 6, "text": "=cat('n=', format(@n, ',.0f'))", "fill": "var(--gen-vis-text-color, #333)", "font-size": 11 }
         ] }
     ],
     "marks": [{ "type": "rule", "x": 20.2, "layer": "above", "stroke": "#888", "stroke-dasharray": "2 2" }]

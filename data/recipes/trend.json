@@ -9,12 +9,12 @@
     "dims": {
         "x": {"column": "growth", "name": "GDP growth", "format": ".1f", "grid": true, "axis": {"format": ".1~f", "title": {"name": "Real GDP growth, %"}}},
         "y": {"column": "unemp_change", "name": "Change of unemployment", "format": "+.1f", "grid": true, "axis": {"format": "+.1~f", "title": {"name": "Change of the unemployment rate, pp"}}},
-        "country": {"column": "country", "legend": {}, "categories": {"Austria": "#C3423F", "Germany": "#1E4F77", "Spain": "#E0A400"}},
+        "country": {"column": "country", "legend": {}, "categories": {"Austria": "#C3423F", "Germany": "light-dark(#1E4F77, #6FA8DC)", "Spain": "#E0A400"}},
         "year": "year"
     },
     "hover": {"mode": "point", "cross": true, "columns": ["country", "year"]},
     "marks": [
-        {"type": "point", "by": "country", "r": 4, "fill-opacity": 0.7, "stroke": "white", "stroke-width": 1},
+        {"type": "point", "by": "country", "r": 4, "fill-opacity": 0.7, "stroke": "var(--gen-vis-background, white)", "stroke-width": 1},
         {"type": "line", "by": "country", "y": "trend", "stroke-width": 2.5},
         {"type": "rule", "x": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
         {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}

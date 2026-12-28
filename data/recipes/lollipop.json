@@ -11,7 +11,7 @@
     },
     "marks": [
         {"type": "rule", "y": "y", "x0": 0, "x1": "x", "stroke": "#9AA0A8", "stroke-width": 1.5},
-        {"type": "point", "r": 5, "fill": "=@y == 'Austria' ? '#C3423F' : '#1E4F77'"},
+        {"type": "point", "r": 5, "fill": "=@y == 'Austria' ? '#C3423F' : 'light-dark(#1E4F77, #6FA8DC)'"},
         {"type": "label", "text": "@x:formatted", "anchor": "end", "dx": 9, "font-size": 11}
     ]
 }

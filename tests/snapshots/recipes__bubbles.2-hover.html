@@ -1,6 +1,6 @@
 <div class="vis" data-vis="N">
-<style>.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g) { fill-opacity: 1; stroke: #1F2328; stroke-width: 2; }
-.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"] { fill-opacity: 1; stroke: #1F2328; stroke-width: 2; }
+<style>.vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight:not(g), .vis[data-vis="N"] [data-mark="mark-0"] .vis-highlight *:not(g) { fill-opacity: 1; stroke: var(--gen-vis-text-color, #1F2328); stroke-width: 2; }
+.vis[data-vis="N"] .vis-legend-highlight [data-symbol-of="mark-0"], .vis[data-vis="N"] .vis-hover .vis-nearest [data-symbol-of="mark-0"] { fill-opacity: 1; stroke: var(--gen-vis-text-color, #1F2328); stroke-width: 2; }
 .vis[data-vis="N"] .vis-highlighting [data-mark="mark-0"] *:not(g):not(.vis-highlight):not(.vis-highlight *) { opacity: 0.3; }</style>
 <div class="vis-header">
 <div class="vis-title">The poorer EU countries grew faster</div>
@@ -15,14 +15,14 @@
 <div class="vis-legend-entries" role="group">
 <div aria-checked="true" class="vis-legend-entry vis-legend-highlight" data-key="below" data-visible="true" role="checkbox" style="--gen-vis-entry-width: 268px; --gen-vis-entry-symbol: 21px;" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
-<circle cx="8" cy="8" data-symbol-of="mark-0" fill="#C3423F" fill-opacity="0.75" r="6" stroke="white">
+<circle cx="8" cy="8" data-symbol-of="mark-0" fill="#C3423F" fill-opacity="0.75" r="6" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </svg>
 <span>below the EU average of 2015</span>
 </div>
 <div aria-checked="true" class="vis-legend-entry" data-key="above" data-visible="true" role="checkbox" style="--gen-vis-entry-width: 92px; --gen-vis-entry-symbol: 21px;" tabindex="0">
 <svg height="16" style="display: inline-block; vertical-align: calc(var(--gen-vis-legend-symbol-middle, 0.36em) - 8px);" width="16">
-<circle cx="8" cy="8" data-symbol-of="mark-0" fill="#1E4F77" fill-opacity="0.75" r="6" stroke="white">
+<circle cx="8" cy="8" data-symbol-of="mark-0" fill-opacity="0.75" r="6" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </svg>
 <span>above it</span>
@@ -185,111 +185,111 @@
 <text class="vis-axis-title" dominant-baseline="middle" text-anchor="middle" transform="rotate(-90) translate(-166 -39)" x="0" y="0">Real GDP per capita, growth per year, %</text>
 <g class="vis-mark vis-mark-circle mark-0" data-mark="mark-0">
 <g class="vis-group" data-group-country="Germany" data-group-group="above">
-<circle cx="401.092" cy="272.566" fill="#1E4F77" fill-opacity="0.75" r="26" stroke="white" stroke-width="1.5">
+<circle cx="401.092" cy="272.566" fill-opacity="0.75" r="26" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="France" data-group-group="above">
-<circle cx="334.993" cy="260.387" fill="#1E4F77" fill-opacity="0.75" r="23.604" stroke="white" stroke-width="1.5">
+<circle cx="334.993" cy="260.387" fill-opacity="0.75" r="23.604" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Italy" data-group-group="below">
-<circle cx="301.062" cy="223.85" fill="#C3423F" fill-opacity="0.75" r="21.824" stroke="white" stroke-width="1.5">
+<circle cx="301.062" cy="223.85" fill="#C3423F" fill-opacity="0.75" r="21.824" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Spain" data-group-group="below">
-<circle cx="276.644" cy="229.94" fill="#C3423F" fill-opacity="0.75" r="19.926" stroke="white" stroke-width="1.5">
+<circle cx="276.644" cy="229.94" fill="#C3423F" fill-opacity="0.75" r="19.926" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Poland" data-group-group="below">
-<circle cx="176.31" cy="77.702" fill="#C3423F" fill-opacity="0.75" r="17.18" stroke="white" stroke-width="1.5">
+<circle cx="176.31" cy="77.702" fill="#C3423F" fill-opacity="0.75" r="17.18" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Romania" data-group-group="below">
-<circle cx="90.976" cy="89.881" fill="#C3423F" fill-opacity="0.75" r="12.395" stroke="white" stroke-width="1.5">
+<circle cx="90.976" cy="89.881" fill="#C3423F" fill-opacity="0.75" r="12.395" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Netherlands" data-group-group="above">
-<circle cx="418.882" cy="236.029" fill="#1E4F77" fill-opacity="0.75" r="12.064" stroke="white" stroke-width="1.5">
+<circle cx="418.882" cy="236.029" fill-opacity="0.75" r="12.064" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Belgium" data-group-group="above">
-<circle cx="379.233" cy="248.208" fill="#1E4F77" fill-opacity="0.75" r="9.809" stroke="white" stroke-width="1.5">
+<circle cx="379.233" cy="248.208" fill-opacity="0.75" r="9.809" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Portugal" data-group-group="below">
-<circle cx="207.76" cy="199.492" fill="#C3423F" fill-opacity="0.75" r="9.601" stroke="white" stroke-width="1.5">
+<circle cx="207.76" cy="199.492" fill="#C3423F" fill-opacity="0.75" r="9.601" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Czechia" data-group-group="below">
-<circle cx="268.145" cy="211.671" fill="#C3423F" fill-opacity="0.75" r="9.388" stroke="white" stroke-width="1.5">
+<circle cx="268.145" cy="211.671" fill="#C3423F" fill-opacity="0.75" r="9.388" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Sweden" data-group-group="above">
-<circle cx="401.092" cy="260.387" fill="#1E4F77" fill-opacity="0.75" r="9.258" stroke="white" stroke-width="1.5">
+<circle cx="401.092" cy="260.387" fill-opacity="0.75" r="9.258" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Greece" data-group-group="below">
-<circle cx="170.808" cy="187.313" fill="#C3423F" fill-opacity="0.75" r="9.17" stroke="white" stroke-width="1.5">
+<circle cx="170.808" cy="187.313" fill="#C3423F" fill-opacity="0.75" r="9.17" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Hungary" data-group-group="below">
-<circle cx="176.31" cy="144.687" fill="#C3423F" fill-opacity="0.75" r="8.765" stroke="white" stroke-width="1.5">
+<circle cx="176.31" cy="144.687" fill="#C3423F" fill-opacity="0.75" r="8.765" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Austria" data-group-group="above">
-<circle cx="407.114" cy="278.656" fill="#1E4F77" fill-opacity="0.75" r="8.625" stroke="white" stroke-width="1.5">
+<circle cx="407.114" cy="278.656" fill-opacity="0.75" r="8.625" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Bulgaria" data-group-group="below">
-<circle cx="39.911" cy="95.971" fill="#C3423F" fill-opacity="0.75" r="7.194" stroke="white" stroke-width="1.5">
+<circle cx="39.911" cy="95.971" fill="#C3423F" fill-opacity="0.75" r="7.194" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Denmark" data-group-group="above">
-<circle cx="404.115" cy="205.582" fill="#1E4F77" fill-opacity="0.75" r="6.965" stroke="white" stroke-width="1.5">
+<circle cx="404.115" cy="205.582" fill-opacity="0.75" r="6.965" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Finland" data-group-group="above">
-<circle cx="345.666" cy="266.477" fill="#1E4F77" fill-opacity="0.75" r="6.729" stroke="white" stroke-width="1.5">
+<circle cx="345.666" cy="266.477" fill-opacity="0.75" r="6.729" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Ireland" data-group-group="above">
-<circle cx="550.031" cy="22.897" fill="#1E4F77" fill-opacity="0.75" r="6.608" stroke="white" stroke-width="1.5">
+<circle cx="550.031" cy="22.897" fill-opacity="0.75" r="6.608" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Slovakia" data-group-group="below">
-<circle cx="217.694" cy="187.313" fill="#C3423F" fill-opacity="0.75" r="6.608" stroke="white" stroke-width="1.5">
+<circle cx="217.694" cy="187.313" fill="#C3423F" fill-opacity="0.75" r="6.608" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Croatia" data-group-group="below">
-<circle cx="123.681" cy="53.344" fill="#C3423F" fill-opacity="0.75" r="5.616" stroke="white" stroke-width="1.5">
+<circle cx="123.681" cy="53.344" fill="#C3423F" fill-opacity="0.75" r="5.616" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Lithuania" data-group-group="below">
-<circle cx="202.695" cy="102.06" fill="#C3423F" fill-opacity="0.75" r="4.842" stroke="white" stroke-width="1.5">
+<circle cx="202.695" cy="102.06" fill="#C3423F" fill-opacity="0.75" r="4.842" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Slovenia" data-group-group="below">
-<circle cx="232.126" cy="156.866" fill="#C3423F" fill-opacity="0.75" r="4.121" stroke="white" stroke-width="1.5">
+<circle cx="232.126" cy="156.866" fill="#C3423F" fill-opacity="0.75" r="4.121" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Latvia" data-group-group="below">
-<circle cx="129.9" cy="162.955" fill="#C3423F" fill-opacity="0.75" r="3.92" stroke="white" stroke-width="1.5">
+<circle cx="129.9" cy="162.955" fill="#C3423F" fill-opacity="0.75" r="3.92" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Estonia" data-group-group="below">
-<circle cx="212.759" cy="211.671" fill="#C3423F" fill-opacity="0.75" r="3.365" stroke="white" stroke-width="1.5">
+<circle cx="212.759" cy="211.671" fill="#C3423F" fill-opacity="0.75" r="3.365" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Cyprus" data-group-group="below">
-<circle cx="232.126" cy="41.165" fill="#C3423F" fill-opacity="0.75" r="2.844" stroke="white" stroke-width="1.5">
+<circle cx="232.126" cy="41.165" fill="#C3423F" fill-opacity="0.75" r="2.844" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group" data-group-country="Luxembourg" data-group-group="above">
-<circle cx="705.089" cy="309.103" fill="#1E4F77" fill-opacity="0.75" r="2.379" stroke="white" stroke-width="1.5">
+<circle cx="705.089" cy="309.103" fill-opacity="0.75" r="2.379" stroke-width="1.5" style="fill: light-dark(rgb(30, 79, 119), rgb(111, 168, 220)); stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 <g class="vis-group vis-highlight" data-group-country="Malta" data-group-group="below">
-<circle cx="308.867" cy="126.418" fill="#C3423F" fill-opacity="0.75" r="2.203" stroke="white" stroke-width="1.5">
+<circle cx="308.867" cy="126.418" fill="#C3423F" fill-opacity="0.75" r="2.203" stroke-width="1.5" style="stroke: var(--gen-vis-background, white);">
 </circle>
 </g>
 </g>

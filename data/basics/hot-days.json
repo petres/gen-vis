@@ -13,6 +13,6 @@
     },
     "marks": [
         {"type": "bar", "fill": "#C3423F"},
-        {"type": "line", "y": "mean", "stroke": "#333", "stroke-width": 2}
+        {"type": "line", "y": "mean", "stroke": "var(--gen-vis-text-color, #333)", "stroke-width": 2}
     ]
 }

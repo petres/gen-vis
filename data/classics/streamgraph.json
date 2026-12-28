@@ -21,7 +21,7 @@
     },
     "hover": {"position": "pointer", "columns": ["industry", "unemployed"], "value": false},
     "marks": [
-        {"type": "area", "id": "industries", "by": "industry", "y0": "lo", "y1": "y", "curve": "monotoneX", "stroke": "white", "stroke-width": 0.5, "others": {"fill-opacity": 0.35}},
+        {"type": "area", "id": "industries", "by": "industry", "y0": "lo", "y1": "y", "curve": "monotoneX", "stroke": "var(--gen-vis-background, white)", "stroke-width": 0.5, "others": {"fill-opacity": 0.35}},
         {"type": "label", "by": "industry", "place": {"in": "industries"}, "text": "@name", "font-size": 11, "fill": "white", "font-weight": 600}
     ]
 }

@@ -8,7 +8,7 @@
     "dims": {
         "x": {"column": "year", "format": "d", "ticks": 3},
         "y": {"column": "rate", "format": ".0f", "zero": true, "grid": true, "ticks": 4},
-        "sex": {"column": "sex", "legend": {}, "categories": {"Women": "#C3423F", "Men": "#1E4F77"}},
+        "sex": {"column": "sex", "legend": {}, "categories": {"Women": "#C3423F", "Men": "light-dark(#1E4F77, #6FA8DC)"}},
         "country": {"column": "country", "categories": {"Spain": {}, "Italy": {}, "Sweden": {}, "Austria": {}}},
         "age": {"column": "age", "categories": {"15–24": {"name": "aged 15–24"}, "25–74": {"name": "aged 25–74"}}}
     },

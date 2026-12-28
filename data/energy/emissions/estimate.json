@@ -33,7 +33,7 @@
             },
             "categories": {
                 "estimate": {"color": "#C3423F", "name": "Schätzung", "stroke": "#C3423F", "r": 0},
-                "inventory": {"color": "#444444", "name": "Inventur", "stroke": "none", "r": 3}
+                "inventory": {"color": "light-dark(#444444, #A9B0BA)", "name": "Inventur", "stroke": "none", "r": 3}
             }
         },
         "facet": {

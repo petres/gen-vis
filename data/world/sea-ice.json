@@ -16,6 +16,6 @@
     "marks": [
         {"type": "line", "by": "year", "stroke": "color", "stroke-width": 1, "highlight": {"stroke": "#C3423F", "stroke-width": 2.5}},
         {"type": "line", "by": "year", "filter": "@year == 2012", "stroke": "#C3423F", "stroke-width": 2.2},
-        {"type": "text", "data": [{"day": "2020-09-17", "extent": 3.34, "note": "2012: 3.3, the least so far"}], "x": "day", "y": "extent", "text": "@note", "dy": 18, "props": {"text-anchor": "middle"}, "font-size": 12, "font-weight": 600, "fill": "#A8322D"}
+        {"type": "text", "data": [{"day": "2020-09-17", "extent": 3.34, "note": "2012: 3.3, the least so far"}], "x": "day", "y": "extent", "text": "@note", "dy": 18, "props": {"text-anchor": "middle"}, "font-size": 12, "font-weight": 600, "fill": "light-dark(#A8322D, #E8706A)"}
     ]
 }

@@ -14,14 +14,14 @@
             "axis": {"values": [100, 1000, 10000, 100000], "format": "~s"}},
         "y": {"column": "share", "name": "Share", "format": ".1f", "zero": true, "grid": true, "ticks": 4, "axis": {"format": "d"}},
         "party": {"column": "party", "categories": {
-            "FPÖ": "#0056A2", "ÖVP": "#3FB3C4", "SPÖ": "#B4201B", "NEOS": "#E84188", "Grüne": "#7FAE2A"},
+            "FPÖ": "light-dark(#0056A2, #4A97DC)", "ÖVP": "#3FB3C4", "SPÖ": "#B4201B", "NEOS": "#E84188", "Grüne": "#7FAE2A"},
         "legend": false},
         "name": {"column": "name", "fromData": false}
     },
     "facets": {"by": "party", "cols": "=steps(@totalWidth, {0: 2, 600: 3, 900: 5})", "scales": "shared"},
     "hover": {"mode": "point", "title": "{name}"},
     "marks": [
-        {"type": "point", "by": "party", "r": 1.5, "fill-opacity": 0.35, "highlight": {"mode": "row", "r": 5, "fill-opacity": 1, "stroke": "#1F2328", "stroke-width": 1.5}},
-        {"type": "line", "by": "party", "y": "trend", "stroke": "#1F2328", "stroke-width": 1.5}
+        {"type": "point", "by": "party", "r": 1.5, "fill-opacity": 0.35, "highlight": {"mode": "row", "r": 5, "fill-opacity": 1, "stroke": "var(--gen-vis-text-color, #1F2328)", "stroke-width": 1.5}},
+        {"type": "line", "by": "party", "y": "trend", "stroke": "var(--gen-vis-text-color, #1F2328)", "stroke-width": 1.5}
     ]
 }

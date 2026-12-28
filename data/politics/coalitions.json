@@ -21,14 +21,14 @@
     },
     "hover": {"total": true},
     "marks": [
-        {"type": "bar", "by": "party", "stack": true, "stroke": "white", "stroke-width": 2},
+        {"type": "bar", "by": "party", "stack": true, "stroke": "var(--gen-vis-background, white)", "stroke-width": 2},
         {"type": "text", "by": "party", "stack": true, "anchor": "inside", "text": "@x", "fill": "@text", "font-size": 12, "font-weight": 600},
         {
             "type": "rule",
             "x": 92,
             "label": {"text": "majority: 92", "position": "outside"},
             "layer": "above",
-            "stroke": "#222",
+            "stroke": "var(--gen-vis-text-color, #222)",
             "stroke-width": 1.5
         }
     ]

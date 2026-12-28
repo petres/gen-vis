@@ -10,7 +10,7 @@
         "y": {"column": "country", "order": {"by": "x", "descending": true}}
     },
     "marks": [
-        {"type": "bar", "fill": "=@x > 9 ? '#1E4F77' : '#9DB4C8'"},
+        {"type": "bar", "fill": "=@x > 9 ? 'light-dark(#1E4F77, #6FA8DC)' : '#9DB4C8'"},
         {"type": "label", "text": "@x:formatted", "anchor": "end", "font-size": 11}
     ]
 }

@@ -13,7 +13,7 @@
                  "scale": {"type": "sequential", "interpolator": "Blues"}}
     },
     "marks": [
-        {"type": "region", "by": "state", "fill": "rate", "stroke": "white", "highlight": {"stroke": "#333"}},
-        {"type": "text", "by": "state", "text": "@rate:formatted", "font-size": 11, "halo": true, "fill": "#222"}
+        {"type": "region", "by": "state", "fill": "rate", "stroke": "var(--gen-vis-background, white)", "highlight": {"stroke": "var(--gen-vis-text-color, #333)"}},
+        {"type": "text", "by": "state", "text": "@rate:formatted", "font-size": 11, "halo": true, "fill": "var(--gen-vis-text-color, #222)"}
     ]
 }

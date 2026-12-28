@@ -13,10 +13,10 @@
     "dims": {
         "x": {"column": "year", "type": "date", "interval": "year", "format": "%Y"},
         "y": {"column": "percent", "format": ".0f", "domain": [0, 100], "axis": {"values": [0, 25, 50, 75, 100], "format": "=cat(@y, '%')"}},
-        "regime": {"column": "regime", "categories": {"closed autocracy": "#A63A2A", "electoral autocracy": "#E3A07C", "electoral democracy": "#9BC0E0", "liberal democracy": "#1F5B98", "none": {"name": "no data", "color": "#D9DCE0"}}, "legend": {}}
+        "regime": {"column": "regime", "categories": {"closed autocracy": "#A63A2A", "electoral autocracy": "#E3A07C", "electoral democracy": "#9BC0E0", "liberal democracy": "#1F5B98", "none": {"name": "no data", "color": "light-dark(#D9DCE0, #4A505A)"}}, "legend": {}}
     },
     "marks": [
         {"type": "bar", "by": "regime", "stack": true, "width": "=@x:step + 0.5"},
-        {"type": "rule", "y": 50, "stroke": "white", "stroke-width": 1.5, "stroke-dasharray": "4 3"}
+        {"type": "rule", "y": 50, "stroke": "var(--gen-vis-background, white)", "stroke-width": 1.5, "stroke-dasharray": "4 3"}
     ]
 }

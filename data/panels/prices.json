@@ -12,7 +12,7 @@
             "axis": { "title": { "name": "€ je MWh", "position": "top" } } },
         "volume": { "column": "volume", "name": "Solarstrom", "format": ",.1f", "grid": true, "ticks": 3,
             "axis": { "title": { "name": "TWh", "position": "top" } } },
-        "country": { "column": "country", "categories": { "AT": { "name": "Österreich", "color": "#1E4F77" }, "DE": { "name": "Deutschland", "color": "#E0A400" } }, "legend": {} }
+        "country": { "column": "country", "categories": { "AT": { "name": "Österreich", "color": "light-dark(#1E4F77, #6FA8DC)" }, "DE": { "name": "Deutschland", "color": "#E0A400" } }, "legend": {} }
     },
     "panels": [
         { "id": "price", "title": "Preis", "height": 2, "marks": { "type": "line", "by": "country", "y": "price", "stroke-width": 2 } },
@@ -23,7 +23,7 @@
                 "y": 13.57,
                 "label": { "text": "Rekord 2025", "position": "outside" },
                 "layer": "above",
-                "stroke": "#555",
+                "stroke": "light-dark(#555, #A9B0BA)",
                 "stroke-dasharray": "3 3"
             }
         ] }

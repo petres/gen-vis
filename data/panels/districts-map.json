@@ -24,14 +24,14 @@
                    "legend": { "format": ",.0f" } }
     },
     "marks": [
-        { "type": "region", "by": "district", "fill": "share", "stroke": "white", "stroke-width": 0.4 },
-        { "type": "mesh", "object": "states", "borders": "inner", "stroke": "white", "stroke-width": 1.4 },
-        { "type": "region", "by": "district", "fill": "none", "highlight": { "stroke": "#222", "stroke-width": 1.5 } }
+        { "type": "region", "by": "district", "fill": "share", "stroke": "var(--gen-vis-background, white)", "stroke-width": 0.4 },
+        { "type": "mesh", "object": "states", "borders": "inner", "stroke": "var(--gen-vis-background, white)", "stroke-width": 1.4 },
+        { "type": "region", "by": "district", "fill": "none", "highlight": { "stroke": "var(--gen-vis-text-color, #222)", "stroke-width": 1.5 } }
     ],
     "panels": [
         { "id": "austria" },
         { "id": "wien", "title": "Wien", "inset": [0.1, 0.04], "width": 0.23, "height": 0.36, "filter": { "land": "Wien" }, "geo": { "fit": "data" },
-          "frame": true, "marks": { "type": "text", "by": "district", "text": "@name", "font-size": 9, "fill": "#222", "halo": true, "fit": true, "overlap": false } }
+          "frame": true, "marks": { "type": "text", "by": "district", "text": "@name", "font-size": 9, "fill": "var(--gen-vis-text-color, #222)", "halo": true, "fit": true, "overlap": false } }
     ],
     "hover": { "columns": [] }
 }

@@ -110,6 +110,21 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
     align-items: stretch;
 }
 .stage { min-width: 0; align-self: start; }
+.stage.gen-vis-dark { background: var(--gen-vis-background); padding: 16px; border-radius: 10px; }
+/* the switch of the theme of the charts, it stays in view */
+.theme {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10;
+    margin: 0;
+    padding: 6px 14px;
+    background: var(--ink);
+    color: white;
+    border-radius: 999px;
+    font-size: 14px;
+}
+.theme label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 
 .panel {
     display: flex;

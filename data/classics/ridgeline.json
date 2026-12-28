@@ -26,6 +26,6 @@
     "hover": {"mode": "point", "title": "{decade}s, {x} °C", "columns": ["smooth"], "value": false},
     "marks": [
         {"type": "area", "by": "decade", "y0": "base", "y1": "y", "curve": "basis", "fill-opacity": 0.85, "others": {"fill-opacity": 0.35}},
-        {"type": "line", "by": "decade", "curve": "basis", "stroke": "white", "stroke-width": 1.5, "highlight": {"stroke": "#1F2328", "stroke-width": 2}}
+        {"type": "line", "by": "decade", "curve": "basis", "stroke": "var(--gen-vis-background, white)", "stroke-width": 1.5, "highlight": {"stroke": "var(--gen-vis-text-color, #1F2328)", "stroke-width": 2}}
     ]
 }

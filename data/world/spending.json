@@ -8,14 +8,14 @@
     "dims": {
         "x": {"column": "spending", "name": "Health spending", "format": "$,.0f", "domain": [0, 13200], "axis": {"title": "Health spending per person"}},
         "y": {"column": "life", "name": "Life expectancy", "format": ".1f", "domain": [69, 85.5], "grid": true, "axis": {"format": "d", "title": {"name": "Life expectancy, years", "position": "top"}}},
-        "country": {"column": "country", "fromData": "rows", "common": {"color": "#B4BAC2", "width": 1.3}, "categories": {"United States": {"color": "#C3423F", "width": 3}, "Austria": {"color": "#1F4E79", "width": 2.2}, "Japan": {"color": "#D08A00", "width": 2.2}}, "legend": false},
+        "country": {"column": "country", "fromData": "rows", "common": {"color": "light-dark(#B4BAC2, #565D68)", "width": 1.3}, "categories": {"United States": {"color": "#C3423F", "width": 3}, "Austria": {"color": "light-dark(#1F4E79, #7DB3E8)", "width": 2.2}, "Japan": {"color": "#D08A00", "width": 2.2}}, "legend": false},
         "year": "year"
     },
     "hover": {"mode": "point", "title": "{country}, {year}", "columns": ["x", "y"]},
     "marks": [
         {"type": "line", "by": "country", "order": "rows", "curve": "monotoneX", "stroke-width": "@width", "clip": true, "others": {"stroke-opacity": 0.35}},
-        {"type": "point", "by": "country", "filter": "@year in [1970, 1980, 1990, 2000, 2010, 2020] and @country in ['United States', 'Austria', 'Japan']", "r": 3, "stroke": "white", "stroke-width": 1},
+        {"type": "point", "by": "country", "filter": "@year in [1970, 1980, 1990, 2000, 2010, 2020] and @country in ['United States', 'Austria', 'Japan']", "r": 3, "stroke": "var(--gen-vis-background, white)", "stroke-width": 1},
         {"type": "text", "filter": "@country == 'United States' and @year in [1970, 1980, 1990, 2000, 2010, 2020]", "text": "@year", "overlap": false, "font-size": 11, "halo": true},
-        {"type": "text", "by": "country", "select": "last", "filter": "@country in ['United States', 'Austria', 'Japan', 'Switzerland', 'Norway', 'South Korea', 'United Kingdom', 'Portugal', 'Germany']", "text": "@name", "dx": 6, "dy": 4, "font-size": 12, "fill": "=match(@country, {'United States': '#B03530', 'Austria': '#1F4E79', 'Japan': '#8F5E00'}, '#5F6670')", "spread": 13, "halo": true}
+        {"type": "text", "by": "country", "select": "last", "filter": "@country in ['United States', 'Austria', 'Japan', 'Switzerland', 'Norway', 'South Korea', 'United Kingdom', 'Portugal', 'Germany']", "text": "@name", "dx": 6, "dy": 4, "font-size": 12, "fill": "=match(@country, {'United States': 'light-dark(#B03530, #F0837D)', 'Austria': 'light-dark(#1F4E79, #7DB3E8)', 'Japan': 'light-dark(#8F5E00, #E8B23A)'}, 'var(--gen-vis-muted-color, #5F6670)')", "spread": 13, "halo": true}
     ]
 }

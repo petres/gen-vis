@@ -29,7 +29,7 @@ value: the bars the title names are dark, the others light.
         "y": {"column": "country", "order": {"by": "x", "descending": true}}
     },
     "marks": [
-        {"type": "bar", "fill": "=@x > 9 ? '#1E4F77' : '#9DB4C8'"},
+        {"type": "bar", "fill": "=@x > 9 ? 'light-dark(#1E4F77, #6FA8DC)' : '#9DB4C8'"},
         {"type": "label", "text": "@x:formatted", "anchor": "end", "font-size": 11}
     ]
 }
@@ -57,7 +57,7 @@ of the position (`"value": false`).
     "dims": {
         "x": {"column": "signed", "grid": true, "axis": {"labels": {"props": {"text": "=format(max(@x, -@x), ',.0f')"}}}},
         "y": {"column": "age", "type": "categorical", "reverse": true},
-        "sex": {"column": "sex", "legend": {}, "categories": {"Men": "#1E4F77", "Women": "#C3423F"}},
+        "sex": {"column": "sex", "legend": {}, "categories": {"Men": "light-dark(#1E4F77, #6FA8DC)", "Women": "#C3423F"}},
         "pop": {"column": "pop", "format": ",.1f"}
     },
     "hover": {"value": false, "columns": ["sex", "pop"]},
@@ -92,7 +92,7 @@ in the hover by `columns` (the ends of ranges are not by default).
     "hover": {"columns": ["period", "lo", "hi"]},
     "marks": [
         {"type": "bar", "by": "period", "dodge": true},
-        {"type": "rule", "by": "period", "dodge": true, "y0": "lo", "y1": "hi", "stroke": "#333", "stroke-width": 1.5}
+        {"type": "rule", "by": "period", "dodge": true, "y0": "lo", "y1": "hi", "stroke": "var(--gen-vis-text-color, #333)", "stroke-width": 1.5}
     ]
 }
 ```
@@ -125,11 +125,11 @@ two rich outliers do not squeeze the others.
         "pop": {"column": "pop", "name": "Population, m", "format": ",.1f", "zero": true, "hover": {}, "scale": {"type": "sqrt", "range": [0, 26]}},
         "country": {"column": "country", "fromData": false, "legend": false},
         "group": {"column": "group", "legend": {}, "categories": {
-            "below": {"name": "below the EU average of 2015", "color": "#C3423F"}, "above": {"name": "above it", "color": "#1E4F77"}}}
+            "below": {"name": "below the EU average of 2015", "color": "#C3423F"}, "above": {"name": "above it", "color": "light-dark(#1E4F77, #6FA8DC)"}}}
     },
     "hover": {"mode": "point", "title": "{country}", "columns": ["x", "y", "pop"]},
     "marks": [
-        {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "white", "stroke-width": 1.5, "highlight": {"fill-opacity": 1, "stroke": "#1F2328", "stroke-width": 2}, "others": {"opacity": 0.3}},
+        {"type": "point", "by": ["country", "group"], "r": "pop", "fill-opacity": 0.75, "stroke": "var(--gen-vis-background, white)", "stroke-width": 1.5, "highlight": {"fill-opacity": 1, "stroke": "var(--gen-vis-text-color, #1F2328)", "stroke-width": 2}, "others": {"opacity": 0.3}},
         {"type": "label", "text": "@country", "overlap": false, "font-size": 11, "halo": true},
         {"type": "rule", "x": 100, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
         {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
@@ -166,7 +166,7 @@ else beside it (`text-overflow: "outside"`).
             "Coal": "#5B5B5B", "Gas": "#B07AA1", "Nuclear": "#F28E2B", "Hydro": "#4E79A7", "Wind": "#76B7B2", "Solar": "#EDC948", "Other": "#BAB0AC"}}
     },
     "marks": [
-        {"type": "arc", "by": "source", "stack": true, "stroke": "white", "stroke-width": 2, "innerRadius": "@radius * 0.6", "others": {"opacity": 0.4}},
+        {"type": "arc", "by": "source", "stack": true, "stroke": "var(--gen-vis-background, white)", "stroke-width": 2, "innerRadius": "@radius * 0.6", "others": {"opacity": 0.4}},
         {"type": "label", "by": "source", "stack": true, "anchor": "inside", "innerRadius": "@radius * 0.6",
         "props": {"text-overflow": "outside", "pointer-events": "none"}, "text": "@x:formatted", "font-size": 12}
     ]
@@ -197,8 +197,8 @@ legend of a dim of a continuous scale of colors is its color bar.
                  "scale": {"type": "sequential", "interpolator": "Blues"}}
     },
     "marks": [
-        {"type": "region", "by": "state", "fill": "rate", "stroke": "white", "highlight": {"stroke": "#333"}},
-        {"type": "text", "by": "state", "text": "@rate:formatted", "font-size": 11, "halo": true, "fill": "#222"}
+        {"type": "region", "by": "state", "fill": "rate", "stroke": "var(--gen-vis-background, white)", "highlight": {"stroke": "var(--gen-vis-text-color, #333)"}},
+        {"type": "text", "by": "state", "text": "@rate:formatted", "font-size": 11, "halo": true, "fill": "var(--gen-vis-text-color, #222)"}
     ]
 }
 ```
@@ -231,15 +231,15 @@ value of the other entry leaves it out), below the axes (`"layer": "below"`).
     "dims": {
         "x": "year",
         "y": {"column": "=match(@values, {index: 'index'}, 'gdp')", "format": ",.0f", "grid": true},
-        "country": {"column": "country", "fromData": "ascending", "common": {"color": "#B8BDC4", "width": 1.5},
-            "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}},
+        "country": {"column": "country", "fromData": "ascending", "common": {"color": "light-dark(#B8BDC4, #565D68)", "width": 1.5},
+            "categories": {"Poland": {"color": "light-dark(#1E4F77, #6FA8DC)", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}},
         "legend": false}
     },
     "marks": [
         {"type": "line", "by": "country", "stroke-width": "@width", "others": {"opacity": 0.35}},
         {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6,
         "props": {"dominant-baseline": "middle"}, "text": "@name", "font-size": 12,
-            "fill": "=@width > 2 ? @color : '#5F6670'", "font-weight": "=@width > 2 ? 600 : 400"},
+            "fill": "=@width > 2 ? @color : 'var(--gen-vis-muted-color, #5F6670)'", "font-weight": "=@width > 2 ? 600 : 400"},
         {
             "type": "rule",
             "y": "=match(@values, {index: 100})",
@@ -289,12 +289,12 @@ title (a dim of a hover), its value and the quartiles of its sector.
     },
     "hover": {"mode": "point", "layout": "lines", "title": "{x}, {country}", "columns": ["q1", "median", "q3"]},
     "marks": [
-        {"type": "rule", "by": "x", "select": "first", "y0": "lo", "y1": "hi", "stroke": "#5F6670"},
-        {"type": "tick", "by": "x", "select": "first", "y": "lo", "size": 0.4, "stroke": "#5F6670"},
-        {"type": "tick", "by": "x", "select": "first", "y": "hi", "size": 0.4, "stroke": "#5F6670"},
-        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "#1E4F77", "highlight": {"stroke-width": 2.5}},
-        {"type": "tick", "by": "x", "select": "first", "y": "median", "stroke": "#1E4F77", "stroke-width": 2.5},
-        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "#1E4F77", "highlight": {"r": 4.5, "fill": "#1E4F77"}}
+        {"type": "rule", "by": "x", "select": "first", "y0": "lo", "y1": "hi", "stroke": "var(--gen-vis-muted-color, #5F6670)"},
+        {"type": "tick", "by": "x", "select": "first", "y": "lo", "size": 0.4, "stroke": "var(--gen-vis-muted-color, #5F6670)"},
+        {"type": "tick", "by": "x", "select": "first", "y": "hi", "size": 0.4, "stroke": "var(--gen-vis-muted-color, #5F6670)"},
+        {"type": "bar", "by": "x", "select": "first", "y": "q3", "y0": "q1", "fill": "#BBD7EE", "stroke": "light-dark(#1E4F77, #6FA8DC)", "highlight": {"stroke-width": 2.5}},
+        {"type": "tick", "by": "x", "select": "first", "y": "median", "stroke": "light-dark(#1E4F77, #6FA8DC)", "stroke-width": 2.5},
+        {"type": "point", "filter": "@inner == null", "r": 2.5, "fill": "none", "stroke": "light-dark(#1E4F77, #6FA8DC)", "highlight": {"r": 4.5, "fill": "light-dark(#1E4F77, #6FA8DC)"}}
     ]
 }
 ```
@@ -322,12 +322,12 @@ country of the point.
     "dims": {
         "x": {"column": "growth", "name": "GDP growth", "format": ".1f", "grid": true, "axis": {"format": ".1~f", "title": {"name": "Real GDP growth, %"}}},
         "y": {"column": "unemp_change", "name": "Change of unemployment", "format": "+.1f", "grid": true, "axis": {"format": "+.1~f", "title": {"name": "Change of the unemployment rate, pp"}}},
-        "country": {"column": "country", "legend": {}, "categories": {"Austria": "#C3423F", "Germany": "#1E4F77", "Spain": "#E0A400"}},
+        "country": {"column": "country", "legend": {}, "categories": {"Austria": "#C3423F", "Germany": "light-dark(#1E4F77, #6FA8DC)", "Spain": "#E0A400"}},
         "year": "year"
     },
     "hover": {"mode": "point", "cross": true, "columns": ["country", "year"]},
     "marks": [
-        {"type": "point", "by": "country", "r": 4, "fill-opacity": 0.7, "stroke": "white", "stroke-width": 1},
+        {"type": "point", "by": "country", "r": 4, "fill-opacity": 0.7, "stroke": "var(--gen-vis-background, white)", "stroke-width": 1},
         {"type": "line", "by": "country", "y": "trend", "stroke-width": 2.5},
         {"type": "rule", "x": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"},
         {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
@@ -364,9 +364,9 @@ rows.
     },
     "hover": {"columns": ["forecast", "lo", "hi"]},
     "marks": [
-        {"type": "area", "y": "hi", "y0": "lo", "fill": "#1E4F77", "fill-opacity": 0.18},
-        {"type": "line", "y": "forecast", "stroke": "#1E4F77", "stroke-width": 2, "stroke-dasharray": "5 3"},
-        {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
+        {"type": "area", "y": "hi", "y0": "lo", "fill": "light-dark(#1E4F77, #6FA8DC)", "fill-opacity": 0.18},
+        {"type": "line", "y": "forecast", "stroke": "light-dark(#1E4F77, #6FA8DC)", "stroke-width": 2, "stroke-dasharray": "5 3"},
+        {"type": "line", "stroke": "light-dark(#1E4F77, #6FA8DC)", "stroke-width": 2.5},
         {
             "type": "rect",
             "x0": "=literal('2022-01-01')",
@@ -410,14 +410,14 @@ with its sign.
     "dims": {
         "x": {"column": "component", "type": "categorical", "order": "rows", "scale": {"padding": 0.25}},
         "y": {"column": "to", "format": ".1f", "grid": true},
-        "sign": {"column": "sign", "legend": {"symbol": "rect"}, "categories": {"Increase": "#4B9847", "Decrease": "#C3423F", "Total": "#1E4F77"}},
+        "sign": {"column": "sign", "legend": {"symbol": "rect"}, "categories": {"Increase": "#4B9847", "Decrease": "#C3423F", "Total": "light-dark(#1E4F77, #6FA8DC)"}},
         "value": {"column": "value", "name": "Contribution", "format": "+.1f"}
     },
     "hover": {"value": false, "columns": ["value"]},
     "marks": [
         {"type": "bar", "y0": "from", "fill": "sign"},
         {"type": "rule", "filter": "@total != 'yes'", "y": "end", "x0": "=@x:scaled + @x:bandwidth", "x1": "=@x:scaled + @x:step",
-         "stroke": "#5F6670", "stroke-dasharray": "2 2"},
+         "stroke": "var(--gen-vis-muted-color, #5F6670)", "stroke-dasharray": "2 2"},
         {"type": "label", "y": "top", "anchor": "top", "text": "=format(@value, '+.1f')", "font-size": 11},
         {"type": "rule", "y": 0, "layer": "below", "stroke": "var(--gen-vis-line-color, #9AA0A8)"}
     ]
@@ -447,7 +447,7 @@ countries are in the order of their values, the labels after the points
     },
     "marks": [
         {"type": "rule", "y": "y", "x0": 0, "x1": "x", "stroke": "#9AA0A8", "stroke-width": 1.5},
-        {"type": "point", "r": 5, "fill": "=@y == 'Austria' ? '#C3423F' : '#1E4F77'"},
+        {"type": "point", "r": 5, "fill": "=@y == 'Austria' ? '#C3423F' : 'light-dark(#1E4F77, #6FA8DC)'"},
         {"type": "label", "text": "@x:formatted", "anchor": "end", "dx": 9, "font-size": 11}
     ]
 }
@@ -479,14 +479,14 @@ of the gap (`order` by a dim of it).
     "dims": {
         "x": {"column": "rate", "name": "Employment rate", "format": ".1f", "grid": true, "pad": 0.05, "axis": {"format": ".0f"}},
         "y": {"column": "country", "order": {"by": "gap"}},
-        "sex": {"column": "sex", "legend": {"symbol": "circle"}, "categories": {"Women": "#C3423F", "Men": "#1E4F77"}},
+        "sex": {"column": "sex", "legend": {"symbol": "circle"}, "categories": {"Women": "#C3423F", "Men": "light-dark(#1E4F77, #6FA8DC)"}},
         "gap": {"column": "gap", "name": "Gap, pp", "format": ".1f"}
     },
     "hover": {"columns": ["sex", "gap"]},
     "marks": [
-        {"type": "rule", "by": "y", "select": "first", "y": "y", "x0": "lo", "x1": "hi", "stroke": "#BFC4CA", "stroke-width": 3},
-        {"type": "point", "by": "sex", "r": 5.5, "stroke": "white", "stroke-width": 1},
-        {"type": "label", "by": "y", "select": "first", "x": "hi", "anchor": "end", "dx": 10, "text": "=format(@gap, '+.1f')", "font-size": 11, "fill": "#5F6670"}
+        {"type": "rule", "by": "y", "select": "first", "y": "y", "x0": "lo", "x1": "hi", "stroke": "light-dark(#BFC4CA, #565D68)", "stroke-width": 3},
+        {"type": "point", "by": "sex", "r": 5.5, "stroke": "var(--gen-vis-background, white)", "stroke-width": 1},
+        {"type": "label", "by": "y", "select": "first", "x": "hi", "anchor": "end", "dx": 10, "text": "=format(@gap, '+.1f')", "font-size": 11, "fill": "var(--gen-vis-muted-color, #5F6670)"}
     ]
 }
 ```
@@ -519,12 +519,12 @@ left out, the labels are the values.
         "x": {"column": "year", "type": "categorical", "scale": {"padding": 0}, "axis": {"position": "top", "tickMarks": false}},
         "y": {"column": "rate", "name": "Unemployment rate", "format": ".1f", "axis": false},
         "country": {"column": "country", "legend": false},
-        "trend": {"column": "trend", "categories": {"falling": "#1E4F77", "rising": "#C3423F"}, "legend": false}
+        "trend": {"column": "trend", "categories": {"falling": "light-dark(#1E4F77, #6FA8DC)", "rising": "#C3423F"}, "legend": false}
     },
     "hover": {"columns": ["country"]},
     "marks": [
         {"type": "line", "by": ["country", "trend"], "stroke-width": 2, "stroke-opacity": 0.85, "highlight": {"stroke-width": 3.5}, "others": {"opacity": 0.25}},
-        {"type": "point", "by": ["country", "trend"], "r": 4, "stroke": "white", "stroke-width": 1.5, "others": {"opacity": 0.25}},
+        {"type": "point", "by": ["country", "trend"], "r": 4, "stroke": "var(--gen-vis-background, white)", "stroke-width": 1.5, "others": {"opacity": 0.25}},
         {"type": "text", "by": ["country", "trend"], "select": "last", "spread": 13, "dx": 8, "props": {"dominant-baseline": "middle"}, "text": "=cat(@country, '  ', format(@y, '.1f'))", "font-size": 12, "others": {"opacity": 0.25}},
         {"type": "text", "by": ["country", "trend"], "select": "first", "spread": 13, "dx": -8, "props": {"dominant-baseline": "middle", "text-anchor": "end"}, "text": "=format(@y, '.1f')", "font-size": 12, "others": {"opacity": 0.25}}
     ]
@@ -558,10 +558,10 @@ columns of a row per indicator, the dims of the bars on the scale of x.
     },
     "hover": {"columns": ["target", "low", "mid", "high"]},
     "marks": [
-        {"type": "bar", "x": "high", "fill": "#E8EBEE"},
-        {"type": "bar", "x": "mid", "fill": "#D3D8DD"},
-        {"type": "bar", "x": "low", "fill": "#BCC3CA"},
-        {"type": "bar", "fill": "#1E4F77", "height": "=@y:bandwidth * 0.35"},
+        {"type": "bar", "x": "high", "fill": "light-dark(#E8EBEE, #2B3038)"},
+        {"type": "bar", "x": "mid", "fill": "light-dark(#D3D8DD, #424853)"},
+        {"type": "bar", "x": "low", "fill": "light-dark(#BCC3CA, #565D68)"},
+        {"type": "bar", "fill": "light-dark(#1E4F77, #6FA8DC)", "height": "=@y:bandwidth * 0.35"},
         {"type": "tick", "x": "target", "size": 0.7, "stroke": "#C3423F", "stroke-width": 2.5}
     ]
 }
@@ -599,7 +599,7 @@ of the nearest row, the date without a cell of its own).
         "date": {"column": "date", "type": "date", "format": "%a, %-d %b %Y", "hover": {"cell": false}}
     },
     "hover": {"mode": "point", "value": false, "columns": ["date", "price"], "title": "{date}"},
-    "marks": {"type": "cell", "fill": "price", "stroke": "white", "stroke-width": 1.5, "highlight": {"stroke": "#1F2328", "stroke-width": 2}}
+    "marks": {"type": "cell", "fill": "price", "stroke": "var(--gen-vis-background, white)", "stroke-width": 1.5, "highlight": {"stroke": "var(--gen-vis-text-color, #1F2328)", "stroke-width": 2}}
 }
 ```
 
@@ -682,13 +682,13 @@ years (`"format": "%Y"`) once, at their first tick.
         "y": {"column": "price", "name": "Price", "format": ".0f", "zero": true, "include": 600, "grid": true}
     },
     "marks": [
-        {"type": "line", "stroke": "#1E4F77", "stroke-width": 2.5},
+        {"type": "line", "stroke": "light-dark(#1E4F77, #6FA8DC)", "stroke-width": 2.5},
         {"type": "rule", "data": [{"y": 30, "start": "2021-09-01", "end": "2023-03-01"}], "x0": "start", "x1": "end",
             "stroke": "#C3423F", "stroke-width": 1.5,
         "props": {"marker-start": "arrow", "marker-end": "arrow"}},
         {"type": "text", "data": [{"x": "2022-06-01", "y": 30, "note": "Energy crisis"}], "text": "@note", "anchor": "top",
             "fill": "#C3423F", "font-size": 12, "font-weight": "bold"},
-        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "#333", "props": {"marker-end": "arrow"}},
+        {"type": "rule", "data": [{"x": "2022-08-01", "from": 565, "to": 505}], "y0": "from", "y1": "to", "stroke": "var(--gen-vis-text-color, #333)", "props": {"marker-end": "arrow"}},
         {"type": "text", "data": [{"x": "2022-08-01", "y": 565, "note": "Peak: 494 in August 2022"}], "text": "@note", "anchor": "end", "font-size": 11},
         {
             "type": "rule",
@@ -797,7 +797,7 @@ the histograms of x and y beside it, in
     },
     "facets": {"by": "country", "scales": {"x": "shared", "growth": "row"}},
     "panels": [
-        {"title": "GDP", "height": 2, "marks": {"type": "line", "y": "gdp", "stroke": "#1E4F77", "stroke-width": 2}},
+        {"title": "GDP", "height": 2, "marks": {"type": "line", "y": "gdp", "stroke": "light-dark(#1E4F77, #6FA8DC)", "stroke-width": 2}},
         {"title": "Growth", "marks": {"type": "bar", "y": "growth", "fill": "=@growth < 0 ? '#C3423F' : '#5BA3D0'"}}
     ]
 }

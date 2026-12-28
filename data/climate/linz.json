@@ -10,7 +10,7 @@
         "y": {"column": "temp", "name": "Mean temperature", "format": ".1f", "grid": true, "ticks": 5, "axis": {"format": ".0f"}}
     },
     "marks": [
-        {"type": "line", "gaps": "year", "stroke": "#1E4F77", "stroke-width": 1.5},
+        {"type": "line", "gaps": "year", "stroke": "light-dark(#1E4F77, #6FA8DC)", "stroke-width": 1.5},
         {
             "type": "rule",
             "y": 9.1,

@@ -97,7 +97,7 @@
                 "ticks": 6,
                 "format": "=match(@type, {abs: '$.0f', rel: '+$.0f'}, '+$.0f')",
                 "labels": {
-                    "props": {"font-size": 10, "fill": "#555", "stroke-width": 4, "stroke-opacity": 0.6}
+                    "props": {"font-size": 10, "fill": "light-dark(#555, #A9B0BA)", "stroke-width": 4, "stroke-opacity": 0.6}
                 }
             },
             "grid": true
@@ -144,7 +144,7 @@
             "type": "line",
             "id": "selected",
             "filter": "@year == @globals.year",
-            "stroke": "#444",
+            "stroke": "light-dark(#444, #A9B0BA)",
             "stroke-width": 1.5
         },
         {
@@ -164,7 +164,7 @@
             "by": "year",
             "filter": "@year == @globals.year",
             "r": 0,
-            "fill": "#444",
+            "fill": "light-dark(#444, #A9B0BA)",
             "fill-opacity": 0.8,
             "highlight": {"mode": "row", "r": 4}
         }

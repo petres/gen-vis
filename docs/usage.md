@@ -605,8 +605,8 @@ or of a template of the hover) and the declarations of a `style` in the
 [the font](#the-font)) is a file to link, for a policy of `'self'` or of
 the CDN.
 
-The font and the colors of the package are css variables, e.g. for a dark
-page (the default in brackets):
+The font and the colors of the package are css variables (the default in
+brackets; for a dark page there is [a theme](#dark-pages)):
 
 ```css
 .vis {
@@ -644,6 +644,35 @@ categories without colors are d3's `observable10`. The grey of a band and a line
 migrate` writes into the marks of annotations of 5, a mark of 6 has the
 colors of its type.
 
+### Dark pages
+
+The charts are light unless the page says otherwise. The class `gen-vis-dark` on the page or on any
+element around charts (or on a chart) makes them dark, `gen-vis-auto` as the system of the reader is:
+
+```html
+<html class="gen-vis-auto">
+```
+
+The classes set the variables above, `color-scheme` (the controls, the scroll bars) and the color
+of the texts, not the background of the page: `--gen-vis-background` (`#16181D`) is the one the colors are made
+for, e.g. `body { background: var(--gen-vis-background, white) }`. A page with a switch of its own adds and removes
+`gen-vis-dark` with its class, the charts follow without a new draw. A style of
+the page replaces single variables (`.gen-vis-dark { --gen-vis-background: #000 }`, the halo of the
+texts follows). The images of a dark chart are dark; a printed page is light. On the command
+line: `gen-vis export chart.json chart.png --class gen-vis-dark`.
+
+The colors a definition writes stay as they are. Most need no change; for the others:
+
+- `"light-dark(#1E4F77, #6FA8DC)"` is a color of CSS for each of the two, of every
+  attribute and of the categories (Chrome 123, Safari 17.5, Firefox 120 and later).
+- `"var(--gen-vis-text-color, #1F2328)"` instead of a black, `"var(--gen-vis-background, white)"`
+  instead of the white between bars or around points, `"var(--gen-vis-muted-color, #5F6670)"`
+  of a gray text.
+- The `range` and the interpolator of a continuous scale of colors are computed, so they
+  know no color of CSS (`gen-vis check` says so): a global of the page chooses them, e.g.
+  `"range": "=@globals.dark ? ['#1B2A3A', '#8EC5FF'] : ['#EAF2FA', '#1E4F77']"` and
+  `update({ globals: { dark: true } })`.
+
 ### The font
 
 The default font is Inter (SIL Open Font License, `LICENSE-Inter.txt` next to
@@ -671,7 +700,7 @@ first draw, the images load the font of the chart before they draw it.
 The attributes of a definition can be css variables, e.g. the ones of the
 page or of the package, `"stroke": "var(--gen-vis-grid-color)"` is the
 color of the grid lines, also after the page changes it. Svg attributes do
-not know variables, so a value with `var(` is a style of the element, not
+not know variables, so a value with `var(` or `light-dark(` is a style of the element, not
 an attribute, it is set at once, also with a transition, and it works for
 the attributes which are css properties of svg, e.g. colors, widths,
 opacities and fonts, not for positions, e.g. `x`. Of all attributes: of

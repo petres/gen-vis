@@ -22,11 +22,11 @@
     },
     "hover": {"title": "{country}", "columns": ["y", "people", "mt", "region"], "layout": "lines", "position": "pointer"},
     "marks": [
-        {"type": "bar", "by": "region", "x0": "from", "x1": "to", "stroke": "white", "stroke-width": 0.4},
-        {"type": "rule", "y": 4.59, "stroke": "#1F2328", "stroke-dasharray": "4 3"},
+        {"type": "bar", "by": "region", "x0": "from", "x1": "to", "stroke": "var(--gen-vis-background, white)", "stroke-width": 0.4},
+        {"type": "rule", "y": 4.59, "stroke": "var(--gen-vis-text-color, #1F2328)", "stroke-dasharray": "4 3"},
         {"type": "text", "data": [{"at": 8.16, "row": 4.59, "note": "world 4.6"}], "x": "at", "y": "row", "text": "@note", "dy": -6, "props": {"text-anchor": "end"}, "font-size": 12, "halo": true},
         {"type": "text", "filter": "@people > 0.05", "order": {"by": "people", "descending": true}, "x": "=(@from:scaled + @to:scaled) / 2", "y": "co2", "text": "@country", "overlap": false, "font-size": 11, "font-weight": 600, "halo": true},
-        {"type": "rule", "x": 4.08, "y0": 0, "y1": 14, "stroke": "#1F2328"},
+        {"type": "rule", "x": 4.08, "y0": 0, "y1": 14, "stroke": "var(--gen-vis-text-color, #1F2328)"},
         {"type": "text", "data": [{"at": 4.08, "row": 14, "note": "half of the people →", "more": "15% of the CO₂"}], "x": "at", "y": "row", "text": "@note", "dx": 6, "dy": 10, "font-size": 12, "font-weight": 600},
         {"type": "text", "data": [{"at": 4.08, "row": 14, "more": "15% of the CO₂"}], "x": "at", "y": "row", "text": "@more", "dx": 6, "dy": 26, "font-size": 12}
     ]
