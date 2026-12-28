@@ -38,7 +38,7 @@ export const scaleNames = ['band', 'diverging', 'divergingLog', 'divergingPow', 
     'log', 'ordinal', 'point', 'pow', 'quantile', 'quantize', 'radial', 'sequential', 'sequentialLog', 'sequentialPow',
     'sequentialQuantile', 'sequentialSqrt', 'sequentialSymlog', 'sqrt', 'symlog', 'threshold', 'time', 'utc'];
 export const curveNames = ['linear', 'monotoneX', 'natural', 'catmullRom', 'basis', 'step', 'stepBefore', 'stepAfter', 'linearClosed',
-    'catmullRomClosed', 'basisClosed'];
+    'catmullRomClosed', 'basisClosed', 'round'];
 // the scales and the curves which are loaded when a definition names one:
 // true of a name of them which is not loaded yet
 export const later = (registry, names, name) => names.some(n => n.toLowerCase() === String(name).toLowerCase()) && !named(registry, name);

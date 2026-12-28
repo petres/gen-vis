@@ -114,7 +114,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `orientation`: Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not: `horizontal`, `vertical`
 - `anchor`: `start`, `end`, `top`, `bottom`, `center`, `top-start`, `top-end`, `bottom-start`, `bottom-end`, `inside`
 - `filter`: The rows of the mark, an expression of the row or the values of dims, see filter of the definition
-- `curve`: `linear` (default), `monotoneX`, `natural`, `catmullRom`, `basis`, `step`, `stepBefore`, `stepAfter`, `linearClosed`, `catmullRomClosed`, `basisClosed`
+- `curve`: `linear` (default), `monotoneX`, `natural`, `catmullRom`, `basis`, `step`, `stepBefore`, `stepAfter`, `linearClosed`, `catmullRomClosed`, `basisClosed`, `round`
 - `layer`: below: below the axes and grid lines, above: above the other marks, between them by default
 - `label`: Rules, rects and arcs at values: a text at each element, e.g. "Projection", or `{ "text", "position": "outside" }`
 - `legend`: The name of the mark in the legend, e.g. `"Target"` of a rule at a value

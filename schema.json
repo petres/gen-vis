@@ -1502,10 +1502,11 @@
                             "stepAfter",
                             "linearClosed",
                             "catmullRomClosed",
-                            "basisClosed"
+                            "basisClosed",
+                            "round"
                         ]
                     },
-                    "description": "The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.",
+                    "description": "The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts; round (polar charts) runs around the center: the angle and the radius change evenly between two points, the same values are on a circle, e.g. of the months of a year.",
                     "default": "linear"
                 },
                 "data": {

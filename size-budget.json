@@ -5,7 +5,7 @@
         "files": 1
     },
     "parts": {
-        "validate": 54.4,
+        "validate": 54.6,
         "parquet": 18.4,
         "geo-map": 18.0,
         "colors": 8.1,
@@ -14,7 +14,7 @@
         "export-svg": 5.5,
         "inside": 5.1,
         "canvas": 4.8,
-        "more": 4.5,
+        "more": 4.8,
         "v5": 8.2,
         "export": 3,
         "panels": 3.0,

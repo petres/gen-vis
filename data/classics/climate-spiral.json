@@ -17,6 +17,6 @@
     },
     "hover": {"mode": "point", "title": "{when}", "columns": ["y"]},
     "marks": [
-        {"type": "line", "by": "year", "stroke": "color", "stroke-width": 1.2, "highlight": {"stroke-width": 3}}
+        {"type": "line", "by": "year", "curve": "round", "stroke": "color", "stroke-width": 1.2, "highlight": {"stroke-width": 3}}
     ]
 }

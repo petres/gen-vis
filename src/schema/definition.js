@@ -27,7 +27,7 @@ const markTypes = Object.keys(descriptors);
 // system of the definition and the ones of 5.0 (point, label, cell, tick), see typeOf of marks/names.js
 const markNames = [...new Set([...Object.keys(descriptors).map(kindOf), ...markAliases])].sort();
 const coordNames = ['cartesian', 'polar', 'geo'];
-const curveNames = ['linear', 'monotoneX', 'natural', 'catmullRom', 'basis', 'step', 'stepBefore', 'stepAfter', 'linearClosed', 'catmullRomClosed', 'basisClosed'];
+const curveNames = ['linear', 'monotoneX', 'natural', 'catmullRom', 'basis', 'step', 'stepBefore', 'stepAfter', 'linearClosed', 'catmullRomClosed', 'basisClosed', 'round'];
 const localeNames = ['de', 'en'];
 // an interval of dates: minute, hour, day, week, month, quarter, half (a year), year or a number of them, e.g. "6 months"
 const intervalPattern = '^\\s*([1-9]\\d*)?\\s*(minute|hour|day|week|month|quarter|half|year)s?\\s*$';
@@ -179,7 +179,7 @@ const markProperties = {
     orientation: option(['horizontal', 'vertical'], 'Bars: horizontal bars (the values of x, the categories of y), by default of a categorical y or of a continuous x (e.g. zero) and a y which is not.'),
     anchor: option(['start', 'end', 'top', 'bottom', 'center', 'top-start', 'top-end', 'bottom-start', 'bottom-end', 'inside'], 'Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.'),
     filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
-    curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: defaults.markCurve }),
+    curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts; round (polar charts) runs around the center: the angle and the radius change evenly between two points, the same values are on a circle, e.g. of the months of a year.', { default: defaults.markCurve }),
     data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims or their columns and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),
     dataFormat: formatOf('The format of the url of the data, by default the one of its extension, see dataFormat of the definition.'),
     select: anyOf([

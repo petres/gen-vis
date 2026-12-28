@@ -934,6 +934,8 @@ const checkMarks = ctx => {
             warn(`${path}.order`, `the order of the points of a line or an area, 'x' or 'y' (along the dim, the default is x) or 'rows' (the order of the rows)${isObject(p.order) ? `; { "by": dim } is the order of texts with "overlap": false` : ''}`);
         if (p.ends !== undefined && p.type == 'cartesian:line' && !['base', 'open'].includes(p.ends))
             warn(`${path}.ends`, `the ends of the stairs of a line of x0 and x1, 'base' (down to the base, the default) or 'open'`);
+        if (p.curve == 'round' && String(p.type).startsWith('cartesian:'))
+            warn(`${path}.curve`, `'round' runs around the center of a polar chart, of other charts e.g. 'monotoneX'`);
         if (p.gaps !== undefined)
             checkGaps(ctx, p, path);
         if (p.once !== undefined && typeof p.once != 'boolean')

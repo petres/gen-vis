@@ -1625,7 +1625,7 @@ export interface MarkKeys {
      */
     filter?: boolean | string | Conditions;
     /**
-     * The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.
+     * The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts; round (polar charts) runs around the center: the angle and the radius change evenly between two points, the same values are on a circle, e.g. of the months of a year.
      */
     curve?:
         | `=${string}`
@@ -1642,6 +1642,7 @@ export interface MarkKeys {
               | 'linearClosed'
               | 'catmullRomClosed'
               | 'basisClosed'
+              | 'round'
           );
     /**
      * Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims or their columns and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.
@@ -1884,6 +1885,7 @@ export interface MarkKeys {
         | 'linearClosed'
         | 'catmullRomClosed'
         | 'basisClosed'
+        | 'round'
         | {
               [k: string]: unknown;
           }[]

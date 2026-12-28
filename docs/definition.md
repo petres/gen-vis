@@ -2120,7 +2120,11 @@ them (from 0), e.g. the counts of the categories at the top right:
   `stepBefore` or `stepAfter`. `monotoneX` is smooth without overshooting the
   values, e.g. for monthly data, `basis` does not pass through the points.
   `linearClosed`, `catmullRomClosed` and `basisClosed` connect the last point
-  with the first one, e.g. of radar charts.
+  with the first one, e.g. of radar charts. In polar charts `round`
+  runs around the center: the angle and the radius change evenly from point to point (the shorter way
+  around), so equal values are on a circle as the grid lines, e.g. the months of a year. A straight line
+  between two of twelve points passes 3% nearer to the center, right for the
+  polygon of a radar of categories, too low for a time around the circle.
 - `data`: rows of the mark instead of the rows of the data, e.g. events or
   a target value. The rows have the names of the dims and others, e.g. a
   `label`, all of them are names of the attributes. The values of the dims

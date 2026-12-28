@@ -10,6 +10,8 @@ import {
     curveBasis, curveBasisClosed, curveCatmullRom, curveCatmullRomClosed, curveNatural, curveStep, curveStepAfter, curveStepBefore,
 } from '@/vendor/d3/d3-shape/index.js';
 
+import { curveRound } from '@/utils/round';
+
 export const scales = {
     diverging: scaleDiverging, divergingLog: scaleDivergingLog, divergingPow: scaleDivergingPow, divergingSqrt: scaleDivergingSqrt,
     divergingSymlog: scaleDivergingSymlog, identity: scaleIdentity, log: scaleLog, pow: scalePow, quantile: scaleQuantile, quantize: scaleQuantize,
@@ -19,4 +21,5 @@ export const scales = {
 export const curves = {
     natural: curveNatural, catmullRom: curveCatmullRom, basis: curveBasis, catmullRomClosed: curveCatmullRomClosed, basisClosed: curveBasisClosed,
     step: curveStep, stepBefore: curveStepBefore, stepAfter: curveStepAfter,
+    round: curveRound,
 };

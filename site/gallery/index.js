@@ -237,7 +237,7 @@ export default [
         features: ['bar: y0, y1', 'dim: interval day', 'legend of marks', 'fill of an expression', 'hover: columns'] },
     { id: 'climate-spiral', group: 'classics', name: "Hawkins's climate spiral", file: 'classics/climate-spiral.json',
         description: 'The spiral of Ed Hawkins of 2016, shown at the opening of the Olympic Games in Rio: the months around the circle, a line per year from blue to red, further out the warmer it was; a slider draws it up to a year, its number in the subtitle.',
-        features: ['coord: polar', 'line', 'controls: slider', 'filter of a global', 'scale: linear, four colors', 'subtitle: template of a global'] },
+        features: ['coord: polar', 'line: curve round', 'controls: slider', 'filter of a global', 'scale: linear, four colors', 'subtitle: template of a global'] },
     { id: 'measles', group: 'classics', name: 'Measles and the vaccine', file: 'classics/measles.json',
         description: 'The heatmap of the Wall Street Journal of 2015: a cell per state and year on a sqrt scale of colors, a line with a label above the plot at the year of the vaccine; states without data have no cell. Its 3,200 cells are drawn on a canvas.',
         features: ['cell', 'scale: sequentialSqrt', 'rule: label position outside', 'hover: point, title', 'canvas'] },

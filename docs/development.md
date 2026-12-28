@@ -499,6 +499,9 @@ and runs the marks of texts once more per layout (`textBoxes`).
   offset around the middle (the streamgraph computes its edges by three
   transforms), the `anchor` of a label is no expression (its side per row is
   `dx` and `text-anchor` by a `match`) (small each).
+- `"curve": "round"` as the default of polar lines and areas of a continuous
+  `x` (a time around the circle), straight lines stay the one of categories (the
+  polygon of a radar): it changes pictures, so for a major.
 - Two spellings of a text with values: an expression (`"=cat(@name, ': ', @y)"`)
   and a template (`"{name}: {y}"`).
 - The keys of "where": `position`, `at`, `anchor`, `place`, `side`, `layer`;
