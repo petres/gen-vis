@@ -1,9 +1,9 @@
 import * as d3 from "@/utils/d3";
 import { bandCenter, baseOf, centerOf, periodExtent } from "@/utils/scales";
 import { keyOf } from "@/utils/draw";
-import { axisDefaultsOf, axisLabels, dateLevel, domainProps, shownLabels } from "@/coords/ticks";
+import { axisDefaultsOf, axisLabels, dateLevel, domainProps, logOrder, shownLabels } from "@/coords/ticks";
 import { rect, placeLine, placeBand, raise } from "@/coords/hover";
-import { pixelOffset, tickPosition } from "@/utils/axis";
+import { markExtent, pixelOffset, tickPosition } from "@/utils/axis";
 import { convert } from "@/utils/data";
 import { evaluate } from "@/utils/expr";
 import { textFont, textWidth } from "@/utils/measure";
@@ -215,13 +215,22 @@ const axes = ctx => {
             const keep = m?.type == 'numeric' ? values.flatMap((v, j) => +v === 0 ? [j] : []) : [];
             // (of the default labels of times, e.g. "12:00" and the day at its start)
             const level = m?.type == 'date' && !s.period && !s.step && formatOf(m, 'axis') === undefined ? j => dateLevel(values[j], m.scale?.type == 'utc') : null;
-            const shown = shownLabels(texts, values.map(labels.along), font, { height, rotate, vertical, keep, level });
+            const shown = shownLabels(texts, values.map(labels.along), font, { height, rotate, vertical, first: logOrder(s, values), keep, level });
             if (shown.includes(false)) {
                 const before = format;
                 const index = new Map(values.map((v, j) => [valueKey(v), j]));
                 format = d => shown[index.get(valueKey(d)) ?? 0] ? before(d) : '';
             }
         }
+
+        // the names of categories which are longer than the measured margin of
+        // a vertical axis (at most half of the width, see autoMargins of
+        // utils/margins.js) are cut in it, with an ellipsis, not by the edge of the chart
+        const titled = i.title && i.title.position != 'top' && (store.def.facets?.axisTitles != 'outer' || ctx.outer?.[i.position] !== false);
+        const most = !vertical || rotate || cross !== null || m?.type != 'categorical' || ctx.measured?.[i.position] !== 'auto' ? null
+            : ctx.margins[i.position] - (({ size, inset }) => Math.max(size - inset, 0))(markExtent({ position: i.position, ...labels })) - Number(labels.padding ?? 3) - (titled ? 20 : 2);
+        const cut = most > 0 && values.some(v => textWidth(String(format(v) ?? ''), textFont(labelsOf?.(v), 12, ctx.env?.fontFamily)) > most + 1);
+        const widthOf = own => cut ? Math.min(own > 0 ? own : Infinity, most) : own ?? null;
 
         // the values without ones of the axis, see utils/defaults.js
         const d = labels.defaults;
@@ -241,9 +250,9 @@ const axes = ctx => {
                 scale: s,
                 values,
                 format,
-                labels: labelsOf && (d => {
-                    const { text, ...attrs } = labelsOf(d);
-                    return attrs;
+                labels: (labelsOf || cut) && (d => {
+                    const { text, ...attrs } = labelsOf?.(d) ?? {};
+                    return vertical ? { ...attrs, 'max-width': widthOf(attrs['max-width']) } : attrs;
                 }),
                 padding: labels.padding,
                 labelAlong: labels.shift,

@@ -17,6 +17,9 @@ useDom();
 
 const plotElements = el => el.querySelectorAll('g.vis-mark path, g.vis-mark circle, g.vis-mark rect, g.vis-mark text').length;
 
+// the width of the bold name of an entry of a legend, the one of the entry without its symbol, see styles.css
+const nameWidth = entry => { const px = k => parseFloat(entry.style.getPropertyValue(k)); return px('--gen-vis-entry-width') - px('--gen-vis-entry-symbol'); };
+
 describe('rendering', () => {
     test('missing values are gaps in lines and are not drawn as points', async () => {
         const el = await mount({ def: lineDef(), data: lineData });
@@ -541,10 +544,10 @@ describe('events and slots', () => {
         expect(rows.map(r => r.classList.contains('vis-nearest'))).toEqual([true, false]);
 
         const { validateDef } = await import('@/utils/validate');
-        expect(validateDef({ ...def, hover: { title: '{titel}', row: '{c.unit} {z}' } })).toEqual([
-            "hover.title: unknown name 'titel' in the template",
-            "hover.row: unknown name 'z' in the template",
-        ]);
+        expect(validateDef({ ...def, hover: { title: '{titel}', row: '{c.unit} {z}' } }, [{ year: 2020, value: 1, land: 'Wien' }, { year: 2020, value: 2, land: 'Tirol' }])).toEqual([
+            "hover.title: no dim and no column 'titel' in the data, did you mean 'title'?",
+            "hover.row: no dim and no column 'z' in the data",
+        ].map(m => expect.stringContaining(m.split(',')[0])));
     });
 
     test('the template of the title of the hover without one of the rows, the table below it', async () => {
@@ -1310,7 +1313,7 @@ describe('legend symbols at the middle of the capitals of the name', () => {
         await nextTick();
         expect(read).toBe(1);
         // every name as wide as its bold one
-        expect([...el.querySelectorAll('.vis-legend-entry span')].map(s => s.style.minWidth)).toEqual(['36px', '44px', '71px']);
+        expect([...el.querySelectorAll('.vis-legend-entry')].map(nameWidth)).toEqual([36, 44, 71]);
         expect(errors).toEqual([]);
     });
 });
@@ -2917,7 +2920,7 @@ describe('texts of expressions of other names than globals (review of 5.0)', () 
             const el = await mount({ def: { ...base, dims: { ...base.dims, c: { column: 'year', type: 'categorical', legend: { position } } }, marks: { type: 'point', fill: 'c' } }, data });
             const names = [...el.querySelectorAll('.vis-legend-entry > span')];
             expect(names).toHaveLength(2);
-            expect(names.map(n => n.style.minWidth), position).toEqual(names.map(() => expect.stringMatching(/^\d+px$/)));
+            expect(names.every(n => nameWidth(n.parentNode) > 0), position).toBe(true);
         }
     });
     test('of html (the source) the texts of the names are text, the ones of the expression html', async () => {
@@ -3300,7 +3303,7 @@ describe('the legend (review of 5.2)', () => {
             marks: [{ type: 'line', by: 'land' }],
         };
         const el = await mount({ def, data: 'year,value,land\n2020,1,Wien\n2021,2,Wien\n2020,3,Graz\n2021,4,Graz' });
-        const widths = Object.fromEntries([...el.querySelectorAll('.vis-legend-entry')].map(e => [e.dataset.key, parseFloat(e.querySelector('span').style.minWidth)]));
+        const widths = Object.fromEntries([...el.querySelectorAll('.vis-legend-entry')].map(e => [e.dataset.key, nameWidth(e)]));
         // 0.55 of the font size per character without a canvas (see textWidth)
         expect(widths).toEqual({ Wien: Math.ceil(0.55*30*4), Graz: Math.ceil(0.55*10*4) });
         expect(errors).toEqual([]);

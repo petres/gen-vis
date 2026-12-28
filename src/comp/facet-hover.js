@@ -367,14 +367,16 @@ const createFacetHover = ({ store, slots, emit, marker, live, highlight, origin,
             ? store.valueFormat(n, ctx.scales[n]) : (x => String(x))]));
         // the value of the position is a cell unless `"value": false`, e.g. a
         // hover of only the categories of a map or of other dims
-        const valueCell = v !== undefined && hoverOptions().value !== false;
+        // (nor with `"hover": false` of its dim, as other dims, so the one of a point)
+        const without = n => store.dim(n).noHover;
+        const valueCell = v !== undefined && hoverOptions().value !== false && !without(v);
         // the horizontal value of a point (a scatter plot) is a cell where the
         // title is not it: the title names the categories, or it is one of the
         // definition without {x} (then of a dim of the hover)
         const titleKeys = templateKeys(hoverOptions().title);
         const defaultTitle = titleKeys.length == 0 || titleKeys.includes('title');
         const ofX = names.h && store.dim(names.h).hover;
-        const pointCell = names.h && !titleKeys.includes(names.h) && ofX?.cell !== false
+        const pointCell = names.h && !without(names.h) && !titleKeys.includes(names.h) && ofX?.cell !== false
             && (categories.length > 0 || Boolean(ofX && !defaultTitle));
         // the label of a column, the name of its dim, its axis title or its name
         const labelOf = n => {

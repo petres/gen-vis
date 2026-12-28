@@ -113,6 +113,7 @@ const strict = {
     '/': v => numbers(v, n => n.slice(1).reduce((a, b) => a/b, n[0])),
     'min': v => numbers(v, n => n.length ? Math.min(...n) : NaN),
     'max': v => numbers(v, n => n.length ? Math.max(...n) : NaN),
+    'floor': v => numbers(v, ([x]) => Math.floor(x)),
     // halves are rounded up, as Math.round, e.g. of -2.5 -2, with `digits`
     'round': v => numbers(v, ([x, digits = 0]) => Math.round(x*10**digits)/10**digits),
     '==': chain(same),

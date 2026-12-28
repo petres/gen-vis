@@ -81,7 +81,8 @@ describe('the language of 5.0', () => {
         // bars
         expect(of({ type: 'bar', y0: 'lo', y1: 'hi' })).toMatchObject({ props: band, hi: { of: 'y' } });
         expect(of({ type: 'bar', y1: 'hi' })).toMatchObject({ props: { x: '@x:scaled', y1: '@hi:scaled' }, y: { zero: true } });
-        expect(of({ type: 'bar', x0: 'lo', x1: 'hi', y0: 3, y1: 'hi' }).props).toEqual({ x0: '@lo:scaled', x1: '@hi:scaled', y0: '@y:scaled:3', y1: '@hi:scaled' });
+        // (a dim on both axes is one per axis)
+        expect(of({ type: 'bar', x0: 'lo', x1: 'hi', y0: 3, y1: 'hi' }).props).toEqual({ x0: '@lo:scaled', x1: '@hi:scaled', y0: '@y:scaled:3', y1: '@hi_y:scaled' });
         // a stack is the one of y
         expect(of({ type: 'area', stack: true, y1: 'hi' }).props.d).toEqual({ x: '@x:scaled', y0: '@y:start:scaled', y1: '@y:end:scaled' });
     });
@@ -208,11 +209,13 @@ describe('the language of 5.0', () => {
         expect(def.marks[3].props).toEqual({ 'stroke-dasharray': '2 2', y: { '+': ['@y:scaled:100', { '/': ['@y:bandwidth', 2] }] } });
         // a fill of a dim of only a column is the color of its categories (the ones of the
         // data); the cell made y a band scale, so the point is at the center of the band
-        expect(def.marks[4]).toEqual({ type: 'svg:circle', alias: 'point', by: ['c'], props: { fill: '@color', cx: '@lo:scaled:center', cy: '@y:scaled:center' } });
+        expect(def.marks[4]).toEqual({ type: 'svg:circle', alias: 'point', by: ['c'], props: { fill: '@color', cx: '@lo_x:scaled:center', cy: '@y:scaled:center' } });
         expect(def.dims.y.scale.type).toBe('band');
         // the dims of the ranges of the rule are on the scale of y
         expect(def.dims.lo.scale).toEqual({ of: 'y' });
         expect(def.dims.hi.scale).toEqual({ of: 'y' });
+        // the one of the point on x is another one
+        expect(def.dims.lo_x.scale).toEqual({ of: 'x' });
         expect(def.dims.c.fromData).toBe('rows');
     });
 

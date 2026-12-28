@@ -261,7 +261,9 @@ const drawAxis = (ga, axis) => {
             onEnd(ga, 'vis', fit);
         } else
             fit();
-    }
+    } else
+        // (of the labels cut in the draw before, e.g. in a narrower chart)
+        ga.querySelectorAll('.tick text[max-width]').forEach(node => node.removeAttribute('max-width'));
 
     // at its edge or at a value of the other axis (`at`, the position of
     // the line without its half pixel), moved with the animation of the draw

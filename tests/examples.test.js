@@ -6,7 +6,7 @@
 // -u` takes intended changes), the hover shows rows, the highlight of a move
 // is the one of the last position, all entries hidden and no data draw no
 // error. The PNG of the examples in a browser: png.test.js. The large ones
-// (data/large/) are only checked here, jsdom has no canvas and would draw tens
+// (data/large/, the members of the House) are only checked here, jsdom has no canvas and would draw tens
 // of thousands of elements: large.test.js draws them in a browser.
 import { describe, test, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
@@ -93,7 +93,7 @@ const check = async (url, org) => {
 };
 
 // the definitions of many rows, drawn in large.test.js
-const isLarge = url => url.startsWith('/data/large/');
+const isLarge = url => url.startsWith('/data/large/') || url == '/data/world/house.json';
 const all = exampleDefs.map(({ path, def }) => [`/data/${path}`, def]);
 
 describe('the example definitions', () => {

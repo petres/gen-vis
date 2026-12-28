@@ -670,6 +670,8 @@ const layoutGeometry = (store, parts, env, scope) => {
             built = build(more);
     }
     const { size, facets } = built;
+    // the sides measured, whose long labels are cut, see axes of coords/cartesian.js
+    facets.forEach(f => f.measured = given);
 
     return {
         axis,

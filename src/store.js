@@ -117,11 +117,15 @@ class Store {
     get axis() { return axisNames(this) }
 
     // the format of the values of a dim in the hover and in labels: its
-    // own, the one of its axis or the default of the locale, `scale` is the
+    // own, the one of its axis, of a dim on the scale of another one
+    // (`scale.of`, e.g. a second column of a line) the one of that dim (not
+    // an expression, of its name) or the default of the locale, `scale` is the
     // one of the facet, see valueFormat of utils/locale.js
     valueFormat(n, scale) {
         const m = this.def.dims[n];
-        const format = formatOf(m, 'hover');
+        const owner = this.def.dims[m.scale?.of];
+        const shared = owner && owner.type === m.type ? formatOf(owner, 'hover') : undefined;
+        const format = formatOf(m, 'hover') ?? (typeof shared == 'string' && !/^[=@]/.test(shared) ? shared : undefined);
         return format ? this.format(format, n) : this.locale.valueFormat(m, scale);
     }
 

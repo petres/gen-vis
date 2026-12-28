@@ -5,7 +5,7 @@ import { isExpressionText, isReference, parseExpression } from '@/utils/expr-par
 import { isOperator, refNames } from '@/utils/expr';
 import { categoryKeys, hasCategories, isCategorical, isContinuous } from '@/utils/normalize';
 import { defaults as markDefaults } from '@/marks/defaults';
-import { templateKeys } from '@/utils/templates';
+import { globalOf, templateKeys } from '@/utils/templates';
 import { dimsCoord, markAliases, panelCoord, typeOf } from '@/marks/names';
 import { isInset as placed, panelAxisTitles } from '@/schema/defaults';
 import { channelsOf, refDim } from '@/utils/channels';
@@ -606,9 +606,15 @@ const translated = raw => {
             dims[n].hover = {};
     });
     // and the ones its templates name, without a cell, e.g. {city} of the
-    // title of a point
-    [hover?.title, hover?.row].flatMap(templateKeys).map(k => k.split('.')[0]).forEach(n => {
-        if (Object.hasOwn(dims, n) && isObject(dims[n]) && dims[n].hover === undefined && !globals.has(n))
+    // title of a point, also a column of the data (a name which is no
+    // global; no message of the draw, the text can have braces of its own, `text`)
+    ['title', 'row'].flatMap(k => templateKeys(hover?.[k]).map(n => [k, n.split('.')[0]])).forEach(([k, n]) => {
+        if (!Object.hasOwn(dims, n) && n === globalOf(n) && !globals.has(n) && !['title', 'total', 'globals', 'totalWidth'].includes(n)) {
+            dims[n] = { column: n };
+            implicit.push({ path: `hover.${k}`, column: n, text: true });
+        }
+        // (a dim goes before a global of its name, as in the expressions of the marks)
+        if (Object.hasOwn(dims, n) && isObject(dims[n]) && dims[n].hover === undefined)
             dims[n].hover = { cell: false };
     });
     out.dims = dims;

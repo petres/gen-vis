@@ -1,11 +1,11 @@
 {
     "firstLoad": {
-        "gzip": 118.8,
-        "brotli": 104.5,
+        "gzip": 120.2,
+        "brotli": 105.6,
         "files": 1
     },
     "parts": {
-        "validate": 52.8,
+        "validate": 54.1,
         "parquet": 18.4,
         "geo-map": 18.0,
         "colors": 8.1,
@@ -31,7 +31,7 @@
     },
     "otherPart": 3,
     "package": {
-        "packed": 536,
-        "unpacked": 1412
+        "packed": 542,
+        "unpacked": 1425
     }
 }

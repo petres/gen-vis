@@ -17,6 +17,7 @@
   { "name": "min", "scope": { "a": 3 }, "expr": { "min": ["@a", 1, 2] }, "result": 1 },
   { "name": "max", "scope": { "a": 3 }, "expr": { "max": ["@a", 1, 2] }, "result": 3 },
   { "name": "max of a missing value has no value", "scope": {}, "expr": { "max": ["@a", 1] }, "result": null },
+  { "name": "floor, also of negative numbers", "scope": {}, "expr": [{ "floor": 2.9 }, { "floor": -2.1 }, { "floor": "x" }], "result": [2, -3, null] },
   { "name": "round to an integer", "scope": {}, "expr": { "round": 2.5 }, "result": 3 },
   { "name": "round halves up, also negative ones", "scope": {}, "expr": { "round": -2.5 }, "result": -2 },
   { "name": "round to digits", "scope": { "v": 3.14159 }, "expr": { "round": ["@v", 2] }, "result": 3.14 },

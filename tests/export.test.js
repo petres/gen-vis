@@ -117,7 +117,7 @@ describe('exportSvg', () => {
         const vis = await chart({ def: d });
         const html = vis.el.innerHTML;
         expect(html).not.toMatch(/evil\.example/);
-        expect(vis.el.querySelector('.vis-legend-entry').getAttribute('style') ?? '').toBe('');
+        expect(vis.el.querySelector('.vis-legend-entry').getAttribute('style') ?? '').toMatch(/^(--gen-vis-entry-(width|symbol): \d+px;\s*)*$/);
         // the image of data: is drawn on the page, not in the file
         expect(vis.el.querySelectorAll('.vis-legend image')).not.toHaveLength(0);
         const svg = await vis.exportSvg();

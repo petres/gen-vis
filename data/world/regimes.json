@@ -1,0 +1,22 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "regimes.csv",
+    "title": "Almost three of four people live in an autocracy",
+    "subtitle": "share of the world's people by the regime of their country, 1900–2025, in %; the step of 2017 is India, now an electoral autocracy",
+    "source": "V-Dem, Regimes of the World via Our World in Data, CC BY 4.0",
+    "height": 420,
+    "transform": [
+        {"type": "fold", "columns": ["closed autocracy", "electoral autocracy", "electoral democracy", "liberal democracy", "none"], "key": "regime", "value": "people"},
+        {"type": "share", "column": "people", "by": "year", "as": "share"},
+        {"type": "calc", "expr": "@share * 100", "as": "percent"}
+    ],
+    "dims": {
+        "x": {"column": "year", "type": "date", "interval": "year", "format": "%Y"},
+        "y": {"column": "percent", "format": ".0f", "domain": [0, 100], "axis": {"values": [0, 25, 50, 75, 100], "format": "=cat(@y, '%')"}},
+        "regime": {"column": "regime", "categories": {"closed autocracy": "#A63A2A", "electoral autocracy": "#E3A07C", "electoral democracy": "#9BC0E0", "liberal democracy": "#1F5B98", "none": {"name": "no data", "color": "#D9DCE0"}}, "legend": {}}
+    },
+    "marks": [
+        {"type": "bar", "by": "regime", "stack": true, "width": "=@x:step + 0.5"},
+        {"type": "rule", "y": 50, "stroke": "white", "stroke-width": 1.5, "stroke-dasharray": "4 3"}
+    ]
+}

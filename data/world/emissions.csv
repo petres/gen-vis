@@ -1,0 +1,219 @@
+country,region,population,co2
+Qatar,Middle East & North Africa,3048429,33.207
+Bahrain,Middle East & North Africa,1607059,24.481
+Brunei,East Asia & Pacific,462734,23.656
+Kuwait,Middle East & North Africa,4934508,22.578
+Trinidad and Tobago,Latin America,1507778,20.96
+United Arab Emirates,Middle East & North Africa,11027135,20.432
+Saudi Arabia,Middle East & North Africa,33962751,18.572
+Sint Maarten (Dutch part),Latin America,43372,17.591
+Oman,Middle East & North Africa,5281542,16.135
+Australia,East Asia & Pacific,26713206,14.386
+United States,North America,345426566,14.219
+Kazakhstan,Europe & Central Asia,20592574,14.119
+Faroe Islands,Europe & Central Asia,55419,13.822
+Canada,North America,39742429,13.588
+Palau,East Asia & Pacific,17719,13.087
+Russia,Europe & Central Asia,144820421,12.35
+Mongolia,East Asia & Pacific,3475541,12.016
+South Korea,East Asia & Pacific,51717587,11.307
+Taiwan,East Asia & Pacific,23213964,11.304
+Saint Pierre and Miquelon,North America,5652,11.14
+Greenland,Europe & Central Asia,55864,10.853
+Anguilla,Latin America,14623,10.384
+Turkmenistan,Europe & Central Asia,7494494,10.36
+Libya,Middle East & North Africa,7381029,9.811
+Luxembourg,Europe & Central Asia,673042,9.695
+Iceland,Europe & Central Asia,393404,9.346
+Singapore,East Asia & Pacific,5832387,9.209
+Iran,Middle East & North Africa,91567737,9.202
+China,East Asia & Pacific,1419321284,8.737
+New Caledonia,East Asia & Pacific,292655,8.717
+Malaysia,East Asia & Pacific,35557670,8.442
+Curacao,Latin America,185482,8.247
+Aruba,Latin America,108076,8.156
+Turks and Caicos Islands,Latin America,46563,8.034
+Bermuda,North America,64660,7.962
+Japan,East Asia & Pacific,123753041,7.835
+South Africa,Sub-Saharan Africa,64007187,7.285
+Belgium,Europe & Central Asia,11738761,7.284
+Poland,Europe & Central Asia,38539209,7.226
+Czechia,Europe & Central Asia,10735857,7.193
+Antigua and Barbuda,Latin America,93782,6.832
+Germany,Europe & Central Asia,84552234,6.788
+Norway,Europe & Central Asia,5576656,6.629
+Israel,Middle East & North Africa,9387015,6.62
+Serbia,Europe & Central Asia,6736217,6.469
+Netherlands,Europe & Central Asia,18228740,6.316
+Bahamas,Latin America,401282,6.23
+Ireland,Europe & Central Asia,5255016,6.211
+Cook Islands,East Asia & Pacific,13750,6.082
+Bosnia and Herzegovina,Europe & Central Asia,3164256,6.082
+Belarus,Europe & Central Asia,9056696,6.047
+New Zealand,East Asia & Pacific,5213942,6.029
+Austria,Europe & Central Asia,9120815,6.011
+Slovenia,Europe & Central Asia,2118692,5.995
+Estonia,Europe & Central Asia,1360548,5.948
+Bonaire Sint Eustatius and Saba,Latin America,30699,5.67
+Guadeloupe,Latin America,375113,5.588
+Martinique,Latin America,343201,5.545
+Saint Kitts and Nevis,Latin America,46867,5.532
+Andorra,Europe & Central Asia,81955,5.523
+Turkey,Europe & Central Asia,87473800,5.348
+Iraq,Middle East & North Africa,46042015,5.347
+Greece,Europe & Central Asia,10047813,5.346
+Finland,Europe & Central Asia,5617311,5.323
+Cyprus,Europe & Central Asia,1358287,5.253
+Slovakia,Europe & Central Asia,5506759,5.22
+Nauru,East Asia & Pacific,11968,5.082
+Montserrat,Latin America,4414,5.034
+Italy,Europe & Central Asia,59342870,5.03
+Guyana,Latin America,831092,4.849
+Bulgaria,Europe & Central Asia,6757686,4.833
+Seychelles,Sub-Saharan Africa,130436,4.723
+Croatia,Europe & Central Asia,3875325,4.71
+Barbados,Latin America,282476,4.687
+British Virgin Islands,Latin America,39498,4.595
+United Kingdom,Europe & Central Asia,69138185,4.593
+Maldives,South Asia,527801,4.573
+Denmark,Europe & Central Asia,5977417,4.522
+Lithuania,Europe & Central Asia,2859112,4.506
+Spain,Europe & Central Asia,47910533,4.355
+Hong Kong,East Asia & Pacific,7414914,4.349
+Algeria,Middle East & North Africa,46814302,4.333
+Reunion,Sub-Saharan Africa,878595,4.232
+Suriname,Latin America,634438,4.2
+Marshall Islands,East Asia & Pacific,37572,4.148
+Montenegro,Europe & Central Asia,638481,4.147
+Niue,East Asia & Pacific,1841,4.13
+Hungary,Europe & Central Asia,9676135,4.08
+France,Europe & Central Asia,66548532,3.927
+Argentina,Latin America,45696153,3.916
+Azerbaijan,Europe & Central Asia,10336577,3.796
+Sweden,Europe & Central Asia,10606993,3.775
+Chile,Latin America,19764774,3.742
+Thailand,East Asia & Pacific,71668010,3.686
+Equatorial Guinea,Sub-Saharan Africa,1892523,3.632
+Venezuela,Latin America,28405544,3.616
+Mexico,Latin America,130861001,3.603
+Ukraine,Europe & Central Asia,37860221,3.542
+Vietnam,East Asia & Pacific,100987685,3.54
+Mauritius,Sub-Saharan Africa,1271171,3.515
+Switzerland,Europe & Central Asia,8921979,3.512
+North Macedonia,Europe & Central Asia,1823011,3.499
+Portugal,Europe & Central Asia,10425291,3.462
+French Polynesia,East Asia & Pacific,281816,3.453
+Romania,Europe & Central Asia,19015096,3.396
+Latvia,Europe & Central Asia,1871874,3.365
+Uzbekistan,Europe & Central Asia,36361859,3.357
+Botswana,Sub-Saharan Africa,2521145,3.355
+Georgia,Europe & Central Asia,3807668,3.243
+Grenada,Latin America,117218,3.152
+Malta,Middle East & North Africa,539612,3.152
+Laos,East Asia & Pacific,7769823,3.109
+Saint Lucia,Latin America,179751,2.988
+Dominican Republic,Latin America,11427558,2.938
+Lebanon,Middle East & North Africa,5805962,2.877
+Liechtenstein,Europe & Central Asia,39895,2.875
+Jamaica,Latin America,2839182,2.832
+Indonesia,East Asia & Pacific,283487933,2.793
+Panama,Latin America,4515576,2.723
+Wallis and Futuna,East Asia & Pacific,11303,2.691
+Dominica,Latin America,66226,2.628
+Armenia,Europe & Central Asia,2973843,2.577
+Tunisia,Middle East & North Africa,12277103,2.549
+Ecuador,Latin America,18135478,2.544
+Saint Vincent and the Grenadines,Latin America,100630,2.503
+North Korea,East Asia & Pacific,26498832,2.358
+Brazil,Latin America,211998565,2.315
+Jordan,Middle East & North Africa,11552885,2.302
+Bhutan,South Asia,791530,2.287
+Uruguay,Latin America,3386583,2.275
+India,South Asia,1450935785,2.189
+Saint Helena,Sub-Saharan Africa,5262,2.112
+Cuba,Latin America,10979781,2.085
+Bolivia,Latin America,12413318,2.081
+Egypt,Middle East & North Africa,116538256,2.063
+Colombia,Latin America,52886360,2.01
+Belize,Latin America,417077,2.006
+Peru,Latin America,34217850,1.99
+French Guiana,Latin America,308538,1.932
+Moldova,Europe & Central Asia,3034967,1.851
+Fiji,East Asia & Pacific,928800,1.846
+Gabon,Sub-Saharan Africa,2538953,1.833
+Costa Rica,Latin America,5129909,1.827
+Morocco,Middle East & North Africa,38081176,1.801
+Kyrgyzstan,Europe & Central Asia,7186014,1.709
+Albania,Europe & Central Asia,2791756,1.66
+Cambodia,East Asia & Pacific,17638804,1.549
+Philippines,East Asia & Pacific,115843663,1.507
+Tonga,East Asia & Pacific,104192,1.496
+El Salvador,Latin America,6338197,1.465
+Micronesia (country),East Asia & Pacific,113171,1.344
+Macao,East Asia & Pacific,720270,1.323
+Congo,Sub-Saharan Africa,6332969,1.286
+Samoa,East Asia & Pacific,218031,1.255
+Honduras,Latin America,10825704,1.232
+Paraguay,Latin America,6929152,1.23
+Cape Verde,Sub-Saharan Africa,524878,1.202
+Syria,Middle East & North Africa,24672758,1.193
+Tuvalu,East Asia & Pacific,9669,1.179
+Namibia,Sub-Saharan Africa,3030127,1.164
+Guatemala,Latin America,18406366,1.137
+Tajikistan,Europe & Central Asia,10590930,1.09
+Mauritania,Sub-Saharan Africa,5169403,1.008
+Eswatini,Sub-Saharan Africa,1242829,0.949
+Zimbabwe,Sub-Saharan Africa,16634366,0.914
+Nicaragua,Latin America,6916136,0.907
+Vanuatu,East Asia & Pacific,327786,0.847
+Sri Lanka,South Asia,23103561,0.835
+Pakistan,South Asia,251269160,0.826
+Papua New Guinea,East Asia & Pacific,10576509,0.805
+Mayotte,Sub-Saharan Africa,326512,0.778
+Palestine,Middle East & North Africa,5495447,0.757
+Senegal,Sub-Saharan Africa,18501988,0.737
+Ghana,Sub-Saharan Africa,34427417,0.696
+Solomon Islands,East Asia & Pacific,819206,0.691
+Sao Tome and Principe,Sub-Saharan Africa,235548,0.646
+Myanmar,East Asia & Pacific,54500086,0.637
+Comoros,Sub-Saharan Africa,866632,0.637
+Angola,Sub-Saharan Africa,37885854,0.626
+Bangladesh,South Asia,173562366,0.604
+Nigeria,Sub-Saharan Africa,232679482,0.569
+Kiribati,East Asia & Pacific,134521,0.565
+Cote d'Ivoire,Sub-Saharan Africa,31934229,0.539
+Benin,Sub-Saharan Africa,14462721,0.535
+Nepal,South Asia,29651054,0.533
+Djibouti,Middle East & North Africa,1168726,0.524
+Zambia,Sub-Saharan Africa,21314962,0.497
+Yemen,Middle East & North Africa,40583173,0.471
+East Timor,East Asia & Pacific,1400638,0.466
+Kenya,Sub-Saharan Africa,56432946,0.369
+Togo,Sub-Saharan Africa,8406554,0.345
+Lesotho,Sub-Saharan Africa,2337428,0.328
+Gambia,Sub-Saharan Africa,2759999,0.309
+Burkina Faso,Sub-Saharan Africa,23548782,0.308
+Mali,Sub-Saharan Africa,24478597,0.3
+Guinea,Sub-Saharan Africa,14754779,0.299
+Cameroon,Sub-Saharan Africa,29123748,0.295
+Tanzania,Sub-Saharan Africa,68560162,0.274
+Afghanistan,South Asia,42647502,0.252
+Mozambique,Sub-Saharan Africa,34631767,0.248
+Sudan,Sub-Saharan Africa,50448960,0.242
+South Sudan,Sub-Saharan Africa,11943410,0.239
+Eritrea,Sub-Saharan Africa,3535610,0.211
+Sierra Leone,Sub-Saharan Africa,8642029,0.178
+Guinea-Bissau,Sub-Saharan Africa,2201360,0.173
+Liberia,Sub-Saharan Africa,5612813,0.142
+Rwanda,Sub-Saharan Africa,14256573,0.137
+Ethiopia,Sub-Saharan Africa,132059770,0.135
+Uganda,Sub-Saharan Africa,50015091,0.133
+Madagascar,Sub-Saharan Africa,31964960,0.132
+Niger,Sub-Saharan Africa,27032417,0.124
+Chad,Sub-Saharan Africa,20299131,0.123
+Haiti,Latin America,11772562,0.122
+Malawi,Sub-Saharan Africa,21655288,0.084
+Central African Republic,Sub-Saharan Africa,5330691,0.084
+Somalia,Sub-Saharan Africa,19009155,0.068
+Burundi,Sub-Saharan Africa,14047788,0.053
+Democratic Republic of Congo,Sub-Saharan Africa,109276264,0.042

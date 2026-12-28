@@ -370,7 +370,7 @@ export interface Transform {
      */
     column?: string;
     /**
-     * calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".
+     * calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100", "@value > 0" or "@land in ['AT', 'DE']".
      */
     expr?: string | number | boolean | null;
     /**
@@ -1644,7 +1644,7 @@ export interface MarkKeys {
               | 'basisClosed'
           );
     /**
-     * Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.
+     * Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims or their columns and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.
      */
     data?:
         | string

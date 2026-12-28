@@ -881,7 +881,8 @@ The shorthands of a dim are parts of its scale and its axis:
 
 - `format`: the d3 format of the values (a time format of dates), the one
   of the axis and of the hover (and of `@y:formatted`) which have none of
-  their own; also an expression of the value, the name of the dim, e.g.
+  their own, also of a dim on its scale (`"scale": {"of": "y"}`, e.g. a second
+  column of the same axis) without one; also an expression of the value, the name of the dim, e.g.
   `"=format(@y / 1000, ',.0f')"` of values in thousands (the labels of the
   axis, `@y:formatted` and the hover) or `"=cat(format(@y, ',.1f'), ' %')"`
   (`axis.format`, `hover.format` and `legend.format` the same).
@@ -1232,7 +1233,9 @@ formats, e.g. `"%K. Halbjahr %Y"`, d3's `%q` the quarter.
   a level, a `font-size` replaces the one of the styles. A `max-width`
   (pixels) cuts a label with an ellipsis, the full text is its title (the
   tooltip of the browser), or wraps it into lines with `"text-overflow":
-  "wrap"`, of the `line-height` in em (1.2 by default).
+  "wrap"`, of the `line-height` in em (1.2 by default). Names of categories
+  of a vertical axis which need more than half of the chart are cut in the
+  same way, without a `max-width`, if the margin is measured.
   `"between"` of a cartesian axis of the periods of dates (`interval`):
   the label of a tick in the middle of its period (`true`) or at its start
   (`false`). The periods of bars (the dim of the position of `bar` marks)
@@ -2056,7 +2059,8 @@ Examples `data/energy/electricity/generation-hourly-inside.json`,
 `-radial.json` (polar) and `-overlap.json` (areas which are not stacked).
 
 A text at a value of the vertical axis, at the end of the horizontal one,
-of rows of the mark (`data`):
+of rows of the mark (`data`), with the names of the dims or of their
+columns, e.g. `y` or the `value` of `"y": "value"` (and others, e.g. `label`):
 
 ```json
 { "marks": { "type": "text", "data": [{ "y": "@target", "label": "Ziel" }], "x": "@x:scaled:max", "dy": -4, "text": "@label", "props": { "text-anchor": "end" } } }
@@ -2650,9 +2654,9 @@ of a scatter plot above its x and y.
   `{y}` (the formatted value) and `{y.value}` (the value), `{x}` (the
   position, also without a cell, e.g. the start of the class of a bar of a
   histogram, `"title": "{x} bis unter {hi} kg"` with a dim `hi` of the end
-  of the class; a dim they name is in the hover without a cell, a row
-  without its value has an empty text). Both have the
-  globals, the title also the names of the nearest row (or the first one),
+  of the class; a dim or a column of the data they name, e.g. `{city}`, is in the
+  hover without a cell, a row without its value has an empty text). Both have the
+  globals (of a dim and a global of the same name the dim, `{globals.year}` is the global), the title also the names of the nearest row (or the first one),
   e.g. the definition of a category of the position, `{definition}` of a
   dim `definition` with a hover and props, the values are text, e.g. `<` of
   the data is shown as it is:
@@ -3348,8 +3352,9 @@ The operators and their string syntax:
 | Operator | String syntax | Value |
 |----------|---------------|-------|
 | `+`, `-`, `*`, `/` | `a + b`, `a - b`, `-a`, `a * b`, `a / b` | the sum, the difference (of one argument its negation), the product, the quotient; no value if a value is no number (also a text of the data which is no decimal number) or of a division by 0 |
-| `min`, `max`, `round` | `min(a, b)`, `max(a, b)`, `round(a, digits)` | the least, the largest value, the value rounded to digits (0 by default), halves up |
+| `min`, `max`, `round`, `floor` | `min(a, b)`, `max(a, b)`, `round(a, digits)`, `floor(a)` | the least, the largest value, the value rounded to digits (0 by default), halves up, or down to a whole number, e.g. `floor(@year / 10) * 10` of a decade |
 | `==`, `!=` | `a == b`, `a != b` | the same values: numbers and texts of numbers by their value, as `<`, e.g. `2024`, `"2024"` and `"2024.0"` of a column, others as texts, missing values are the same, e.g. `null` and `""`; more values are a chain, e.g. `@a == @b == @c` (all the same) |
+| `in` | `@land in ['AT', 'DE']`, `@land not in ['AT', 'DE']` | one of the values of a list, or none of them, compared as `==` |
 | `<`, `<=`, `>`, `>=` | `a < b`, `0 < @x < 10`, `20 <= @x < 50` | numbers by their value, otherwise texts, false of a missing value, also of `""`; more values are a chain as in mathematics, also of different ones: `20 <= @x < 50` is `20 <= @x and @x < 50`; `==` and `!=` chain only with themselves, `@a == @b < 3` is an error, write `(@a == @b) < 3` |
 | `and`, `or`, `not` | `a and b`, `a or b`, `not a` | the first false value, the first true value (e.g. a default `@color or 'black'`), the negation |
 | `if` | `c ? a : b`, `if(c, a, c2, b, d)` | the value of the first true condition, otherwise the last one |

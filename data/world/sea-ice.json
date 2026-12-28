@@ -1,0 +1,21 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "sea-ice.parquet",
+    "title": "Every summer since 2007 left less Arctic sea ice than any before",
+    "subtitle": "extent of the sea ice of the Arctic on every day since 1979, in million km², a line per year",
+    "source": "NSIDC Sea Ice Index, version 4",
+    "height": 460,
+    "transform": [{"type": "align", "column": "date", "as": "day"}],
+    "dims": {
+        "x": {"column": "day", "type": "date", "format": "%-d %B", "axis": {"format": "%b"}},
+        "y": {"column": "extent", "format": ".2f", "domain": [0, 17], "grid": true, "axis": {"format": "d"}},
+        "year": {"column": "year", "legend": false},
+        "color": {"column": "year", "type": "numeric", "domain": [1979, 2026], "legend": {"format": "d", "values": [1980, 1990, 2000, 2010, 2020]}, "name": "Year", "scale": {"type": "linear", "range": ["#BFD6EA", "#123A63"]}, "hover": false}
+    },
+    "hover": {"mode": "point", "title": "{x} {year}", "columns": ["y"]},
+    "marks": [
+        {"type": "line", "by": "year", "stroke": "color", "stroke-width": 1, "highlight": {"stroke": "#C3423F", "stroke-width": 2.5}},
+        {"type": "line", "by": "year", "filter": "@year == 2012", "stroke": "#C3423F", "stroke-width": 2.2},
+        {"type": "text", "data": [{"day": "2020-09-17", "extent": 3.34, "note": "2012: 3.3, the least so far"}], "x": "day", "y": "extent", "text": "@note", "dy": 18, "props": {"text-anchor": "middle"}, "font-size": 12, "font-weight": 600, "fill": "#A8322D"}
+    ]
+}

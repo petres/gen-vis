@@ -18,7 +18,7 @@ import { isOperator, operators, refNames } from "@/utils/expr";
 import { isExpressionText, parseExpression } from "@/utils/expr-parse";
 import { categoricalScales, defaultScaleType, dimPartExpected, dimParts, facetBy, hasCategories, isCategorical, resolveType, scaleTypeOf } from "@/utils/normalize";
 import { forms } from "@/utils/compile";
-import { absent, attributeNames, columnNames, continuous, continuous as continuousType, convert, inferTypes, keptRows, parsedDate, rowTypes, toDate } from "@/utils/data";
+import { absent, attributeNames, columnNames, continuous, continuous as continuousType, convert, filterRows, inferTypes, keptRows, parsedDate, prepareData, rowTypes, toDate } from "@/utils/data";
 import { numberSpecifier, thousandsNumber, thousandsOf, wholeNumber } from "@/utils/formats";
 import { versionError, languageError, schemaMajor } from "@/utils/version";
 import { authoredPath, byMessage, byProblems, dimScaleKeys, isContinuous, isFilterText, markKeys, positionChannels, typeOf } from "@/utils/language";
@@ -31,7 +31,7 @@ import { ownKeys } from "@/marks/keys";
 import { similar, pixelsOf } from "@/utils/warn";
 import { quoted, say, suggest } from "@/utils/messages";
 import { parentsOf } from "@/utils/load";
-import { mergeAll } from "@/utils/def";
+import { defaultColors, mergeAll } from "@/utils/def";
 import { geoProjection, height as defaultHeight, insetShare, isInset as placed } from "@/schema/defaults";
 
 // the check which runs by itself on a local page after the draw (`check`
@@ -101,7 +101,7 @@ const checkProp = (value, path, warn, names = null) => {
         return checkProp(value['@scale'][1], path, warn, names);
     if (!isOperator(value)) {
         const keys = Object.keys(value);
-        const close = keys.length == 1 ? similar(keys[0], operators.filter(o => /^[a-z]/.test(o))) : undefined;
+        const close = keys.length == 1 && keys[0] != 'color' ? similar(keys[0], operators.filter(o => /^[a-z]/.test(o))) : undefined;
         if (close !== undefined)
             warn(`${path}.${keys[0]}`, `a nested prop, not an expression, did you mean "=${close}(…)"?`);
         return Object.entries(value).forEach(([k, v]) => checkProp(v, `${path}.${k}`, warn, names));
@@ -338,6 +338,7 @@ const synonyms = [
     ['dim', ['field'], `, the column of the data of a dim is 'column', e.g. { "column": "value" }`],
     ['transform', ['field'], `, the column of a transform is 'column'`],
     ['control', ['label'], `, the label of a control is 'name'`],
+    ['hover', ['format'], `, the format of the hover is the one of a dim, e.g. "dims": { "y": { "hover": { "format": ".1f" } } }`],
 ];
 const synonymOf = (node, k) => synonyms.find(([part, keys]) => keys.includes(k) && resolveNode(schema.definitions[part]) === node)?.[2];
 
@@ -373,7 +374,8 @@ const schemaWarnings = (v, node, path = '', key = 'value', out = []) => {
         return branch === undefined ? out : schemaWarnings(v, branch, path, key, out);
     }
     if (node.type && !typeFits(v, node.type))
-        return at(`expected ${describe(node)}`);
+        // (a list of the keys of the categories, e.g. ["Wien", "Tirol"])
+        return at(`expected ${describe(node)}${key == 'categories' && Array.isArray(v) ? `, e.g. { ${JSON.stringify(String(v[0] ?? 'Wien'))}: {} }, a list of keys is the 'order' of a dim` : ''}`);
     if (node.enum && !node.enum.includes(v))
         return at(`unknown ${key} ${show(v)}${choices(v, node.enum)}`);
     if (('const' in node && node.const !== v) || (node.pattern && !matches(v, node.pattern)))
@@ -1007,10 +1009,12 @@ const checkLinePositions = ({ dims, warn, written }, i, path, props) => {
 // formatted), the props of its categories and the globals are the same for all
 const pathTypes = ['cartesian:line', 'cartesian:area', 'polar:line', 'polar:area'];
 const checkPathProps = ({ dims, warn, written }, i, path, props, by, known) => {
+    // (also another dim of the column of one of them)
+    const same = m => by.includes(m) || dims[m].column !== undefined && by.some(c => dims[c]?.column === dims[m].column);
     const varies = name => {
         const { dim: m, field: k } = refParts(name);
         return known.has(name) && (name == 'row:index' ? !Object.hasOwn(dims, 'row')
-            : Object.hasOwn(dims, m) && !(by.includes(m) && (k == '' || k == 'formatted')) && !ofScale(k));
+            : Object.hasOwn(dims, m) && !(same(m) && ['', 'formatted', 'scaled'].includes(k)) && !ofScale(k));
     };
     Object.entries(props).filter(([k]) => k != 'd').forEach(([k, v]) => {
         const name = refNames(v).find(n => typeof n == 'string' && varies(n));
@@ -1368,6 +1372,25 @@ const checkTexts = ({ def, dims, globals, warn, marks, authored }) => {
     // the texts of the marks as written, e.g. "in {unit}", also the texts
     // of an expression, e.g. "=cat(@y, ' {unit}')" (see templatedTexts of utils/language.js)
     markList(authored ?? {}).forEach(([m, path]) => exprTexts(m?.text).forEach(t => checkText(t, `${path}.text`)));
+};
+
+// a column of the name of a global: in the attributes of a mark the global
+// is read (see "Names" of docs/definition.md), so its comparison with
+// itself, e.g. "=@geo == @globals.geo", is the same for all rows; of the
+// definition as written, the globals of the engine's form are filled in
+const checkShadowed = ({ columns, dims, globals, warn, asWritten }) => {
+    if (!columns || !isObject(asWritten))
+        return;
+    markList(asWritten).filter(([m]) => isObject(m)).forEach(([m, path]) => [['', m], ['.props', m.props]].filter(([, p]) => isObject(p)).forEach(([at, p]) =>
+        Object.entries(p).filter(([k, v]) => k != 'filter' && typeof v == 'string' && isExpressionText(v)).forEach(([k, v]) => {
+            const names = refNames(v);
+            const n = names.find(r => typeof r == 'string' && globals.has(r) && !Object.hasOwn(dims, r) && columns.has(r) && names.includes(`globals.${r}`));
+            if (n === undefined)
+                return;
+            const dim = Object.keys(dims).find(c => dims[c].column === n);
+            warn(`${path}${at}.${k}`, `'@${n}' is the global here, as '@globals.${n}', not the column '${n}': the value is the same for all rows; `
+                + (dim !== undefined ? `the dim of the column is '@${dim}'` : `a dim reads the column, e.g. "dims": { "${n}": "${n}" }`));
+        })));
 };
 
 // the options: the locale and the sizes
@@ -1800,6 +1823,51 @@ const columnValuesOf = ({ def, rows }, column) => {
 const isNumberText = v => typeof v == 'number' || (typeof v == 'string' && v.trim() != '' && Number.isFinite(Number(v)));
 // a column of numbers of the rows, e.g. "gdp", the example of a value
 const numberColumn = (rows, but) => Object.keys(rows[0] ?? {}).find(k => k != but && isNumberText(rows[0][k]) && !/^(year|jahr|date|datum)$/i.test(k));
+// the categories of the data are the ones of all rows (their colors stay the
+// same with any filter): of a filter which is always the same (a transform
+// `filter`, the one of the definition without a global) most of them can be
+// of no row, e.g. 12 of 231 countries, which are all in the legend and
+// share the colors of the scheme
+// (the numbers of the colors of the schemes of categories of d3, which are not loaded here)
+const schemeSizes = { accent: 8, category10: 10, dark2: 8, observable10: 10, paired: 12, pastel1: 9, pastel2: 8, set1: 9, set2: 8, set3: 12, tableau10: 10 };
+const lowerFirst = s => String(s).charAt(0).toLowerCase() + String(s).slice(1);
+const checkLeftOut = ctx => {
+    const { def, dims, rows, warn, authored } = ctx;
+    const columns = transformed.get(def);
+    const named = Object.entries(dims).filter(([, m]) => m.fromData && m.type == 'categorical' && columnOf(ctx, m) !== undefined && !columns?.rows);
+    const fixed = f => f !== undefined && f !== null && typeof f != 'boolean' && !(isObject(f) && !isOperator(f) ? refNames(Object.values(f)) : refNames(f)).map(r => String(r).replace(/^globals\./, '')).some(r => ctx.globals.has(r) && !Object.hasOwn(dims, r));
+    const filtered = fixed(def.filter);
+    if (!columns || named.length == 0 || !filtered && !columns.kept)
+        return;
+    let left;
+    try {
+        const kept = keptRows(prepareData(rows, def, columns), columns);
+        left = filtered ? filterRows(kept, def.filter, dims, def.globals ?? {}, { columns }) : kept;
+    } catch {
+        // a filter the draw refuses, its message is another one
+        return;
+    }
+    named.forEach(([n, m]) => {
+        const all = [...new Set([...Object.keys(m.categories ?? {}), ...columnValuesOf(ctx, columnOf(ctx, m)).filter(v => !missing(v)).map(String)])];
+        const shown = new Set(left.map(r => r[n]).filter(v => !missing(v)).map(String));
+        const none = all.length - shown.size;
+        if (shown.size == 0 || none < 5 || none < shown.size/2)
+            return;
+        const legend = isObject(m.legend) && m.legend.onlyData !== true;
+        const given = [m.common, ...Object.values(m.categories ?? {})].some(c => c?.color !== undefined || typeof c == 'string');
+        const size = m.scheme ? d3.ownColors(m.scheme, all.length)?.length ?? schemeSizes[lowerFirst(m.scheme)] : given ? undefined : defaultColors.length;
+        const used = [...shown].map(k => all.indexOf(k) % size);
+        const twice = size !== undefined && shown.size <= size && drawsColor(ctx, n) && new Set(used).size < used.length;
+        const of = `the categories are the ${all.length} of all rows of the column '${columnOf(ctx, m)}', the filter keeps ${shown.size} of them`;
+        if (legend)
+            warn(`dims.${n}.legend`, `${of}, the legend has all: "onlyData": true has only the ones of the rows which are left`);
+        if (twice)
+            warn(`dims.${n}`, `${of}, some of these share a color of the ${size} of the scheme, e.g. ${list([...shown].filter((k, i) => used.indexOf(used[i]) != used.lastIndexOf(used[i])).filter((k, i, a) => all.indexOf(k) % size == all.indexOf(a[0]) % size).slice(0, 2))}: `
+                + `listed in "categories" they come first, e.g. { ${JSON.stringify([...shown][0])}: {}, … }, and have the first colors`);
+    });
+};
+// a mark draws in the colors of the categories of the dim
+const drawsColor = (ctx, n) => ctx.marks.some(([, p]) => [p.by ?? []].flat().includes(n) && ['fill', 'stroke'].some(k => refNames(p.props?.[k]).includes('color') || p.props?.[k] === undefined));
 const checkUnseen = ctx => {
     const { def, dims, rows, warn, written, authored } = ctx;
     const known = Array.isArray(rows) && rows.length > 0;
@@ -1812,7 +1880,8 @@ const checkUnseen = ctx => {
             [['x0', 'x1'], ['x1', 'x0']].filter(([a, b]) => d[a] !== undefined && d[b] === undefined && !(a == 'x1' && d.x !== undefined)).forEach(([a, b]) =>
                 warn(`${path}.${a}`, `the stairs of ${withArticle(kind)} run from 'x0' to 'x1', without '${b}' it draws nothing; the points of ${withArticle(kind)} are "x"`));
         // a line along the categories of the dim of its groups: each line is at one of them
-        if (d && ['cartesian:line', 'cartesian:area'].includes(p.type) && known) {
+        // (not of its rows in the order of the rows, e.g. the line between the two points of a category)
+        if (d && ['cartesian:line', 'cartesian:area'].includes(p.type) && known && p.order != 'rows') {
             const [x, y] = ['x', 'y'].map(k => scaledDim(d[k]));
             const along = p.order == 'y' || (p.order != 'x' && dims[y]?.type == 'categorical' && dims[x]?.type != 'categorical') ? y : null;
             const column = columnOf(ctx, dims[along]);
@@ -1838,6 +1907,8 @@ const checkUnseen = ctx => {
                             + (transformed.get(def)?.has(column) ? `a value for them of the transform which makes the column draws them, e.g. 'no' instead of null` : 'a value for them in the data draws them'));
                 });
     });
+    if (known)
+        checkLeftOut(ctx);
     // a fixed domain of a position of numbers with values outside of it: their
     // marks are drawn over the axes and the margins, unless they clip (E11)
     if (known && def.filter === undefined && !ctx.marks.some(([, p]) => p.clip || p.filter !== undefined || p.stack))
@@ -1985,7 +2056,7 @@ const checkDef = (def, normalized, rows, extra = {}) => {
     const tell = (path, id, ...args) => warnings.push([path, say(id, ...args), id]);
     const refuse = (path, id, ...args) => error(path, say(id, ...args), id);
     const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, tell, refuse, error, ...extra };
-    [checkDims, checkMarks, checkMarkDomains, checkStacks, checkGeo, checkFilters, checkControls, checkFacets, checkTexts, checkOptions, checkTransforms, checkData,
+    [checkDims, checkMarks, checkMarkDomains, checkStacks, checkGeo, checkFilters, checkControls, checkFacets, checkTexts, checkShadowed, checkOptions, checkTransforms, checkData,
         checkUnseen].forEach(check => check(ctx));
     return warnings;
 };

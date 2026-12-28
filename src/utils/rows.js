@@ -77,7 +77,8 @@ const keptMarkRows = (store, mark, facet) => {
 
 /**
  * The rows of a mark in a facet: the rows of the facet or the ones of the
- * `data` of the mark, e.g. events. These have the names of the dims and
+ * `data` of the mark, e.g. events. These have the names of the dims (or of
+ * their columns, e.g. `extent` of a dim y of this column) and
  * others, e.g. a `label`, the values of the dims are converted as the
  * ones of the data, e.g. dates, the values of rows of the definition are
  * props of the facet, e.g. references to globals. A row with a value of the
@@ -101,12 +102,17 @@ const markRows = (store, mark, facet) => {
     // have their keys, so the elements are the ones of the draw before, see
     // ownRows
     const before = ownRows(mark, facet.key);
+    // the dims of the columns, a name of a dim is the one of the dim (or of
+    // others of its column, e.g. `at` of a text on x and of a rule on y)
+    const byColumn = Object.entries(dims).filter(([n, m]) => typeof m.column == 'string' && n != m.column
+        && (!Object.hasOwn(dims, m.column) || dims[m.column].column === m.column));
     const rows = mark.data
         .map((r, i) => {
             const row = Object.fromEntries(Object.entries(r).map(([k, v]) => {
                 const value = inline ? evaluate(v, facet.scope) : v;
                 return [k, Object.hasOwn(dims, k) ? convertValue(dims[k], value) : value];
             }));
+            byColumn.filter(([n, m]) => !Object.hasOwn(r, n) && Object.hasOwn(r, m.column)).forEach(([n, m]) => row[n] = convertValue(m, row[m.column]));
             return before[i] = !before[i] ? row : sameRow(before[i], row) ? before[i] : replaceRow(before[i], row);
         })
         .filter(r => facet.key === undefined || (facet.cell ? inCell(store.def, facet.cell, r)

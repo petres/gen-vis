@@ -183,10 +183,12 @@ const createLegend = (vis, legend) => {
             const name = store.text(filled.name);
             setText(span, name);
             // (a style or a class of its own may give it another font)
-            names.push([span, name, ['style', 'class'].some(k => filled[k] !== null && filled[k] !== undefined && filled[k] !== '')]);
+            names.push([span, name, ['style', 'class'].some(k => filled[k] !== null && filled[k] !== undefined && filled[k] !== ''),
+                div, svg ? Number(svg.getAttribute('width')) + 5 : 0]);
         });
         // as wide as the bold name of the highlight, so no entry moves, see
-        // styles.css; the font of the names is the one of the legend, of an
+        // styles.css, at most as a legend above or below the plot: a longer name
+        // has its lines beside the symbol (`room`, its width and margin), not below it; the font of the names is the one of the legend, of an
         // entry of a style or a class of its own its own one, all read after
         // the writes of the entries (a read between them is a style
         // recalculation per entry, also per frame of a slider)
@@ -197,9 +199,11 @@ const createLegend = (vis, legend) => {
         const plain = names.find(([, , own]) => !own);
         const shared = plain ? fontOf(plain[0]) : null;
         const fonts = names.map(([span, , own]) => own ? fontOf(span) : shared);
-        names.forEach(([span, name], i) => {
-            if (fonts[i])
-                span.style.minWidth = `${Math.ceil(textWidth(name, fonts[i]))}px`;
+        names.forEach(([, name, , div, room], i) => {
+            if (!fonts[i])
+                return;
+            div.style.setProperty('--gen-vis-entry-width', `${Math.ceil(textWidth(name, fonts[i])) + room}px`);
+            div.style.setProperty('--gen-vis-entry-symbol', `${room}px`);
         });
     };
 

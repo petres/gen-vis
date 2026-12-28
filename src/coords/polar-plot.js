@@ -232,7 +232,7 @@ const axes = ctx => {
         const s = ctx.scales[n];
         // the length of a radial axis, of an angular one the arc at the outer radius
         const span = Math.abs(s.range()[1] - s.range()[0]);
-        const ticks = tickCount(i, ctx.scope, i.position == 'angular' ? span*radiusRange(ctx)[1] : span);
+        const ticks = tickCount(i, ctx.scope, i.position == 'angular' ? span*radiusRange(ctx)[1] : span, s);
         const format = tickFormat(store, n, s, ticks) ?? (v => v);
         // the props of the labels, also their texts, as the ones of cartesian
         // axes, see labelProps

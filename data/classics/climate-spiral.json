@@ -1,0 +1,22 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "climate-spiral.csv",
+    "title": "The climate spiral",
+    "subtitle": "global temperature of every month since 1880, difference to the mean of 1951–1980 in °C, up to {year}",
+    "source": "NASA GISTEMP v4; after Ed Hawkins (2016)",
+    "coord": "polar",
+    "height": "=min(@totalWidth, 520)",
+    "globals": {"year": "2026"},
+    "controls": [{"type": "slider", "global": "year", "name": "Up to", "values": {"column": "year"}, "inImage": false}],
+    "filter": "@year <= @globals.year",
+    "dims": {
+        "x": {"column": "at", "domain": [0, 12], "axis": {"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "format": "=match(@x, {'0': 'Jan', '1': 'Feb', '2': 'Mar', '3': 'Apr', '4': 'May', '5': 'Jun', '6': 'Jul', '7': 'Aug', '8': 'Sep', '9': 'Oct', '10': 'Nov', '11': 'Dec'})"}, "hover": false},
+        "y": {"column": "t", "name": "Difference, °C", "format": "+.2f", "domain": [-1.5, 1.8], "grid": true, "axis": {"values": [0, 1], "format": "=@y == 0 ? '0 °C' : '+1 °C'"}},
+        "color": {"column": "year", "type": "numeric", "domain": [1880, 1950, 1990, 2026], "legend": {"format": "d", "values": [1880, 1950, 1990, 2026]}, "name": "Year", "scale": {"type": "linear", "range": ["#2F5F9E", "#A9BBCF", "#E39A78", "#A3201F"]}, "hover": false},
+        "year": {"column": "year", "fromData": false}
+    },
+    "hover": {"mode": "point", "title": "{when}", "columns": ["y"]},
+    "marks": [
+        {"type": "line", "by": "year", "stroke": "color", "stroke-width": 1.2, "highlight": {"stroke-width": 3}}
+    ]
+}

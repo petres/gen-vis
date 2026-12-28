@@ -41,6 +41,10 @@ const columnDims = new WeakSet();
 // the dims of the axes made of a dim of the definition, by the name of that one,
 // e.g. y of "y": "value" of a dim value and none y, see ownAxisDim
 const axisOf = new WeakMap();
+// the dims of columns (or of the definition without a scale) placed on the scale
+// of an axis by a channel, by that axis, and of these the copies for the other
+// axis, e.g. of a column "at" which is y of a rule and x of a text
+const placedOn = new WeakMap();
 // whether a dim of the definition used by the channel of an axis without a dim
 // is the one of the axis: it has no scale or axis which place it elsewhere and
 // its scale is none of colors
@@ -98,8 +102,19 @@ const channelOf = (mark, channel, dims, axis = positionChannels[channel], implic
         const d = dims[v];
         if (axis && v != axis && Object.hasOwn(dims, axis) && !['x', 'y'].includes(v) && isObject(d) && !isCategorical(d)) {
             if (!isObject(d.axis)) {
-                if (d.scale === undefined)
+                if (d.scale === undefined) {
                     d.scale = { of: axis };
+                    placedOn.set(d, axis);
+                } else if (placedOn.has(d) && placedOn.get(d) != axis) {
+                    // on the scale of another axis already: a dim of its own
+                    const other = `${v}_${axis}`;
+                    if (!Object.hasOwn(dims, other)) {
+                        dims[other] = { ...d, name: d.name ?? v, scale: { of: axis } };
+                        placedOn.set(dims[other], axis);
+                    }
+                    if (placedOn.get(dims[other]) == axis)
+                        return { dim: other, value: ref(other) };
+                }
             } else if (cartesian && d.axis.position === undefined && (d.scale === undefined || (isObject(d.scale) && d.scale.of === undefined && d.scale.orientation === undefined)))
                 d.axis = { ...d.axis, position: axis == 'x' ? 'top' : 'right' };
         }
@@ -473,6 +488,10 @@ const contextOf = (raw, i, { dims, stacks, used, implicit: implicitDims, bases, 
                 props[k] = ref(v);
         }
     });
+    // a line of a category without a color is drawn in the one of the text, as
+    // by default (see marks/defaults.js), without a stroke it is not seen
+    if (['line', 'rule'].includes(kind) && props.stroke === '@color')
+        props.stroke = { or: ['@color', 'currentColor'] };
     sizeChannels.forEach(k => {
         const v = props[k];
         if (typeof v == 'string' && Object.hasOwn(dims, v) && isObject(dims[v]) && !isCategorical(dims[v])) {

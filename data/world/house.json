@@ -1,0 +1,28 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "house.parquet",
+    "title": "The US House has lost its middle",
+    "subtitle": "every member of the House of Representatives since 1947, from liberal to conservative by their votes (DW-NOMINATE); the lines are the means of the parties",
+    "source": "Voteview (Lewis, Poole, Rosenthal et al.)",
+    "height": 640,
+    "transform": [
+        {"type": "mean", "column": "x", "by": ["year", "party"], "as": "mean"},
+        {"type": "random", "range": [-0.75, 0.75], "as": "shift"},
+        {"type": "calc", "expr": "@year + @shift", "as": "place"}
+    ],
+    "dims": {
+        "x": {"column": "x", "name": "Position", "format": "+.2f", "domain": [-0.9, 0.9], "axis": {"values": [-0.8, -0.4, 0, 0.4, 0.8], "format": "=match(@x, {'-0.8': '← liberal', '0': 'middle', '0.8': 'conservative →'}, '')"}},
+        "y": {"column": "place", "domain": [1946, 2026], "reverse": true, "axis": {"format": "d", "values": [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020]}, "hover": false},
+        "party": {"column": "party", "categories": {"Democrats": "#2F6DB5", "Republicans": "#C3423F", "Other": "#8A8F98"}, "legend": {}},
+        "year": "year",
+        "state": {"column": "state", "name": "State"}
+    },
+    "hover": {"mode": "point", "title": "{name}, {year}", "columns": ["x", "party", "state"]},
+    "marks": [
+        {"type": "point", "by": "party", "r": 1.3, "fill-opacity": 0.45, "clip": true, "highlight": {"r": 5, "fill-opacity": 1, "stroke": "white", "stroke-width": 1.5}},
+        {"type": "line", "by": "party", "filter": "@party != 'Other'", "x": "mean", "y": "year", "order": "y", "stroke": "white", "stroke-width": 5, "stroke-opacity": 0.8},
+        {"type": "line", "by": "party", "filter": "@party != 'Other'", "x": "mean", "y": "year", "order": "y", "stroke": "=match(@party, {Democrats: '#174A85', Republicans: '#8E211D'})", "stroke-width": 2.5},
+        {"type": "rule", "data": [{"from": -0.05, "to": 0.1, "at": 2002}], "x0": "from", "x1": "to", "y": "at", "stroke": "#1F2328", "stroke-width": 1.5},
+        {"type": "text", "data": [{"at": 0.025, "row": 1999.3, "note": "no overlap since 2003"}], "x": "at", "y": "row", "text": "@note", "props": {"text-anchor": "middle"}, "font-size": 12, "font-weight": 600, "halo": 4}
+    ]
+}

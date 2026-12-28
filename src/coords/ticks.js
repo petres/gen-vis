@@ -1,4 +1,4 @@
-export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, shownLabels, dateLevel, axisLabels, axisDefaultsOf };
+export { tickValues, tickFormat, tickCount, labelProps, domainProps, tickMarks, shownLabels, logOrder, dateLevel, axisLabels, axisDefaultsOf };
 
 import * as d3 from "@/utils/d3";
 import { formatOf } from "@/utils/def";
@@ -18,7 +18,7 @@ const inRange = (scale, v) => {
     return p >= a - 0.5 && p <= b + 0.5;
 };
 
-// the least distance of the ticks of a vertical axis by default, in pixels
+// the least distance of the ticks of a vertical and of a radial axis by default, in pixels
 // (labels of 12 pixels)
 const minSpacing = 18;
 
@@ -27,12 +27,23 @@ const minSpacing = 18;
 // without them (and without `values`) the ones of d3 (10), of a vertical
 // axis of the `scale` fewer if they are less than minSpacing apart, e.g. of
 // small facets, whose labels overlapped (labels which overlap are left
-// out, see shownLabels)
+// out, see shownLabels); of a log scale, whose ticks between the powers are
+// mostly without a label, less than minLogSpacing, then the powers alone (the
+// count of d3 is the number of its powers, fewer left only one, e.g. 1 of 0.05 to 45)
+const minLogSpacing = 5;
 const tickCount = (axis, scope, length, scale) => {
     // null is no number, e.g. of a parent, so the one of tickSpacing
     const ticks = evaluate(axis.ticks, scope) ?? undefined;
-    if (ticks === undefined && !axis.tickSpacing && scale?.ticks && axis.values === undefined && (axis.position == 'left' || axis.position == 'right')) {
+    if (ticks === undefined && !axis.tickSpacing && scale?.ticks && axis.values === undefined && ['left', 'right', 'radial'].includes(axis.position)) {
         let count = 10;
+        if (scale.base) {
+            if ((scale.ticks(count).length - 1)*minLogSpacing <= length)
+                return undefined;
+            const [a, b] = scale.domain().map(v => Math.log(Math.abs(v))/Math.log(scale.base()));
+            const powers = Math.abs(b - a);
+            if (scale.ticks(powers).length > 1 && powers*minSpacing <= length)
+                return powers;
+        }
         while (count > 2 && (scale.ticks(count).length - 1)*minSpacing > length)
             count--;
         return count == 10 ? undefined : count;
@@ -143,8 +154,9 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
  * of horizontal bars in a low chart (also months, whose ticks are nearly
  * evenly spaced, so the labels keep their rhythm); of unevenly spaced ones
  * (a log or a symlog scale, compressed at one end) each label which is apart
- * from the ones kept, the first and the last one first, then the ones of
- * `keep` (indices, e.g. of the tick of 0), then the others in their order;
+ * from the ones kept, the ones of `first` (indices, e.g. of the powers of
+ * a log scale, by default the first and the last one), then the ones of
+ * `keep` (e.g. of the tick of 0), then the others in their order;
  * `positions` are the ones of the labels along the axis (of their ticks),
  * `texts` their texts, empty ones take no place, `font(i)` the one of the
  * label i, measured in it, `height(i)` its font size. Two labels
@@ -160,7 +172,7 @@ const tickMarks = (ctx, axis, defaults) => axis.tickMarks === false || (axis.tic
  * which overlaps are apart). `level(i)` is the unit of the label i of a time
  * (see dateLevel), a year above a month above a day.
  */
-const shownLabels = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = texts.length > 2 ? 4 : 1, across = 0, keep = [], level = null } = {}) => {
+const shownLabels = (texts, positions, font, { height = () => 12, vertical = false, rotate = 0, gap = texts.length > 2 ? 4 : 1, across = 0, first = null, keep = [], level = null } = {}) => {
     const n = texts.length;
     if (n < 2)
         return texts.map(() => true);
@@ -219,12 +231,24 @@ const shownLabels = (texts, positions, font, { height = () => 12, vertical = fal
     }
     const all = texts.map((_, i) => i).filter(i => labelled[i]);
     const kept = [];
-    new Set([all[0], all.at(-1), ...keep.filter(i => labelled[i]), ...all]).forEach(i => {
-        if (i !== undefined && kept.every(j => apart(i, j)))
+    new Set([...first ?? [all[0], all.at(-1)], ...keep, ...all].filter(i => labelled[i])).forEach(i => {
+        if (kept.every(j => apart(i, j)))
             kept.push(i);
     });
     const shown = new Set(kept);
     return texts.map((_, i) => shown.has(i));
+};
+
+// the ticks of a log scale by their labels which stay first if not all fit
+// (their indices): the powers of its base, then of 10 twice and five times
+// one, e.g. 1,000, 10,000, 2,000, 5,000, not 700, 4,000 and 20,000; null of others
+const logOrder = (scale, values) => {
+    if (!scale.base)
+        return null;
+    const base = scale.base();
+    const isPower = v => (p => Math.abs(p - Math.round(p)) < 1e-9)(Math.log(Math.abs(v))/Math.log(base));
+    const by = test => values.flatMap((v, i) => test(v) ? [i] : []);
+    return [...by(isPower), ...base == 10 ? by(v => isPower(v/2) || isPower(v/5)) : []];
 };
 
 // the unit a time starts: 3 a year, 2 a month, 1 a day, 0 none of them

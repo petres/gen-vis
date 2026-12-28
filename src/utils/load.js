@@ -642,7 +642,7 @@ const missingColumns = (authored, globals, rows, columns, markTypes) => {
         return Array.isArray(data) ? data : [];
     };
     const implicit = resolved[implicitOf];
-    return implicit.filter(d => !known.has(d.column) && !ownOf(d.path).some(r => isObject(r) && Object.hasOwn(r, d.column))).map(d => `${d.path}: ${say('channel', d.column, Object.keys(isObject(authored.dims) ? authored.dims : {}), names)}`);
+    return implicit.filter(d => !d.text && !known.has(d.column) && !ownOf(d.path).some(r => isObject(r) && Object.hasOwn(r, d.column))).map(d => `${d.path}: ${say('channel', d.column, Object.keys(isObject(authored.dims) ? authored.dims : {}), names)}`);
 };
 
 // the columns of the data which the attributes of the marks reference (also

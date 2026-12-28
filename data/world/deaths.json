@@ -1,0 +1,29 @@
+{
+    "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+    "data": "deaths.csv",
+    "title": "Spain’s worst week was in March 2020, Portugal’s ten months later",
+    "subtitle": "deaths per week in the pandemic compared with the mean of the same week in 2015–2019, in %",
+    "source": "Eurostat (demo_r_mwk_ts)",
+    "height": 150,
+    "transform": [
+        {"type": "mean", "column": "deaths", "by": ["country", "week"], "base": {"year": [2015, 2019]}, "as": "usual"},
+        {"type": "filter", "expr": "@year >= 2020 and @year <= 2022"},
+        {"type": "calc", "expr": "(@deaths / @usual - 1) * 100", "as": "excess"},
+        {"type": "calc", "expr": "@excess > 0 ? 'more' : 'fewer'", "as": "side"},
+        {"type": "rank", "column": "excess", "by": "country", "descending": true, "as": "rank"}
+    ],
+    "facets": {"by": "country", "cols": "=steps(@totalWidth, {0: 1, 560: 2})", "scales": "shared"},
+    "dims": {
+        "x": {"column": "date", "interval": "week", "format": "%Y", "hover": {"format": "%-d %B %Y"}},
+        "y": {"column": "excess", "name": "Excess, %", "format": "+.0f", "grid": true, "axis": {"values": [0, 50, 100, 150], "format": "=@y == 0 ? '0%' : cat(format(@y, '+d'), '%')"}},
+        "side": {"column": "side", "categories": {"more": {"name": "more deaths than usual", "color": "#C3423F"}, "fewer": {"name": "fewer", "color": "#8FA9C4"}}, "legend": {}, "hover": false},
+        "country": {"column": "country", "order": ["Spain", "Italy", "Portugal", "Poland", "Austria", "Sweden"]},
+        "deaths": {"column": "deaths", "name": "Deaths", "format": ",.0f"},
+        "usual": {"column": "usual", "name": "Usual", "format": ",.0f"}
+    },
+    "hover": {"columns": ["y", "deaths", "usual"], "layout": "lines"},
+    "marks": [
+        {"type": "bar", "by": "side"},
+        {"type": "text", "filter": "@rank == 1", "text": "=cat(format(@y, '+.0f'), '% ', format(@x, '%b %Y'))", "dy": -5, "font-size": 11, "font-weight": 600, "halo": true, "props": {"text-anchor": "start"}}
+    ]
+}

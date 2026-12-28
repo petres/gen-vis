@@ -20,7 +20,9 @@ import { refParts } from '@/utils/channels';
  * - `== != < <= > >=`, a chain of the same operator is one operator, e.g.
  *   `0 < @x < 10` is { "<": [0, "@x", 10] }, a mix of `< <= > >=` is the
  *   and of its runs, e.g. `0 <= @x < 10` is { "and": [{ "<=": [0, "@x"] },
- *   { "<": ["@x", 10] }] }, a mix with `==` or `!=` is an error
+ *   { "<": ["@x", 10] }] }, a mix with `==` or `!=` is an error;
+ *   `a in [b, c]` is { "or": [{ "==": [a, b] }, { "==": [a, c] }] },
+ *   `a not in [b, c]` the `not` of it
  * - `+ -`, then `* /`, runs of the same operator are one operator, e.g.
  *   `a - b - c` is { "-": [a, b, c] }, mixed ones nest from the left, e.g.
  *   `a - b + c` is { "+": [{ "-": [a, b] }, c] }
@@ -29,7 +31,7 @@ import { refParts } from '@/utils/channels';
  *   with the escapes of JSON and \', `true`, `false`, `null`, references
  *   `@name`, `(a)`, lists `[a, b]`, objects `{ key: a, ... }` (keys are
  *   words, numbers or quoted texts) and calls `name(a, b)` of the
- *   operators which are words: min, max, round, cat, format, if, steps,
+ *   operators which are words: min, max, round, floor, cat, format, if, steps,
  *   match, var, literal, and, or, not (`not(a)`, without a space before the
  *   parenthesis, is the call, `not (a)` is `not` of `(a)`).
  *
@@ -54,7 +56,7 @@ import { refParts } from '@/utils/channels';
  */
 
 // the operators which are called by their name, e.g. min(1, @a)
-const callable = new Set(['min', 'max', 'round', 'cat', 'format', 'if', 'steps', 'match', 'var', 'literal', 'and', 'or', 'not']);
+const callable = new Set(['min', 'max', 'round', 'floor', 'cat', 'format', 'if', 'steps', 'match', 'var', 'literal', 'and', 'or', 'not']);
 // the words of values
 const constants = { true: true, false: false, null: null };
 // the operators of two or more operands between them, by their level, the
@@ -82,6 +84,8 @@ const wholeWord = /^[\p{L}_][\p{L}\d_]*$/u;
 const numberPattern = /\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 // the punctuation, the longer ones first
 const puncts = ['==', '!=', '<=', '>=', '(', ')', '[', ']', '{', '}', ',', ':', '?', '+', '-', '*', '/', '<', '>'];
+// what other languages write for an operator of the syntax
+const others = { '=': '==', '&': 'and', '|': 'or', '!': 'not' };
 // the escapes of quoted texts, the ones of JSON and \'
 const escapes = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', '\\': '\\', '/': '/', "'": "'", '"': '"' };
 
@@ -164,7 +168,7 @@ const tokenize = (text, start, fail) => {
         }
         const p = puncts.find(p => text.startsWith(p, i));
         if (!p)
-            fail(`unexpected character "${c}"`, i);
+            fail(`unexpected character "${c}"${Object.hasOwn(others, c) ? `, write "${others[c]}"` : ''}`, i);
         tokens.push({ type: 'punct', value: p, pos: i, end: i + p.length });
         i += p.length;
     }
@@ -280,8 +284,22 @@ const parseExpression = (text, problems = null) => {
     // `0 <= @x < 10` is { "and": [{ "<=": [0, "@x"] }, { "<": ["@x", 10] }] };
     // == and != chain only with themselves, a mix with them would compare
     // true or false with the next operand, so it is an error
+    // `a in [b, c]` is one of the comparisons a == b and a == c
+    const oneOf = (value, raw) => {
+        if (!isPunct('['))
+            fail(`expected a list after "in", e.g. ['a', 'b'], not ${describe(peek())}`, peek().pos);
+        next();
+        const list = items(']', () => ({ '==': [value, ternary(raw)] }));
+        return list.length == 0 ? false : list.length == 1 ? list[0] : { or: list };
+    };
     const comparison = raw => {
         const first = additive(raw);
+        const no = is('word', 'not') && tokens[i + 1].type == 'word' && tokens[i + 1].value == 'in';
+        if (no || is('word', 'in')) {
+            i += no ? 2 : 1;
+            const some = oneOf(first, raw);
+            return no ? { not: [some] } : some;
+        }
         const runs = [];
         let op;
         while (tokens[i].type == 'punct' && levels[tokens[i].value] == 4) {

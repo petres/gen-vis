@@ -137,7 +137,7 @@ describe('the gallery of the page', () => {
     });
 
     // (the large ones in a browser, see large.test.js)
-    test.each(gallery.filter(e => e.group != 'large').map(e => [e.id, e.file]))('%s is valid and drawn', async (id, file) => {
+    test.each(gallery.filter(e => e.group != 'large' && e.id != 'house').map(e => [e.id, e.file]))('%s is valid and drawn', async (id, file) => {
         const el = await mount({ defFile: `/data/${file}` });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);

@@ -163,7 +163,7 @@ a chart shows its finding before its features:
   squeezed all others, fewer labels with halos. Slope chart: falls navy, rises
   red, the others fade under the pointer.
 - **Colors of categories which are told apart.** The six legal forms of the
-  housing charts (grouped bars, shares, pies; also the stacked bars and the
+  housing charts (grouped bars; also the shares, pies, stacked bars and the
   rose outside the gallery) have six hues (blue, ochre, teal, red, purple, a
   gray of "Sonstige"); the texts in the slices have
   the text color of their category.
@@ -171,6 +171,13 @@ a chart shows its finding before its features:
   sixteen; white gaps of 1 to 2 px between stacked areas and slices; the donut
   writes its shares; the names of the symbol map are above their circles, not
   on them.
+
+The charts of politics, economy, health and climate (`data/world/`, December
+2026) came with a test of the library on 40 charts of public data; they took the
+places of the shares and pies of the housing charts and of the lines in facets of the
+households, whose definitions stay in `data/` as fixtures. The parties of the US
+House and the regimes (two shades each of autocracies and democracies) have the
+colors readers know.
 
 The famous charts keep what made them famous (the sand and black of Minard,
 the layers of Tufte), the rest of their look is the one of the gallery. The
@@ -193,35 +200,35 @@ The features the entries show:
 
 | Feature | Entries |
 |---|---|
-| marks: line | line, columns, grid, slope, ranks (`curve: monotoneX`), arrows, band, gaps (`gaps`), log, trend, density, facet-lines, radar, polar-year, panels-* |
-| marks: bar | columns, bars, dodged, balance, growth, groups, pyramid, waterfall, likert, bullet, boxplot, errorbars, histogram, marginal, panels-* |
-| marks: area | area (stack), band (y0), radar, polar-year (innerRadius) |
-| marks: point, label, text, rule, tick, rect, cell | bubbles, lollipop, dumbbell, boxplot, ranks; growth, dodged, bars, pie, ranks; line, slope, likert, choropleth, log; arrows, waterfall, errorbars; bullet, boxplot; stacked-p; heatmap, calendar, stripes |
-| marks: arc | donut, pie |
+| marks: line | line, columns, grid, slope, ranks (`curve: monotoneX`), arrows, band, gaps (`gaps`), log, trend, density, radar, polar-year, panels-*, spending, sea-ice, climate-spiral |
+| marks: bar | columns, bars, dodged, balance, growth, groups, pyramid, waterfall, likert, bullet, boxplot, errorbars, histogram, marginal, panels-*, regimes (`width` of the step), emissions (`x0`, `x1`), deaths |
+| marks: area | area (stack), band (y0), radar, polar-year (innerRadius), cigarettes |
+| marks: point, label, text, rule, tick, rect, cell | bubbles, lollipop, dumbbell, boxplot, ranks; growth, dodged, bars, ranks; line, slope, likert, choropleth, log; arrows, waterfall, errorbars; bullet, boxplot; band; heatmap, calendar, stripes |
+| marks: arc | donut, nightingale |
 | marks: base, region, mesh | symbol-map, europe; choropleth, districts, europe, panels-map, municipalities-map; districts, panels-map, municipalities-map |
 | marks: `svg:` elements | groups (`svg:line`) |
-| stack, dodge, diverging stack | balance, area, donut, pie, panels-prices; dodged, errorbars; likert |
-| select, spread of texts | line, slope, log, facet-lines, dumbbell, boxplot, panels-latest |
-| transforms | index (line, growth), rolling (columns), aggregate (heatmap, boxplot, dumbbell, slope), bin (histogram, density, marginal, limits), calc, cumulative, window, fold, filter, format, random, regression, share, lookup (radar), year, align, mean (polar-year), rank (ranks) |
-| controls | radio (line, area (TWh or shares), log (the type of the scale), districts (the language), mixins, europe, groups, radar, polar-year), select (donut, polar-year), slider (growth, pie, europe, radar) |
-| globals and templates | line, donut, growth, pie, radar, polar-year, groups (`{group:name}`) |
-| transition | growth, pie, stacked-p |
+| stack, dodge, diverging stack | balance, area, donut, regimes, panels-prices; dodged, errorbars; likert |
+| select, spread of texts | line, slope, log, dumbbell, boxplot, panels-latest, spending, cigarettes (first) |
+| transforms | index (line, growth), rolling (columns), aggregate (heatmap, boxplot, dumbbell, slope), bin (histogram, density, marginal, limits), calc, cumulative, window, fold, filter, format, random, regression, share, lookup (radar), year, align, mean (polar-year), rank (ranks, deaths, cigarettes), align (sea-ice), a mean with a `base` (deaths) |
+| controls | radio (line, area (TWh or shares), log (the type of the scale), districts (the language), mixins, europe, groups, radar, polar-year), select (donut, polar-year), slider (growth, climate-spiral, europe, radar) |
+| globals and templates | line, donut, growth, climate-spiral, radar, polar-year, groups (`{group:name}`) |
+| transition | growth, gapminder |
 | parents and mixins | mixins (a list of four), europe, groups (a parent of a parent), radar, polar-year |
-| coords | cartesian; polar: donut, pie, radar, polar-year; geo: choropleth, symbol-map (`mode: point` of the hover), districts, europe, panels-map, municipalities-map |
-| facets | grid (cols × rows, scales per row), facet-lines, density, stacked-p, pie, mixins, panels (× panels) |
+| coords | cartesian; polar: donut, radar, polar-year, climate-spiral; geo: choropleth, symbol-map (`mode: point` of the hover), districts, europe, panels-map, municipalities-map |
+| facets | grid (cols × rows, scales per row), density, mixins, deaths and cigarettes (`cols` by the width), panels (× panels) |
 | panels | panels, panels-prices, panels-latest, marginal (grid), panels-map (maps), histogram; `inset`: panels-map, election-map |
 | hover | position (default), point (bubbles, boxplot, trend, calendar, heatmap), cross (trend), box false and area facet (growth, groups), at the pointer (radar), center (polar-year), filter (histogram, likert), value false (pyramid, likert, waterfall, calendar), total (area), empty (europe) |
-| highlight, others | growth, groups (mode row), ranks, line, slope, facet-lines, stacked-p, radar, choropleth, districts, panels-map |
+| highlight, others | growth, groups (mode row), ranks, line, slope, spending, sea-ice, radar, choropleth, districts, panels-map |
 | legends | categories (most), symbols (errorbars, likert, mixins), a color bar (choropleth, heatmap, calendar, panels-map), missing (europe), position and orientation (radar, groups), classes (districts), onlyData (donut), values of a color bar (stripes) |
-| marks at values (the annotations of 5) | rule (bubbles, trend, limits with labels outside, arrows, gaps), rect (band), text (stacked-p, gaps), point (gaps), in panels (panels-prices) |
+| marks at values (the annotations of 5) | rule (bubbles, trend, limits with labels outside, arrows, gaps), rect (band), text (gaps, house, sea-ice), point (gaps), in panels (panels-prices) |
 | scales | band, sqrt (bubbles, symbol-map), log (log, bubbles), sequential (heatmap, calendar, choropleth, panels-map), sequentialSqrt (europe), diverging (stripes, reversed), threshold (groups, municipalities-map; districts, of a diverging scheme), utc (polar-year), a fixed domain with `clip` (ranks), reverse (ranks, stripes), order by a dim (bars, heatmap, growth), groups and step (groups) |
 | dates | interval (columns, panels, panels-prices, panels-latest), parse (columns, heatmap), date dims (arrows, band, calendar, gaps), `nice` (gaps: `"10 years"`, panels-latest: `"year"`), labels between periods (columns; curved around a circle, polar-year) |
 | axes | at (balance), top (slope, growth), fixed values and labels (calendar, heatmap, balance), titles (bubbles, trend, marginal, panels-prices), angular and radial (radar, polar-year) |
-| data | CSV (all), parquet (polar-year), rows of a mark (arrows), a lookup file (radar) |
+| data | CSV (all), parquet (polar-year, house, sea-ice), rows of a mark (arrows, house), a lookup file (radar) |
 | zoom | municipalities-map |
-| famous charts | nightingale (arcs from the center, sqrt radius), minard (`svg:line` with a width of a dim, two files, panels), gapminder (slider, `transition`, `once`), weather (layers of bars, a legend of marks), measles (cell), ridgeline (six transforms), driving (`order: "rows"`), anscombe (regression per facet), barley (trellis), streamgraph (`place` in areas) |
-| many rows on a canvas | stars (points), vienna-days (cells), measles (cells) |
-| locale | en (recipes, basics), de (balance, growth, stacked-p, panels), a locale object (polar-year, groups); texts in two languages, `language` (districts) |
+| famous charts | nightingale (arcs from the center, sqrt radius), minard (`svg:line` with a width of a dim, two files, panels), gapminder (slider, `transition`, `once`), weather (layers of bars, a legend of marks), measles (cell), ridgeline (six transforms), driving (`order: "rows"`), climate-spiral (a slider), anscombe (regression per facet), barley (trellis), streamgraph (`place` in areas) |
+| many rows on a canvas | stars (points), vienna-days (cells), measles (cells), house (points) |
+| locale | en (recipes, basics), de (balance, growth, panels), a locale object (polar-year, groups); texts in two languages, `language` (districts) |
 | other | message (groups), class (groups), margins measured (most) |
 
 Without an example in the gallery: the polygon grid of a radar (`gridShape`,

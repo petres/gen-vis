@@ -2,7 +2,7 @@
 
 The data of the examples in `data/recipes/`, `data/panels/`, `data/stats/`,
 `data/axis/`, `data/basics/`, `data/facets/`, `data/climate/`,
-`data/districts/`, `data/eu/`, `data/classics/` and `data/large/` are real data, retrieved in
+`data/districts/`, `data/eu/`, `data/classics/`, `data/world/` and `data/large/` are real data, retrieved in
 December 2026. Each entry names the
 dataset, the filter of the query and what was computed of it; the source line
 of the definition names the dataset too.
@@ -21,6 +21,11 @@ Licences:
   official results of the elections, public documents of an authority.
 - **ParlGov** (Döring, Holger and Philip Manow: Parliaments and governments database, development
   version, `https://www.parlgov.org`): free to use with the reference.
+- **Our World in Data** (`https://ourworldindata.org`): its processing CC BY 4.0, the data under the licence of
+  the source named beside it, the source line of the chart names both.
+- **Voteview** (Lewis, Jeffrey B., Keith Poole, Howard Rosenthal, Adam Boche, Aaron Rudkin and Luke Sonnet:
+  Voteview: Congressional Roll-Call Votes Database, `https://voteview.com`): free to use with the reference.
+- **NSIDC** (Sea Ice Index, doi 10.7265/a98x-0f50) and **NASA GISTEMP**: public data of the United States, with the reference.
 - Boundaries of the maps: © EuroGeographics (NUTS), Statistik Austria (districts).
 
 Countries of the EU are the EU-27 (2020).
@@ -146,7 +151,24 @@ are checked against the files by `tests/gallery-numbers.test.js`.
 | `barley.csv` | barley | Immer, Hayes and Powers, Statistical Determination of Barley Varietal Adaption (1934); vega-datasets | as given |
 | `unemployment.csv` | streamgraph | U.S. Bureau of Labor Statistics (public domain); vega-datasets, `unemployment-across-industries` | as given, in thousands, January 2000 to February 2010 |
 
+| `climate-spiral.csv` | climate-spiral | NASA GISS Surface Temperature Analysis (GISTEMP v4), global means of land and ocean; after the spiral of Ed Hawkins (2016) | a row per month, January 1880 to November 2026, in °C to the mean of 1951–1980; `at` the month from 0, the January of the next year once more at 12, so a line closes its circle |
+
 The ridgeline plot reads `large/vienna-days.parquet`.
+
+## data/world/
+
+Politics, economy, health and climate; retrieved on 28 December 2026. The numbers of the titles are checked against the
+files by `tests/gallery-numbers.test.js`.
+
+| File | Examples | Source | Transformation |
+|---|---|---|---|
+| `house.parquet` | house | Voteview, members of the House, 80th to 119th Congress (1947–2025) | a row per member and congress with a score, 17,771: the first year of the congress, the party (others than the two as *Other*), the name, the state, the first dimension of DW-NOMINATE |
+| `emissions.csv` | emissions | Global Carbon Project via Our World in Data (`co2-data`) | 2024, 218 countries and territories: the people, tonnes of CO₂ per person (fossil fuels and cement), the region of the World Bank (Afghanistan and Pakistan with South Asia); the world mean of the chart is the one of these rows, without international transport |
+| `spending.csv` | spending | OECD (health expenditure), UN World Population Prospects (life expectancy) via Our World in Data | 1970–2023, 22 countries, international dollars; the 31 of 57 countries of the subtitle are counted in all countries of the source with both values in 2023 |
+| `regimes.csv` | regimes | V-Dem, Regimes of the World (Lührmann et al.) via Our World in Data | 1900–2025, the people of the world by the regime of their country |
+| `deaths.csv` | deaths | Eurostat `demo_r_mwk_ts`, `sex=T`, AT, ES, IT, PL, PT, SE | the weeks 1 to 52 of 2015–2023 with the date of their Monday; the chart compares 2020–2022 with the mean of the week in 2015–2019 |
+| `cigarettes.csv` | cigarettes | International Smoking Statistics (Forey et al.) via Our World in Data | cigarettes sold per adult and day since 1900, eight countries |
+| `sea-ice.parquet` | sea-ice | NSIDC Sea Ice Index, version 4, Northern Hemisphere, daily | 1979 to 2026, in million km², every day with a value (every second one until 1987) |
 
 ## data/large/
 

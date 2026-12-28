@@ -124,6 +124,70 @@ describe('the numbers of the maps', () => {
     });
 });
 
+describe('the numbers of politics, economy, health and climate', () => {
+    test('house: no overlap of the parties since 2003', async () => {
+        const data = await rows('data/world/house.parquet');
+        expect(data.length).toBe(17771);
+        const overlap = y => {
+            const of = party => data.filter(r => r.year == y && r.party == party).map(r => r.x);
+            return Math.max(...of('Democrats')) >= Math.min(...of('Republicans'));
+        };
+        const years = [...new Set(data.map(r => Number(r.year)))].sort((a, b) => a - b);
+        expect([years[0], years.at(-1), Math.max(...years.filter(overlap))]).toEqual([1947, 2025, 2001]);
+    });
+
+    test('emissions: half of the people, 15% of the CO₂', async () => {
+        const data = (await rows('data/world/emissions.csv')).map(r => ({ people: Number(r.population), co2: Number(r.co2) })).sort((a, b) => b.co2 - a.co2);
+        const people = sum(data, r => r.people), all = sum(data, r => r.people*r.co2);
+        let before = 0;
+        const poorer = data.filter(r => (before += r.people) > people/2);
+        expect(Math.round(100*sum(poorer, r => r.people*r.co2)/all)).toBe(15);
+        expect([(people/2e9).toFixed(2), (all/people).toFixed(1)]).toEqual(['4.08', '4.6']);
+        expect(text('data/world/emissions.json')).toContain("Half of the world's people live where 15% of the CO₂");
+    });
+
+    test('spending: the United States the most, not the longest life', async () => {
+        const last = (await rows('data/world/spending.csv')).filter(r => r.year == 2023);
+        const of = country => last.find(r => r.country == country);
+        expect(Math.max(...last.map(r => Number(r.spending)))).toBe(Number(of('United States').spending));
+        expect(Math.min(...last.map(r => Number(r.life)))).toBe(Number(of('United States').life));
+    });
+
+    test('regimes: almost three of four people, India in 2017', async () => {
+        const data = await rows('data/world/regimes.csv');
+        const share = (y, ...of) => {
+            const { year: _, ...row } = data.find(r => r.year == y);
+            return 100*sum(of, k => row[k])/sum(Object.values(row), v => v);
+        };
+        expect(share(2025, 'closed autocracy', 'electoral autocracy').toFixed(1)).toBe('73.4');
+        expect(share(2017, 'electoral autocracy') - share(2016, 'electoral autocracy')).toBeGreaterThan(15);
+    });
+
+    test('deaths: the worst weeks of Spain and Portugal', async () => {
+        const data = (await rows('data/world/deaths.csv')).map(r => ({ ...r, year: Number(r.year), week: Number(r.week), deaths: Number(r.deaths) }));
+        const worst = country => {
+            const own = data.filter(r => r.country == country);
+            const excess = r => r.deaths/mean(own.filter(o => o.week == r.week && o.year <= 2019), o => o.deaths) - 1;
+            const found = own.filter(r => r.year >= 2020 && r.year <= 2022).sort((a, b) => excess(b) - excess(a))[0];
+            return [new Date(found.date).toISOString().slice(0, 7), Math.round(100*excess(found))];
+        };
+        expect([worst('Spain'), worst('Portugal')]).toEqual([['2020-03', 158], ['2021-01', 76]]);
+    });
+
+    test('cigarettes: eleven a day in 1963', async () => {
+        const data = (await rows('data/world/cigarettes.csv')).filter(r => r.country == 'United States').sort((a, b) => b.cigarettes - a.cigarettes);
+        expect([Number(data[0].year), Math.round(data[0].cigarettes)]).toEqual([1963, 11]);
+    });
+
+    test('sea ice: every minimum since 2007 is below all before', async () => {
+        const least = new Map();
+        (await rows('data/world/sea-ice.parquet')).forEach(r => least.set(Number(r.year), Math.min(least.get(Number(r.year)) ?? Infinity, r.extent)));
+        const of = pick => [...least].filter(([y]) => pick(y)).map(([, v]) => v);
+        expect(Math.max(...of(y => y >= 2007 && y <= 2026))).toBeLessThan(Math.min(...of(y => y < 2007)));
+        expect([least.get(2012).toFixed(1), Math.min(...least.values()) == least.get(2012)]).toEqual(['3.3', true]);
+    });
+});
+
 describe('the numbers of the examples of many rows', () => {
     test('stars', async () => {
         const data = await rows('data/large/stars.parquet');

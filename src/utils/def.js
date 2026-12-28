@@ -1,4 +1,4 @@
-export { mergeAll, sameValue, prepareDef, applyResolved, selectedEntry, formatOf, symbolOf, symbolShape, symbolKinds, inLanguage, languageOf };
+export { defaultColors, mergeAll, sameValue, prepareDef, applyResolved, selectedEntry, formatOf, symbolOf, symbolShape, symbolKinds, inLanguage, languageOf };
 
 import { deepMerge, mergeAll as mergeParts } from '@/utils/merge';
 import { ownColors, schemeColors, schemeNames } from '@/utils/d3';
@@ -308,8 +308,12 @@ const autoSymbol = (symbol, name, marks, names, defaults, key) => {
     // the box of the line, of the area or of the dot
     const base = symbolOf({ ...given, type: parts.find(p => p.kind == 'line')?.kind ?? parts[0].kind, props: {} }, names, defaults);
     const { width, height } = base;
-    // the dot of points in the size of their radius (a number), within its box
-    const radius = p => p.kind == 'circle' && typeof p.mark?.props?.r == 'number' ? { r: Math.min(p.mark.props.r, Math.min(width, height)/2 - 1) } : {};
+    // the dot of points in the size of their radius (a number), within its
+    // box; of the tiny ones of a cloud, whose color is the one of many of
+    // them, a dot which is seen: larger and opaque
+    const radius = p => p.kind != 'circle' || typeof p.mark?.props?.r != 'number' ? {}
+        : p.mark.props.r < 2 ? { r: 3, opacity: undefined, 'fill-opacity': undefined }
+        : { r: Math.min(p.mark.props.r, Math.min(width, height)/2 - 1) };
     return { width, height, elements: parts.map(p => ({ type: p.kind, props: { ...symbolShape(p.kind, width, height), ...p.props, ...radius(p), ...given.props },
         ...symbolHighlight(p.kind, p.mark)})) };
 };
@@ -388,9 +392,12 @@ const prepareDim = (m, name, dataKeys = () => [], marks = [], symbols = {}, rank
     object(m, `dims.${name}`, `a dim, e.g. { "column": "value", "type": "numeric" }`);
     // null or false removes a part, e.g. the hover of a parent
     dimParts.forEach(k => {
-        if (m[k] === null || m[k] === false)
+        if (m[k] === null || m[k] === false) {
             delete m[k];
-        else if (m[k] !== undefined)
+            // (the value of the position has no cell then either, which it has without a word of its hover)
+            if (k == 'hover')
+                m.noHover = true;
+        } else if (m[k] !== undefined)
             object(m[k], `dims.${name}.${k}`, dimPartExpected(k));
     });
     if (hasCategories(m)) {

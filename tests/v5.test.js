@@ -25,8 +25,10 @@ export const corpus = definitions(files);
 const file = path => `./v5/snapshots/${path.replace(/\.json$/, '').replaceAll('/', '__')}.html`;
 
 // the attributes which are others on purpose since (6.3): the swipes of the
-// hover are allowed by styles.css, a control without a name has no ":"
-const asNow = html => html.replaceAll(' style="touch-action: pan-y;"', '')
+// hover are allowed by styles.css, a control without a name has no ":", the
+// width of an entry of a legend is the one of its symbol and its name, which wraps
+const entryStyle = / style="--gen-vis-entry-width: \d+px; --gen-vis-entry-symbol: \d+px;"/g;
+const asNow = html => html.replaceAll(/<span style="min-width: \d+px;">/g, '<span>').replaceAll(' style="touch-action: pan-y;"', '')
     .replace(/(<div class="vis-control-title" id="gen-vis-control-N-(\w+)-title")>:<\/div>(\n *)<div aria-labelledby="[^"]*"/g,
         (_, title, name, line) => `${title} style="display: none;">${line}</div>${line}<div aria-label="${name}"`);
 
@@ -48,7 +50,7 @@ describe('the corpus of gen-vis 5', () => {
         if (html.includes('vis-annotation'))
             expect(drawing(snapshot(el))).toEqual(drawing(html));
         else
-            expect(snapshot(el)).toBe(asNow(html));
+            expect(snapshot(el).replaceAll(entryStyle, '').replaceAll(/<span style="min-width: \d+px;">/g, '<span>')).toBe(asNow(html));
     }, 60000);
 
     // D11: the stacks of the dims of 5 are the stacks of their marks in 6,

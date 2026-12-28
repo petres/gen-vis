@@ -180,7 +180,7 @@ const markProperties = {
     anchor: option(['start', 'end', 'top', 'bottom', 'center', 'top-start', 'top-end', 'bottom-start', 'bottom-end', 'inside'], 'Texts and labels: the text beside its position, after it (end, e.g. of horizontal bars), before it (start), above it (top), below it (bottom), on it (center) or at a corner, above and after it (top-end), ...; inside: in the middle of its bar (with `stack` of the bars: of its segment), of its slice of a pie (with `stack`) or of its wedge of a rose, shown if it fits, else left out, or beyond the bar or the slice with `"text-overflow": "outside"`.'),
     filter: conditions('The rows of the mark, an expression of the row or the values of dims, see filter of the definition.'),
     curve: option(curveNames, 'The interpolation of the paths and areas between their points, monotoneX is smooth without overshooting the values, the closed ones connect the last point with the first one, e.g. of radar charts.', { default: defaults.markCurve }),
-    data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),
+    data: anyOf([{ type: 'string' }, array({ type: 'object' })], 'Rows of the mark instead of the ones of the data, e.g. events, with the names of the dims or their columns and others, e.g. a label, or the url of a file of them. The values of rows of the definition are expressions, e.g. references to globals.'),
     dataFormat: formatOf('The format of the url of the data, by default the one of its extension, see dataFormat of the definition.'),
     select: anyOf([
         option(['first', 'last']),
@@ -568,7 +568,7 @@ const definitions = {
     transform: object({
         type: choice(transformTypes, `${transformTypes.map(n => `${n}: ${transformDocs[n]}`).join(', ')}.`),
         column: string('The column of the values, a template of the globals, of a lookup the one of the keys.'),
-        expr: ref('value', 'calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100" or "@value > 0".'),
+        expr: ref('value', 'calc: the expression of the value of the row, filter: the expression of the rows which are kept (every text, also "(@a or @b) and @c"), its names are the columns of the row and the globals, e.g. "@value / @inno * 100", "@value > 0" or "@land in [\'AT\', \'DE\']".'),
         min: integer(`mean: the least number of values, without as many values the mean is missing, ${transformDefaults.transformMin} by default.`, { minimum: 1, default: transformDefaults.transformMin }),
         descending: boolean('rank: the largest value is the first one.', { default: false }),
         data: string('lookup: the url of a file of rows, relative to the definition, not a template.'),
