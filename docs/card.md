@@ -23,7 +23,7 @@ only the listed ones); the margins measured (leave them out).
 4. **Lines** need `"by": "<dim>"` for a line per category, without it there is one line through all rows.
 5. **Gaps**: a line runs across years which have no row; `"gaps": 1` on the mark (the step of `x`) breaks it there.
 6. **Bars need categories** at their position: a categorical `x`, or for horizontal bars a categorical `y` (`"type": "categorical"` or an `order`) and an `x` with `"zero": true`. The first category is at the top.
-7. **Years** are numbers: fine on the axis of a line, `"type": "categorical"` for a bar per year. The format `",.0f"` writes 2,024: leave it out for years. Full dates: `"type": "date", "format": "%Y"`.
+7. **Years** are numbers: fine on the axis of a line, `"type": "categorical"` for a bar per year. The format `",.0f"` writes 2,024: leave it out for years. Full dates: `"type": "date", "format": "%Y"`. **Bars over time**: `"interval": "month"` (`"day"`, `"3 hours"`, ...) of `x`, the dates are the starts; no `x0` and `x1`.
 8. **Ticks**: `"ticks": 5` of the dim; labels which repeat (84, 84, 85) are too many ticks for the format.
 9. **Zero**: bars and areas start at 0 by themselves; lines and points start at the data, `"zero": true` for an axis from 0.
 10. **Stacked**: `"stack": true` on the mark with `by`; beside each other `"dodge": true`. No `y0` and `y1` by hand.

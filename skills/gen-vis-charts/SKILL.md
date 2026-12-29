@@ -45,13 +45,14 @@ If you do not know whether the data is public, ask. If there is no browser for `
    ```
 
    Rows in the definition are taken as they are: turn a decimal comma (`44,6`) into a point there. Numbers as texts are fine.
-4. **Check it.** A misspelt key is ignored by the drawing, only the check names it. Fix every `error` and `warning`, read the `note`s:
+4. **Check it**, with the width of the image: a misspelt key is ignored by the drawing, only the check names it, and it names texts
+   which overlap or are cut (`gen-vis export` prints them on your computer). Fix every `error` and `warning`, read the `note`s:
 
    ```sh
-   curl -s --data-binary @full.json https://gen-vis.abteil.org/check
+   curl -s --data-binary @full.json 'https://gen-vis.abteil.org/check?width=800'
    ```
-5. **Draw it and look at the image**, every time: a chart without a finding can still be wrong. Look for names or labels which are
-   missing or cut, repeated labels of an axis, lines drawn across years without data, a line around a circle which is not closed, pale texts, too many colors.
+5. **Draw it and look at the image**, every time: a chart without a finding can still be wrong. Look for names which are
+   missing, repeated labels of an axis, lines drawn across years without data, a line around a circle which is not closed, pale texts, too many colors.
 
    ```sh
    curl -sS --fail-with-body -o chart.png --data-binary @full.json 'https://gen-vis.abteil.org/chart.png?width=800'
@@ -110,7 +111,7 @@ The main keys of all parts on one page (18 kB): [card](https://raw.githubusercon
 4. **Lines** need `"by": "<dim>"` for a line per category, without it there is one line through all rows.
 5. **Gaps**: a line runs across years which have no row; `"gaps": 1` on the mark (the step of `x`) breaks it there.
 6. **Bars need categories** at their position: a categorical `x`, or for horizontal bars a categorical `y` (`"type": "categorical"` or an `order`) and an `x` with `"zero": true`. The first category is at the top.
-7. **Years** are numbers: fine on the axis of a line, `"type": "categorical"` for a bar per year. The format `",.0f"` writes 2,024: leave it out for years. Full dates: `"type": "date", "format": "%Y"`.
+7. **Years** are numbers: fine on the axis of a line, `"type": "categorical"` for a bar per year. The format `",.0f"` writes 2,024: leave it out for years. Full dates: `"type": "date", "format": "%Y"`. **Bars over time**: `"interval": "month"` (`"day"`, `"3 hours"`, ...) of `x`, the dates are the starts; no `x0` and `x1`.
 8. **Ticks**: `"ticks": 5` of the dim; labels which repeat (84, 84, 85) are too many ticks for the format.
 9. **Zero**: bars and areas start at 0 by themselves; lines and points start at the data, `"zero": true` for an axis from 0.
 10. **Stacked**: `"stack": true` on the mark with `by`; beside each other `"dodge": true`. No `y0` and `y1` by hand.
@@ -222,6 +223,32 @@ Real ones, they can be sent as they are.
   ]
 }
 ```
+
+### A time series with panels below each other
+
+```json
+{
+  "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+  "data": "https://raw.githubusercontent.com/petres/gen-vis/main/data/panels/prices.csv",
+  "title": "In 2025 electricity was cheapest in June, the month of the most solar power",
+  "source": "Bundesnetzagentur | SMARD.de via Energy-Charts, Eurostat (nrg_cb_pem)",
+  "height": 400,
+  "filter": "@x < '2026-01-01'",
+  "dims": {
+    "x": {"column": "date", "interval": "month", "format": "%b"},
+    "price": {"column": "price", "format": ",.0f", "zero": true, "grid": true, "ticks": 4},
+    "volume": {"column": "volume", "format": ",.0f", "grid": true, "ticks": 4},
+    "country": {"column": "country", "categories": {"AT": {"name": "Austria", "color": "#C3423F"}, "DE": {"name": "Germany", "color": "#1E4F77"}}}
+  },
+  "facets": {"rowHeaders": "top"},
+  "panels": [
+    {"title": "Price, EUR per MWh", "marks": {"type": "line", "by": "country", "y": "price", "stroke-width": 2}},
+    {"title": "Solar power, TWh", "marks": {"type": "bar", "by": "country", "y": "volume", "stack": true}}
+  ]
+}
+```
+
+`"rowHeaders": "top"` puts the titles above the panels, without it they are at the right, vertical, and have to be short.
 
 ### Two measures of the same countries in panels
 

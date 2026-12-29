@@ -2117,7 +2117,7 @@
                     "if": { "type": "string" },
                     "then": { "type": "string" },
                     "else": { "$ref": "#/definitions/inLanguages" },
-                    "description": "The title of the panel, above it of panels in columns and of maps, else the header of its row (see rowHeaders of facets), a template of the globals; none by default."
+                    "description": "The title of the panel, above it of panels in columns and of maps, else the header of its row, right of it (`\"facets\": { \"rowHeaders\": \"top\" }`: above it), a template of the globals; none by default."
                 },
                 "row": {
                     "type": "integer",
@@ -2297,15 +2297,15 @@
                         {
                             "if": { "type": "string", "pattern": "^[=@]" },
                             "then": { "type": "string", "pattern": "^[=@]" },
-                            "else": { "enum": ["left", "right"] }
+                            "else": { "enum": ["left", "right", "top"] }
                         },
                         {
                             "type": "object",
                             "additionalProperties": false,
                             "properties": {
                                 "side": {
-                                    "enum": ["left", "right"],
-                                    "description": "Left or right of the rows.",
+                                    "enum": ["left", "right", "top"],
+                                    "description": "Left or right of the rows, or above them (top).",
                                     "default": "right"
                                 },
                                 "vertical": {
@@ -2315,7 +2315,7 @@
                             }
                         }
                     ],
-                    "description": "The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { \"side\": \"left\", \"vertical\": true }, e.g. as a title of an axis.",
+                    "description": "The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { \"side\": \"left\", \"vertical\": true }, e.g. as a title of an axis; \"top\" is a line above each row, e.g. the titles of panels below each other.",
                     "default": "right"
                 },
                 "axisTitles": {

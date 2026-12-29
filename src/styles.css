@@ -273,6 +273,10 @@ table.vis-table th:not(:first-child), table.vis-table td:not(:first-child) {
 .vis-facet-row-title-horizontal.vis-facet-row-title-right {
     padding-left: 8px;
 }
+/* above the row, as the title of a facet */
+.vis-facet-row-title-top {
+    margin-top: 8px;
+}
 .vis-facet-row-title-vertical {
     display: inline-block;
     /* a header longer than the plot area is not cut */

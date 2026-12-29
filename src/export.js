@@ -12,6 +12,7 @@ import { registerScheme } from '@/utils/d3';
 import { clearCache, fetchData, readDef, resolveParents, resolveUrl } from '@/utils/load';
 import { staticCopy, selectParts, partsBox, backgroundOf, defaultWidth, padding } from '@/utils/export.js';
 import { composeSvg, units } from '@/utils/export-svg.js';
+import { textFindings } from '@/utils/text-check.js';
 
 // the version of the protocol, a new one only of changes which are not
 // compatible with the one before, e.g. a new meaning of an option
@@ -166,7 +167,7 @@ const frame = () => new Promise(resolve => {
 });
 
 /**
- * Draws a chart and returns `{ version, svg, width, height, box }`, see
+ * Draws a chart and returns `{ version, svg, width, height, box, findings }`, see
  * docs/usage.md ("Static export"): the SVG (a string), the size of the image in CSS
  * pixels and its rectangle in the page (`x`, `y`, `width`, `height`, CSS
  * pixels of the page, e.g. the clip of a screenshot), it stays in the page
@@ -232,7 +233,10 @@ const genVisExport = async (options = {}) => {
 
     const b = partsBox(copy, options.parts ?? null, space);
     const svg = composeSvg(copy, { box: b, unit, width: fixed ? width.px : chart + 2 * space, nonce: options.nonce });
-    return { version, svg, width: b.width, height: b.height, box: { x: b.left + scrollX, y: b.top + scrollY, width: b.width, height: b.height } };
+    // the texts which overlap or are cut, as the readers of the image see them
+    const { left: x, top: y } = b;
+    const findings = textFindings(copy, { x, y, width: b.width, height: b.height }, copy.style.background == 'none' ? null : getComputedStyle(copy).backgroundColor);
+    return { version, findings, svg, width: b.width, height: b.height, box: { x: b.left + scrollX, y: b.top + scrollY, width: b.width, height: b.height } };
 };
 genVisExport.version = version;
 

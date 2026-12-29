@@ -2425,8 +2425,8 @@ describe('grids of facets', () => {
         expect([...right.querySelectorAll('div.vis-facet-row-title-right.vis-facet-row-title-horizontal')].map(t => t.textContent)).toEqual(['Wien', 'Tirol']);
         const { validateDef } = await import('@/utils/validate');
         expect(validateDef(def)).toEqual([]);
-        expect(validateDef({ ...def, facets: { ...def.facets, rowHeaders: { side: 'top' } } })).toEqual(
-            [`facets.rowHeaders: expected 'left' (horizontal), 'right' (vertical, the default) or { "side": "left", "vertical": true }`]);
+        expect(validateDef({ ...def, facets: { ...def.facets, rowHeaders: { side: 'bottom' } } })).toEqual(
+            [`facets.rowHeaders: expected 'left' (horizontal), 'right' (vertical, the default), 'top' (above the rows) or { "side": "left", "vertical": true }`]);
         expect(errors).toEqual([]);
     });
 

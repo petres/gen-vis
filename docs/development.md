@@ -64,6 +64,10 @@ make a chart with the image server or the CLI. Its section "Rules" is the only p
 `npm run schema` writes them into `docs/card.md`, so house styles which embed the
 card have them too; `tests/server.test.js` checks and draws its examples.
 
+The export page checks the texts it has drawn (`src/utils/text-check.js`: overlaps, texts cut at an edge), `gen-vis
+export` and `/check` of the image server show the findings. They must not cry wolf: `tests/text-check.test.js`
+draws every definition of `data/` and of the site at 1000 and 700 pixels, all are free of them.
+
 The site also has the definition language as a file per topic for agents,
 `docs/index.md`, `docs/maps.md` and so on, plain Markdown at stable addresses: `site/topics.js` cuts
 [definition.md](definition.md) at its headings at the build, and [recipes.md](recipes.md) into a file per

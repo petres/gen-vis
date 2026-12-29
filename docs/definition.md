@@ -2889,8 +2889,9 @@ right of the last column (an svg, also in the export, downwards), `"left"`
 horizontal left of the first column, in a column of the width of the
 longest one (at most 40% of the width, the facets have the rest), or the
 side and the direction, `{"side": "left", "vertical": true}` (upwards, as a
-title of an axis) or `{"side": "right", "vertical": false}`; the classes
-`vis-facet-row-title-left` or `-right` and `-vertical` or `-horizontal`.
+title of an axis) or `{"side": "right", "vertical": false}`, or `"top"`, a line above
+each row which takes no width; the classes
+`vis-facet-row-title-left`, `-right` or `-top` and `-vertical` or `-horizontal`.
 All have the `title.props` of the facets, of the props of the category of
 the column or the row. `scales` of a grid is also an object of the dims and
 `"shared"`, `"row"` (a scale per row, e.g. of `y`) or `"col"` (per column,
@@ -2910,7 +2911,8 @@ line of prices above bars of volumes, or a histogram above a strip of the
 single values; in columns as well, e.g. a scatter plot with its marginal
 distributions (see [below](#panels-in-rows-and-columns)). Each panel has its own value dim (its vertical scale and its
 axis at the left); the panels share x, its labels are at the bottom panel
-only:
+only. Bars of periods need no start and end: `"interval": "month"` of `x`, also `"3 hours"`
+(see [the type of a dim](#the-type-of-a-dim)):
 
 ```json
 {
@@ -2933,8 +2935,9 @@ only:
 The keys of a panel: `marks` (a mark or a list, drawn in this panel only),
 `id` (`panel-<index>` by default, the
 key of the panel in `@facet:row`), `title` (the header of the row, right of
-it as the rows of a grid of facets, `facets.rowHeaders`; of panels in
-columns the title above the panel; none by default), `row` and `col` (its
+it and vertical as the rows of a grid of facets, so a long one needs `"facets": {
+"rowHeaders": "top" }`, above the panel; of panels in
+columns always above it; none by default), `row` and `col` (its
 cell, below), `height` (a weight, 1 by default: the plot height, `height`
 of the chart, is split by the weights, less the margins of every panel),
 `width` (a weight of the width of panels in columns, 1 by default) and

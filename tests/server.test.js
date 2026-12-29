@@ -243,18 +243,29 @@ describe.skipIf(!browser)('the images', () => {
 
     test('the check of a request', async () => {
         const wrong = await post({ ...def, marks: { type: 'line', strok: 'red' } }, '/check');
-        expect([wrong.status, await wrong.json()]).toEqual([200, { ok: false, findings: [expect.objectContaining({ severity: 'warning', path: 'marks[0].strok' })] }]);
-        expect(await (await fetch(`${base}/check?def=https://a.org/c/def.json`)).json()).toEqual({ ok: true, findings: [] });
+        expect([wrong.status, await wrong.json()]).toEqual([200, { ok: false, drawn: expect.any(Object), findings: [expect.objectContaining({ severity: 'warning', path: 'marks[0].strok' })] }]);
+        expect(await (await fetch(`${base}/check?def=https://a.org/c/def.json`)).json()).toEqual({ ok: true, drawn: { width: 800, height: expect.any(Number) }, findings: [] });
         expect((await fetch(`${base}/check?json={}&width=3`)).status).toBe(400);
+    }, 60000);
+
+    test('the check draws the chart: texts which overlap at this width, why it is not drawn; draw=0 only checks', async () => {
+        const crowded = { ...def, data: Array.from({ length: 30 }, (_, i) => ({ x: i, y: 1, name: `name ${i}` })), marks: [{ type: 'point' }, { type: 'text', text: '@name', 'font-size': 12 }] };
+        const wide = await (await post(crowded, '/check?width=3000')).json();
+        expect(wide).toMatchObject({ ok: true, drawn: { width: 3000 } });
+        const narrow = await (await post(crowded, '/check?width=400')).json();
+        expect(narrow).toMatchObject({ ok: false, drawn: { width: 400 }, findings: [{ severity: 'warning', id: 'textOverlap', path: 'marks' }] });
+        expect(await (await post(crowded, '/check?width=400&draw=0')).json()).toEqual({ ok: true, findings: [] });
+        // not drawn if the check has an error
+        expect(await (await post({ ...def, marks: { type: 'nope' } }, '/check')).json()).not.toHaveProperty('drawn');
     }, 60000);
 
     test('the examples of the skill for agents have no findings and are drawn', async () => {
         const skill = readFileSync(`${root}/skills/gen-vis-charts/SKILL.md`, 'utf8');
         expect(/^---\nname: gen-vis-charts\ndescription: /.test(skill)).toBe(true);
         const examples = [...skill.matchAll(/```json\n([\s\S]*?)```/g)].map(m => JSON.parse(m[1]));
-        expect(examples.length).toBe(5);
+        expect(examples.length).toBe(6);
         for (const example of examples) {
-            expect(await (await post(example, '/check')).json(), example.title).toEqual({ ok: true, findings: [] });
+            expect(await (await post(example, '/check')).json(), example.title).toMatchObject({ ok: true, findings: [] });
             const image = await post(example);
             expect([image.status, (await image.text()).includes('<svg')], example.title).toEqual([200, true]);
         }

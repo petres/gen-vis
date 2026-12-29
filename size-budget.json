@@ -20,7 +20,7 @@
         "panels": 3.0,
         "zoom": 2.4,
         "facet-hover": 8.0,
-        "export.js": 2.4,
+        "export.js": 4.8,
         "color-legend": 2.7,
         "raster": 1.5,
         "table": 1,
@@ -31,7 +31,7 @@
     },
     "otherPart": 3,
     "package": {
-        "packed": 550,
-        "unpacked": 1450
+        "packed": 555,
+        "unpacked": 1460
     }
 }

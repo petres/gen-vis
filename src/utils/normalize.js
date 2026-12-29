@@ -293,12 +293,14 @@ const facetBy = facets => {
  * The side and the direction of the headers of the rows of a grid of
  * facets (`facets.rowHeaders`): "right" (vertical, the default), "left"
  * (horizontal) or { "side", "vertical" } (by default vertical at the right,
- * horizontal at the left), e.g. vertical at the left as a title of an axis.
+ * horizontal at the left), e.g. vertical at the left as a title of an axis;
+ * "top" is a line above the row, horizontal.
  */
 const rowHeadersOf = facets => {
     const given = facets?.rowHeaders;
-    const side = (isObject(given) ? given.side : given) == 'left' ? 'left' : 'right';
-    const vertical = isObject(given) && typeof given.vertical == 'boolean' ? given.vertical : side == 'right';
+    const named = isObject(given) ? given.side : given;
+    const side = ['left', 'top'].includes(named) ? named : 'right';
+    const vertical = side == 'top' ? false : isObject(given) && typeof given.vertical == 'boolean' ? given.vertical : side == 'right';
     return { side, vertical };
 };
 

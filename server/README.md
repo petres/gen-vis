@@ -31,8 +31,9 @@ writes its addresses. For agents there is a [skill](../skills/gen-vis-charts/SKI
 | `background` | a color or `none` |
 | `font-size`, `padding`, `parts`, `globals` | as of `gen-vis export`, `globals` is a JSON object |
 
-`/check` (`GET` with `def`, `json` or `z`, or `POST`) checks a definition as `gen-vis check` does, with its parents and
-its data: `{"ok": false, "findings": [{"severity": "warning", "path": "marks[0].strok", "message": "unknown key ...", ...}]}`, `ok` is
+`/check` (`GET` with `def`, `json` or `z`, or `POST`, with the options of an image) checks a definition as `gen-vis check` does, with its parents and
+its data, and draws it: the findings name the texts which overlap or are cut in the image of this `width` (its SVG is kept for
+the next request), `drawn` is its size. `draw=0` only checks: `{"ok": false, "findings": [{"severity": "warning", "path": "marks[0].strok", "message": "unknown key ...", ...}]}`, `ok` is
 without errors and warnings, notes are only to be read, e.g. the countries of a map which its geometry has not. An image does not show a misspelt key, so check first. The status is 200 also of a definition with errors.
 
 `GET /health` is `{"ok":true,...}`, `/` leads to the playground. The status is

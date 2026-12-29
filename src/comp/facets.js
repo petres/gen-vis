@@ -42,11 +42,17 @@ const createFacets = (vis, parent) => {
     // area of its facets, left or right of them (`-left`, `-right`):
     // horizontal text (html, `-horizontal`) or vertical (svg, `-vertical`,
     // the export keeps it as a text, upwards at the left, downwards at the
-    // right), of the width of the headers, see measureEnv of comp/env.js
+    // right), of the width of the headers, see measureEnv of comp/env.js, or a
+    // line above them (`-top`) which begins at the plot area as a title of a facet
     const rowHeader = (node, f, { side, vertical }) => {
         const { cell, margins } = f;
         const width = f.env?.rowHeaderWidth ?? 0;
         const props = titleProps(f, gridOf(store.def).rows, cell.row);
+        if (side == 'top') {
+            patch(node, { class: 'vis-facet-row-title vis-facet-row-title-top', style: { ...props, 'margin-left': `${margins.left}px`, 'margin-right': `${margins.right}px` } });
+            setText(node, store.text(cell.rowName));
+            return;
+        }
         const classes = `vis-facet-row-title vis-facet-row-title-${side} vis-facet-row-title-${vertical ? 'vertical' : 'horizontal'}`;
         if (!vertical) {
             patch(node, { class: classes,
@@ -125,6 +131,9 @@ const createFacets = (vis, parent) => {
         facets.forEach(f => {
             const key = view.faceted ? String(f.key) : '';
             const cell = grid ? f.cell : null;
+            // the header above the row, a line of its own from the plot area of its first facet on
+            if (headers.side == 'top' && cell?.row !== undefined && !cell.inset && cell.colIndex == 0 && store.text(cell.rowName ?? ''))
+                rowHeader(extra(`row t ${cell.row}${cell.part ? ` ${cell.part}` : ''}`, () => el('div')), f, headers);
             const row = cell ? rowOf(cell) : null;
             const header = cell => {
                 const key = `row ${headers.vertical ? 'v' : 'h'} ${cell.row}${cell.part ? ` ${cell.part}` : ''}`;
@@ -173,7 +182,7 @@ const createFacets = (vis, parent) => {
             if (row)
                 into.set(key, row);
             // the header of the row right of its last facet
-            if (headed(cell) && cell.colIndex == cell.cols - 1 && headers.side != 'left')
+            if (headed(cell) && cell.colIndex == cell.cols - 1 && headers.side == 'right')
                 rowHeader(header(cell), f, headers);
         });
         shown.forEach(remove);

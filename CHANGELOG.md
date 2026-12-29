@@ -7,6 +7,10 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 
 ## Unreleased
 
+- Panels below each other: `"facets": { "rowHeaders": "top" }` writes their titles above them (also the names of the rows
+  of a grid of facets). At the right, still the default, long ones ran into each other.
+- `gen-vis export` warns of texts which overlap or are cut at an edge of the image, and names what helps; with `--strict` they fail the
+  chart. The export page returns them as `findings`, `/check` of the image server draws the chart and has them.
 - The check names an expression which calculates with a text, e.g. `"=@name + ' ' + @y"`: it has no value, `cat()` joins texts.
 - The check of a map compares the values of `geo.join` with the keys of the geometry: a warning if none of them has a
   feature, with the property which has them (`"key": "iso3"`), a note of the ones without one, e.g. `EU27_2020`. `gen-vis check` and

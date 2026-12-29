@@ -260,7 +260,7 @@ export const createExporter = async ({ browser, sandbox = true, args = [], root,
          * ("Static export")) and returns `{ result, files, messages, png }`:
          * its result without the SVG, the bytes of the `kinds` (svg, png,
          * pdf) by their names, the notes of the page (the warnings and
-         * errors of its console) and the size of the PNG in pixels.
+         * errors of its console, and the findings of its texts) and the size of the PNG in pixels.
          * `scale` (pixels of the PNG per CSS pixel, default 2) or `dpi`,
          * `pixels` the ones of a PNG at most, `strict`: a warning of the
          * page is an error. The page reads the files of `read` (directories)
@@ -281,6 +281,8 @@ export const createExporter = async ({ browser, sandbox = true, args = [], root,
             messages = messages.map(m => m.replace(own, ''));
             if (r.error)
                 throw Object.assign(new Error(r.error), { messages: messages.filter(m => !m.includes(r.error)) });
+            // the texts which overlap or are cut, see src/utils/text-check.js
+            messages.push(...(r.result.findings ?? []).map(f => `warning: ${f.path ? `${f.path}: ` : ''}${f.message}`));
             if (strict && messages.length)
                 throw Object.assign(new Error(`${messages.length} warning${messages.length > 1 ? 's' : ''} of the draw (--strict), no output is written`), { messages: [...messages] });
             const { svg, ...result } = r.result;

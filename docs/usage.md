@@ -857,6 +857,7 @@ The result (sizes in CSS pixels):
 | `svg` | the SVG, see `exportSvg` above |
 | `width`, `height` | the size of the image (of `parts`), `width` is the one asked for (to a fraction of a pixel) |
 | `box` | `{ x, y, width, height }`, the rectangle of the image in the page (document coordinates), the `clip` of a screenshot |
+| `findings` | the texts of the image which overlap (`id` `textOverlap`) or are cut at an edge (`textCut`): `{ id, severity, path, message, count, texts }`, one per two parts of the chart, e.g. the labels of an axis, with what helps |
 
 `await window.genVisExport.resolve(options)` (since 4.0.0, of protocol
 version 1) is the definition of `def` or `defUrl` with its parents and
@@ -937,7 +938,8 @@ options above:
 - `--no-check`: no [check](#check) of the definitions before they are
   drawn, only the warnings of the draw are printed.
 - `--strict`: a warning of the check or of the draw fails the chart: its
-  outputs are not written, the exit code is 1.
+  outputs are not written, the exit code is 1. The draw also warns of texts which overlap or are cut in an image of
+  this width; `check` does not draw, so it does not see them.
 
 How it works and what to expect:
 

@@ -122,6 +122,28 @@ describe('the layout of panels', () => {
         expect([...el.querySelectorAll('.vis-facet-row-title')].map(t => t.textContent)).toEqual(['Preis', 'Volumen']);
     });
 
+    test('the titles above the panels with "rowHeaders": "top": a line before each row, no width', async () => {
+        const at = async rowHeaders => {
+            const el = await mount({ def: { ...pricesAndVolumes({ width: 400 }), facets: { rowHeaders } }, data: wide });
+            return { el, order: [...el.querySelectorAll('.vis-facet-row, .vis-facet-row-title-top')].map(n => n.classList.contains('vis-facet-row') ? 'row' : n.textContent),
+                widths: [...el.querySelectorAll('.vis-facet svg.vis-svg')].map(s => s.getAttribute('width')) };
+        };
+        const top = await at('top'), right = await at('right');
+        expect(top.order).toEqual(['Preis', 'row', 'Volumen', 'row']);
+        expect(right.order).toEqual(['row', 'row']);
+        expect(top.el.querySelector('svg.vis-facet-row-title')).toBeNull();
+        // it begins at the plot area
+        expect(top.el.querySelector('.vis-facet-row-title-top').style.marginLeft).toMatch(/^\d+px$/);
+        expect(Number(top.widths[0])).toBeGreaterThanOrEqual(Number(right.widths[0]));
+        // of panels in columns the titles are above them already, one each
+        const columns = pricesAndVolumes({ width: 400 });
+        columns.panels[1] = { ...columns.panels[1], row: 0, col: 1 };
+        const el = await mount({ def: { ...columns, facets: { rowHeaders: 'top' } }, data: wide });
+        expect([...el.querySelectorAll('.vis-facet-title, .vis-facet-row-title')].map(t => t.textContent)).toEqual(['Preis', 'Volumen']);
+        expect(validateDef({ ...pricesAndVolumes(), facets: { rowHeaders: 'top' } })).toEqual([]);
+        expect(validateDef({ ...pricesAndVolumes(), facets: { rowHeaders: 'above' } })).toEqual([expect.stringContaining("'top' (above the rows)")]);
+    });
+
     test('a dim of two panels: the zero of the bars of one does not leak into the other, a scale per panel', async () => {
         const def = {
             height: 300, margins, dims: { x: { column: 'date', interval: 'month' }, y: { column: 'value' } },

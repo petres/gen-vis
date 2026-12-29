@@ -60,6 +60,9 @@ const rowHeaderWidth = (store, root, width) => {
     if (!m?.categoryProps && !titles?.length)
         return 0;
     const { side, vertical } = rowHeadersOf(store.def.facets);
+    // (above the rows they take no width)
+    if (side == 'top')
+        return 0;
     const probe = root.appendChild(el('div', { class: `vis-facet-row-title vis-facet-row-title-${side} vis-facet-row-title-${vertical ? 'vertical' : 'horizontal'}`,
         style: 'position: absolute; visibility: hidden; height: auto; padding-top: 0; padding-bottom: 0; white-space: nowrap;' }));
     const names = (titles?.length ? titles : m.keys.map(k => m.categoryProps[k].name)).map(t => store.text(t));

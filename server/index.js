@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { createFetch } from './fetch.js';
 import { browserOf, createPool, Busy } from './pool.js';
 import { createThread } from './check.js';
-import { BadRequest, checkedOf, largest, optionsOf } from './options.js';
+import { BadRequest, largest, optionsOf } from './options.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -35,9 +35,9 @@ const createCache = ({ bytes, age }) => {
             remove(key);
             return null;
         },
-        set(key, body) {
+        set(key, body, more) {
             remove(key);
-            const entry = { body, until: Date.now() + age, tag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 27)}"` };
+            const entry = { ...more, body, until: Date.now() + age, tag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 27)}"` };
             if (body.length <= bytes/4) {
                 all.set(key, entry);
                 size += body.length;
@@ -106,7 +106,7 @@ export const createServer = ({ home = 'https://petres.github.io/gen-vis/playgrou
     const imageOf = (key, kind, { options, draw }) => {
         if (!running.has(key))
             running.set(key, pool.draw({ ...options, timeout }, [kind], { ...draw, pixels, read: [] })
-                .then(({ files }) => cache.set(key, files[kind]), error => {
+                .then(({ files, result, messages }) => cache.set(key, files[kind], { findings: result.findings, messages, size: { width: Math.round(result.width), height: Math.round(result.height) } }), error => {
                     if (!(error instanceof Busy)) {
                         failed.set(key, error);
                         setTimeout(() => failed.delete(key), 20000).unref();
@@ -114,6 +114,26 @@ export const createServer = ({ home = 'https://petres.github.io/gen-vis/playgrou
                     throw error;
                 }).finally(() => running.delete(key)));
         return running.get(key);
+    };
+
+    const keyOf = (kind, asked) => createHash('sha256').update(JSON.stringify([kind, asked])).digest('base64url');
+
+    // the findings of a definition: the ones of the check, and of the chart
+    // drawn with the options of an image (`draw`), whose SVG is kept: the texts
+    // which overlap or are cut, and why it is not drawn
+    const findingsOf = async (asked, draw) => {
+        const { def, defUrl, baseUrl } = asked.options;
+        const findings = await checks.draw({ def, defUrl, baseUrl });
+        if (!draw || findings.some(f => f.severity == 'error'))
+            return { findings };
+        const key = keyOf('svg', asked);
+        try {
+            const image = cache.get(key) ?? await (failed.has(key) ? Promise.reject(failed.get(key)) : imageOf(key, 'svg', asked));
+            return { findings: [...findings, ...image.findings.map(({ id, severity, path, message }) => ({ severity, id, path, message }))], drawn: image.size };
+        } catch (error) {
+            return { findings: [...findings, error instanceof Busy ? { severity: 'note', path: null, message: `not drawn, so its texts are not checked: ${error.message}` }
+                : { severity: 'error', path: null, message: error.message }] };
+        }
     };
 
     const answer = async (request, response) => {
@@ -145,11 +165,13 @@ export const createServer = ({ home = 'https://petres.github.io/gen-vis/playgrou
         };
         if (url.pathname == '/check') {
             try {
-                const asked = checkedOf(url.searchParams, request.method == 'POST' ? await bodyOf(request) : null);
+                const draw = url.searchParams.get('draw') !== '0';
+                url.searchParams.delete('draw');
+                const asked = optionsOf('svg', url.searchParams, request.method == 'POST' ? await bodyOf(request) : null);
                 if (!free(addressOf()))
                     return tooMany();
-                const findings = await checks.draw(asked);
-                return send(200, `${JSON.stringify({ ok: findings.every(f => f.severity == 'note'), findings }, null, 1)}\n`, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                const { findings, drawn } = await findingsOf(asked, draw);
+                return send(200, `${JSON.stringify({ ok: findings.every(f => f.severity == 'note'), ...(drawn ? { drawn } : {}), findings }, null, 1)}\n`, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
             } catch (error) {
                 return failure(error);
             }
@@ -159,7 +181,7 @@ export const createServer = ({ home = 'https://petres.github.io/gen-vis/playgrou
             return send(404, `not found, the charts are /chart.svg, /chart.png and /chart.pdf, the check is /check, see ${home}\n`);
         try {
             const asked = optionsOf(kind, url.searchParams, request.method == 'POST' ? await bodyOf(request) : null);
-            const key = createHash('sha256').update(JSON.stringify([kind, asked])).digest('base64url');
+            const key = keyOf(kind, asked);
             let image = cache.get(key);
             if (!image) {
                 if (failed.has(key))
