@@ -46,7 +46,7 @@ If you do not know whether the data is public, ask. If there is no browser for `
 
    Rows in the definition are taken as they are: turn a decimal comma (`44,6`) into a point there. Numbers as texts are fine.
 4. **Check it**, with the width of the image: a misspelt key is ignored by the drawing, only the check names it, and it names texts
-   which overlap or are cut (`gen-vis export` prints them on your computer). Fix every `error` and `warning`, read the `note`s.
+   which overlap or are cut or a label over the end of a bar (`gen-vis export` prints them on your computer). Fix every `error` and `warning`, read the `note`s.
    With the rows in the definition send `full.json` here and below:
 
    ```sh
@@ -185,26 +185,35 @@ Real ones, they can be sent as they are.
 }
 ```
 
-### Stacked columns
+### Stacked bars over time, a tick of another measure, a named period
 
 ```json
 {
   "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
-  "data": "https://raw.githubusercontent.com/petres/gen-vis/main/data/basics/electricity.csv",
-  "title": "Since 2024 wind and solar make more electricity than coal and gas in the EU",
-  "subtitle": "gross generation in TWh",
-  "source": "Eurostat (nrg_bal_peh)",
-  "height": 340,
-  "filter": "@year >= 2010",
+  "data": "https://raw.githubusercontent.com/petres/gen-vis/main/data/energy/mobility/registrations.csv",
+  "title": "Austria's car registrations fell to a third in the lockdown of 2020",
+  "subtitle": "new cars registered per month of 2020 by drive, in thousands",
+  "source": "Statistik Austria, new registrations of cars",
+  "height": 320,
+  "transform": {"type": "calc", "as": "cars", "expr": "@value / 1000"},
+  "filter": "(@year == 2020 and @type != 'total') or (@year == 2019 and @type == 'total')",
   "dims": {
-    "x": {"column": "year", "type": "categorical"},
-    "y": {"column": "twh", "format": ",.0f", "grid": true},
-    "source": {"column": "source", "fromData": false,
-      "categories": {"Coal": "#5F6670", "Gas": "#B8BDC4", "Wind": "#1E4F77", "Solar": "#E0A400"}}
+    "x": {"column": "date20", "interval": "month", "format": "%b"},
+    "y": {"column": "cars", "format": ",.0f", "grid": true, "ticks": 5, "pad": [0, 0.12]},
+    "type": {"column": "type", "fromData": false, "categories": {
+      "petrol": {"name": "Petrol", "color": "#B8BDC4"}, "diesel": {"name": "Diesel", "color": "#5F6670"}, "hybrid": {"name": "Hybrid", "color": "#9DB4C8"},
+      "phev": {"name": "Plug-in", "color": "#5B8DB8"}, "bev": {"name": "Electric", "color": "#1E4F77"}, "total": {"name": "All of 2019", "color": "#C3423F"}}}
   },
-  "marks": {"type": "bar", "by": "source", "stack": true}
+  "marks": [
+    {"type": "rect", "x0": "=literal('2020-03-16')", "x1": "=literal('2020-05-01')", "label": "Lockdown", "layer": "below", "fill": "#F3EDE0"},
+    {"type": "bar", "by": "type", "stack": true, "filter": {"type": ["petrol", "diesel", "hybrid", "phev", "bev"]}},
+    {"type": "tick", "by": "type", "filter": {"type": "total"}, "stroke-width": 3}
+  ]
 }
 ```
+
+Bars per day: `"interval": "day"`. `"pad": [0, 0.12]` is the room for the name of the period above the bars. The object as `filter` of the tick gives its
+category a line in the legend instead of a box (an expression does not; `"symbol": "line"` of the category does it too).
 
 ### A scatter plot with names where there is room
 
