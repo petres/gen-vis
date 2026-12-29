@@ -44,6 +44,7 @@ const tables = [
     months.flatMap((date, i) => ['AT', 'DE'].map((country, k) => ({ date, country, price: wave(i + k), volume: 7 + k }))),
     months.flatMap((date, i) => ['AT', 'DE', 'IT'].map((country, k) => ({ date, country, rate: 2 + k + wave(i) / 20 }))),
     years.flatMap(year => ['AT', 'DE', 'IT'].map((land, k) => ({ year, land, life: 78 + k + wave(year) / 20 }))),
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, i) => ({ month, before: 10 - 11 * Math.cos(i / 6 * Math.PI), now: 12 - 11 * Math.cos(i / 6 * Math.PI) })),
     list(80, i => ({ jobs: wave(i), commuters: wave(i + 9) / 2 })),
     years.flatMap(year => lands.map((land, i) => ({ year, land, value: wave(year + i) }))),
 ];

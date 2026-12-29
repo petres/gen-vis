@@ -6,6 +6,7 @@ import path from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
 import gallery from './gallery/index.js';
 import { galleryFiles } from './gallery/files.js';
+import { topicFiles } from './topics.js';
 
 // the standalone script as a module (`npm run lib` first) in lib/esm/ of the
 // page, of its example without a bundler (public/standalone.html)
@@ -49,6 +50,25 @@ const galleryData = () => ({
     },
 });
 
+// the definition language as a file per topic (docs/index.md, docs/maps.md, ...),
+// for agents, written of docs/definition.md, see topics.js
+const topics = () => ({
+    name: 'topics',
+    configureServer(server) {
+        server.middlewares.use('/docs', (req, res, next) => {
+            const text = topicFiles(definition())[req.url.split('?')[0].slice(1)];
+            if (!text)
+                return next();
+            res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+            res.end(text);
+        });
+    },
+    generateBundle() {
+        Object.entries(topicFiles(definition())).forEach(([name, source]) => this.emitFile({ type: 'asset', fileName: `docs/${name}`, source }));
+    },
+});
+const definition = () => readFileSync(new URL('../docs/definition.md', import.meta.url), 'utf8');
+
 // the page of the examples (GitHub Pages), see docs/development.md, it uses the
 // package as it is published, the module of dist-lib/esm/ (`npm run lib` first),
 // so its styles are in the cascade layer `gen-vis` as in the applications
@@ -56,7 +76,7 @@ export default defineConfig({
     root: fileURLToPath(new URL('.', import.meta.url)),
     // relative urls, the page is at /gen-vis/ of github.io
     base: './',
-    plugins: [vue(), standalone(), galleryData()],
+    plugins: [vue(), standalone(), galleryData(), topics()],
     resolve: {
         alias: {
             '@preschen/gen-vis/schema.json': fileURLToPath(new URL('../schema.json', import.meta.url)),

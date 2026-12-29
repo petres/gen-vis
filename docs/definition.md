@@ -2124,7 +2124,8 @@ them (from 0), e.g. the counts of the categories at the top right:
   runs around the center: the angle and the radius change evenly from point to point (the shorter way
   around), so equal values are on a circle as the grid lines, e.g. the months of a year. A straight line
   between two of twelve points passes 3% nearer to the center, right for the
-  polygon of a radar of categories, too low for a time around the circle.
+  polygon of a radar of categories, too low for a time around the circle. `round` does not close, see
+  [polar charts](#polar-charts).
 - `data`: rows of the mark instead of the rows of the data, e.g. events or
   a target value. The rows have the names of the dims and others, e.g. a
   `label`, all of them are names of the attributes. The values of the dims
@@ -2193,11 +2194,11 @@ them (from 0), e.g. the counts of the categories at the top right:
   `--gen-vis-halo-color`, `true` (3 pixels) or its width in pixels, e.g.
   labels on areas, the attributes of the mark replace its `stroke`,
   `stroke-width`, `paint-order` and `stroke-linejoin`.
-- `overlap`: `false` leaves out the texts which overlap a point, a bar or another text
-  (above); with `place` and `fit` of texts the labels inside the bands of an
-  area mark (above), of maps the labels of the regions, see [maps](#maps).
+- `overlap`: `false` leaves out the texts which overlap a point, a bar or another text;
+  with `place` and `fit` of texts the labels inside the bands of an
+  area mark (both see [stacking and dodging](#stacking-and-dodging)), of maps the labels of the regions, see [maps](#maps).
 - `ends` (lines of `x0` and `x1`): `base` or `open`, see the histogram
-  above.
+  of the [examples](#examples).
 - `gaps` (lines and areas): the step of their points along x (of a
   vertical line along y), a number of a numeric dim or an interval of a
   date one, e.g. `"month"` or `"3 months"`: the line breaks where a step is
@@ -2271,6 +2272,36 @@ space of the labels, measured as the ones of cartesian charts:
 
 The years of daily data, the dates aligned to 2020, a line per year.
 
+Categories around the circle, here the months with the band between two lines
+(columns `month`, `before`, `now`):
+
+```json
+{
+    "coord": "polar",
+    "height": 420,
+    "dims": {
+        "x": { "column": "month", "type": "categorical", "scale": { "type": "point", "padding": 0 }, "grid": true },
+        "y": { "column": "now", "format": ".0f", "domain": [-10, 25], "ticks": 4, "grid": true,
+            "axis": { "line": { "props": { "stroke": "none" } } } },
+        "before": { "column": "before", "scale": { "of": "y" } }
+    },
+    "marks": [
+        { "type": "area", "curve": "catmullRomClosed", "fill": "#F5CDC8", "d": { "innerRadius": "@before:scaled" } },
+        { "type": "line", "y": "before", "curve": "catmullRomClosed", "stroke": "#5F6670", "legend": "1961–1990" },
+        { "type": "line", "curve": "catmullRomClosed", "stroke": "#C3423F", "stroke-width": 2, "legend": "2016–2025" }
+    ]
+}
+```
+
+- A line or an area of categories is open between the last and the first one,
+  `"curve": "linearClosed"` (straight, e.g. a radar) or `"catmullRomClosed"` (smooth) closes it.
+  `round` runs along the circle from point to point, but does not close.
+- A band between two values is an area to the outer one whose `d` has the
+  `innerRadius` of the other one (`y0` and `y1` are of cartesian charts only), a dim on the scale of `y`
+  (`"scale": { "of": "y" }`). An area without it begins at the 0 of `y` (of a domain without 0 at its
+  inner end), so of values below 0 it lies on both sides of the circle of 0.
+- A text beside a line is at a value further out: a `calc` transform of `@now + 3` as a column, its dim with
+  `"scale": { "of": "y" }` is the `y` of the text.
 - The angle is a cycle, the end of its domain is at the angle of its start,
   e.g. a year from `2020-01-01` to `2021-01-01`, a domain taken from the data
   is not extended. The categories of `point` and `band` scales have the same
@@ -2327,8 +2358,8 @@ The years of daily data, the dates aligned to 2020, a line per year.
   on the other side of the center.
 - The titles of the facets are centered above the circles.
 - The mark types: `line` (a line per group, of `x` the angle and of `y` the
-  radius), `area` (an area per group, from the inner radius or the stack
-  below to `y`), `arc` (a segment of a ring per row, attributes `angle`,
+  radius), `area` (an area per group, from the 0 of `y` or the stack
+  below to `y`, see above), `arc` (a segment of a ring per row, attributes `angle`,
   `innerRadius` and `outerRadius`, optional `width` in radians, `padAngle`
   and `cornerRadius`, e.g. the bars of a rose chart, or from `startAngle` to
   `endAngle` instead of `angle` and `width`, e.g. the slices of a pie),
@@ -2410,8 +2441,60 @@ dim (`join`) whose values are the keys of the features:
 }
 ```
 
+Classes of colors with a legend of the classes and of the features without
+data, `domain` has the limits between the colors of `range`:
+
+```json
+{
+    "coord": "geo",
+    "height": 380,
+    "geo": {
+        "data": "../geo/austria-districts-wien.json",
+        "join": "district",
+        "projection": { "type": "conicConformal", "parallels": [46, 49] }
+    },
+    "dims": {
+        "district": "district",
+        "share": {
+            "column": "share", "name": "Share in %", "format": ".0f", "domain": [25, 50, 75],
+            "scale": { "type": "threshold", "range": ["#DCE8F2", "#A3C3DC", "#4A81AE", "#0B2F4F"] },
+            "legend": { "classes": true, "size": 320, "missing": { "name": "no data", "color": "#E9E9E6" } }
+        }
+    },
+    "marks": [
+        { "type": "base", "fill": "#E9E9E6", "stroke": "white", "stroke-width": 0.5 },
+        { "type": "region", "by": "district", "fill": "share", "stroke": "white", "stroke-width": 0.5 },
+        { "type": "text", "by": "district", "text": "@share:formatted", "fit": true, "overlap": false, "font-size": 10,
+            "fill": "=@share >= 50 ? 'white' : '#1F2328'" }
+    ]
+}
+```
+
+The legend leaves out the names of classes which have no room, `size` (its width in pixels) gives it to them, its
+`format` is the one of the names (by default the one of the hover of the dim). A
+region too small for its number gets a mark of its own, e.g. `{ "type": "point", "by": "country", "filter": "@country
+== 'MT'", "fill": "share" }` and a `text` with a `dx`.
+
+Geometries to begin with, the files of [`data/geo/`](../data/geo/README.md) (its readme has the sources to name), as urls
+`https://raw.githubusercontent.com/petres/gen-vis/main/data/geo/<file>`: `europe.json` (countries around Europe) and `world.json`,
+both with ids of two letters (Greece is `GR`, the United Kingdom `UK` in `europe.json`, `GB` in `world.json`; Kosovo
+has none, in `europe.json` it is a part of `RS`); `austria.json` (the states, ids `AT11` to `AT34`),
+`austria-districts-wien.json` (ids `101` to `923`), `austria-municipalities.json` (ids of five digits).
+
+The section of Europe: the countries at its edges without the ones of far islands (`PT` has the Azores), room at the side
+of the one left out by `margins`, which the map fills too:
+
+```json
+{ "height": 600, "margins": { "left": 45 },
+  "geo": { "data": "../geo/europe.json", "join": "country", "fit": ["IS", "NO", "FI", "IE", "ES", "GR", "CY", "TR"],
+    "projection": { "type": "azimuthalEqualArea", "rotate": [-10, -52] } } }
+```
+
+`gen-vis check` does not compare the keys of the rows with the ones of the geometry: compare them yourself, a row without a
+feature (another spelling, a country which is missing) is not drawn.
+
 - `geo.data` is the url of GeoJSON or TopoJSON (or the GeoJSON or TopoJSON
-  itself), `object` the object of TopoJSON (the first one by default), `key`
+  itself, e.g. of a local file in a definition which is sent as a text), `object` the object of TopoJSON (the first one by default), `key`
   the key of the features (`id`, the default, or a property, e.g. `NUTS_ID`)
   and `name` the property of their names (`name` by default). Keys of
   integers are the same without leading zeros, e.g. `"01"` and `1`, rows of
@@ -2424,8 +2507,8 @@ dim (`join`) whose values are the keys of the features:
 - `projection` is a d3 projection (`type`, `mercator` by default, e.g.
   `conicConformal`, `azimuthalEqualArea` or `equalEarth`) and its parameters.
   The projection is fitted to the facet, so the section of the map is the
-  one of `fit`: all features (default), the ones with data (`"data"`) or the
-  ones of a list of keys, e.g. `["AT", "DE", "CH"]`. The parameters change
+  one of `fit`: all features (default), the ones with data (`"data"`, with their far
+  islands, if the file has them) or the ones of a list of keys, e.g. `["AT", "DE", "CH"]`, up to the edge of the map. The parameters change
   the shape, e.g. `rotate` (`[-longitude, -latitude]`) is the center of an
   azimuthal projection, `"rotate": [-10, -52]` of `azimuthalEqualArea` is the
   common projection of Europe (EPSG:3035), `parallels` are the ones of a
@@ -3054,7 +3137,8 @@ instead of the `inset`):
   are the ones of its `filter`: a region of no row is not drawn (a `base`
   mark of the top level draws the features around it).
 - The titles of the panels are above them, also of maps below each other
-  (no headers of rows). `row`, `col`, `height` and `width` are as above.
+  (no headers of rows). `row`, `col`, `height` and `width` are the ones of
+  [panels in rows and columns](#panels-in-rows-and-columns).
 - One scale of colors and one legend of the rows of all panels, a hover per
   panel (of the region under the pointer), the hovered region is highlighted
   in the other panels too.

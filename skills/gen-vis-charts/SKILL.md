@@ -30,10 +30,7 @@ If you do not know whether the data is public, ask. If there is no browser for `
 1. **Look at the data**: the exact names of the columns, the units, missing values. gen-vis wants a row per value
    (`year,country,value`), not a column per country (or the transform `fold`).
 2. **Write `def.json`** from the closest [example](#examples) and the [rules](#rules). Do not guess keys from Vega-Lite,
-   Plotly or ggplot: they have other names here. Look them up in the
-   [card](https://raw.githubusercontent.com/petres/gen-vis/main/docs/card.md) (the main keys on a page), then in the
-   [language](https://raw.githubusercontent.com/petres/gen-vis/main/docs/definition.md) (long, search it) or in the
-   [recipes](https://raw.githubusercontent.com/petres/gen-vis/main/docs/recipes.md).
+   Plotly or ggplot: they have other names here, [look them up](#look-it-up).
 3. **Data**: a url (`"data": "https://…/data.csv"`, also a CSV or parquet file on GitHub), or the rows in the definition:
 
    ```sh
@@ -42,18 +39,19 @@ If you do not know whether the data is public, ask. If there is no browser for `
    d = json.load(open(sys.argv[1]))
    rows = csv.DictReader(open(sys.argv[2], encoding="utf-8-sig"))  # delimiter=";" for many European files
    d["data"] = [{k: v for k, v in r.items() if v != ""} for r in rows]
+   if len(sys.argv) > 3: d["geo"]["data"] = json.load(open(sys.argv[3]))  # the geometry of a map
    json.dump(d, sys.stdout)
    E
    ```
 
-   Rows in the definition are taken as they are: turn a decimal comma (`44,6`) into a point there.
+   Rows in the definition are taken as they are: turn a decimal comma (`44,6`) into a point there. Numbers as texts are fine.
 4. **Check it.** A misspelt key is ignored by the drawing, only the check names it. Fix every `error` and `warning`, read the `note`s:
 
    ```sh
    curl -s --data-binary @full.json https://gen-vis.abteil.org/check
    ```
 5. **Draw it and look at the image**, every time: a chart without a finding can still be wrong. Look for names or labels which are
-   missing or cut, repeated labels of an axis, lines drawn across years without data, pale texts, too many colors.
+   missing or cut, repeated labels of an axis, lines drawn across years without data, a line around a circle which is not closed, pale texts, too many colors.
 
    ```sh
    curl -sS --fail-with-body -o chart.png --data-binary @full.json 'https://gen-vis.abteil.org/chart.png?width=800'
@@ -64,6 +62,30 @@ If you do not know whether the data is public, ask. If there is no browser for `
 6. **Hand it over** with the definition, it will be changed. If the definition is a file on the web, these stay up to date with it:
    the image `https://gen-vis.abteil.org/chart.svg?def=<url>` (e.g. in a README, `![…](…)`) and the interactive
    page `https://petres.github.io/gen-vis/playground.html?def=<url>`, where it can be edited.
+
+## Look it up
+
+The language by topic, 5 to 14 kB a file: `https://petres.github.io/gen-vis/docs/<file>`. Read the one or two you need, not all.
+
+| You need | File |
+|---|---|
+| a map; several maps or a map beside a plot | `maps.md`; `map-panels.md` |
+| a pie, a donut, a radar, a rose, lines around a circle | `polar.md` |
+| small multiples; plots of different measures | `facets.md`; `panels.md` |
+| a line, a band or a text at a value or a date | `marks-at-values.md` |
+| stacked or grouped bars, the places of texts | `stacking.md` |
+| bars, heatmaps, histograms, error bars as examples | `mark-examples.md` |
+| the types of marks; their keys (`curve`, `select`, ...) | `marks.md`; `mark-keys.md` |
+| to compute: index, share, mean, bins, wide to long | `transform.md` |
+| data formats, filters; types of columns, dates | `data.md`; `dims.md` |
+| scales, order, colors by value or class; ticks, labels | `scales.md`; `axes.md` |
+| names and colors of categories, all legends | `categories.md` |
+| hover; radio buttons, selects, sliders | `hover.md`; `controls.md` |
+| functions of expressions; texts, sizes, language | `expressions.md`; `options.md` |
+| shared parts of definitions; a house style | `basics.md`; `defaults.md` |
+
+The main keys of all parts on one page (18 kB): [card](https://raw.githubusercontent.com/petres/gen-vis/main/docs/card.md). Whole charts, 46 kB, search it:
+[recipes](https://raw.githubusercontent.com/petres/gen-vis/main/docs/recipes.md).
 
 ## A good chart
 
@@ -84,7 +106,7 @@ If you do not know whether the data is public, ask. If there is no browser for `
 
 1. **Version**: `"$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json"` in every definition. Names of gen-vis 5 (`annotations`, `orient`, `scale.order`) are wrong in 6.
 2. **Columns** exactly as in the data (case, umlauts, spaces). A dim is a column (`"x": "year"`) or an object (`"y": {"column": "value", "format": ",.0f", "grid": true}`).
-3. **Margins** are measured: leave `margins` out. Give a side only to align several charts; a fixed side cuts long labels off.
+3. **Margins** are measured (not of maps): leave `margins` out. Give a side only to align several charts; a fixed side cuts long labels off.
 4. **Lines** need `"by": "<dim>"` for a line per category, without it there is one line through all rows.
 5. **Gaps**: a line runs across years which have no row; `"gaps": 1` on the mark (the step of `x`) breaks it there.
 6. **Bars need categories** at their position: a categorical `x`, or for horizontal bars a categorical `y` (`"type": "categorical"` or an `order`) and an `x` with `"zero": true`. The first category is at the top.
@@ -94,7 +116,7 @@ If you do not know whether the data is public, ask. If there is no browser for `
 10. **Stacked**: `"stack": true` on the mark with `by`; beside each other `"dodge": true`. No `y0` and `y1` by hand.
 11. **Categories**: listed `categories` come first, the others of the data follow; `"fromData": false` draws only the listed ones. A dim which colors a mark has a legend, `"legend": false` none.
 12. **Keys of a mark**: its channels and its style (`fill`, `stroke`, `stroke-width`, `opacity`, `r`, `font-size`, `dx`, `text`) are keys of the mark; every other SVG attribute (`text-anchor`, `dominant-baseline`) goes into its `props`.
-13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category.
+13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category. The `name` of a dim is the title of its legend.
 14. **Values on an axis** are numbers (`"y": 100`, `"x0": 2024`); a date or a category is `"=literal('2024-06-01')"`, a bare text would be a dim.
 15. **Lines, bands and texts at values** are marks: `{"type": "rule", "y": 100, "label": "2015"}`, `{"type": "rect", "x0": 2024, "label": "Projection", "layer": "below"}`; not `svg:line` in pixels.
 16. **Expressions** are texts which start with `=` or `@` (`"=format(@y, ',.1f')"`), also a title. `+` adds numbers only, texts are joined by `cat`: `"=cat(@name, ' ', format(@y, ',.1f'))"`.

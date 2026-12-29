@@ -64,6 +64,12 @@ make a chart with the image server or the CLI. Its section "Rules" is the only p
 `npm run schema` writes them into `docs/card.md`, so house styles which embed the
 card have them too; `tests/server.test.js` checks and draws its examples.
 
+The site also has the definition language as a file per topic for agents,
+`docs/index.md`, `docs/maps.md` and so on, plain Markdown at stable addresses: `site/topics.js` cuts
+[definition.md](definition.md) at its headings at the build, the copies are not in the
+repository. A new `##` heading has to be of a topic there (the build says so), the table of the skill names
+every file (`tests/topics.test.js`).
+
 `tests/cli-export*.test.js` draw charts with the CLI of the static export in a
 Chromium, Chrome or Edge of the system (they build the export page if it is
 older than `src/`), they are skipped without one; `tests/cli-check.test.js`
