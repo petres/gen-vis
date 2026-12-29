@@ -243,17 +243,31 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         });
         const read = [], notes = [];
         const rows = await rowsOf(def, url, data, dirs, message => read.push(message), message => notes.push(message));
-        return findingsOf(raw, def, rows, read, notes);
+        // a file which is not there (or not local) may be one of the page
+        const geometry = await geometryOf(def, async u => {
+            try {
+                return readFileSync(fileOfUrl(new URL(u, url).href, dirs), 'utf8');
+            } catch (error) {
+                throw Object.assign(paths(error), { unread: true });
+            }
+        });
+        if (geometry?.unread)
+            notes.push(`geo.data: the keys of the geometry are not checked: ${geometry.message}`);
+        return findingsOf(raw, def, rows, read, notes, geometry);
     };
+    // the geometry of the map of a definition, the error of one which is none
+    const geometryOf = (def, load) => gv.loadGeometry(def, load).catch(error => error);
     // the findings of a definition `raw`, merged as `def`, with its rows and
-    // the warnings (`read`) and notes of their load
-    const findingsOf = (raw, def, rows, read, notes) => {
+    // the warnings (`read`) and notes of their load, and the geometry of its map
+    const findingsOf = (raw, def, rows, read, notes, geometry = null) => {
         // the margins set by hand: the ones measured fit the texts of the
         // axes, a fixed one cuts a longer text or leaves a gap (a note, it
         // may be meant, e.g. to align charts)
         handMargins(def).forEach(([side, v]) => notes.push(`margins.${side}: ${v} is set by hand, not measured: a longer text of the axis is cut, a shorter one leaves a gap; leave it out, unless it aligns charts`));
-        const checked = gv.validateDef(def, rows);
-        const warnings = [...read, ...checked];
+        const broken = geometry instanceof Error && !geometry.unread ? [`geo.data: ${geometry.message}`] : [];
+        const checked = gv.validateDef(def, rows, { geometry: geometry instanceof Error ? null : geometry });
+        notes.push(...checked.notes);
+        const warnings = [...read, ...broken, ...checked];
         // the errors of the schema, not the ones validateDef names
         // (of the file as it is written, as an editor checks it, not of the
         // merge of its parts)
@@ -266,7 +280,7 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         // the severity of a finding of validateDef: an error what the draw refuses
         const of = new Map((checked.findings ?? []).map((f, i) => [checked[i], f]));
         const findings = [...notes.map(n => findingOf(n, 'note', schema)),
-            ...all.map(w => findingOf(w, of.get(w)?.severity ?? 'warning', schema, of.get(w)?.id))];
+            ...all.map(w => findingOf(w, of.get(w)?.severity ?? (broken.includes(w) ? 'error' : 'warning'), schema, of.get(w)?.id))];
         return Object.assign(all, { notes, findings, errors: findings.filter(f => f.severity == 'error').length });
     };
     const checkDef = async (raw, url, load) => {
@@ -285,7 +299,9 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
                 throw new Error(`the data ${href.slice(0, 200)} could not be read: ${error.message}`);
             }
         }
-        return findingsOf(raw, def, rows, read, notes);
+        // (what is not loaded here is not drawn either)
+        const geometry = await geometryOf(def, u => text(new URL(u, url).href));
+        return findingsOf(raw, def, rows, read, notes, geometry);
     };
     return { check, checkDef };
 };

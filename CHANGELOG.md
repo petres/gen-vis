@@ -8,6 +8,10 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 ## Unreleased
 
 - The check names an expression which calculates with a text, e.g. `"=@name + ' ' + @y"`: it has no value, `cat()` joins texts.
+- The check of a map compares the values of `geo.join` with the keys of the geometry: a warning if none of them has a
+  feature, with the property which has them (`"key": "iso3"`), a note of the ones without one, e.g. `EU27_2020`. `gen-vis check` and
+  the image server do it; `validateDef(def, rows, { geometry: await loadGeometry(def, load) })` of `@preschen/gen-vis/check` in
+  scripts, its notes are `notes` of the result.
 - `docs/card.md` begins with the rules of writing a definition, the ones of the
   [skill for agents](https://github.com/petres/gen-vis/blob/main/skills/gen-vis-charts/SKILL.md).
 

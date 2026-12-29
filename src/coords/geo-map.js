@@ -9,7 +9,8 @@ import {
 } from '@/vendor/d3/d3-geo/index.js';
 import { named } from "@/utils/registry";
 import { rect, placeLine, raise } from "@/coords/hover";
-import markTypes, { featureByKey } from "@/marks/geo";
+import markTypes from "@/marks/geo";
+import { featureByKey } from "@/utils/geo";
 import { labelSize } from "@/marks/elements";
 import { evaluate } from "@/utils/expr";
 import { isObject } from "@/utils/values";

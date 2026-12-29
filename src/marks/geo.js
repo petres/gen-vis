@@ -3,38 +3,9 @@ import { directOf, rowOf } from "@/utils/draw";
 import { perRow, finite, halo } from "@/marks/elements";
 import { warnOnce } from "@/utils/warn";
 import { defaults } from "@/marks/defaults";
+import { featureByKey, leftOut } from "@/utils/geo";
 
 const keyOf = (ctx, row) => String(row[ctx.store.def.geo.join]);
-
-// the features of the integer keys without their leading zeros, e.g. "1" of
-// the id "01" for the value 1 of a CSV, of keys which are not ambiguous
-// (null), by the geometry
-const integerKeys = new WeakMap();
-const integer = k => /^\d+$/.test(k) ? k.replace(/^0+(?=\d)/, '') : null;
-const byInteger = geo => {
-    if (!integerKeys.has(geo)) {
-        const map = new Map();
-        geo.byKey.forEach((f, k) => {
-            const i = k === null ? null : integer(k);
-            if (i !== null)
-                map.set(i, map.has(i) ? null : f);
-        });
-        integerKeys.set(geo, map);
-    }
-    return integerKeys.get(geo);
-};
-
-/**
- * The feature of a value of the join of a map by its key or as an integer
- * without leading zeros, e.g. the id "01" of the value 1, also of the hover.
- */
-export const featureByKey = (geo, key) => {
-    const k = String(key);
-    const f = geo.byKey.get(k);
-    if (f || integer(k) === null)
-        return f;
-    return byInteger(geo).get(integer(k)) ?? undefined;
-};
 
 // the feature of a row, joined by the dim `join` of the geometry
 const featureOf = (ctx, row) => featureByKey(ctx.store.geo, keyOf(ctx, row));
@@ -46,8 +17,7 @@ const featureOf = (ctx, row) => featureByKey(ctx.store.geo, keyOf(ctx, row));
 const joined = ctx => {
     const unmatched = new Set();
     let matched = false;
-    const { include, exclude } = ctx.store.def.geo;
-    const left = k => (include && !include.map(String).includes(k)) || (exclude ?? []).map(String).includes(k);
+    const left = leftOut(ctx.store.def.geo);
     return {
         add(row, f) {
             if (f)

@@ -33,7 +33,7 @@ writes its addresses. For agents there is a [skill](../skills/gen-vis-charts/SKI
 
 `/check` (`GET` with `def`, `json` or `z`, or `POST`) checks a definition as `gen-vis check` does, with its parents and
 its data: `{"ok": false, "findings": [{"severity": "warning", "path": "marks[0].strok", "message": "unknown key ...", ...}]}`, `ok` is
-without errors and warnings. An image does not show a misspelt key, so check first. The status is 200 also of a definition with errors.
+without errors and warnings, notes are only to be read, e.g. the countries of a map which its geometry has not. An image does not show a misspelt key, so check first. The status is 200 also of a definition with errors.
 
 `GET /health` is `{"ok":true,...}`, `/` leads to the playground. The status is
 200, 304 (unchanged), 400 (a wrong request), 422 (the definition is not drawn, the

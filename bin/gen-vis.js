@@ -303,7 +303,9 @@ const exportCommand = async args => {
                 if (o.strict && warnings.length)
                     throw new Error(`${warnings.length} warning${warnings.length > 1 ? 's' : ''} of the check (--strict), no output is written`);
                 const r = await exporter.exportChart(def, outputs, options);
-                r.messages.forEach(m => note(`${def}: ${filePaths(m)}`));
+                // (the one of the check names more)
+                const named = warnings.findings?.some(f => f.id == 'mapKeys' && f.severity == 'warning');
+                r.messages.filter(m => !(named && /no value of the join/.test(m))).forEach(m => note(`${def}: ${filePaths(m)}`));
                 // the size of the chart in CSS pixels, of a PNG also its pixels
                 const png = r.png ? `, PNG ${r.png.width}x${r.png.height} px` : '';
                 process.stdout.write(`${def} -> ${outputs.join(', ')} (${Math.round(r.width)}x${Math.round(r.height)} CSS px${png}, ${((performance.now() - start) / 1000).toFixed(2)} s)\n`);

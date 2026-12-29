@@ -50,13 +50,14 @@ const galleryData = () => ({
     },
 });
 
-// the definition language as a file per topic (docs/index.md, docs/maps.md, ...),
-// for agents, written of docs/definition.md, see topics.js
+// the definition language as a file per topic (docs/index.md, docs/maps.md, ...)
+// and the recipes (docs/recipes/index.md, ...), for agents, written of
+// docs/definition.md and docs/recipes.md, see topics.js
 const topics = () => ({
     name: 'topics',
     configureServer(server) {
         server.middlewares.use('/docs', (req, res, next) => {
-            const text = topicFiles(definition())[req.url.split('?')[0].slice(1)];
+            const text = documents()[req.url.split('?')[0].slice(1)];
             if (!text)
                 return next();
             res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
@@ -64,10 +65,10 @@ const topics = () => ({
         });
     },
     generateBundle() {
-        Object.entries(topicFiles(definition())).forEach(([name, source]) => this.emitFile({ type: 'asset', fileName: `docs/${name}`, source }));
+        Object.entries(documents()).forEach(([name, source]) => this.emitFile({ type: 'asset', fileName: `docs/${name}`, source }));
     },
 });
-const definition = () => readFileSync(new URL('../docs/definition.md', import.meta.url), 'utf8');
+const documents = () => topicFiles(...['definition', 'recipes'].map(f => readFileSync(new URL(`../docs/${f}.md`, import.meta.url), 'utf8')));
 
 // the page of the examples (GitHub Pages), see docs/development.md, it uses the
 // package as it is published, the module of dist-lib/esm/ (`npm run lib` first),

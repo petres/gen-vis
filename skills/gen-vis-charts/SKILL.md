@@ -69,6 +69,7 @@ The language by topic, 5 to 14 kB a file: `https://petres.github.io/gen-vis/docs
 
 | You need | File |
 |---|---|
+| a whole chart to start from: 20 recipes, 1 to 4 kB each | `recipes/index.md` |
 | a map; several maps or a map beside a plot | `maps.md`; `map-panels.md` |
 | a pie, a donut, a radar, a rose, lines around a circle | `polar.md` |
 | small multiples; plots of different measures | `facets.md`; `panels.md` |
@@ -84,8 +85,7 @@ The language by topic, 5 to 14 kB a file: `https://petres.github.io/gen-vis/docs
 | functions of expressions; texts, sizes, language | `expressions.md`; `options.md` |
 | shared parts of definitions; a house style | `basics.md`; `defaults.md` |
 
-The main keys of all parts on one page (18 kB): [card](https://raw.githubusercontent.com/petres/gen-vis/main/docs/card.md). Whole charts, 46 kB, search it:
-[recipes](https://raw.githubusercontent.com/petres/gen-vis/main/docs/recipes.md).
+The main keys of all parts on one page (18 kB): [card](https://raw.githubusercontent.com/petres/gen-vis/main/docs/card.md).
 
 ## A good chart
 

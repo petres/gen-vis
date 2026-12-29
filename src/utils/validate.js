@@ -1053,6 +1053,69 @@ const checkGeo = ({ def, dims, warn }) => {
         warn('geo.projection.type', `unknown projection '${projection}'${choices(projection, projectionNames)}`);
 };
 
+// the values of the join of a map which its marks draw, collected of all values
+// of the controls (`ctx.map`, see mapKeys): a value of the rows
+// of the definition after its transforms and filters, which a mark of
+// features (not at `lon` and `lat`, not of rows of its own) shows; `drawn`
+// has them with whether they have a feature, `any` is whether any
+// value of all rows has one, also of the ones filtered away
+const checkMapKeys = ({ def, dims, rows, marks, map, values }) => {
+    const { join } = def.geo ?? {};
+    const features = map && Array.isArray(rows) && rows.length > 0 && Object.hasOwn(dims, join ?? '') ? map.geometry.of(def.geo) : null;
+    const columns = transformed.get(def);
+    // (a transform of a file, e.g. a lookup, may make the column)
+    if (!features || (!columns && [def.transform ?? []].flat().length > 0))
+        return;
+    const panels = def.facets?.panels ?? [undefined];
+    const isMap = p => panelCoord(def, p) == 'geo';
+    const drawing = marks.filter(([, p]) => coordOf(p.type) == 'geo' && !['base', 'mesh'].includes(kindOf(p.type)) && p.data === undefined
+        && !(isObject(p.props) && 'lon' in p.props && 'lat' in p.props)).map(([, p]) => p);
+    // the values of the global of a control of the values of a column, e.g. a slider over the years
+    // (of the ones a filter names, not more than a check has time for)
+    const filters = JSON.stringify([def.filter, panels.map(p => p?.filter), drawing.map(p => p.filter)]);
+    const scopes = [{}, ...(def.controls ?? []).filter(c => typeof c?.global == 'string' && typeof c.values?.column == 'string' && filters.includes(c.global))
+        .flatMap(c => [...new Set(rows.map(r => r?.[c.values.column]))].filter(v => !missing(v)).slice(0, Math.ceil(2e6/rows.length)).map(v => ({ [c.global]: String(v), [`globals.${c.global}`]: String(v) })))].map(own => ({ ...values, ...own }));
+    // the categories of a dim which are the only ones ("fromData": false)
+    const listed = names => names.filter(n => isObject(dims[n]?.categories) && !dims[n].fromData);
+    const known = r => { const k = r[join]; return missing(k) || k === '' ? null : String(k); };
+    try {
+        const all = keptRows(prepareData(rows, def, columns), columns);
+        // (one left out by include or exclude is a right key, too)
+        map.any ||= all.some(r => known(r) !== null && (features.has(known(r)) || features.left(known(r))));
+        scopes.forEach(scope => {
+            const of = (list, filter) => filter === undefined || filter === null ? list : filterRows(list, filter, dims, scope, { columns });
+            const left = of(all, def.filter);
+            drawing.forEach(p => panels.filter((panel, i) => isMap(panel) && (p.panel === undefined || p.panel === i)).forEach(panel => {
+                const only = listed([...[p.by ?? []].flat(), ...facetBy(def.facets).all]);
+                of(of(left, panel?.filter), p.filter).forEach(r => {
+                    const k = known(r);
+                    if (k !== null && !map.drawn.has(k) && !features.left(k) && only.every(n => Object.hasOwn(dims[n].categories, String(r[n]))))
+                        map.drawn.set(k, features.has(k));
+                });
+            }));
+        });
+        map.features ??= features;
+        map.column ??= columnOf({ raw: def }, dims[join]) ?? join;
+        map.key ??= def.geo.key ?? 'id';
+    } catch {
+        // a filter or a transform the draw refuses, its message is another one
+    }
+};
+// the finding of the keys of a map: a warning if no value of the data has a
+// feature (the key is a wrong one), a note of the ones without one, which are
+// not drawn and may be meant, e.g. the sum of all countries
+const mapKeys = ({ drawn, any, features, column, key }) => {
+    const none = [...drawn].filter(([, has]) => !has).map(([k]) => k).sort();
+    if (!none.length)
+        return [];
+    const some = (values, most) => `${list(values.slice(0, most))}${values.length > most ? `, ... (${values.length} in all)` : ''}`;
+    if (any)
+        return [[`geo.join: ${none.length} of the ${drawn.size} values of '${column}' ${none.length > 1 ? 'have' : 'has'} no feature with this key (geo.key '${key}') and ${none.length > 1 ? 'are' : 'is'} not drawn: ${some(none, 40)}`, 'note', 'mapKeys']];
+    const other = features.keyOf(none);
+    return [[`geo.join: no value of '${column}' (${some(none, 3)}) is the key of a feature (geo.key '${key}', e.g. ${list(features.keys.slice(0, 3)) || 'none'}), no row is drawn`
+        + (other !== undefined ? `: the property '${other}' has them, "key": "${other}"` : ''), 'warning', 'mapKeys']];
+};
+
 // the stacks of the marks (`stacks` of the engine's form, see translate of
 // utils/language.js), by the path of `stack` of their first mark:
 // the rows which are stacked (true, "diverging", the conditions of dims,
@@ -2095,7 +2158,7 @@ const checkDef = (def, normalized, rows, extra = {}) => {
     const tell = (path, id, ...args) => warnings.push([path, say(id, ...args), id]);
     const refuse = (path, id, ...args) => error(path, say(id, ...args), id);
     const ctx = { ...context(normalized, warn, rows, extra.columns), raw: def, tell, refuse, error, ...extra };
-    [checkDims, checkMarks, checkMarkDomains, checkStacks, checkGeo, checkFilters, checkControls, checkFacets, checkTexts, checkShadowed, checkLists, checkOptions, checkTransforms, checkData,
+    [checkDims, checkMarks, checkMarkDomains, checkStacks, checkGeo, checkMapKeys, checkFilters, checkControls, checkFacets, checkTexts, checkShadowed, checkLists, checkOptions, checkTransforms, checkData,
         checkUnseen].forEach(check => check(ctx));
     return warnings;
 };
@@ -2197,7 +2260,7 @@ const inExpression = (resolved, [path, message, ...rest]) => {
 
 // the warnings of the engine's form of a definition of 5.0 resolved with
 // the globals `names`, in the words of the definition
-const checkResolved = (authored, names, rows) => {
+const checkResolved = (authored, names, rows, map) => {
     // a stacked arc of a column of names is a rose and a column of the data
     // an attribute references (no global or prop of the categories) a dim of
     // it, as of the load (see typedOf of utils/compile.js, columnRefs of utils/load.js)
@@ -2214,7 +2277,7 @@ const checkResolved = (authored, names, rows) => {
     // the columns of the rows given, of the data and of the transforms
     const columns = Array.isArray(rows) && rows.length > 0
         ? transformedColumns(engine.transform, new Set(namesIn(rows)), engine.globals) : null;
-    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, asWritten: authored, implicit: f.implicit, parents: parentsOf.get(authored) ?? [] })
+    const warnings = [...checkDef(engine, normalized, rows, { ...defaultProps(f, props, [resolved.marks ?? []].flat()), columns, authored: resolved, asWritten: authored, implicit: f.implicit, parents: parentsOf.get(authored) ?? [], map, values: names })
         .map(w => inExpression(resolved, pathed(engine, w))), ...markKeyWarnings(resolved, columns), ...keywordDims(resolved), ...stackFilters(resolved, readers),
         ...panelWarnings(resolved, normalized), ...rangeBarWarnings(resolved, engine), ...colorWarnings(resolved, columns), ...replacedMarks(authored)];
     return { resolved, warnings };
@@ -2609,9 +2672,12 @@ const optionWarnings = (m, path, type, coord, dims) => {
  * definition of 5 (its `$schema`) has a message of it and of each name or
  * form of 5 (as `gen-vis migrate` changes them, see src/v5/rules.js) and is
  * checked as the one of 6; a name of 5 in one of 6, e.g. "orient" of a mark,
- * has a message with its name of 6.
+ * has a message with its name of 6. With the `geometry` of its map (see
+ * loadGeometry of utils/check-geometry.js) the values of the join of the rows are
+ * compared with its keys: none of them has a feature is a warning, some
+ * have none a note (`notes` of the result, not in the list of the warnings).
  */
-const validateDef = (raw, rows = null) => {
+const validateDef = (raw, rows = null, { geometry = null } = {}) => {
     const old = languageError(raw);
     if (old)
         return withFindings([[`the definition is ${old}`, 'error']]);
@@ -2632,7 +2698,9 @@ const validateDef = (raw, rows = null) => {
         // (a mark, an annotation or a transform of no list is the one of a list, e.g. marks[0], as in the other warnings)
         ...changes.filter(c => c.path != '$schema').map(c => `${c.path.replace(/^(marks|annotations|transform)(?=\.|$| )/, k => isObject(raw[k]) && !isOperator(raw[k]) ? `${k}[0]` : k)}: ${c.message}, see \`gen-vis migrate\``),
     ];
-    return withFindings([...named.map(w => [w, 'warning']), ...checkAs6(migrated, rows).filter(([w]) => !named.includes(w))]);
+    const map = geometry && { geometry, drawn: new Map(), any: false };
+    const found = checkAs6(migrated, rows, map).filter(([w]) => !named.includes(w));
+    return withFindings([...named.map(w => [w, 'warning']), ...found, ...map ? mapKeys(map) : []]);
 };
 
 // the texts of the findings [text, severity, id] and the findings as
@@ -2641,12 +2709,18 @@ const validateDef = (raw, rows = null) => {
 // definition of another value of a control, e.g. "controls[0].values[1] >
 // marks[0].type"; a text without a path has none
 // (not enumerable: the texts are a list of texts as before)
-const withFindings = list => Object.defineProperty(list.map(([text]) => text), 'findings', {
-    value: list.map(([text, severity, id]) => {
+// the notes [text, 'note'] are no warnings: they are the `notes` only
+const withFindings = all => {
+    const list = all.filter(([, severity]) => severity != 'note');
+    return Object.defineProperties(list.map(([text]) => text), {
+        notes: { value: all.filter(([, severity]) => severity == 'note').map(([text]) => text) },
+        findings: { value: findingsOf(list) },
+    });
+};
+const findingsOf = list => list.map(([text, severity, id]) => {
         const m = /^((?:[^\s:]+(?: \('[^']*'\))? > )*[^\s:]+(?: \('[^']*'\))?): (.*)$/s.exec(text);
         return { severity, ...(id ? { id } : {}), path: m ? m[1] : null, message: m ? m[2] : text };
-    }),
-});
+    });
 
 // the definition without the expression of an error of the parse (`path`,
 // see parsed of utils/language.js), so the rest is checked: a copy without
@@ -2693,7 +2767,7 @@ const textSums = (value, path) => {
         : Object.entries(value).flatMap(([k, v]) => path == '' && k == 'data' ? [] : textSums(v, Array.isArray(value) ? `${path}[${k}]` : path ? `${path}.${k}` : k));
 };
 
-const checkAs6 = (raw, rows) => {
+const checkAs6 = (raw, rows, map) => {
     const authored = isObject(raw) ? raw : {};
     const controls = Array.isArray(authored.controls) ? authored.controls : [];
     const globals = isObject(authored.globals) ? authored.globals : {};
@@ -2703,7 +2777,7 @@ const checkAs6 = (raw, rows) => {
     // list is the first one, as in the other warnings)
     const refused = error => [error.message.replace(/^(marks|annotations|transform)\./, (m, k) => isObject(authored[k]) ? `${k}[0].` : m), 'error', error.id];
     try {
-        ({ warnings: own, resolved } = checkResolved(authored, namesOf(authored, globals), rows));
+        ({ warnings: own, resolved } = checkResolved(authored, namesOf(authored, globals), rows, map));
     } catch (error) {
         const { path, text } = error.expression ?? {};
         const rest = path && withoutExpression(authored, path);
@@ -2714,7 +2788,7 @@ const checkAs6 = (raw, rows) => {
         const place = refused({ message: `${path}: ` })[0];
         const around = refused({ message: rest.cut })[0];
         return [...expressionProblems(text).map(m => [`${place}${m}`, 'error']),
-            ...checkAs6(rest.def, rows).filter(([w, severity]) => severity == 'error' || !(p => p.startsWith(around) || around.startsWith(`${p}.`) || around.startsWith(`${p}[`))(w.split(': ')[0]))];
+            ...checkAs6(rest.def, rows, map).filter(([w, severity]) => severity == 'error' || !(p => p.startsWith(around) || around.startsWith(`${p}.`) || around.startsWith(`${p}[`))(w.split(': ')[0]))];
     }
     // the schema of the definition as written, with the expressions of the
     // globals resolved (their values are checked), a warning of the schema
@@ -2744,7 +2818,7 @@ const checkAs6 = (raw, rows) => {
                 return;
             let variant;
             try {
-                variant = checkResolved(authored, namesOf(authored, { ...globals, [g]: value }), rows).warnings.map(([p, m, id, severity]) => [`${p}: ${m}`, severity, id]);
+                variant = checkResolved(authored, namesOf(authored, { ...globals, [g]: value }), rows, map).warnings.map(([p, m, id, severity]) => [`${p}: ${m}`, severity, id]);
             } catch (error) {
                 variant = [refused(error)];
             }

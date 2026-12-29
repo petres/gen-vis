@@ -140,6 +140,17 @@ describe('the check', () => {
         expect(await thread.draw({ def: { ...inline, data: 'data:text/csv,x,y%0A1,2', dataFormat: 'csv' } })).toEqual([]);
     });
 
+    test('the keys of a map: none is a warning, some a note, all nothing, a geometry which is not there an error', async () => {
+        const map = (...lands) => ({ $schema, coord: 'geo', geo: { data: 'https://a.org/geo.json', join: 'land' }, data: lands.map((land, i) => ({ land, value: i })),
+            dims: { land: 'land', value: { column: 'value', scale: { type: 'sequential', interpolator: 'Blues' } } }, marks: { type: 'region', by: 'land', fill: 'value' } });
+        files['https://a.org/geo.json'] = readFileSync(`${root}/data/geo/europe.json`, 'utf8');
+        expect(await thread.draw({ def: map('AUT', 'DEU') })).toEqual([expect.objectContaining({ severity: 'warning', id: 'mapKeys', path: 'geo.join', message: expect.stringContaining("no value of 'land' ('AUT', 'DEU')") })]);
+        expect(await thread.draw({ def: map('AT', 'DE', 'EU27_2020') })).toEqual([expect.objectContaining({ severity: 'note', path: 'geo.join', message: expect.stringContaining("not drawn: 'EU27_2020'") })]);
+        expect(await thread.draw({ def: map('AT', 'DE') })).toEqual([]);
+        const lost = { ...map('AT'), geo: { data: 'https://a.org/none.json', join: 'land' } };
+        expect(await thread.draw({ def: lost })).toEqual([expect.objectContaining({ severity: 'error', path: 'geo.data', message: expect.stringContaining('404') })]);
+    });
+
     test('an error is a finding: a file which is missing, a relative url, no JSON, an old definition', async () => {
         for (const [asked, message] of [[{ defUrl: 'https://a.org/none.json' }, "Could not load 'https://a.org/none.json': 404"], [{ defUrl: 'https://a.org/broken.json' }, 'invalid JSON'],
             [{ def: { ...inline, data: 'data.csv' } }, "'data.csv' is relative to nothing"], [{ def: { dims: {}, marks: [] } }, 'the definition is no definition of gen-vis 6']])

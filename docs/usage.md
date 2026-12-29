@@ -1394,6 +1394,16 @@ const rows = await parseData(readFileSync('data/bev/data.csv'), dataFormat('data
 validateDef(def, rows).findings.forEach(f => console.log(f.severity, f.path, f.message));
 ```
 
+The keys of a map need its geometry: `loadGeometry(def, load)` (of the merged definition, `load(url)` returns
+the text of `geo.data`) is it, null without a map. `validateDef` warns if no value of `geo.join` has a feature and
+has the ones without one in its `notes`:
+
+```js
+const geometry = await loadGeometry(def, url => readFile(path.join(dir, url), 'utf8'));
+const warnings = validateDef(def, rows, { geometry });
+warnings.notes;  // e.g. ["geo.join: 1 of the 28 values of 'country' has no feature with this key ..."]
+```
+
 A definition of gen-vis 4 is not read: `resolveParents` rejects of a part
 (the definition or a parent) with the keys of 4.x (`mapping`, `plot`,
 `formElements`, `options`) or with a `$schema` of another version than 6

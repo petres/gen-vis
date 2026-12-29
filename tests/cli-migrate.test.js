@@ -220,7 +220,9 @@ describe('gen-vis migrate', () => {
         const migrated = await run(['migrate', '--write', corpus]);
         expect(migrated.code).toBe(0);
         const after = await run(['check', '--root', corpus, ...charts]);
-        expect(after.stdout.split('\n').filter(l => l && !/: note: margins\.\w+: /.test(l))).toEqual([]);
+        // (the notes of values which are no feature of their maps: Malta, which world.json has not, and two sums)
+        const notes = after.stdout.split('\n').filter(l => l && !/: note: margins\.\w+: /.test(l));
+        expect(notes.map(l => /: note: geo\.join: 1 of the \d+ .* is not drawn: '(.*)'$/.exec(l)?.[1] ?? l)).toEqual(['ÖSTERREICH', 'MT', 'NA']);
         expect(after.stderr).toBe(`gen-vis: ${charts.length} definitions, 0 warnings\n`);
         expect(after.code).toBe(0);
     }, 120000);

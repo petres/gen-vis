@@ -66,7 +66,8 @@ card have them too; `tests/server.test.js` checks and draws its examples.
 
 The site also has the definition language as a file per topic for agents,
 `docs/index.md`, `docs/maps.md` and so on, plain Markdown at stable addresses: `site/topics.js` cuts
-[definition.md](definition.md) at its headings at the build, the copies are not in the
+[definition.md](definition.md) at its headings at the build, and [recipes.md](recipes.md) into a file per
+recipe (`docs/recipes/index.md`, `docs/recipes/bars.md` of `data/recipes/bars.json`), the copies are not in the
 repository. A new `##` heading has to be of a topic there (the build says so), the table of the skill names
 every file (`tests/topics.test.js`).
 

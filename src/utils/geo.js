@@ -1,4 +1,4 @@
-export { geoFeatures, geoKey, geoMesh };
+export { geoFeatures, geoKey, geoMesh, featureByKey, leftOut };
 
 // the features of the geometry of maps, loaded with the first map
 import { geoArea } from '@/vendor/d3/d3-geo/index.js';
@@ -68,3 +68,37 @@ const geoMesh = (json, object, borders = 'all', keep = () => true) => {
     const filter = borders == 'inner' ? (a, b) => a !== b : borders == 'outer' ? (a, b) => a === b : undefined;
     return mesh(json, { type: 'GeometryCollection', geometries }, filter);
 };
+
+// the features of the integer keys without their leading zeros, e.g. "1" of
+// the id "01" for the value 1 of a CSV, of keys which are not ambiguous
+// (null), by the geometry
+const integerKeys = new WeakMap();
+const integer = k => /^\d+$/.test(k) ? k.replace(/^0+(?=\d)/, '') : null;
+const byInteger = geo => {
+    if (!integerKeys.has(geo)) {
+        const map = new Map();
+        geo.byKey.forEach((f, k) => {
+            const i = k === null ? null : integer(k);
+            if (i !== null)
+                map.set(i, map.has(i) ? null : f);
+        });
+        integerKeys.set(geo, map);
+    }
+    return integerKeys.get(geo);
+};
+
+/**
+ * The feature of a value of the join of a map by its key or as an integer
+ * without leading zeros, e.g. the id "01" of the value 1, also of the hover.
+ */
+const featureByKey = (geo, key) => {
+    const k = String(key);
+    const f = geo.byKey.get(k);
+    if (f || integer(k) === null)
+        return f;
+    return byInteger(geo).get(integer(k)) ?? undefined;
+};
+
+// whether the feature of a key is left out by `include` or `exclude` of the
+// part `geo`, its rows are not missing one
+const leftOut = ({ include, exclude }) => k => (include && !include.map(String).includes(k)) || (exclude ?? []).map(String).includes(k);

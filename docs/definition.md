@@ -2490,8 +2490,9 @@ of the one left out by `margins`, which the map fills too:
     "projection": { "type": "azimuthalEqualArea", "rotate": [-10, -52] } } }
 ```
 
-`gen-vis check` does not compare the keys of the rows with the ones of the geometry: compare them yourself, a row without a
-feature (another spelling, a country which is missing) is not drawn.
+A row without a feature (another spelling, a country the geometry has not) is not drawn. `gen-vis check` and the check of the
+[image server](https://github.com/petres/gen-vis/blob/main/server/README.md) compare the keys: a warning if no value has a feature (the wrong `key`), a note
+of the ones without one, which may be meant, e.g. the sum of all countries. Rows which `filter`, `include` or `exclude` leave out are not named.
 
 - `geo.data` is the url of GeoJSON or TopoJSON (or the GeoJSON or TopoJSON
   itself, e.g. of a local file in a definition which is sent as a text), `object` the object of TopoJSON (the first one by default), `key`

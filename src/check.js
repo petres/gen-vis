@@ -5,6 +5,9 @@
 // (translate, normalize of utils/) is internal, see spec/normalize.md
 export { resolveParents } from '@/utils/load';
 export { validateDef } from '@/utils/validate';
+// the geometry of a map for validateDef, which compares its keys with the rows
+// (its file of the parts of maps is loaded for a map only)
+export const loadGeometry = async (def, load) => (await import('@/utils/check-geometry.js')).loadGeometry(def, load);
 export { registerMarkType, markType } from '@/marks';
 export { registerCoord } from '@/coords';
 export { registerScheme } from '@/utils/d3';

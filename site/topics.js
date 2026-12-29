@@ -3,6 +3,8 @@
 // kB). The site has them as docs/<id>.md, with docs/index.md (see
 // vite.config.js), the skill of skills/gen-vis-charts/ names them. The files
 // are cut at the headings; tests/topics.test.js checks that nothing is lost.
+// The recipes (docs/recipes.md) are a file each as well, docs/recipes/<id>.md,
+// the id is the name of its definition in data/recipes/.
 
 const repo = 'https://raw.githubusercontent.com/petres/gen-vis/main';
 
@@ -70,33 +72,72 @@ export const sectionsOf = text => {
     return sections;
 };
 
-// the links of a part: of a heading of another topic to its file, of other
-// files to the ones of the repository, the ones in code are none
-const linked = (text, topic, topicOfAnchor) => text.split(/(^ *```[\s\S]*?^ *```)/m).map((piece, i) => i % 2 ? piece
+// the links of a part of the file `source` in the file `own` of the site: of
+// a heading of `places` (per source its anchors and their files) to the file
+// it is in now, of other files to the ones of the repository, the ones in
+// code are none
+const linked = (text, source, own, places) => text.split(/(^ *```[\s\S]*?^ *```)/m).map((piece, i) => i % 2 ? piece
     : piece.replace(/\]\((?!https?:)([^)#\s]*)(#[^)\s]*)?\)/g, (_, file, anchor = '') => {
-        if (file)
+        const anchors = places[file || source];
+        if (!anchors)
             return `](${new URL(file, `${repo}/docs/`).href}${anchor})`;
-        const other = topicOfAnchor.get(anchor.slice(1));
+        const other = anchor ? anchors.get(anchor.slice(1)) : anchors.get('');
         if (!other)
-            throw new Error(`site/topics.js: docs/definition.md has no heading of the link ${anchor}`);
-        return `](${other == topic ? '' : `${other}.md`}${anchor})`;
+            throw new Error(`site/topics.js: docs/${file || source} has no heading of the link ${anchor}`);
+        const up = own.includes('/') && !other.includes('/') ? '../' : '';
+        const near = own.includes('/') && other.includes('/') ? other.split('/')[1] : other;
+        return `](${other == own ? '' : `${up}${near}`}${anchor})`;
     })).join('');
 
-/** The files of the text of docs/definition.md: `{ 'index.md': text, 'basics.md': text, ... }`. */
-export const topicFiles = text => {
-    const sections = sectionsOf(text);
-    const topicOfAnchor = new Map(sections.map(s => [s.anchor, s.topic]));
+const size = t => `${(new TextEncoder().encode(t).length/1000).toFixed(0)} kB`;
+
+// the headings of docs/recipes.md which are no recipe, by their files
+const others = { 'Things to know': 'things-to-know' };
+
+/** The recipes of docs/recipes.md: their id (the name of their definition), title, anchor and text, `intro` the text before them. */
+export const recipesOf = text => {
+    const [intro, ...parts] = partsOf(text);
+    return { intro: intro.text, recipes: parts.map(({ title, text }) => {
+        const [, id = others[title]] = text.match(/^<!-- data\/recipes\/([\w-]+)\.json -->$/m) ?? [];
+        if (!id)
+            throw new Error(`site/topics.js: the recipe '${title}' of docs/recipes.md names no file of data/recipes/`);
+        return { id, title, anchor: anchorOf(title), text };
+    }) };
+};
+
+/**
+ * The files of the texts of docs/definition.md and docs/recipes.md:
+ * `{ 'index.md': text, 'basics.md': text, ..., 'recipes/index.md': text, ... }`.
+ */
+export const topicFiles = (definition, recipeText) => {
+    const sections = sectionsOf(definition);
+    const { recipes } = recipesOf(recipeText);
+    // (a link to a whole file is one to its index)
+    const places = {
+        'definition.md': new Map([['', 'index.md'], ...sections.map(s => [s.anchor, `${s.topic}.md`])]),
+        'recipes.md': new Map([['', 'recipes/index.md'], ...recipes.map(r => [r.anchor, `recipes/${r.id}.md`])]),
+    };
     const files = topics.map(({ id, name, about }) => [`${id}.md`,
         `> gen-vis 6, the definition language: **${name}**, ${about}. The other topics: [index.md](index.md).\n\n${
-            sections.filter(s => s.topic == id).map(s => linked(s.text, id, topicOfAnchor).trimEnd()).join('\n\n')}\n`]);
-    const size = t => `${Math.round(new TextEncoder().encode(t).length/1000)} kB`;
+            sections.filter(s => s.topic == id).map(s => linked(s.text, 'definition.md', `${id}.md`, places).trimEnd()).join('\n\n')}\n`]);
+    const cooked = recipes.map(({ id, title, text }) => [`recipes/${id}.md`,
+        `> gen-vis 6, ${title in others ? 'the recipes' : `a recipe, its definition is the file ${repo}/data/recipes/${id}.json (the urls in it, e.g. of its data, are relative to it)`}. The others: [index.md](index.md).\n\n${
+            linked(text, 'recipes.md', `recipes/${id}.md`, places).trimEnd()}\n`]);
     return { 'index.md': `# gen-vis 6: the definition language by topic
 
 The parts of [definition.md](${repo}/docs/definition.md), a file each. Shorter: the [card](${repo}/docs/card.md), the
-rules and the main keys on a page. Every key in a table: [reference.md](${repo}/docs/reference.md). Whole charts: [recipes.md](${repo}/docs/recipes.md).
+rules and the main keys on a page. Every key in a table: [reference.md](${repo}/docs/reference.md). Whole charts: the [recipes](recipes/index.md).
 
 | File | What it covers | Size |
 |---|---|---|
 ${files.map(([file, t], i) => `| [${file}](${file}) | ${topics[i].about} | ${size(t)} |`).join('\n')}
-`, ...Object.fromEntries(files) };
+`, ...Object.fromEntries(files), 'recipes/index.md': `# gen-vis 6: the recipes
+
+Definitions of common charts with real data and what is to know of them, a file each (all of them:
+[recipes.md](${repo}/docs/recipes.md)). The language by topic: [index.md](../index.md).
+
+| File | The chart | Size |
+|---|---|---|
+${cooked.map(([file, t], i) => `| [${recipes[i].id}.md](${recipes[i].id}.md) | ${recipes[i].title in others ? 'locale, order, names of expressions and other things to know of all of them' : recipes[i].title} | ${size(t)} |`).join('\n')}
+`, ...Object.fromEntries(cooked) };
 };

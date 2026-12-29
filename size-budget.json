@@ -5,7 +5,7 @@
         "files": 1
     },
     "parts": {
-        "validate": 54.9,
+        "validate": 55.8,
         "parquet": 18.4,
         "geo-map": 18.0,
         "colors": 8.1,
@@ -25,7 +25,7 @@
         "raster": 1.5,
         "table": 1,
         "locale-intl": 0.9,
-        "check.js": 0.33,
+        "check.js": 0.4,
         "vue.js": 0.2,
         "vue-adapter.js": 1.2
     },
