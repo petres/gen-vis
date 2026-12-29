@@ -27,3 +27,28 @@ jobs:
       - run: npm test
       - run: npm run test:utc
       - run: npm run typecheck
+
+  # the image of the server (server/) with the limits of server/compose.yml,
+  # the browser with its sandbox (server/seccomp.json)
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # (Ubuntu allows no user namespaces to programs without a profile of AppArmor)
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: docker compose -f server/compose.yml up -d --build --wait --wait-timeout 60
+      - run: |
+          docker compose -f server/compose.yml logs
+          docker compose -f server/compose.yml logs | grep 'the sandbox of the browser is on'
+          B=http://127.0.0.1:8080
+          status() { curl -s -m 40 -o out -w '%{http_code}' "$@"; }
+          test "$(status $B/health)" = 200
+          test "$(status "$B/chart.svg?def=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/data/world/power-day.json")" = 200
+          grep -q '<svg' out
+          test "$(status -X POST -d '{"$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json", "data": [{"x": 1, "y": 2}, {"x": 2, "y": 3}], "dims": {"x": "x", "y": "y"}, "marks": {"type": "line"}}' "$B/chart.png?theme=dark")" = 200
+          file out | grep 'PNG image'
+          test "$(status "$B/chart.svg?def=http://169.254.169.254/")" = 422
+          test "$(status "$B/chart.svg?def=http://localhost/")" = 422
+          test "$(status "$B/chart.svg")" = 400
+      - if: always()
+        run: docker compose -f server/compose.yml logs; docker stats --no-stream; docker compose -f server/compose.yml down

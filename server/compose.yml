@@ -1,0 +1,32 @@
+# an example, see README.md: `docker compose up -d --build` in this directory,
+# a proxy with TLS in front of the port
+services:
+  gen-vis:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: gen-vis-server
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      # the address and the names of this host: its other sites are not loaded
+      DENY: ""
+      WORKERS: "2"
+    read_only: true
+    # the profiles of the browsers
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    shm_size: 256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./seccomp.json
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 512
+    cpus: 2
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }

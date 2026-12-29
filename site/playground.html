@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="gen-vis: a chart of any JSON definition on the web, edited in the page, with its image as a link">
+        <!-- the theme before the first paint, then it is site/theme.js -->
+        <script>
+            try {
+                const theme = localStorage.getItem('gen-vis-theme');
+                document.documentElement.classList.toggle('gen-vis-dark', theme ? theme == 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+            } catch {}
+        </script>
+        <link rel="icon" href="./icon.png">
+        <title>gen-vis: playground</title>
+    </head>
+    <body>
+        <div id="app"></div>
+        <script type="module" src="./playground.js"></script>
+    </body>
+</html>

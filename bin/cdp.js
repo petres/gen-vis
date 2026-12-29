@@ -150,13 +150,15 @@ const start = (executable, args, profile, wait, started) => new Promise((resolve
  * params, session)` of the commands, `on(method, fn)` of the events (with
  * their session), `close()` ends it. Without the sandbox of the browser
  * (`sandbox: false`) as root, else it is tried with it first and without it
- * if the browser can not start one, e.g. in a container (`note` tells).
+ * if the browser can not start one, e.g. in a container (`note` tells);
+ * `'required'`: never without it, an error then. `args` are more arguments
+ * of the browser.
  */
-export const launch = async (executable, { sandbox = true, wait = 30000, note = () => {} } = {}) => {
+export const launch = async (executable, { sandbox = true, wait = 30000, args = [], note = () => {} } = {}) => {
     const b = { child: null, profile: mkdtempSync(path.join(tmpdir(), 'gen-vis-')) };
     running.add(b);
     try {
-        return await connect(executable, b, sandbox, wait, note);
+        return await connect(executable, b, sandbox, wait, args, note);
     } catch (error) {
         await stop(b);
         throw error;
@@ -164,19 +166,19 @@ export const launch = async (executable, { sandbox = true, wait = 30000, note = 
 };
 
 // the browser of `b` started (`b.child`) of its profile and connected
-const connect = async (executable, b, sandbox, wait, note) => {
+const connect = async (executable, b, sandbox, wait, more, note) => {
     const { profile } = b;
     const started = child => b.child = child;
     const args = ['--headless', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run',
         '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--mute-audio', '--font-render-hinting=none',
         '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
-        '--disable-extensions', '--window-size=1600,1200', 'about:blank'];
-    const root = process.getuid?.() === 0;
+        '--disable-extensions', '--window-size=1600,1200', ...more, 'about:blank'];
+    const root = sandbox != 'required' && process.getuid?.() === 0;
     let browser;
     try {
         browser = await start(executable, sandbox && !root ? args : ['--no-sandbox', ...args], profile, wait, started);
     } catch (error) {
-        if (!sandbox || root || !/sandbox/i.test(error.output ?? ''))
+        if (!sandbox || sandbox == 'required' || root || !/sandbox/i.test(error.output ?? ''))
             throw error;
         note('the browser has no sandbox here (e.g. in a container), it runs without one');
         browser = await start(executable, ['--no-sandbox', ...args], profile, wait, started);

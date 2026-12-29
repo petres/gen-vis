@@ -7,6 +7,7 @@
                 <nav class="links">
                     <a href="gallery.html">Gallery</a>
                     <a href="guide.html">How it works</a>
+                    <a href="playground.html">Playground</a>
                     <a :href="readme">Readme</a>
                     <a :href="`${repo}/blob/${branch}/CHANGELOG.md`">Changelog</a>
                     <a href="https://www.npmjs.com/package/@preschen/gen-vis">npm</a>

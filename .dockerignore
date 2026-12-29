@@ -1,0 +1,16 @@
+# only what the build of the image server needs (server/Dockerfile)
+*
+!package.json
+!package-lock.json
+!README.md
+!CHANGELOG.md
+!schema.json
+!size-budget.json
+!vite.config.js
+!assets
+!bin
+!scripts
+!server
+!src
+!types
+!docs

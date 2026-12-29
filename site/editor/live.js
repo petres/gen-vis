@@ -1,10 +1,10 @@
 // a definition edited on the page, the chart follows the text: the examples
 // (components/Example.vue) and the steps of the page how it works
 // (components/Step.vue), and the JSON of the definitions shown
-import { validateDef } from '@preschen/gen-vis/check';
+import { resolveParents, validateDef } from '@preschen/gen-vis/check';
 import { schemaErrors } from './validate.js';
 
-export { liveDefinition, parseDef, json };
+export { liveDefinition, mergedDefinition, parseDef, json };
 
 // the time after the last key stroke the chart is drawn again
 const delay = 300;
@@ -83,6 +83,49 @@ const liveDefinition = {
                 return;
             this.warnings = checkDef(def);
             this.def = def;
+        },
+    },
+};
+
+// the same of a definition with a file (`url`): its warnings are the ones of
+// the definition merged with its parents (`merged`), whose urls are relative
+// to the file; `dataUrl` is the file of its data
+const mergedDefinition = {
+    mixins: [liveDefinition],
+    data: () => ({ merged: null }),
+    computed: {
+        hasParents() { return this.def.parent !== undefined },
+        // the data of the definition, or of its parents (the merged one)
+        dataUrl() {
+            const data = typeof this.def.data == 'string' ? this.def.data : (typeof this.merged?.data == 'string' ? this.merged.data : null);
+            return data && !data.includes('{') && !data.includes('\n') ? new URL(data, this.url).href : null;
+        },
+        mergedText() { return this.merged ? json(this.merged) : 'loading the parents ...' },
+    },
+    created() {
+        this.warnings = [];
+        this.check(this.def);
+    },
+    methods: {
+        applyDef(text) {
+            const { def, error } = parseDef(text);
+            this.parseError = error ?? null;
+            if (error)
+                return;
+            this.def = def;
+            this.check(def);
+        },
+        async check(def) {
+            try {
+                const merged = await resolveParents(JSON.parse(JSON.stringify(def)), this.url);
+                if (this.def !== def)
+                    return;
+                this.merged = merged;
+                this.warnings = validateDef(merged);
+            } catch (error) {
+                if (this.def === def)
+                    this.warnings = [error.message];
+            }
         },
     },
 };

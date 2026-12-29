@@ -724,7 +724,8 @@ The static export makes images of a chart for documents: `exportSvg` is
 the SVG of a chart in the browser, the [export page](#export-page) draws
 charts for programs outside the browser and the [CLI](#cli) (`gen-vis
 export`) writes SVG, PNG and PDF files of definition files at a physical
-size, e.g. 16cm wide with texts of 8pt for Word.
+size, e.g. 16cm wide with texts of 8pt for Word. An [image
+server](https://github.com/petres/gen-vis/blob/main/server/README.md) draws a definition as the image of a link, e.g. for a README.
 
 ### `exportSvg`
 

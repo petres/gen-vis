@@ -7,6 +7,7 @@
                 <nav class="links">
                     <a href="./">Examples</a>
                     <a href="guide.html">How it works</a>
+                    <a href="playground.html">Playground</a>
                     <a :href="readme">Readme</a>
                     <a :href="`${repo}/blob/${branch}/docs/definition.md`">Definition language</a>
                     <a :href="repo">GitHub</a>

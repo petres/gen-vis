@@ -91,8 +91,8 @@ export const refusal = (file, dirs) => dirs.some(d => within(d, path.resolve(fil
 // the policy of the pages: only the scripts of the package run, none of a
 // definition, and no connection which the program does not see (a WebSocket
 // is no request of Fetch.requestPaused); the other requests are answered or
-// refused by it
-const policy = `script-src ${origin}/__gen-vis/; connect-src http: https: data: blob:; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`;
+// refused by it. (The <base> is the one of the option `baseUrl`)
+const policy = `script-src ${origin}/__gen-vis/; connect-src http: https: data: blob:; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri http: https:; form-action 'none'`;
 
 // the answer of a request of the origin of the page, of the files in
 // `dirs` (and the files of the package)
@@ -114,14 +114,17 @@ const answer = (url, root, dirs) => {
  * outputs (paths of .svg, .png and .pdf), `evaluate(expression)` is the
  * value of an expression of the export page, `close()` ends the browser.
  * `browser` is its path (see findBrowser), `sandbox: false` runs it
- * without its sandbox, `root` is the directory of site-absolute paths
+ * without its sandbox, `'required'` never without it, `args` are more
+ * arguments of it, `root` is the directory of site-absolute paths
  * (e.g. "/geo/europe.json"), `allow` more directories whose files the
  * page may read (besides the ones of each chart, see exportChart),
  * `allowNet: true` lets the requests of http(s) urls of other origins
- * through (by default they fail), `note(text)` gets the notes, e.g. the
- * warnings of the page.
+ * through (by default they fail), a function (`(url) => Response`) loads
+ * them itself, e.g. with the rules of a server (server/fetch.js),
+ * `note(text)` gets the notes, e.g. the warnings of the page.
+ * `draw(options, kinds)` is a chart without files, see below.
  */
-export const createExporter = async ({ browser, sandbox = true, root, allow = [], allowNet = false, note = () => {} } = {}) => {
+export const createExporter = async ({ browser, sandbox = true, args = [], root, allow = [], allowNet = false, note = () => {} } = {}) => {
     root = root == null ? null : path.resolve(root);
     if (root && !(existsSync(root) && statSync(root).isDirectory()))
         throw new Error(`the root ${root} is no directory`);
@@ -131,13 +134,13 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
     let dirs = base;
     if (!existsSync(path.join(lib, 'export.html')))
         throw new Error(`the export page ${path.join(lib, 'export.html')} is missing, it is built by npm run lib`);
-    const cdp = await launch(findBrowser(browser), { sandbox, note });
+    const cdp = await launch(findBrowser(browser), { sandbox, args, note });
     const sessions = new Set();
     let messages = [];
     // the answer of a request of another origin, fetched by the program
     const proxy = async ({ url, method, headers, postData }, requestId, sessionId) => {
         try {
-            const response = await fetch(url, { method, headers, body: postData });
+            const response = typeof allowNet == 'function' ? await allowNet(url) : await fetch(url, { method, headers, body: postData });
             const body = Buffer.from(await response.arrayBuffer());
             // (of any server, also one without the headers of CORS)
             const responseHeaders = [...response.headers].filter(([name]) => !/^(content-encoding|content-length|transfer-encoding|access-control-.*)$/i.test(name))
@@ -253,14 +256,68 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
         };
 
         /**
+         * Draws a chart of the options of genVisExport (docs/usage.md
+         * ("Static export")) and returns `{ result, files, messages, png }`:
+         * its result without the SVG, the bytes of the `kinds` (svg, png,
+         * pdf) by their names, the notes of the page (the warnings and
+         * errors of its console) and the size of the PNG in pixels.
+         * `scale` (pixels of the PNG per CSS pixel, default 2) or `dpi`,
+         * `pixels` the ones of a PNG at most, `strict`: a warning of the
+         * page is an error. The page reads the files of `read` (directories)
+         * and the ones of the exporter.
+         */
+        const draw = async (options, kinds, { scale, dpi, pixels: most = maxPixels, strict = false, read = base } = {}) => {
+            dirs = read;
+            messages = [];
+            // the page of the chart in the front, a page in the background draws no frames
+            exporter ??= await exportPage();
+            await exporter.send('Page.bringToFront');
+            const r = await evaluateWithin(
+                `window.genVisExport(${JSON.stringify(options)}).then(r => ({ result: r }), e => ({ error: String(e && e.message || e) }))`,
+                (options.timeout ?? drawTimeout) + grace);
+            // the notes of the page without the url of the definition, e.g.
+            // "warning: marks[0]: none of its rows is drawn, ..."
+            const own = `gen-vis ${options.defUrl ?? 'inline definition'}: `;
+            messages = messages.map(m => m.replace(own, ''));
+            if (r.error)
+                throw Object.assign(new Error(r.error), { messages: messages.filter(m => !m.includes(r.error)) });
+            if (strict && messages.length)
+                throw Object.assign(new Error(`${messages.length} warning${messages.length > 1 ? 's' : ''} of the draw (--strict), no output is written`), { messages: [...messages] });
+            const { svg, ...result } = r.result;
+            const { box } = result;
+            if (!(box.width >= 1 && box.height >= 1))
+                throw Object.assign(new Error('the chart has no size, e.g. of a height which is too large'), { messages: [...messages] });
+            // the pixels of the PNG: of the scale of the dpi, its width a whole number of them
+            const perPx = dpi ? dpi / 96 : (scale ?? 2);
+            const pngScale = Math.max(1, Math.round(box.width * perPx)) / box.width;
+            // (the browser leaves the lower part of a larger one empty)
+            const pixels = Math.round(box.width*pngScale)*Math.round(box.height*pngScale);
+            if (kinds.includes('png') && pixels > most)
+                throw Object.assign(new Error(`the PNG has ${Math.round(pixels/1e6)} million pixels (${Math.round(box.width*pngScale)}x${Math.round(box.height*pngScale)}), at most ${most/1e6} million are drawn: a smaller --dpi or --scale, or an SVG or a PDF`), { messages: [...messages] });
+            const files = {};
+            let png = null;
+            if (kinds.includes('svg'))
+                files.svg = Buffer.from(`<?xml version="1.0" encoding="UTF-8"?>\n${svg}\n`);
+            if (kinds.includes('png')) {
+                const { data } = await exporter.send('Page.captureScreenshot', {
+                    format: 'png', clip: { ...box, scale: pngScale }, captureBeyondViewport: true,
+                });
+                files.png = Buffer.from(data, 'base64');
+                // the size of the image of its header, in pixels
+                png = { width: files.png.readUInt32BE(16), height: files.png.readUInt32BE(20) };
+            }
+            if (kinds.includes('pdf'))
+                files.pdf = await pdfOf(svg, box);
+            return { result, files, messages: [...messages], png };
+        };
+
+        /**
          * Draws the definition file `def` and writes the `outputs`, the
-         * options are the ones of genVisExport (docs/usage.md ("Static export"))
-         * with files instead of urls (`data`, `css` files or texts) and
-         * `scale` (pixels of the PNG per CSS pixel, default 2) or `dpi`.
-         * Returns the result of genVisExport without the SVG, the notes of
-         * the page (`messages`, the warnings and errors of its console) and
-         * the size of the PNG in pixels (`png`, of a PNG output). `strict`:
-         * a warning of the page is an error, no output is written.
+         * options are the ones of genVisExport with files instead of urls
+         * (`data`, `css` files or texts) and the ones of `draw`. Returns
+         * the result of genVisExport without the SVG, the notes of the page
+         * (`messages`) and the size of the PNG in pixels (`png`, of a PNG
+         * output). No output is written of an error (`strict`: of a warning).
          */
         const exportChart = async (def, outputs, { data, css = [], scale, dpi, strict = false, ...options } = {}) => {
             const kinds = outputs.map(o => path.extname(o).slice(1).toLowerCase());
@@ -269,56 +326,18 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
                 throw new Error(`unknown formats of ${unknown.join(', ')}, expected .${formats.join(', .')}`);
             if (!existsSync(def))
                 throw new Error(`the definition ${def} does not exist`);
-            // the files of this chart: of the directories of its definition,
-            // its data and its stylesheets
-            dirs = chartDirs(def, { base, data, css });
-            const given = {
+            const { result, files, messages: notes, png } = await draw({
                 ...options, defUrl: fileUrl(def),
                 ...(data != null ? { dataUrl: fileUrl(data) } : {}),
                 css: css.map(c => c.includes('{') ? c : fileUrl(c)),
-            };
-            messages = [];
-            // the page of the chart in the front, a page in the background draws no frames
-            exporter ??= await exportPage();
-            await exporter.send('Page.bringToFront');
-            const r = await evaluateWithin(
-                `window.genVisExport(${JSON.stringify(given)}).then(r => ({ result: r }), e => ({ error: String(e && e.message || e) }))`,
-                (options.timeout ?? drawTimeout) + grace);
-            // the notes of the page without the url of the definition, e.g.
-            // "warning: marks[0]: none of its rows is drawn, ..."
-            const own = `gen-vis ${given.defUrl}: `;
-            messages = messages.map(m => m.replace(own, ''));
-            if (r.error)
-                throw Object.assign(new Error(r.error), { messages: messages.filter(m => !m.includes(r.error)) });
-            if (strict && messages.length)
-                throw Object.assign(new Error(`${messages.length} warning${messages.length > 1 ? 's' : ''} of the draw (--strict), no output is written`), { messages: [...messages] });
-            const { svg, box } = r.result;
-            // the pixels of the PNG: of the scale of the dpi, its width a whole number of them
-            const perPx = dpi ? dpi / 96 : (scale ?? 2);
-            const pngScale = Math.max(1, Math.round(box.width * perPx)) / box.width;
-            // (the browser leaves the lower part of a larger one empty)
-            const pixels = Math.round(box.width*pngScale)*Math.round(box.height*pngScale);
-            if (kinds.includes('png') && pixels > maxPixels)
-                throw Object.assign(new Error(`the PNG has ${Math.round(pixels/1e6)} million pixels (${Math.round(box.width*pngScale)}x${Math.round(box.height*pngScale)}), at most ${maxPixels/1e6} million are drawn: a smaller --dpi or --scale, or an SVG or a PDF`), { messages: [...messages] });
-            let pdf = null;
-            let pngSize = null;
+            // the files of this chart: of the directories of its definition,
+            // its data and its stylesheets
+            }, kinds, { scale, dpi, strict, read: chartDirs(def, { base, data, css }) });
             for (const [i, out] of outputs.entries()) {
                 mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-                if (kinds[i] == 'svg')
-                    writeFileSync(out, `<?xml version="1.0" encoding="UTF-8"?>\n${svg}\n`);
-                else if (kinds[i] == 'png') {
-                    const { data: png } = await exporter.send('Page.captureScreenshot', {
-                        format: 'png', clip: { ...box, scale: pngScale }, captureBeyondViewport: true,
-                    });
-                    const bytes = Buffer.from(png, 'base64');
-                    // the size of the image of its header, in pixels
-                    pngSize = { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
-                    writeFileSync(out, bytes);
-                } else
-                    writeFileSync(out, pdf ??= await pdfOf(svg, box));
+                writeFileSync(out, files[kinds[i]]);
             }
-            const { svg: _, ...rest } = r.result;
-            return { ...rest, messages: [...messages], ...(pngSize ? { png: pngSize } : {}) };
+            return { ...result, messages: notes, ...(png ? { png } : {}) };
         };
 
         // the value of an expression of the export page (awaited), e.g. of
@@ -326,7 +345,7 @@ export const createExporter = async ({ browser, sandbox = true, root, allow = []
         // command line has not
         const evaluatePage = async expression => evaluate(exporter ??= await exportPage(), expression);
 
-        return { exportChart, evaluate: evaluatePage, close: () => cdp.close() };
+        return { exportChart, draw, evaluate: evaluatePage, close: () => cdp.close() };
     } catch (error) {
         await cdp.close();
         throw error;

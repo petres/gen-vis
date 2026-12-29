@@ -1,13 +1,16 @@
 // gen-vis check (bin/gen-vis.js, bin/check.js): the warnings of a
 // definition and of its data, the files it reads, the usage; the package is
 // built if it is missing or older than the sources
-import { describe, test, expect, beforeAll, afterAll } from 'vitest';
+import { describe, test, expect, beforeAll, afterAll, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { root, buildPackage } from './browser.js';
 import { run, bevData, bevDef } from './helpers/cli.js';
+
+// (every test starts processes, which wait for each other on a busy computer)
+vi.setConfig({ testTimeout: 60000 });
 
 describe('gen-vis check', () => {
     let dir;

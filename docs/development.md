@@ -43,13 +43,21 @@ step by step in `site/guide/steps.js`), the gallery is `site/gallery.html`
 (`site/Gallery.vue`: charts of `data/` of real data in sections, the basic
 charts first; the entries and their sections in `site/gallery/index.js`, the
 files they need are served from `data/` in dev and copied at the build, see
-`site/gallery/files.js`). The pages are light or dark as the
+`site/gallery/files.js`), the playground is `site/playground.html`
+(`site/Playground.vue`: any definition by its url, `?def=`, or packed in the
+link, `#z=`; `&embed` is only the chart, for a frame; its links are written by
+`site/editor/share.js`). The pages are light or dark as the
 system is, or as the switch at their lower edge says (`site/theme.js`, by the
 class `gen-vis-dark` on `<html>`), so a color of the pages, of the looks and of
 the definitions is a variable or a pair, `light-dark(#FFFFFF, #151515)`. The look of
 the gallery and the features its entries show are in [the gallery](#the-gallery) below; the data of a new
 entry is real, with its source in `data/SOURCES.md`. The tests check and draw
 the examples, as the ones of `data/`.
+
+The image server is `server/` (a definition as an SVG, a PNG or a PDF over
+http, in a container, see [its readme](../server/README.md)), not part of the package. It
+draws with `bin/export.js`; `tests/server.test.js` tests it, CI also builds and
+starts its container. `.dockerignore` lists the files of its build.
 
 `tests/cli-export*.test.js` draw charts with the CLI of the static export in a
 Chromium, Chrome or Edge of the system (they build the export page if it is
