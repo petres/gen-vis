@@ -60,6 +60,8 @@ If you do not know whether the data is public, ask. If there is no browser for `
 
    `chart.svg` and `chart.pdf` too; `theme=dark`, `width=16cm`, `font-size=8pt`, `scale=3` (of a PNG), `background=none`. An error is
    a text with the reason (400, 422); at 503 wait some seconds.
+   Limits: 512 kB a file (also `full.json`), 2 MB for all files of a chart, both unpacked, and 500 MB a day for all users (429,
+   `Retry-After` has the seconds). Beyond them [draw on this computer](#where-the-data-may-go), a url as `data` needs `--allow-net`.
 6. **Hand it over** with the definition, it will be changed. If the definition is a file on the web, these stay up to date with it:
    the image `https://gen-vis.abteil.org/chart.svg?def=<url>` (e.g. in a README, `![…](…)`) and the interactive
    page `https://petres.github.io/gen-vis/playground.html?def=<url>`, where it can be edited.

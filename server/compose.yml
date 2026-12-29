@@ -14,6 +14,10 @@ services:
       # the address and the names of this host: its other sites are not loaded
       DENY: ""
       WORKERS: "2"
+      # the limits of what it loads: a file, a chart, all charts of a day
+      # FILE_KB: "512"
+      # CHART_KB: "2048"
+      # DAY_MB: "500"
     read_only: true
     # the profiles of the browsers
     tmpfs:

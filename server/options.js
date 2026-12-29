@@ -3,12 +3,13 @@
 // checked, as the ones of `draw` of bin/export.js; an error is a message for
 // the caller
 import { inflateRawSync } from 'node:zlib';
+import { kB, tooLarge } from './limits.js';
 import { sourceUrl } from './source.js';
 
 export class BadRequest extends Error {}
 
-// the bytes of the text of a definition at most
-export const largest = 2e6;
+/** The definition has more than `most` bytes. */
+export const definitionTooLarge = most => new BadRequest(tooLarge('the definition is', most));
 
 const units = { px: 1, pt: 96/72, cm: 96/2.54, mm: 96/25.4, in: 96 };
 
@@ -43,10 +44,12 @@ const jsonOf = (name, text) => {
         throw new BadRequest(`${name} is a JSON object`);
     return value;
 };
-const unpacked = text => {
+const unpacked = (text, most) => {
     try {
-        return inflateRawSync(Buffer.from(text, 'base64url'), { maxOutputLength: largest }).toString();
+        return inflateRawSync(Buffer.from(text, 'base64url'), { maxOutputLength: most }).toString();
     } catch (error) {
+        if (error.code == 'ERR_BUFFER_TOO_LARGE')
+            throw definitionTooLarge(most);
         throw new BadRequest(`z is no packed definition (deflate-raw, base64url): ${error.message}`);
     }
 };
@@ -55,7 +58,7 @@ const themes = { light: [], dark: ['gen-vis-dark'] };
 const known = ['def', 'json', 'z', 'base', 'width', 'theme', 'scale', 'padding', 'background', 'font-size', 'parts', 'globals'];
 
 // the definition of a request, `{ defUrl }` or `{ def, baseUrl }`
-const definitionOf = (query, body) => {
+const definitionOf = (query, body, most) => {
     const given = Object.fromEntries(query);
     const unknown = Object.keys(given).filter(k => !known.includes(k));
     if (unknown.length)
@@ -63,13 +66,17 @@ const definitionOf = (query, body) => {
     const sources = [given.def, given.json, given.z, body].filter(v => v !== null && v !== undefined);
     if (sources.length != 1)
         throw new BadRequest('one definition is needed: def (its url), json (its text), z (its text packed) or the body of a POST');
-    return given.def !== undefined ? { defUrl: urlOf('def', given.def) }
-        : { def: jsonOf('the definition', given.json ?? body ?? unpacked(given.z)), ...(given.base !== undefined ? { baseUrl: urlOf('base', given.base) } : {}) };
+    if (given.def !== undefined)
+        return { defUrl: urlOf('def', given.def) };
+    const text = given.json ?? body ?? unpacked(given.z, most);
+    if (Buffer.byteLength(text) > most)
+        throw definitionTooLarge(most);
+    return { def: jsonOf('the definition', text), ...(given.base !== undefined ? { baseUrl: urlOf('base', given.base) } : {}) };
 };
 
-/** The options of a request of the image `kind`, `query` its URLSearchParams, `body` the text of a POST. */
-export const optionsOf = (kind, query, body = null) => {
-    const options = definitionOf(query, body);
+/** The options of a request of the image `kind`, `query` its URLSearchParams, `body` the text of a POST, `most` the bytes of a definition. */
+export const optionsOf = (kind, query, body = null, most = 512*kB) => {
+    const options = definitionOf(query, body, most);
     const given = Object.fromEntries(query);
     const has = name => given[name] !== undefined;
     const theme = given.theme ?? 'light';

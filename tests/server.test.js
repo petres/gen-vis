@@ -3,12 +3,14 @@
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { createServer as createHttp } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { deflateRawSync, gzipSync } from 'node:zlib';
 import { browser, buildExportPage, buildPackage, root } from './browser.js';
 import { createFetch } from '../server/fetch.js';
+import { createBudget, createDay, DayUsed, hostsOf } from '../server/limits.js';
 import { optionsOf } from '../server/options.js';
 import { sourceUrl } from '../server/source.js';
-import { createServer } from '../server/index.js';
+import { createServer, settingsOf } from '../server/index.js';
 import { createThread } from '../server/check.js';
 import { linksOf, pack, unpack } from '../site/editor/share.js';
 
@@ -22,6 +24,26 @@ test('the file of a page of GitHub', () => {
     ['https://github.com/petres/gen-vis', 'https://example.org/blob/a/b/c/d.json'].forEach(url => expect(sourceUrl(url)).toBe(url));
 });
 
+// the way out of a chart which is too large
+const local = 'npx -y @preschen/gen-vis@6 export';
+
+test('the limits of the variables of the environment', () => {
+    expect(settingsOf({})).toMatchObject({ fileBytes: 524288, chartBytes: 2097152, dayBytes: 524288000, workers: 2, perMinute: 0, sandbox: 'required' });
+    expect(settingsOf({ FILE_KB: '10', CHART_KB: '20', DAY_MB: '0', NO_SANDBOX: '1' })).toMatchObject({ fileBytes: 10240, chartBytes: 20480, dayBytes: 0, sandbox: false });
+    expect(() => settingsOf({ DAY_MB: '5 MB' })).toThrow('DAY_MB is a number, not 5 MB');
+});
+
+test('the bytes of a day of UTC', () => {
+    let now = Date.UTC(2026, 0, 5, 23, 59, 0);
+    const day = createDay(1000, () => now);
+    day.add(600);
+    day.add(500);
+    expect([day.used(), day.seconds()]).toEqual([1100, 60]);
+    now += 60000;
+    expect([day.used(), day.seconds()]).toEqual([0, 86400]);
+    expect(new DayUsed(500*1024*1024).message).toMatch(/^this server has loaded its 500 MB of the day/);
+});
+
 describe('the requests', () => {
     let port, server;
     const paths = {
@@ -33,7 +55,19 @@ describe('the requests', () => {
         '/to-name': r => r.writeHead(302, { Location: `http://inside.test:${port}/a.json` }).end(),
         '/loop': r => r.writeHead(302, { Location: '/loop' }).end(),
         '/slow': () => {},
+        // (the bodies of these never end by themselves)
+        '/announced': r => { r.writeHead(200, { 'Content-Length': 20000 }); r.flushHeaders(); },
+        '/endless': r => {
+            const timer = setInterval(() => r.write('x'.repeat(1000)), 1);
+            r.on('close', () => { clearInterval(timer); closed.push('/endless'); });
+        },
+        '/stuck': r => r.write('x'.repeat(3000)),
+        '/half': r => { r.writeHead(200, { 'Content-Length': 5000 }); r.write('x'.repeat(2000), () => setTimeout(() => r.destroy(), 20)); },
+        '/6000': r => r.end('x'.repeat(6000)),
+        '/noise': r => r.setHeader('Content-Encoding', 'gzip').end(gzipSync(randomBytes(4000))),
+        '/lost': r => r.writeHead(404).end('x'.repeat(700)),
     };
+    const closed = [];
     // the names of the tests: one of a public address (here it is the one of the test server), one of a private one
     const addresses = { 'public.test': '127.0.0.1', 'inside.test': '10.0.0.7', 'other.test': '127.0.0.1', 'deep.other.test': '127.0.0.1' };
     const lookup = (name, options, callback) => addresses[name] ? callback(null, [{ address: addresses[name], family: 4 }]) : callback(new Error(`no ${name}`));
@@ -80,9 +114,83 @@ describe('the requests', () => {
 
     test('not too much, too long or around in circles', async () => {
         await expect(load(at('/bomb'))).rejects.toThrow('too large');
-        await expect(load(at('/packed'), { bytes: 100 })).rejects.toThrow('too large');
         await expect(load(at('/slow'))).rejects.toThrow('not loaded in 0.5 s');
         await expect(load(at('/loop'))).rejects.toThrow('redirects');
+    });
+
+    // a load with a day of its own, `size` 10000 bytes a file
+    const limited = (limit = Infinity) => {
+        const day = createDay(limit);
+        return { day, load: createFetch({ lookup, ports: [String(port)], blocked: [], size: 10000, timeout: 500, day }) };
+    };
+
+    test('a file is stopped at once by its Content-Length, else as soon as it is too large, packed or not', async () => {
+        const { load, day } = limited();
+        const tooLarge = async path => {
+            const budget = createBudget();
+            await expect(load(at(path), budget), path).rejects.toThrow(`${path} is too large, at most 9.8 kB`);
+            expect(budget.stopped.message).toContain(local);
+            return budget;
+        };
+        // (its body never comes, so the timeout would be another error)
+        expect((await tooLarge('/announced')).wire).toBe(0);
+        const endless = await tooLarge('/endless');
+        expect(endless.wire).toBeGreaterThan(10000);
+        expect(endless.wire).toBeLessThan(200000);
+        await expect.poll(() => closed).toEqual(['/endless']);
+        const bomb = await tooLarge('/bomb');
+        expect(bomb.wire).toBeLessThan(2000);
+        expect(bomb.unpacked).toBeLessThan(100000);
+        expect(day.used()).toBe(endless.wire + bomb.wire);
+    });
+
+    test('the files of a chart together, by the bytes of the wire and the unpacked ones', async () => {
+        const { load } = limited();
+        const sum = async (paths, most) => {
+            const budget = createBudget(most);
+            for (const path of paths.slice(0, -1))
+                await load(at(path), budget);
+            await expect(load(at(paths.at(-1)), budget), paths.join()).rejects.toThrow('the files of the chart are together too large');
+            expect(budget.stopped.message).toContain(local);
+            // the next file is not asked for
+            const { wire } = budget;
+            await expect(load(at('/a.json'), budget)).rejects.toThrow('together too large');
+            expect(budget.wire).toBe(wire);
+            return budget;
+        };
+        // (refused by its Content-Length, before a byte of the second one)
+        expect((await sum(['/6000', '/6000'], 10000)).wire).toBe(6000);
+        // two of 5000 bytes, which are about 40 packed
+        expect((await sum(['/packed', '/packed'], 9000)).wire).toBeLessThan(200);
+        // random bytes are more packed than unpacked
+        expect((await sum(['/noise'], 4010)).unpacked).toBeLessThanOrEqual(4000);
+        const enough = createBudget(12000);
+        await Promise.all([load(at('/6000'), enough), load(at('/6000'), enough)]);
+        expect([enough.wire, enough.unpacked, enough.stopped]).toEqual([12000, 12000, null]);
+    });
+
+    test('the day counts what came over the wire, also of a file which failed, and ends the loads', async () => {
+        const { load, day } = limited(12000);
+        await expect(load(at('/stuck'))).rejects.toThrow('not loaded in 0.5 s');
+        expect(day.used()).toBe(3000);
+        await expect(load(at('/half'))).rejects.toThrow();
+        expect(day.used()).toBe(5000);
+        expect((await load(at('/lost'))).status).toBe(404);
+        expect(day.used()).toBe(5700);
+        const loaded = new Map();
+        await load(at('/6000'), createBudget(Infinity, loaded));
+        await load(at('/to-file', 'other.test'), createBudget(Infinity, loaded));
+        expect([...loaded]).toEqual([['public.test', 6000], ['other.test', 7]]);
+        expect(hostsOf(loaded)).toBe(', loaded public.test 6 kB, other.test 1 kB');
+        // the one which passes the limit is stopped, the next ones are not asked for
+        const last = createBudget();
+        await expect(load(at('/6000'), last)).rejects.toThrow(DayUsed);
+        expect(last.stopped).toBeInstanceOf(DayUsed);
+        const next = createBudget();
+        await expect(load(at('/a.json'), next)).rejects.toThrow(DayUsed);
+        expect(next.loaded.size).toBe(0);
+        // (an address which is not allowed is still that error)
+        await expect(load('http://a:b@public.test/')).rejects.toThrow(/password|ports/);
     });
 });
 
@@ -94,8 +202,9 @@ test('the options of a request', () => {
     expect(of('scale=3', '{}', 'png').draw).toEqual({ scale: 3 });
     for (const [query, body, message] of [['', null, 'one definition'], ['def=https://a.org&json={}', null, 'one definition'], ['json=[1]', null, 'object'], ['json={', null, 'no JSON'],
         ['def=x', null, 'no url'], ['witdh=3', '{}', 'unknown parameter witdh'], ['width=5000', '{}', 'width'], ['width=1em', '{}', 'width'], ['theme=blue', '{}', 'theme'],
-        ['background=url(http://a.org)', '{}', 'background'], ['z=%21', null, 'packed'], [`z=${deflateRawSync(Buffer.alloc(3e6, 32)).toString('base64url')}`, null, 'packed']])
+        ['background=url(http://a.org)', '{}', 'background'], ['z=%21', null, 'packed'], [`z=${deflateRawSync(Buffer.alloc(3e6, 32)).toString('base64url')}`, null, 'the definition is too large, at most 512 kB']])
         expect(() => of(query, body), query).toThrow(message);
+    expect(() => optionsOf('svg', new URLSearchParams({ json: `{"a":"${'ü'.repeat(60)}"}` }), null, 100)).toThrow(local);
     expect(() => of('scale=9', '{}', 'png')).toThrow('scale');
 });
 
@@ -279,4 +388,102 @@ describe.skipIf(!browser)('the images', () => {
         const home = await fetch(`${base}/`, { redirect: 'manual' });
         expect([home.status, home.headers.get('location')]).toEqual([302, expect.stringContaining('playground')]);
     });
+});
+
+describe.skipIf(!browser)('the limits of the server', () => {
+    const $schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
+    const inline = { $schema, title: 'inline', data: [{ x: 1, y: 2 }, { x: 2, y: 3 }], dims: { x: 'x', y: 'y' }, marks: { type: 'line' } };
+    const csv = 'x,y\n1,2\n2,5\n';
+    const limit = 100000;
+    let files, port, app, base, day;
+    const lines = [];
+    const at = path => `http://files.test:${port}${path}`;
+    const post = (body, path = '/chart.svg') => fetch(base + path, { method: 'POST', body: typeof body == 'string' ? body : JSON.stringify(body) });
+    const of = (path, more = {}) => ({ ...inline, data: at(path), title: path, ...more });
+    const lookup = path => ({ type: 'lookup', column: 'x', data: at(path), key: 'x', value: 'y', as: 'z' });
+    beforeAll(async () => {
+        await buildExportPage();
+        // `/<bytes>.csv` has this many, of empty lines after its rows
+        files = createHttp((request, response) => {
+            const bytes = Number(request.url.match(/(\d+)\.csv/)?.[1] ?? 0);
+            return request.url.startsWith('/none') ? response.writeHead(404).end('none') : response.end(csv.padEnd(bytes, '\n'));
+        });
+        port = await listen(files);
+        day = createDay(limit);
+        const lookup = (name, options, callback) => callback(null, [{ address: '127.0.0.1', family: 4 }]);
+        app = createServer({ sandbox: false, workers: 1, timeout: 5000, fileBytes: 5000, chartBytes: 8000, day, log: line => lines.push(line),
+            load: createFetch({ lookup, ports: [String(port)], blocked: [], size: 5000, day }) });
+        base = `http://127.0.0.1:${await listen(app.server)}`;
+    }, 120000);
+    afterAll(async () => {
+        await app?.close();
+        files?.close();
+    });
+
+    test('a definition which is too large is a 400 with the way out', async () => {
+        for (const path of ['/chart.svg', '/check']) {
+            const response = await post({ ...inline, subtitle: 'x'.repeat(6000) }, path);
+            expect([response.status, await response.text()], path).toEqual([400, expect.stringMatching(/^the definition is too large, at most 4\.9 kB .*npx -y @preschen\/gen-vis@6 export/)]);
+        }
+        expect((await post(inline)).status).toBe(200);
+    }, 60000);
+
+    test('a file which is too large and files which are it together: a 422 and a finding with the way out', async () => {
+        const two = of('/4500.csv', { transform: lookup('/4400.csv') });
+        for (const [def, message] of [[of('/6000.csv'), '/6000.csv is too large, at most 4.9 kB'], [two, 'the files of the chart are together too large, at most 7.8 kB']]) {
+            const image = await post(def);
+            const text = await image.text();
+            expect([image.status, text]).toEqual([422, expect.stringContaining(message)]);
+            expect(text).toContain(local);
+            const check = await post(def, '/check');
+            expect([check.status, await check.json()]).toEqual([200, { ok: false, findings: expect.arrayContaining([
+                expect.objectContaining({ severity: 'error', message: expect.stringMatching(new RegExp(`${message.replaceAll('.', '\\.')}.*${local}`)) })]) }]);
+        }
+    }, 60000);
+
+    test('the log has the hosts and the bytes of a request, no paths, no queries, no definition', async () => {
+        lines.length = 0;
+        const secret = of('/secret/2000.csv?token=abc', { title: 'secret title' });
+        expect((await post(secret)).status).toBe(200);
+        expect((await post(secret)).status).toBe(200);
+        expect((await post(secret, '/check')).status).toBe(200);
+        expect((await post(of('/none/secret.csv'))).status).toBe(422);
+        expect((await fetch(`${base}/chart.svg?json=${encodeURIComponent('{"secret')}`)).status).toBe(400);
+        await expect.poll(() => lines.length).toBe(5);
+        expect(lines.map(line => line.replace(/\d+ ms/, 'N ms'))).toEqual([
+            '200 POST /chart.svg N ms, loaded files.test 2 kB', '200 POST /chart.svg N ms', '200 POST /check N ms, loaded files.test 2 kB',
+            '422 POST /chart.svg N ms, loaded files.test 1 kB', '400 GET /chart.svg N ms']);
+    }, 60000);
+
+    test('an unexpected error is in the log without its message, which may name an url', async () => {
+        lines.length = 0;
+        expect((await fetch(`${base}//a.org:99999`)).status).toBe(500);
+        await expect.poll(() => lines.length).toBe(2);
+        expect(lines[0]).toMatch(/^error: TypeError\n +at /);
+        expect(lines[0]).not.toContain('Invalid URL');
+    });
+
+    test('a used up day: 429 with Retry-After, images of the cache and definitions without files are still served', async () => {
+        const kept = of('/3000.csv', { title: 'kept' });
+        expect((await post(kept)).status).toBe(200);
+        // the last file passes the limit, it is stopped
+        day.add(limit - day.used() - 1000);
+        const stopped = await post(of('/3100.csv'));
+        expect([stopped.status, await stopped.text()]).toEqual([429, expect.stringMatching(new RegExp(`of the day .*${local}`))]);
+        expect(day.used()).toBeGreaterThan(limit);
+        for (const [def, path] of [[of('/3200.csv'), '/chart.png'], [of('/3300.csv'), '/check'], [of('/3300.csv'), '/check?draw=0'],
+            // (the check does not load the file of a lookup, the drawing does)
+            [{ ...inline, transform: lookup('/100.csv') }, '/check']]) {
+            const response = await post(def, path);
+            const seconds = Number(response.headers.get('retry-after'));
+            expect([response.status, seconds > 0 && seconds <= 86400], path).toEqual([429, true]);
+        }
+        expect((await fetch(`${base}/chart.svg?def=${at('/def.json')}`)).status).toBe(429);
+        expect((await post(kept)).status).toBe(200);
+        expect((await post({ ...inline, title: 'new' })).status).toBe(200);
+        expect((await post({ ...inline, title: 'new' }, '/check')).status).toBe(200);
+        // the next day the same chart is drawn, the 429 was not kept
+        day.add(-day.used());
+        expect((await post(of('/3100.csv'))).status).toBe(200);
+    }, 60000);
 });

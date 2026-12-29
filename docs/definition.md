@@ -2479,7 +2479,7 @@ Geometries to begin with, the files of [`data/geo/`](../data/geo/README.md) (its
 `https://raw.githubusercontent.com/petres/gen-vis/main/data/geo/<file>`: `europe.json` (countries around Europe) and `world.json`,
 both with ids of two letters (Greece is `GR`, the United Kingdom `UK` in `europe.json`, `GB` in `world.json`; Kosovo
 has none, in `europe.json` it is a part of `RS`); `austria.json` (the states, ids `AT11` to `AT34`),
-`austria-districts-wien.json` (ids `101` to `923`), `austria-municipalities.json` (ids of five digits).
+`austria-districts-wien.json` (ids `101` to `923`), `austria-municipalities.json` (ids of five digits; 592 kB, more than the public image server loads).
 
 The section of Europe: the countries at its edges without the ones of far islands (`PT` has the Azores), room at the side
 of the one left out by `margins`, which the map fills too:

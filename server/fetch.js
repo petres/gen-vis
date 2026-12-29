@@ -9,6 +9,7 @@ import https from 'node:https';
 import { lookup as resolve } from 'node:dns';
 import { BlockList, isIP } from 'node:net';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
+import { createBudget, createDay, DayUsed, kB, tooLarge } from './limits.js';
 
 // the addresses which are not of the public internet (IANA, special purpose)
 const special = ['0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24', '192.0.2.0/24',
@@ -20,12 +21,12 @@ const decoders = { gzip: createGunzip, 'x-gzip': createGunzip, deflate: createIn
  * `load(url, budget)` is the Response of a url, an error if it is not
  * allowed or too large. `deny` are more addresses (of IPv4, also ranges) and
  * names (with the ones below them), e.g. the ones of the server itself: its
- * other sites may let it in. `size`
- * the bytes of a file at most, `timeout` in ms, `budget` an object with the
- * bytes left of a chart (`{ bytes }`). `lookup` is the one of node:dns and
- * `ports` the allowed ones, for the tests.
+ * other sites may let it in. `size` are the bytes of a file at most, of the
+ * wire and unpacked, `day` the ones of all files of a day and `budget` the ones
+ * of a chart (server/limits.js), `timeout` in ms. `lookup` is the one of node:dns
+ * and `ports` the allowed ones, for the tests.
  */
-export const createFetch = ({ deny = [], size = 20e6, timeout = 10000, redirects = 3, lookup = resolve, ports = ['', '80', '443'], blocked = special } = {}) => {
+export const createFetch = ({ deny = [], size = 512*kB, day = createDay(), timeout = 10000, redirects = 3, lookup = resolve, ports = ['', '80', '443'], blocked = special } = {}) => {
     const list = new BlockList();
     const names = [];
     [...blocked, ...deny].map(d => d.trim().toLowerCase()).filter(Boolean).forEach(d => {
@@ -66,6 +67,14 @@ export const createFetch = ({ deny = [], size = 20e6, timeout = 10000, redirects
             throw refused(`${host} is not loaded by this server`);
     };
 
+    // the error of a limit, kept for the answer of the server
+    const stop = (budget, error) => {
+        // (a used up day is the answer, whatever else was too large)
+        if (!budget.stopped || error instanceof DayUsed)
+            budget.stopped = error;
+        return error;
+    };
+
     const request = (url, budget, signal) => new Promise((resolve, reject) => {
         const get = (url.protocol == 'https:' ? https : http).request;
         const sent = get(url, {
@@ -73,6 +82,13 @@ export const createFetch = ({ deny = [], size = 20e6, timeout = 10000, redirects
             headers: { 'User-Agent': 'gen-vis-server', Accept: '*/*', 'Accept-Encoding': 'gzip, deflate, br' },
         }, response => {
             const { statusCode, headers } = response;
+            // (the bodies as they arrive, so also the ones which are stopped or fail)
+            const count = bytes => {
+                day.add(bytes);
+                budget.wire += bytes;
+                budget.loaded.set(url.hostname, (budget.loaded.get(url.hostname) ?? 0) + bytes);
+            };
+            count(0);
             if ([301, 302, 303, 307, 308].includes(statusCode) && headers.location) {
                 response.destroy();
                 return resolve({ location: headers.location });
@@ -84,16 +100,32 @@ export const createFetch = ({ deny = [], size = 20e6, timeout = 10000, redirects
                 decoder?.destroy();
                 reject(error);
             };
-            let bytes = 0;
-            const body = decoder ? response.on('error', fail).pipe(decoder) : response;
-            body.on('error', fail);
+            let wire = 0, unpacked = 0;
+            // `more` bytes of the wire are announced, false if a limit is reached
+            const within = (more = 0) => {
+                const error = day.used() > day.limit ? new DayUsed(day.limit)
+                    : Math.max(wire + more, unpacked) > size ? refused(tooLarge(`${url.href} is`, size))
+                    : Math.max(budget.wire + more, budget.unpacked) > budget.most ? refused(tooLarge('the files of the chart are together', budget.most)) : null;
+                if (error)
+                    fail(stop(budget, error));
+                return !error;
+            };
+            response.on('error', fail);
+            if (!within(Number(headers['content-length']) || 0))
+                return;
+            response.on('data', part => {
+                wire += part.length;
+                count(part.length);
+                within();
+            });
+            const body = decoder ? response.pipe(decoder) : response;
+            if (decoder)
+                decoder.on('error', fail);
             body.on('data', part => {
                 // (the bytes as they are used, a small file can be a large one packed)
-                bytes += part.length;
-                budget.bytes -= part.length;
-                if (bytes > size || budget.bytes < 0)
-                    fail(refused(`${url.href} is too large, at most ${Math.round(size/1e6)} MB a file are loaded`));
-                else
+                unpacked += part.length;
+                budget.unpacked += part.length;
+                if (within())
                     parts.push(part);
             });
             body.on('end', () => resolve({ response: new Response([204, 205, 304].includes(statusCode) ? null : Buffer.concat(parts), {
@@ -104,13 +136,18 @@ export const createFetch = ({ deny = [], size = 20e6, timeout = 10000, redirects
         sent.end();
     });
 
-    return async (text, budget = { bytes: Infinity }) => {
+    return async (text, budget = createBudget()) => {
         const signal = AbortSignal.timeout(timeout);
         let url = new URL(text);
         for (let i = 0; i <= redirects; i++) {
             check(url);
+            // (a chart which is refused anyway loads no more files)
+            if (budget.stopped)
+                throw budget.stopped;
+            if (day.used() >= day.limit)
+                throw stop(budget, new DayUsed(day.limit));
             const { response, location } = await request(url, budget, signal).catch(error => {
-                throw signal.aborted ? refused(`${url.href} was not loaded in ${timeout/1000} s`) : error;
+                throw signal.aborted && !budget.stopped ? refused(`${url.href} was not loaded in ${timeout/1000} s`) : error;
             });
             if (response)
                 return response;

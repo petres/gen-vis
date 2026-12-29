@@ -15,13 +15,14 @@ export const browserOf = options => load => createExporter({ ...options, args: o
 
 /**
  * A pool of workers `{ draw(...args), close() }`, `create(load)` makes one,
- * `load(url, budget)` is the one of server/fetch.js, `bytes` of a chart.
+ * `load(url, budget)` is the one of server/fetch.js, the first argument of `draw`
+ * of the pool is the budget of the chart (server/limits.js).
  */
-export const createPool = ({ create, workers = 2, waiting = 20, patience = 15000, charts = 300, load, bytes = 50e6 }) => {
+export const createPool = ({ create, workers = 2, waiting = 20, patience = 15000, charts = 300, load }) => {
     const queue = [];
     const busy = () => new Busy('the server draws many charts now, try it again in a moment');
     let closed = false;
-    const all = Array.from({ length: workers }, () => ({ busy: false, count: 0, drawer: null, budget: { bytes } }));
+    const all = Array.from({ length: workers }, () => ({ busy: false, count: 0, drawer: null, budget: null }));
 
     const end = async worker => {
         const old = worker.drawer;
@@ -30,10 +31,9 @@ export const createPool = ({ create, workers = 2, waiting = 20, patience = 15000
         await old?.close().catch(() => {});
     };
     const started = async worker => worker.drawer ??= await create(url => load(url, worker.budget));
-    const run = async (worker, { args, resolve, reject }) => {
+    const run = async (worker, { budget, args, resolve, reject }) => {
         worker.busy = true;
-        // (the files of a chart together)
-        worker.budget = { bytes };
+        worker.budget = budget;
         try {
             resolve(await (await started(worker)).draw(...args));
         } catch (error) {
@@ -54,10 +54,10 @@ export const createPool = ({ create, workers = 2, waiting = 20, patience = 15000
     return {
         // the first worker, an error if it can not start, e.g. without a sandbox
         start: () => started(all[0]).then(() => {}),
-        draw: (...args) => new Promise((resolve, reject) => {
+        draw: (budget, ...args) => new Promise((resolve, reject) => {
             if (closed || queue.length >= waiting)
                 return reject(busy());
-            const asked = { args, resolve, reject };
+            const asked = { budget, args, resolve, reject };
             const late = setTimeout(() => {
                 const i = queue.indexOf(asked);
                 if (i >= 0) {

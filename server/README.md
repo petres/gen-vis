@@ -38,7 +38,8 @@ without errors and warnings, notes are only to be read, e.g. the countries of a 
 
 `GET /health` is `{"ok":true,...}`, `/` leads to the playground. The status is
 200, 304 (unchanged), 400 (a wrong request), 422 (the definition is not drawn, the
-text has the message of gen-vis), 429 (`PER_MINUTE`) or 503 (too many at once).
+text has the message of gen-vis), 429 (the bytes of the day are used up, or `PER_MINUTE`) or 503 (too many at once),
+the last two with `Retry-After`. The [limits](#the-limits) are below.
 An image is kept for 10 minutes, here and by its reader (`Cache-Control`), so
 a change of the data shows after at most twice that.
 
@@ -50,6 +51,34 @@ A README with an image per theme of its reader:
   <img src="https://gen-vis.abteil.org/chart.svg?def=..." alt="...">
 </picture>
 ```
+
+## The limits
+
+It is a small service for charts of small data. What it loads is counted twice, as it comes over the wire (mostly
+packed) and unpacked, the larger one counts:
+
+| | At most | Beyond it |
+|---|---|---|
+| a file: the definition (also of a `POST`, `json` or `z`), its parents, data, geometries | 512 kB (`FILE_KB`) | 422, of the definition of the request 400 |
+| all files of a chart together | 2 MB (`CHART_KB`) | 422 |
+| all files of all visitors in a day, only what comes over the wire | 500 MB (`DAY_MB`) | 429 |
+
+A kB is 1024 bytes, a MB 1024 kB. A file is refused before it is loaded if its `Content-Length` is too large, else the load
+stops at the limit. `/check` has the first two as a finding (`error`).
+
+**A file is too large**: the text says which limit it is. Make the file smaller (only the rows and columns of the chart, totals instead of
+single values, a coarser geometry), or draw the chart on your own computer, where there is no such limit (Node 22 and a Chromium,
+Chrome or Edge):
+
+```sh
+npx -y @preschen/gen-vis@6 export def.json chart.svg --allow-net   # --allow-net: the data is a url
+```
+
+**429**: `Retry-After` has the seconds to wait. The day is the one of UTC, so the bytes are free again at 0:00 UTC. They count for all
+visitors together, also the ones of downloads which were stopped or failed; `/check` loads the files once for the check and once for
+the drawing (`draw=0` only checks). Until then images which are still kept are served, and definitions with their data in
+them (no url) are drawn; everything else can be drawn on your own computer. The count is only in memory: **a restart of the server
+sets it back to 0**.
 
 ## Run it
 
@@ -66,6 +95,9 @@ then `node server/index.js` with a Chromium of the system.
 | `WAITING` | `20` | the requests which wait for a browser, at most 15 s, more are a 503 |
 | `TIMEOUT` | `10` | the seconds of a chart; a page which still computes is ended 5 s later |
 | `CACHE_SECONDS` | `600` | |
+| `FILE_KB` | `512` | the kB (1024 bytes) of a file and of a definition, see [the limits](#the-limits) |
+| `CHART_KB` | `2048` | the kB of all files of a chart |
+| `DAY_MB` | `500` | the MB (1024 kB) which all charts load in a day of UTC, only in memory: a restart sets it back; `0` loads nothing |
 | `PER_MINUTE` | `0` | new charts per address and minute, 0 is no limit |
 | `PROXIED` | `0` | `1`: the address is the last one of `X-Forwarded-For`; only behind a proxy which sets it to the address of the reader, else all readers are one |
 | `HOME_URL` | the playground | where `/` leads |
@@ -79,8 +111,8 @@ Anyone may send a definition, and a definition names urls and may compute withou
 
 - **Requests.** Only the server loads files, never the browser (its own network leads
   nowhere). http(s) at the ports 80 and 443, public addresses of IPv4, checked after the lookup of
-  the name and used for the connection, again at every redirect, at most 3; at most 20 MB
-  a file, 50 MB a chart, 10 s. No private, loopback, link-local or carrier addresses, none
+  the name and used for the connection, again at every redirect, at most 3; at most 10 s and the bytes of
+  [the limits](#the-limits). No private, loopback, link-local or carrier addresses, none
   of `DENY`. No headers or cookies go along.
 - **Files.** None of the server but the ones of the package.
 - **Scripts.** A definition has none; the pages allow only the ones of the package, and an
@@ -88,6 +120,8 @@ Anyone may send a definition, and a definition names urls and may compute withou
 - **The check** runs in a thread without files and network, ended after `TIMEOUT` seconds.
 - **Load.** Workers, queue, time, pixels (40 million a PNG) and the limits of the container. The same
   request at the same time is drawn once, one which failed is not tried again for 20 s.
+- **The log** has a line per request with the hosts it loaded from and their bytes over the wire, e.g.
+  `200 GET /chart.svg 812 ms, loaded raw.githubusercontent.com 87 kB`, no urls, paths or definitions.
 
 ### The sandbox
 
