@@ -1,56 +1,58 @@
 # The image server
 
-Draws a definition as an image, for the places which show an image but run no
-script: a README, a wiki, a document, a chat. It is the static export
-([usage](../docs/usage.md#static-export)) behind http, a public one is
-<https://gen-vis.abteil.org>, the [playground](https://petres.github.io/gen-vis/playground.html)
-writes its addresses. For agents there is a [skill](../skills/gen-vis-charts/SKILL.md) which uses it.
+Draws a definition as an SVG, a PNG or a PDF, for scripts and agents: the static export
+([usage](../docs/usage.md#static-export)) behind http. A public one is
+<https://gen-vis.abteil.org>, only for data which may be public.
 
-```md
-![Electricity](https://gen-vis.abteil.org/chart.svg?def=https://github.com/petres/gen-vis/blob/main/data/world/power-day.json)
+```sh
+curl -sS --fail-with-body -o chart.svg --data-binary @def.json https://gen-vis.abteil.org/chart.svg
 ```
+
+```python
+from pathlib import Path
+from urllib.request import urlopen
+
+answer = urlopen("https://gen-vis.abteil.org/chart.svg", Path("def.json").read_bytes())
+Path("chart.svg").write_bytes(answer.read())
+```
+
+If it fails, curl ends with 22 and `chart.svg` has the reason, in Python it is `error.read()` of the `HTTPError`. A
+definition which names files by relative urls needs the url they are relative to, `?base=https://...`. The
+[playground](https://petres.github.io/gen-vis/playground.html) writes both examples for the chart it shows, agents have a
+[skill](../skills/gen-vis-charts/SKILL.md).
 
 ## Endpoints
 
-`GET /chart.svg`, `/chart.png` and `/chart.pdf` with one definition:
+`POST /chart.svg`, `/chart.png` and `/chart.pdf` with the definition as the body and these parameters:
 
 | Parameter | |
-|---|---|
-| `def` | the url of the definition, its data and parents are relative to it; also the page of a file on GitHub |
-| `json` | the definition itself |
-| `z` | the definition packed: deflate-raw, base64url (the playground writes it) |
-| `base` | the url of the relative urls of `json` and `z` |
-
-`POST` takes the definition as the body instead, with the same options as parameters:
-
-| Option | |
 |---|---|
 | `width` | 100 to 4000 pixels, default 800 or the one of the definition, also `16cm`, `6in` |
 | `theme` | `light` (default) or `dark` |
 | `scale` | pixels of a PNG per pixel of the chart, 0.25 to 4, default 2 |
 | `background` | a color or `none` |
 | `font-size`, `padding`, `parts`, `globals` | as of `gen-vis export`, `globals` is a JSON object |
+| `base` | the url of the relative urls of the definition |
 
-`/check` (`GET` with `def`, `json` or `z`, or `POST`, with the options of an image) checks a definition as `gen-vis check` does, with its parents and
-its data, and draws it: the findings name the texts which overlap or are cut in the image of this `width` (its SVG is kept for
-the next request), `drawn` is its size. `draw=0` only checks: `{"ok": false, "findings": [{"severity": "warning", "path": "marks[0].strok", "message": "unknown key ...", ...}]}`, `ok` is
-without errors and warnings, notes are only to be read, e.g. the countries of a map which its geometry has not. An image does not show a misspelt key, so check first. The status is 200 also of a definition with errors.
+`GET` takes the definition as a parameter: `def`, its url (also the page of a file on GitHub), `json`, its text, or `z`, its text
+packed (deflate-raw, base64url).
+
+`/check` (`POST` or `GET`, with the same parameters) checks a definition as `gen-vis check` does, with its parents and
+its data, and draws it: the findings also name the texts which overlap or are cut in the image of this `width`, `drawn` is its size.
+`draw=0` only checks.
+
+```json
+{ "ok": false, "drawn": { "width": 800, "height": 444 }, "findings": [{ "severity": "warning", "path": "marks[0].strok", "message": "unknown key ..." }] }
+```
+
+`ok` is without errors and warnings, notes are only to be read, e.g. the countries of a map which its geometry has not. An
+image does not show a misspelt key, so check first. The status is 200 also of a definition with errors.
 
 `GET /health` is `{"ok":true,...}`, `/` leads to the playground. The status is
 200, 304 (unchanged), 400 (a wrong request), 422 (the definition is not drawn, the
 text has the message of gen-vis), 429 (the bytes of the day are used up, or `PER_MINUTE`) or 503 (too many at once),
-the last two with `Retry-After`. The [limits](#the-limits) are below.
-An image is kept for 10 minutes, here and by its reader (`Cache-Control`), so
+the last two with `Retry-After`. An image is kept for 10 minutes, here and by its reader (`Cache-Control`), so
 a change of the data shows after at most twice that.
-
-A README with an image per theme of its reader:
-
-```html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://gen-vis.abteil.org/chart.svg?theme=dark&def=...">
-  <img src="https://gen-vis.abteil.org/chart.svg?def=..." alt="...">
-</picture>
-```
 
 ## The limits
 

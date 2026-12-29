@@ -12,7 +12,7 @@ import { optionsOf } from '../server/options.js';
 import { sourceUrl } from '../server/source.js';
 import { createServer, settingsOf } from '../server/index.js';
 import { createThread } from '../server/check.js';
-import { linksOf, pack, unpack } from '../site/editor/share.js';
+import { examplesOf, linksOf, pack, unpack } from '../site/editor/share.js';
 
 const listen = async server => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -208,22 +208,49 @@ test('the options of a request', () => {
     expect(() => of('scale=9', '{}', 'png')).toThrow('scale');
 });
 
-test('the links of the playground are requests of the server', async () => {
+test('the links of the playground: the page and the frame, the definition is behind the #', async () => {
     const def = { title: 'Größe [1] & "2"', data: 'a.csv' };
     const packed = await pack(JSON.stringify(def));
     expect(JSON.parse(await unpack(packed))).toEqual(def);
     const of = options => Object.fromEntries(linksOf({ page: 'https://p.org/playground.html', name: def.title, ...options }).map(l => [l.id, l.text]));
-    const read = url => optionsOf('svg', new URL(url).searchParams).options;
     const edited = of({ packed, base: 'https://a.org/c/def.json', theme: 'dark' });
-    expect(read(edited.image)).toEqual({ def, baseUrl: 'https://a.org/c/def.json', classes: ['gen-vis-dark'] });
-    expect(edited.markdown).toBe(`![Größe 1 & "2"](${edited.image})`);
-    // (the definition of the page is behind the #, no server gets it)
+    // (no server gets what is behind the #)
     expect(edited.page).toMatch(/^https:\/\/p\.org\/playground\.html#z=/);
     expect(edited.iframe).toContain('title="Größe [1] &amp; &quot;2&quot;"');
-    const file = of({ def: 'https://a.org/c/d e.json' });
-    expect(read(file.image)).toEqual({ defUrl: 'https://a.org/c/d%20e.json', classes: [] });
-    expect(file.page).toBe('https://p.org/playground.html?def=https%3A%2F%2Fa.org%2Fc%2Fd%20e.json');
-    expect(of({ def: 'https://a.org/d.json', format: 'pdf' }).markdown).toBeUndefined();
+    expect(of({ def: 'https://a.org/c/d e.json' })).toMatchObject({ page: 'https://p.org/playground.html?def=https%3A%2F%2Fa.org%2Fc%2Fd%20e.json' });
+    expect(Object.keys(edited)).toEqual(['page', 'iframe']);
+});
+
+test('the examples of the playground for Bash and Python are requests of the server', () => {
+    const of = options => Object.fromEntries(examplesOf(options).map(e => [e.id, e.text]));
+    const address = text => new URL(text.match(/https:[^'"\s]+/)[0]);
+    const read = (text, body) => optionsOf('svg', address(text).searchParams, body).options;
+    // the url of the definition, with an apostrophe, which would end a text of the shell
+    const url = "https://a.org/c/d e's.json";
+    for (const text of Object.values(of({ url, format: 'png', theme: 'dark' }))) {
+        expect(read(text)).toEqual({ defUrl: "https://a.org/c/d%20e's.json", classes: ['gen-vis-dark'] });
+        expect(address(text).pathname).toBe('/chart.png');
+        expect(text).toContain('chart.png');
+        expect(text).not.toContain('def.json');
+    }
+    // the file def.json, the base only if it has relative urls
+    const base = 'https://a.org/c/def.json';
+    const inline = { data: [{ x: 1 }], marks: [] };
+    for (const [def, more] of [[{ data: 'a.csv' }, { baseUrl: base }], [{ parent: ['b.json'] }, { baseUrl: base }], [{ geo: { data: '../geo.json' } }, { baseUrl: base }], [inline, {}], [{ data: 'https://b.org/a.csv' }, {}]])
+        for (const text of Object.values(of({ def, base }))) {
+            expect(read(text, JSON.stringify(def)), JSON.stringify(def)).toEqual({ def, classes: [], ...more });
+            expect(text).toContain('def.json');
+        }
+    expect(of({ def: inline }).bash).toBe("curl -sS --fail-with-body -o chart.svg \\\n  --data-binary @def.json \\\n  'https://gen-vis.abteil.org/chart.svg'");
+});
+
+test('the examples of the readmes are the ones of the playground', () => {
+    const [bash, python] = examplesOf({ def: {} }).map(e => e.text);
+    const oneLine = bash.replaceAll(/ \\\n +/g, ' ').replaceAll("'", '');
+    const readme = readFileSync(`${root}/server/README.md`, 'utf8');
+    expect(readme).toContain(`\`\`\`sh\n${oneLine}\n\`\`\``);
+    expect(readme).toContain(`\`\`\`python\n${python}\n\`\`\``);
+    expect(readFileSync(`${root}/README.md`, 'utf8')).toContain(`\`${oneLine}\``);
 });
 
 describe('the check', () => {

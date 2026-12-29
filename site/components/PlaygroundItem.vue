@@ -39,12 +39,28 @@
             </div>
         </div>
 
+        <section class="share" aria-labelledby="image-name">
+            <h2 id="image-name">Save it as an image</h2>
+            <p>The buttons at the chart save it here. For a script, the <a :href="`${repo}/tree/main/server`">image server</a> draws it:</p>
+            <div class="panel share-code">
+                <div class="panel-bar">
+                    <div class="tabs" role="tablist" aria-label="Example">
+                        <button v-for="e in examples" :id="`example-${e.id}`" :key="e.id" role="tab" type="button" :aria-selected="language == e.id" aria-controls="example-code" @click="language = e.id">{{ e.name }}</button>
+                    </div>
+                    <div class="actions">
+                        <select v-model="format" aria-label="Format of the image"><option v-for="f in ['svg', 'png', 'pdf']" :key="f" :value="f">{{ f.toUpperCase() }}</option></select>
+                        <select v-model="imageTheme" aria-label="Theme of the image"><option value="light">light</option><option value="dark">dark</option></select>
+                        <button v-if="!own" type="button" @click="save">Save def.json</button>
+                        <button type="button" @click="copy(example)">{{ copied == example.id ? 'Copied' : 'Copy' }}</button>
+                    </div>
+                </div>
+                <pre id="example-code" role="tabpanel" :aria-labelledby="`example-${example.id}`"><code>{{ example.text }}</code></pre>
+            </div>
+            <p v-if="!own" class="share-note">It sends the file <code>def.json</code>, save it first. The server is a public one: only for data which may be public.</p>
+        </section>
+
         <section class="share" aria-labelledby="share-name">
-            <h2 id="share-name">Use it elsewhere</h2>
-            <p>
-                <label>Image <select v-model="format"><option v-for="f in ['svg', 'png', 'pdf']" :key="f" :value="f">{{ f.toUpperCase() }}</option></select></label>
-                <label><select v-model="imageTheme" aria-label="Theme of the image"><option value="light">light</option><option value="dark">dark</option></select></label>
-            </p>
+            <h2 id="share-name">Link it</h2>
             <div v-for="l in links" :key="l.id" class="share-link">
                 <label :for="`share-${l.id}`">{{ l.name }}</label>
                 <input :id="`share-${l.id}`" :value="l.text" readonly @focus="select">
@@ -54,8 +70,8 @@
                 The definition is in the link, which is long: many places cut a link of more than 8,000 characters. Put the definition
                 (and its data) into a file on the web, e.g. in a repository, and open it here by its address.
             </p>
-            <p v-else-if="defChanged || !file" class="share-note">The definition itself is in the links, a change of it needs new ones.</p>
-            <p v-else class="share-note">The links name the file: a change of it shows by itself, in the images after some minutes.</p>
+            <p v-else-if="own" class="share-note">The links name the file: a change of it shows by itself.</p>
+            <p v-else class="share-note">The definition itself is in the links, a change of it needs new ones.</p>
         </section>
     </div>
 </template>
@@ -65,7 +81,7 @@ import { GenVis } from '@preschen/gen-vis/vue';
 import CodeEditor from './CodeEditor.vue';
 import DataPreview from './DataPreview.vue';
 import { mergedDefinition } from '../editor/live.js';
-import { linksOf, longest, pack } from '../editor/share.js';
+import { examplesOf, linksOf, longest, pack } from '../editor/share.js';
 import { theme } from '../theme.js';
 
 // the chart of the playground: the definition `text` of the url `url` (its
@@ -75,21 +91,26 @@ export default {
     components: { GenVis, CodeEditor, DataPreview },
     mixins: [mergedDefinition],
     props: { text: String, url: String, file: Boolean, embed: Boolean },
-    data: () => ({ tab: 'def', copied: null, format: 'svg', imageTheme: theme.dark ? 'dark' : 'light', packed: null }),
+    data: () => ({ repo: 'https://github.com/petres/gen-vis', tab: 'def', copied: null, language: 'bash', format: 'svg', imageTheme: 'light', page: theme, packed: null }),
     computed: {
         tabs() {
             return [{ id: 'def', name: 'Definition' }, ...(this.hasParents ? [{ id: 'merged', name: 'With its parents' }] : []), ...(this.dataUrl ? [{ id: 'data', name: 'Data' }] : [])];
         },
+        // the file as it is, not a definition of this page
+        own() { return this.file && !this.defChanged },
         links() {
             const title = this.merged?.title ?? this.def.title;
-            const own = this.file && !this.defChanged;
-            return own || this.packed ? linksOf({
-                ...(own ? { def: this.url } : { packed: this.packed, base: this.url }),
-                format: this.format, theme: this.imageTheme, page: location.origin + location.pathname,
+            return this.own || this.packed ? linksOf({
+                ...(this.own ? { def: this.url } : { packed: this.packed, base: this.url }),
+                theme: this.page.dark ? 'dark' : 'light', page: location.origin + location.pathname,
                 ...(typeof title == 'string' && !/^[=@]/.test(title) ? { name: title } : {}),
             }) : [];
         },
-        tooLong() { return this.links.some(l => l.id == 'image' && l.text.length > longest) },
+        examples() {
+            return examplesOf({ ...(this.own ? { url: this.url } : { def: this.def, base: this.url }), format: this.format, theme: this.imageTheme });
+        },
+        example() { return this.examples.find(e => e.id == this.language) },
+        tooLong() { return this.links.some(l => l.id == 'page' && l.text.length > longest) },
     },
     watch: {
         def: {
@@ -103,6 +124,14 @@ export default {
     },
     methods: {
         originalDef() { return this.text },
+        // the definition as it is in the editor, as a file
+        save() {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([this.defText], { type: 'application/json' }));
+            a.download = 'def.json';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        },
         /** @param {FocusEvent} event */
         select(event) { /** @type {HTMLInputElement} */ (event.target).select() },
         async copy({ id, text }) {

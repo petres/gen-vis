@@ -41,7 +41,7 @@
         <ThemeSwitch/>
 
         <footer class="footer">
-            <p>The definition stays in your browser until you use one of the image links, which are drawn by the <a :href="`${repo}/tree/${branch}/server`">image server</a>.</p>
+            <p>The definition stays in your browser until you send it to the <a :href="`${repo}/tree/${branch}/server`">image server</a> yourself.</p>
         </footer>
     </div>
 </template>

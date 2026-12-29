@@ -45,8 +45,8 @@ charts first; the entries and their sections in `site/gallery/index.js`, the
 files they need are served from `data/` in dev and copied at the build, see
 `site/gallery/files.js`), the playground is `site/playground.html`
 (`site/Playground.vue`: any definition by its url, `?def=`, or packed in the
-link, `#z=`; `&embed` is only the chart, for a frame; its links are written by
-`site/editor/share.js`). The pages are light or dark as the
+link, `#z=`; `&embed` is only the chart, for a frame; its links and the examples of the
+image server for Bash and Python are written by `site/editor/share.js`). The pages are light or dark as the
 system is, or as the switch at their lower edge says (`site/theme.js`, by the
 class `gen-vis-dark` on `<html>`), so a color of the pages, of the looks and of
 the definitions is a variable or a pair, `light-dark(#FFFFFF, #151515)`. The look of

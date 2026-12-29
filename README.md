@@ -216,8 +216,9 @@ npx gen-vis check chart.json --strict   # the schema, the checks and the data, w
   tables, with their types and texts (generated of the schema).
 - [Card](docs/card.md): the rules, the example above, the main keys with a line each and the types of the
   marks and the transforms (about 17,000 characters), e.g. for agents that write definitions.
-- [Image server](server/README.md): a definition as the image of a link, e.g. for a README, at
-  <https://gen-vis.abteil.org>, and the [playground](https://petres.github.io/gen-vis/playground.html), which writes the links.
+- [Image server](server/README.md): draws a definition as an SVG, a PNG or a PDF, for scripts:
+  `curl -sS --fail-with-body -o chart.svg --data-binary @def.json https://gen-vis.abteil.org/chart.svg`
+  (public data only). The [playground](https://petres.github.io/gen-vis/playground.html) draws one in the browser.
 - [Skill for agents](skills/gen-vis-charts/SKILL.md), a single file: charts of data by a definition, checked
   and drawn by the image server (or by the CLI, of data which is not public). For Claude Code:
   `mkdir -p ~/.claude/skills/gen-vis-charts && curl -so ~/.claude/skills/gen-vis-charts/SKILL.md https://raw.githubusercontent.com/petres/gen-vis/main/skills/gen-vis-charts/SKILL.md`

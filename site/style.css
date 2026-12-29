@@ -338,7 +338,7 @@ table.names th { font-weight: 600; width: 34%; }
 .actions a:hover { color: var(--ink); text-decoration: underline; }
 .address { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; margin-top: 26px; }
 .address label { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
-.address input, .address select, .address button, .share input, .share select, .share button {
+.address input, .address select, .address button, .share-link input, .share-link button {
     font: inherit;
     font-size: 14px;
     min-width: 0;
@@ -348,11 +348,17 @@ table.names th { font-weight: 600; width: 34%; }
     border: 1px solid var(--line);
     border-radius: 8px;
 }
-.address button, .share button { cursor: pointer; }
+.address button, .share-link button { cursor: pointer; }
 .address :focus-visible, .share :focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.share { padding: 36px 0 44px; }
+.share { padding: 28px 0 8px; }
+.share:last-child { padding-bottom: 44px; }
 .share h2 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 12px; }
-.share p { display: flex; gap: 10px; margin: 0 0 14px; }
+.share p { margin: 0 0 12px; max-width: 52em; }
+/* the example, a panel as the editor's */
+.share-code { min-height: 0; }
+.share-code .panel-bar { flex-wrap: wrap; }
+.share-code select { font: inherit; font-size: 13px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+.share-code pre { margin: 0; padding: 14px 16px; font-size: 13px; line-height: 1.55; overflow-x: auto; }
 .share-link { display: grid; grid-template-columns: 11em minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 14px; }
 .share-link input { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .share .share-note { display: block; max-width: 52em; margin-top: 14px; font-size: 13px; color: var(--muted); }
