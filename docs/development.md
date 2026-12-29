@@ -66,7 +66,7 @@ make a chart with the image server or the CLI. Its section "Rules" is the only p
 `npm run schema` writes them into `docs/card.md`, so house styles which embed the
 card have them too; `tests/server.test.js` checks and draws its examples.
 
-The export page checks the texts it has drawn (`src/utils/text-check.js`: overlaps, texts cut at an edge), `gen-vis
+The export page checks the texts it has drawn (`src/utils/text-check.js`: overlaps, texts cut at an edge, labels of marks at values over the end of a bar or a point), `gen-vis
 export` and `/check` of the image server show the findings. They must not cry wolf: `tests/text-check.test.js`
 draws every definition of `data/` and of the site at 1000 and 700 pixels, all are free of them.
 

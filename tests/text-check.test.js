@@ -55,6 +55,29 @@ describe.skipIf(!browser)('the texts of a chart', () => {
         expect(await findings({ def: bars }, 500)).toEqual([]);
     });
 
+    // the name of a period or a line over the end of a bar, which looks shorter, or over a point
+    test('a label of a mark at a value which covers the end of a bar or a point', async () => {
+        const data = [3, 5, 9, 7, 4].map((v, i) => ({ d: `2026-03-0${i + 1}`, v }));
+        const period = { type: 'rect', x0: "=literal('2026-03-03')", x1: "=literal('2026-03-05')", label: 'Snow', layer: 'below' };
+        const of = (marks, y = {}, rows = data) => findings({ def: { $schema, height: 260, data: rows, dims: { x: { column: 'd', type: 'date', format: '%d' }, y: { column: 'v', ...y } }, marks } }, 560);
+        const [found, ...others] = await of([period, { type: 'bar' }]);
+        expect(others).toEqual([]);
+        expect(found).toMatchObject({ id: 'labelCovers', severity: 'warning', path: 'marks', texts: ['Snow'], count: 1 });
+        expect(found.message).toContain('covers the end of a bar: "Snow" ("pad": [0, 0.12]');
+        const covered = [['a bar downwards', [{ type: 'bar' }, { type: 'rule', y: -4.3, label: 'Low' }], {}, data.map(r => ({ ...r, v: -r.v }))],
+            ['a point', [period, { type: 'point', r: 5 }], { domain: [2, 9.6] }, [...data, { d: '2026-03-03T06:00', v: 9.25 }]]];
+        for (const [name, ...args] of covered)
+            expect((await of(...args)).map(f => f.id), name).toEqual(['labelCovers']);
+        // room above, inside a bar, between the parts of a stack, on a line and an area
+        const parts = data.flatMap(r => [{ ...r, k: 'a' }, { ...r, k: 'b' }]);
+        const quiet = [['room', [period, { type: 'bar' }], { pad: [0, 0.12] }], ['outside', [{ ...period, label: { text: 'Snow', position: 'outside' } }, { type: 'bar' }]],
+            ['inside', [{ type: 'bar' }, { type: 'rule', y: 1, label: 'Low' }]], ['the zero line', [{ type: 'bar' }, { type: 'rule', y: 0, label: 'Zero' }]],
+            ['a stack', [{ type: 'bar', by: 'k', stack: true }, { type: 'rule', y: 3.8, label: 'Mean' }], { zero: true }, parts],
+            ['a line', [period, { type: 'line' }]], ['an area', [{ type: 'area' }, { type: 'rule', y: 3, label: 'Low' }]]];
+        for (const [name, ...args] of quiet)
+            expect((await of(...args)).filter(f => f.id == 'labelCovers'), name).toEqual([]);
+    });
+
     test('quiet: a source with links, a pale text behind the points, a text drawn twice', async () => {
         const def = { $schema, height: 300, data: names, source: 'Source: <a href="https://a.org">A</a>, <b>B</b>', dims: { x: 'v', y: 'v' },
             marks: [{ type: 'text', once: true, text: 'BEHIND', x: 7, y: 7, 'font-size': 90, fill: '#EEE' }, { type: 'point' }, ...[0, 1].map(() => ({ type: 'text', text: '@v', 'font-size': 10 }))] };

@@ -16,6 +16,8 @@ const share = 0.15;
 const gap = 1;
 // the pixels a text may be beyond the edge
 const beyond = 2;
+// the pixels of the halo of a label around its letters which hide what is below it
+const halo = 1;
 // more texts are not compared, e.g. the names of thousands of points
 const most = 4000;
 
@@ -161,6 +163,39 @@ const depth = (a, b) => {
     return min;
 };
 
+// the labels of marks at values, e.g. the name of a period, which cover the
+// end of a bar (it looks shorter) or a point: they are over all marks. One inside a bar, over
+// the gap of two, on a line or an area is meant, or hides no value; the ends of a
+// bar at the next one of its stack and at the line the bars start from are none
+const coversOf = (copy, texts) => {
+    const labels = texts.filter(t => t.node.classList.contains('vis-mark-label'));
+    const boxes = (selector, node = copy) => labels.length ? [...node.querySelectorAll(selector)].map(n => n.getBoundingClientRect()) : [];
+    const near = (a, b) => Math.abs(a - b) < 1;
+    const bars = [...copy.querySelectorAll('.vis-mark-bar')].flatMap(g => {
+        const all = boxes('rect', g).filter(b => b.width > 1 && b.height > 1);
+        // the bars of a mark are as wide as each other, horizontal ones as high
+        const spread = sizes => (Math.max(...sizes) - Math.min(...sizes))/Math.max(...sizes);
+        const flat = spread(all.map(b => b.width)) > spread(all.map(b => b.height));
+        return all.map(b => flat ? { flat, ends: [b.left, b.right], side: [b.top, b.bottom] } : { flat, ends: [b.top, b.bottom], side: [b.left, b.right] });
+    });
+    // the ends more than half of the bars have, or the next one of the stack begins at
+    const inner = (bar, end) => bars.filter(b => b.ends.some(e => near(e, end))).length > bars.length/2
+        || bars.some(b => b != bar && near(b.side[0], bar.side[0]) && b.ends.some(e => near(e, end)));
+    const points = boxes('.vis-mark-circle circle').map(b => [(b.left + b.right)/2, (b.top + b.bottom)/2]);
+    return labels.flatMap(text => {
+        // (with its halo)
+        const [left, top, right, bottom] = text.box.map((v, i) => i < 2 ? v - halo : v + halo);
+        const bar = bars.some(b => {
+            const [from, to, low, high] = b.flat ? [top, bottom, left, right] : [left, right, top, bottom];
+            const [start, end] = b.side;
+            return Math.min(to, end) - Math.max(from, start) > Math.min(4, (end - start)/2)
+                && b.ends.some(e => e > low && e < high && !inner(b, e));
+        });
+        const point = points.some(([x, y]) => x > left && x < right && y > top && y < bottom);
+        return bar || point ? [{ text, of: bar ? 'the end of a bar' : 'a point' }] : [];
+    });
+};
+
 const quoted = text => `"${text.length > 40 ? `${text.slice(0, 39)}…` : text}"`;
 
 /**
@@ -168,7 +203,8 @@ const quoted = text => `"${text.length > 40 ? `${text.slice(0, 39)}…` : text}"
  * the static copy of a chart: the ones which overlap (`textOverlap`, a finding per two
  * parts of the chart, e.g. the labels of an axis and a mark) and the
  * ones cut at the edge of the image `box` (`textCut`, its rectangle in the
- * page) or of their plot, `background` is the color behind them.
+ * page) or of their plot, and the labels of marks at values which cover the
+ * end of a bar or a point (`labelCovers`), `background` is the color behind them.
  */
 const textFindings = (copy, box, background = null) => {
     // (a document without a layout, e.g. jsdom, has no places of texts)
@@ -205,10 +241,11 @@ const textFindings = (copy, box, background = null) => {
         if (Math.max(left - a.box[0], top - a.box[1], a.box[2] - right, a.box[3] - bottom) - gap > beyond)
             add('textCut', [partOf(a.node)], [a.text]);
     });
+    coversOf(copy, texts).forEach(({ text, of }) => add('labelCovers', [{ id: `label ${of}`, what: `the label of a mark covers ${of}`, path: 'marks', help: '"pad": [0, 0.12] of the dim of the values gives room above, or "label": { "text": "…", "position": "outside" }' }], [text.text]));
     return [...found.values()].map(({ id, parts: [a, b], pair, count }) => {
         const more = count > 1 ? ` and ${count - 1} more` : '';
         const same = !b || a.id == b.id;
-        const message = id == 'textCut' ? `${a.what}: ${quoted(pair[0])}${more} ${count > 1 ? 'are' : 'is'} cut at the edge`
+        const message = id == 'labelCovers' ? `${a.what}: ${quoted(pair[0])}${more}` : id == 'textCut' ? `${a.what}: ${quoted(pair[0])}${more} ${count > 1 ? 'are' : 'is'} cut at the edge`
             : `${same ? a.what : `${a.what} and ${b.what}`} overlap: ${quoted(pair[0])} and ${quoted(pair[1])}${more}`;
         const help = [...new Set([a.help, b?.help])].filter(Boolean).join('; ');
         return { id, severity: 'warning', path: a.path ?? b?.path ?? null, message: `${message}${help ? ` (${help})` : ''}`, count, texts: pair };

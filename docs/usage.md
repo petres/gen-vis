@@ -857,7 +857,7 @@ The result (sizes in CSS pixels):
 | `svg` | the SVG, see `exportSvg` above |
 | `width`, `height` | the size of the image (of `parts`), `width` is the one asked for (to a fraction of a pixel) |
 | `box` | `{ x, y, width, height }`, the rectangle of the image in the page (document coordinates), the `clip` of a screenshot |
-| `findings` | the texts of the image which overlap (`id` `textOverlap`) or are cut at an edge (`textCut`): `{ id, severity, path, message, count, texts }`, one per two parts of the chart, e.g. the labels of an axis, with what helps |
+| `findings` | the texts of the image which overlap (`id` `textOverlap`) or are cut at an edge (`textCut`), and labels of rules and rects over the end of a bar or a point (`labelCovers`): `{ id, severity, path, message, count, texts }`, one per two parts of the chart, e.g. the labels of an axis, with what helps |
 
 `await window.genVisExport.resolve(options)` (since 4.0.0, of protocol
 version 1) is the definition of `def` or `defUrl` with its parents and

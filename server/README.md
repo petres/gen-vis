@@ -38,7 +38,7 @@ definition which names files by relative urls needs the url they are relative to
 packed (deflate-raw, base64url).
 
 `/check` (`POST` or `GET`, with the same parameters) checks a definition as `gen-vis check` does, with its parents and
-its data, and draws it: the findings also name the texts which overlap or are cut in the image of this `width`, `drawn` is its size.
+its data, and draws it: the findings also name the texts which overlap, are cut or cover the end of a bar in the image of this `width`, `drawn` is its size.
 `draw=0` only checks.
 
 ```json
