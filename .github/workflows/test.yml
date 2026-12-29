@@ -47,6 +47,9 @@ jobs:
           grep -q '<svg' out
           test "$(status -X POST -d '{"$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json", "data": [{"x": 1, "y": 2}, {"x": 2, "y": 3}], "dims": {"x": "x", "y": "y"}, "marks": {"type": "line"}}' "$B/chart.png?theme=dark")" = 200
           file out | grep 'PNG image'
+          # (the second one is of the schema: ajv is there)
+          test "$(status -X POST -d '{"$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json", "titel": "x", "data": [{"x": 1, "y": 2}], "dims": {"x": "x", "y": "y"}, "marks": {"type": "line"}, "height": true}' $B/check)" = 200
+          cat out; grep -q '"ok": false' out; grep -q titel out; grep -q height out
           test "$(status "$B/chart.svg?def=http://169.254.169.254/")" = 422
           test "$(status "$B/chart.svg?def=http://localhost/")" = 422
           test "$(status "$B/chart.svg")" = 400

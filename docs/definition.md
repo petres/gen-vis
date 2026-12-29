@@ -3396,7 +3396,7 @@ The operators and their string syntax:
 | `<`, `<=`, `>`, `>=` | `a < b`, `0 < @x < 10`, `20 <= @x < 50` | numbers by their value, otherwise texts, false of a missing value, also of `""`; more values are a chain as in mathematics, also of different ones: `20 <= @x < 50` is `20 <= @x and @x < 50`; `==` and `!=` chain only with themselves, `@a == @b < 3` is an error, write `(@a == @b) < 3` |
 | `and`, `or`, `not` | `a and b`, `a or b`, `not a` | the first false value, the first true value (e.g. a default `@color or 'black'`), the negation |
 | `if` | `c ? a : b`, `if(c, a, c2, b, d)` | the value of the first true condition, otherwise the last one |
-| `cat` | `cat(@name, ': ', @y)` | the values as a text |
+| `cat` | `cat(@name, ': ', @y)` | the values joined (concatenated) as one text; `+` only adds numbers |
 | `format` | `format(@y, ',.1f')`, `format(@x, '%b %Y')` | a value as a text of a d3 format in the locale, of a date dim a time format |
 | `steps` | `steps(@totalWidth, {0: 220, 550: 250})` | the value of the largest cut below the value |
 | `match` | `match(@level, {header: 4.5, item: @r}, 0)` | the value of the case of a value (as a text, a number also of the case of the same number), otherwise (also of a missing value) the default (no value without one) |

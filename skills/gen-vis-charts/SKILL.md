@@ -1,0 +1,235 @@
+---
+name: gen-vis-charts
+description: >-
+  Makes charts as SVG, PNG or PDF from a JSON definition with gen-vis: lines, bars, areas, scatter plots, heatmaps, small
+  multiples, pies, polar charts and maps, also as an image link for a README or as an interactive page. Use it when someone
+  wants a chart, graph, plot or map of data (a CSV, a table, numbers in the text) as an image or a link, or when a gen-vis
+  definition is to be written, checked, fixed or drawn. It needs only http: a public server draws the image. Not for
+  charts of a house style with a skill of its own (e.g. WIFO), nor for code of another library (matplotlib, ggplot, D3).
+---
+
+# Charts with gen-vis
+
+A chart is a JSON definition: the data, the columns it uses (`dims`) and what is drawn of them (`marks`). A server checks
+and draws it, nothing is installed.
+
+## Where the data may go
+
+**The server is a public one of someone else.** Use it only for data which may be public. For confidential, personal or
+unpublished data draw on this computer, the definition is the same (needs Node 22 and a Chromium, Chrome or Edge):
+
+```sh
+npx -y @preschen/gen-vis@6 check def.json --strict
+npx -y @preschen/gen-vis@6 export def.json chart.png chart.svg --width 800
+```
+
+If you do not know whether the data is public, ask. If there is no browser for `export`, say so; do not send it anyway.
+
+## Steps
+
+1. **Look at the data**: the exact names of the columns, the units, missing values. gen-vis wants a row per value
+   (`year,country,value`), not a column per country (or the transform `fold`).
+2. **Write `def.json`** from the closest [example](#examples) and the [rules](#rules). Do not guess keys from Vega-Lite,
+   Plotly or ggplot: they have other names here. Look them up in the
+   [card](https://raw.githubusercontent.com/petres/gen-vis/main/docs/card.md) (the main keys on a page), then in the
+   [language](https://raw.githubusercontent.com/petres/gen-vis/main/docs/definition.md) (long, search it) or in the
+   [recipes](https://raw.githubusercontent.com/petres/gen-vis/main/docs/recipes.md).
+3. **Data**: a url (`"data": "https://…/data.csv"`, also a CSV or parquet file on GitHub), or the rows in the definition:
+
+   ```sh
+   python3 - def.json data.csv > full.json <<'E'
+   import csv, json, sys
+   d = json.load(open(sys.argv[1]))
+   rows = csv.DictReader(open(sys.argv[2], encoding="utf-8-sig"))  # delimiter=";" for many European files
+   d["data"] = [{k: v for k, v in r.items() if v != ""} for r in rows]
+   json.dump(d, sys.stdout)
+   E
+   ```
+
+   Rows in the definition are taken as they are: turn a decimal comma (`44,6`) into a point there.
+4. **Check it.** A misspelt key is ignored by the drawing, only the check names it. Fix every `error` and `warning`, read the `note`s:
+
+   ```sh
+   curl -s --data-binary @full.json https://gen-vis.abteil.org/check
+   ```
+5. **Draw it and look at the image**, every time: a chart without a finding can still be wrong. Look for names or labels which are
+   missing or cut, repeated labels of an axis, lines drawn across years without data, pale texts, too many colors.
+
+   ```sh
+   curl -sS --fail-with-body -o chart.png --data-binary @full.json 'https://gen-vis.abteil.org/chart.png?width=800'
+   ```
+
+   `chart.svg` and `chart.pdf` too; `theme=dark`, `width=16cm`, `font-size=8pt`, `scale=3` (of a PNG), `background=none`. An error is
+   a text with the reason (400, 422); at 503 wait some seconds.
+6. **Hand it over** with the definition, it will be changed. If the definition is a file on the web, these stay up to date with it:
+   the image `https://gen-vis.abteil.org/chart.svg?def=<url>` (e.g. in a README, `![…](…)`) and the interactive
+   page `https://petres.github.io/gen-vis/playground.html?def=<url>`, where it can be edited.
+
+## A good chart
+
+- **One message**, and the title says it ("Spain and Finland have the highest unemployment in the EU"), the subtitle what is
+  shown and its unit, `source` where it is from. The numbers of the title are the ones of the data: compute them. If the
+  data does not name its unit or its source, say so, do not guess.
+- **The form of the question**: over time a line; sizes of categories bars, horizontal ones for long names, sorted by the value;
+  parts of a whole stacked bars or areas; two measures a scatter plot; more than about five lines one color for the line which
+  matters and gray for the others, or small multiples (`facets`: the same measure per category).
+- **Few colors**: gray and one accent, or a color per category and the same one in every chart. Names at the ends of lines
+  instead of a legend.
+- **Honest axes**: bars start at 0; no second y axis, but `panels` (a measure each) or an index of a base year; a gap in the
+  data is a gap (rule 5).
+- **Not more ink than needed**: a light grid of the value axis, few ticks, no 3D, no pie of more than five parts.
+- Do not invent or smooth data. Say what you left out.
+
+## Rules
+
+1. **Version**: `"$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json"` in every definition. Names of gen-vis 5 (`annotations`, `orient`, `scale.order`) are wrong in 6.
+2. **Columns** exactly as in the data (case, umlauts, spaces). A dim is a column (`"x": "year"`) or an object (`"y": {"column": "value", "format": ",.0f", "grid": true}`).
+3. **Margins** are measured: leave `margins` out. Give a side only to align several charts; a fixed side cuts long labels off.
+4. **Lines** need `"by": "<dim>"` for a line per category, without it there is one line through all rows.
+5. **Gaps**: a line runs across years which have no row; `"gaps": 1` on the mark (the step of `x`) breaks it there.
+6. **Bars need categories** at their position: a categorical `x`, or for horizontal bars a categorical `y` (`"type": "categorical"` or an `order`) and an `x` with `"zero": true`. The first category is at the top.
+7. **Years** are numbers: fine on the axis of a line, `"type": "categorical"` for a bar per year. The format `",.0f"` writes 2,024: leave it out for years. Full dates: `"type": "date", "format": "%Y"`.
+8. **Ticks**: `"ticks": 5` of the dim; labels which repeat (84, 84, 85) are too many ticks for the format.
+9. **Zero**: bars and areas start at 0 by themselves; lines and points start at the data, `"zero": true` for an axis from 0.
+10. **Stacked**: `"stack": true` on the mark with `by`; beside each other `"dodge": true`. No `y0` and `y1` by hand.
+11. **Categories**: listed `categories` come first, the others of the data follow; `"fromData": false` draws only the listed ones. A dim which colors a mark has a legend, `"legend": false` none.
+12. **Keys of a mark**: its channels and its style (`fill`, `stroke`, `stroke-width`, `opacity`, `r`, `font-size`, `dx`, `text`) are keys of the mark; every other SVG attribute (`text-anchor`, `dominant-baseline`) goes into its `props`.
+13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category.
+14. **Values on an axis** are numbers (`"y": 100`, `"x0": 2024`); a date or a category is `"=literal('2024-06-01')"`, a bare text would be a dim.
+15. **Lines, bands and texts at values** are marks: `{"type": "rule", "y": 100, "label": "2015"}`, `{"type": "rect", "x0": 2024, "label": "Projection", "layer": "below"}`; not `svg:line` in pixels.
+16. **Expressions** are texts which start with `=` or `@` (`"=format(@y, ',.1f')"`), also a title. `+` adds numbers only, texts are joined by `cat`: `"=cat(@name, ' ', format(@y, ',.1f'))"`.
+17. **Names of points**: `"overlap": false` leaves out the ones without room, silently: count them, a larger `height` has room for more. `"halo": true` keeps a text readable on lines.
+18. **Filters**: an expression names columns (`"@year == 2024 and @land != 'EU'"`), the keys of an object are dims (`{"year": "2024"}` needs a dim `year`).
+19. **Negative values**: bars have the axis at 0 by themselves, lines with `"axis": {"at": 0}` of `x`.
+20. **Circle areas**: `"r": "pop"` of a dim with `"zero": true` and the scale `{"type": "sqrt", "range": [0, 20]}`.
+21. **Language**: numbers and dates are English; `"locale": "de"` for a German chart (`1.234,5`).
+22. **Urls** (data, parents) are relative to the file of the definition; a definition sent as text needs full ones.
+23. Keys are camelCase (`fromData`, `innerRadius`), SVG attributes kebab-case (`stroke-width`).
+
+## Examples
+
+Real ones, they can be sent as they are.
+
+### Lines, two of them named, the others gray
+
+```json
+{
+  "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+  "data": "https://raw.githubusercontent.com/petres/gen-vis/main/data/recipes/gdp.csv",
+  "title": "Poland's economy grew by 43% since 2015, Germany's by 9%",
+  "subtitle": "real GDP, 2015 = 100",
+  "source": "Eurostat (nama_10_gdp)",
+  "height": 320,
+  "transform": {"type": "index", "column": "gdp", "as": "index", "by": "country", "base": {"year": 2015}},
+  "dims": {
+    "x": "year",
+    "y": {"column": "index", "format": ",.0f", "grid": true},
+    "country": {"column": "country", "legend": false, "common": {"color": "#B8BDC4", "width": 1.5},
+      "categories": {"Poland": {"color": "#1E4F77", "width": 2.5}, "Germany": {"color": "#C3423F", "width": 2.5}}}
+  },
+  "marks": [
+    {"type": "line", "by": "country", "stroke-width": "@width"},
+    {"type": "text", "by": "country", "select": "last", "spread": 13, "dx": 6, "text": "@name", "font-size": 12,
+      "fill": "=@width > 2 ? @color : '#5F6670'", "props": {"dominant-baseline": "middle"}}
+  ]
+}
+```
+
+### Sorted horizontal bars with their values
+
+```json
+{
+  "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+  "data": "https://raw.githubusercontent.com/petres/gen-vis/main/data/recipes/unemp.csv",
+  "title": "Spain and Finland have the highest unemployment in the EU",
+  "subtitle": "unemployment rate 2025, in % of the labour force aged 15–74",
+  "source": "Eurostat (une_rt_a)",
+  "height": 520,
+  "dims": {
+    "x": {"column": "rate", "format": ".1f", "zero": true, "grid": true},
+    "y": {"column": "country", "order": {"by": "x", "descending": true}}
+  },
+  "marks": [
+    {"type": "bar", "fill": "=@x > 9 ? '#1E4F77' : '#9DB4C8'"},
+    {"type": "label", "text": "@x:formatted", "anchor": "end", "font-size": 11}
+  ]
+}
+```
+
+### Stacked columns
+
+```json
+{
+  "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+  "data": "https://raw.githubusercontent.com/petres/gen-vis/main/data/basics/electricity.csv",
+  "title": "Since 2024 wind and solar make more electricity than coal and gas in the EU",
+  "subtitle": "gross generation in TWh",
+  "source": "Eurostat (nrg_bal_peh)",
+  "height": 340,
+  "filter": "@year >= 2010",
+  "dims": {
+    "x": {"column": "year", "type": "categorical"},
+    "y": {"column": "twh", "format": ",.0f", "grid": true},
+    "source": {"column": "source", "fromData": false,
+      "categories": {"Coal": "#5F6670", "Gas": "#B8BDC4", "Wind": "#1E4F77", "Solar": "#E0A400"}}
+  },
+  "marks": {"type": "bar", "by": "source", "stack": true}
+}
+```
+
+### A scatter plot with names where there is room
+
+```json
+{
+  "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+  "data": "https://raw.githubusercontent.com/petres/gen-vis/main/data/recipes/scatter.csv",
+  "title": "The poorer EU countries grew faster",
+  "subtitle": "GDP per capita 2015 (log scale) and its real growth per year 2015–2025, circle area: population",
+  "source": "Eurostat",
+  "height": 380,
+  "dims": {
+    "x": {"column": "gdp_pc", "format": ",.0f", "pad": 0.06, "scale": {"type": "log"}, "axis": {"values": [50, 75, 100, 150, 200, 300], "title": "GDP per capita, EU = 100"}},
+    "y": {"column": "growth", "format": ".1f", "grid": true, "pad": 0.08, "axis": {"title": "growth per year, %"}},
+    "pop": {"column": "pop", "zero": true, "scale": {"type": "sqrt", "range": [0, 22]}},
+    "country": "country"
+  },
+  "hover": {"mode": "point", "title": "{country}"},
+  "marks": [
+    {"type": "point", "r": "pop", "fill": "#1E4F77", "fill-opacity": 0.7},
+    {"type": "text", "text": "@country", "overlap": false, "font-size": 11}
+  ]
+}
+```
+
+### Two measures of the same countries in panels
+
+```json
+{
+  "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+  "data": "https://raw.githubusercontent.com/petres/gen-vis/main/data/world/spending.csv",
+  "title": "US health spending outran the rest of the G7, its life expectancy fell behind",
+  "subtitle": "the United States and the other G7 countries since 1990",
+  "source": "OECD, UN World Population Prospects, via Our World in Data",
+  "height": 360,
+  "filter": "@year >= 1990 and @country in ['United States', 'Canada', 'France', 'Germany', 'Italy', 'Japan', 'United Kingdom']",
+  "dims": {
+    "x": "year",
+    "spending": {"column": "spending", "format": ",.0f", "zero": true, "grid": true, "ticks": 5},
+    "life": {"column": "life", "format": ".0f", "grid": true, "ticks": 5},
+    "country": {"column": "country", "legend": false, "common": {"color": "#B8BDC4", "width": 1.5}, "categories": {"United States": {"color": "#C3423F", "width": 2.5}}}
+  },
+  "panels": [
+    {"title": "Spending per person, intl. $", "row": 0, "col": 0, "marks": [
+      {"type": "line", "by": "country", "y": "spending", "stroke-width": "@width", "gaps": 1}
+    ]},
+    {"title": "Life expectancy, years", "row": 0, "col": 1, "marks": [
+      {"type": "line", "by": "country", "y": "life", "stroke-width": "@width", "gaps": 1},
+      {"type": "text", "by": "country", "y": "life", "select": "last", "spread": 12, "dx": 6, "text": "@name", "font-size": 11,
+        "fill": "=@width > 2 ? @color : '#5F6670'", "props": {"dominant-baseline": "middle"}}
+    ]}
+  ]
+}
+```
+
+Small multiples of one measure instead: `"facets": {"by": "country", "cols": 3, "scales": "shared"}` and no `by` of the line (without
+`scales` every plot has axes of its own, which misleads in a comparison).

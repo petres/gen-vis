@@ -2680,6 +2680,19 @@ const expressionProblems = text => {
     return problems;
 };
 
+// the expressions of a definition which calculate with a text, e.g.
+// "=@name + ' ' + @y": numbers only are added, so they have no value
+const isText = v => typeof v == 'string' ? !v.startsWith('@') && toNumber(v) === null : isObject(v) && ('cat' in v || isText(v.literal));
+const textSums = (value, path) => {
+    if (typeof value == 'string' && isExpressionText(value)) {
+        const find = v => v === null || typeof v != 'object' ? []
+            : Object.entries(v).flatMap(([k, args]) => ['+', '-', '*', '/'].includes(k) && Array.isArray(args) && args.some(isText) ? [k] : find(args));
+        return [...new Set(find(parsedOr(value, null)))].map(k => [path, `'${k}' calculates with numbers, with a text the expression has no value${k == '+' ? `: cat() joins texts, e.g. "=cat(@name, ' ', @y)"` : ''}`]);
+    }
+    return value === null || typeof value != 'object' ? []
+        : Object.entries(value).flatMap(([k, v]) => path == '' && k == 'data' ? [] : textSums(v, Array.isArray(value) ? `${path}[${k}]` : path ? `${path}.${k}` : k));
+};
+
 const checkAs6 = (raw, rows) => {
     const authored = isObject(raw) ? raw : {};
     const controls = Array.isArray(authored.controls) ? authored.controls : [];
@@ -2709,6 +2722,7 @@ const checkAs6 = (raw, rows) => {
     // above it, e.g. "expected a list" of the parts of a list; a mark, an
     // annotation or a transform is the one of a list, e.g. marks[0]; a missing
     // key of a part of which a check warns is left out as well
+    own.push(...textSums({ ...authored, ...(isObject(authored.marks) && !isOperator(authored.marks) ? { marks: [authored.marks] } : {}) }, ''));
     const paths = new Set(own.map(([p]) => p));
     const under = (p, list) => list.some(v => p.startsWith(`${v}.`) || p.startsWith(`${v}[`));
     const values = own.filter(([, m]) => /^(expected|unknown)/.test(m)).map(([p]) => p);

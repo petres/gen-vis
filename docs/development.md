@@ -59,6 +59,11 @@ http, in a container, see [its readme](../server/README.md)), not part of the pa
 draws with `bin/export.js`; `tests/server.test.js` tests it, CI also builds and
 starts its container. `.dockerignore` lists the files of its build.
 
+`skills/gen-vis-charts/SKILL.md` is the skill for agents (Claude Code and others): how to
+make a chart with the image server or the CLI. Its section "Rules" is the only place of the rules,
+`npm run schema` writes them into `docs/card.md`, so house styles which embed the
+card have them too; `tests/server.test.js` checks and draws its examples.
+
 `tests/cli-export*.test.js` draw charts with the CLI of the static export in a
 Chromium, Chrome or Edge of the system (they build the export page if it is
 older than `src/`), they are skipped without one; `tests/cli-check.test.js`

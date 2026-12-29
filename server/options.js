@@ -52,20 +52,30 @@ const unpacked = text => {
 };
 
 const themes = { light: [], dark: ['gen-vis-dark'] };
-const known = ['def', 'json', 'z', 'base', 'width', 'theme', 'scale', 'padding', 'background', 'font-size', 'parts', 'globals'];
+const sourceKeys = ['def', 'json', 'z', 'base'];
+const known = [...sourceKeys, 'width', 'theme', 'scale', 'padding', 'background', 'font-size', 'parts', 'globals'];
 
-/** The options of a request of the image `kind`, `query` its URLSearchParams, `body` the text of a POST. */
-export const optionsOf = (kind, query, body = null) => {
+// the definition of a request, `{ defUrl }` or `{ def, baseUrl }`, `names` the parameters it may have
+const definitionOf = (query, body, names) => {
     const given = Object.fromEntries(query);
-    const unknown = Object.keys(given).filter(k => !known.includes(k));
+    const unknown = Object.keys(given).filter(k => !names.includes(k));
     if (unknown.length)
-        throw new BadRequest(`unknown parameter ${unknown.join(', ')}, expected some of ${known.join(', ')}`);
+        throw new BadRequest(`unknown parameter ${unknown.join(', ')}, expected some of ${names.join(', ')}`);
     const sources = [given.def, given.json, given.z, body].filter(v => v !== null && v !== undefined);
     if (sources.length != 1)
         throw new BadRequest('one definition is needed: def (its url), json (its text), z (its text packed) or the body of a POST');
+    return given.def !== undefined ? { defUrl: urlOf('def', given.def) }
+        : { def: jsonOf('the definition', given.json ?? body ?? unpacked(given.z)), ...(given.base !== undefined ? { baseUrl: urlOf('base', given.base) } : {}) };
+};
+
+/** The definition of a request of the check. */
+export const checkedOf = (query, body = null) => definitionOf(query, body, sourceKeys);
+
+/** The options of a request of the image `kind`, `query` its URLSearchParams, `body` the text of a POST. */
+export const optionsOf = (kind, query, body = null) => {
+    const options = definitionOf(query, body, known);
+    const given = Object.fromEntries(query);
     const has = name => given[name] !== undefined;
-    const options = given.def !== undefined ? { defUrl: urlOf('def', given.def) }
-        : { def: jsonOf('the definition', given.json ?? body ?? unpacked(given.z)), ...(has('base') ? { baseUrl: urlOf('base', given.base) } : {}) };
     const theme = given.theme ?? 'light';
     if (!Object.hasOwn(themes, theme))
         throw new BadRequest(`theme is ${Object.keys(themes).join(' or ')}, not ${theme}`);

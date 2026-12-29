@@ -5,6 +5,12 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
+## Unreleased
+
+- The check names an expression which calculates with a text, e.g. `"=@name + ' ' + @y"`: it has no value, `cat()` joins texts.
+- `docs/card.md` begins with the rules of writing a definition, the ones of the
+  [skill for agents](https://github.com/petres/gen-vis/blob/main/skills/gen-vis-charts/SKILL.md).
+
 ## 6.4.0
 
 Names which do not overlap, a dark theme and lists in globals. Definitions draw as before; a hovered mark

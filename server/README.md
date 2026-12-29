@@ -4,7 +4,7 @@ Draws a definition as an image, for the places which show an image but run no
 script: a README, a wiki, a document, a chat. It is the static export
 ([usage](../docs/usage.md#static-export)) behind http, a public one is
 <https://gen-vis.abteil.org>, the [playground](https://petres.github.io/gen-vis/playground.html)
-writes its addresses.
+writes its addresses. For agents there is a [skill](../skills/gen-vis-charts/SKILL.md) which uses it.
 
 ```md
 ![Electricity](https://gen-vis.abteil.org/chart.svg?def=https://github.com/petres/gen-vis/blob/main/data/world/power-day.json)
@@ -30,6 +30,10 @@ writes its addresses.
 | `scale` | pixels of a PNG per pixel of the chart, 0.25 to 4, default 2 |
 | `background` | a color or `none` |
 | `font-size`, `padding`, `parts`, `globals` | as of `gen-vis export`, `globals` is a JSON object |
+
+`/check` (`GET` with `def`, `json` or `z`, or `POST`) checks a definition as `gen-vis check` does, with its parents and
+its data: `{"ok": false, "findings": [{"severity": "warning", "path": "marks[0].strok", "message": "unknown key ...", ...}]}`, `ok` is
+without errors and warnings. An image does not show a misspelt key, so check first. The status is 200 also of a definition with errors.
 
 `GET /health` is `{"ok":true,...}`, `/` leads to the playground. The status is
 200, 304 (unchanged), 400 (a wrong request), 422 (the definition is not drawn, the
@@ -80,6 +84,7 @@ Anyone may send a definition, and a definition names urls and may compute withou
 - **Files.** None of the server but the ones of the package.
 - **Scripts.** A definition has none; the pages allow only the ones of the package, and an
   SVG is sent with a policy under which it runs and loads nothing.
+- **The check** runs in a thread without files and network, ended after `TIMEOUT` seconds.
 - **Load.** Workers, queue, time, pixels (40 million a PNG) and the limits of the container. The same
   request at the same time is drawn once, one which failed is not tried again for 20 s.
 
@@ -103,6 +108,7 @@ D=https://raw.githubusercontent.com/petres/gen-vis/main/data/world/power-day.jso
 curl -s -w '%{http_code}\n' $B/health                                                       # {"ok":true,...} 200
 curl -s -o a.svg -w '%{http_code} %{content_type}\n' "$B/chart.svg?def=$D"                  # 200 image/svg+xml
 curl -s -o a.png -w '%{http_code} %{content_type}\n' "$B/chart.png?def=$D&theme=dark"       # 200 image/png
+curl -s -w '%{http_code}\n' "$B/check?def=$D"                                                # {"ok": true, ...} 200
 curl -s -w '%{http_code}\n' "$B/chart.svg?def=http://169.254.169.254/"                      # 422, no address of the public internet
 curl -s -w '%{http_code}\n' "$B/chart.svg?def=http://localtest.me/x.json"                   # 422, a name of 127.0.0.1
 curl -s -w '%{http_code}\n' "$B/chart.svg"                                                  # 400, no definition

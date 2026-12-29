@@ -1,5 +1,5 @@
 // the server of images of charts, see server/README.md: `/chart.svg`,
-// `/chart.png` and `/chart.pdf` of a definition, a url (`?def=https://...`)
+// `/chart.png` and `/chart.pdf` of a definition, `/check` its findings, a url (`?def=https://...`)
 // or its text, drawn by the export of the CLI (bin/export.js) in a headless
 // Chromium. It has no state beside a cache in memory, everything it loads
 // is of the public internet (server/fetch.js).
@@ -8,8 +8,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { createFetch } from './fetch.js';
-import { createPool, Busy } from './pool.js';
-import { BadRequest, largest, optionsOf } from './options.js';
+import { browserOf, createPool, Busy } from './pool.js';
+import { createThread } from './check.js';
+import { BadRequest, checkedOf, largest, optionsOf } from './options.js';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -93,7 +94,8 @@ const bodyOf = request => new Promise((resolve, reject) => {
  */
 export const createServer = ({ home = 'https://petres.github.io/gen-vis/playground.html', proxied = false, deny = [], workers = 2, waiting = 20, perMinute = 0,
     timeout = 10000, age = 600, cacheBytes = 100e6, pixels = 40e6, load = createFetch({ deny }), log = () => {}, ...browser } = {}) => {
-    const pool = createPool({ workers, waiting, load, ...browser });
+    const pool = createPool({ create: browserOf(browser), workers, waiting, load });
+    const checks = createPool({ create: load => createThread({ load, timeout }), workers: 1, waiting, load });
     const cache = createCache({ bytes: cacheBytes, age: age*1000 });
     const free = createLimit(perMinute);
     const running = new Map();
@@ -131,9 +133,30 @@ export const createServer = ({ home = 'https://petres.github.io/gen-vis/playgrou
             return send(302, '', { Location: home });
         if (url.pathname == '/robots.txt')
             return send(200, 'User-agent: *\nDisallow: /chart\n');
+        const addressOf = () => (proxied && request.headers['x-forwarded-for']?.split(',').at(-1).trim()) || request.socket.remoteAddress;
+        const tooMany = () => send(429, `at most ${perMinute} new charts a minute\n`, { 'Retry-After': '30' });
+        const failure = error => {
+            if (error instanceof Busy)
+                return send(503, `${error.message}\n`, { 'Retry-After': '10' });
+            const bad = error instanceof BadRequest;
+            // (what the definition loaded and did not get, before the error of the chart)
+            const notes = (error.messages ?? []).filter(m => m.startsWith('error:'));
+            return send(bad ? 400 : 422, `${[error.message, ...notes].join('\n')}\n`, { 'Cache-Control': 'no-store', ...(bad ? { Connection: 'close' } : {}) });
+        };
+        if (url.pathname == '/check') {
+            try {
+                const asked = checkedOf(url.searchParams, request.method == 'POST' ? await bodyOf(request) : null);
+                if (!free(addressOf()))
+                    return tooMany();
+                const findings = await checks.draw(asked);
+                return send(200, `${JSON.stringify({ ok: findings.every(f => f.severity == 'note'), findings }, null, 1)}\n`, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            } catch (error) {
+                return failure(error);
+            }
+        }
         const kind = url.pathname.match(/^\/chart\.(svg|png|pdf)$/)?.[1];
         if (!kind)
-            return send(404, `not found, the charts are /chart.svg, /chart.png and /chart.pdf, see ${home}\n`);
+            return send(404, `not found, the charts are /chart.svg, /chart.png and /chart.pdf, the check is /check, see ${home}\n`);
         try {
             const asked = optionsOf(kind, url.searchParams, request.method == 'POST' ? await bodyOf(request) : null);
             const key = createHash('sha256').update(JSON.stringify([kind, asked])).digest('base64url');
@@ -141,9 +164,8 @@ export const createServer = ({ home = 'https://petres.github.io/gen-vis/playgrou
             if (!image) {
                 if (failed.has(key))
                     throw failed.get(key);
-                const address = (proxied && request.headers['x-forwarded-for']?.split(',').at(-1).trim()) || request.socket.remoteAddress;
-                if (!free(address))
-                    return send(429, `at most ${perMinute} new charts a minute\n`, { 'Retry-After': '30' });
+                if (!free(addressOf()))
+                    return tooMany();
                 image = await imageOf(key, kind, asked);
             }
             const headers = { ...safe, 'Content-Type': types[kind], ETag: image.tag, 'Cache-Control': `public, max-age=${age}`, 'Cross-Origin-Resource-Policy': 'cross-origin' };
@@ -151,12 +173,7 @@ export const createServer = ({ home = 'https://petres.github.io/gen-vis/playgrou
                 return send(304, undefined, headers);
             return send(200, image.body, { ...headers, 'Content-Length': image.body.length });
         } catch (error) {
-            if (error instanceof Busy)
-                return send(503, `${error.message}\n`, { 'Retry-After': '10' });
-            const bad = error instanceof BadRequest;
-            // (what the definition loaded and did not get, before the error of the chart)
-            const notes = (error.messages ?? []).filter(m => m.startsWith('error:'));
-            return send(bad ? 400 : 422, `${[error.message, ...notes].join('\n')}\n`, { 'Cache-Control': 'no-store', ...(bad ? { Connection: 'close' } : {}) });
+            return failure(error);
         }
     };
 
@@ -170,10 +187,10 @@ export const createServer = ({ home = 'https://petres.github.io/gen-vis/playgrou
         }).then(status => request.url != '/health' && log(`${status} ${request.method} ${request.url.split('?')[0].slice(0, 100)} ${Date.now() - start} ms`));
     });
     server.maxConnections = 500;
-    return { server, start: pool.start, close: async () => {
+    return { server, start: () => Promise.all([pool.start(), checks.start()]), close: async () => {
         server.close();
         server.closeAllConnections();
-        await pool.close();
+        await Promise.all([pool.close(), checks.close()]);
     } };
 };
 

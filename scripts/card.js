@@ -1,6 +1,6 @@
 // docs/card.md, a short reference of the definition language for agents and
-// quick lookups (about 14,000 characters, docs/reference.md has all
-// keys with their full texts): the example of the README, the main keys of
+// quick lookups (about 17,000 characters, docs/reference.md has all
+// keys with their full texts): the rules of skills/gen-vis-charts/, the example of the README, the main keys of
 // the main parts with the first sentence of their texts (up to its first
 // semicolon), the values of their lists or a text of its own (`own`, where
 // the first sentence leads to a wrong chart), the mark types and the transform
@@ -173,6 +173,9 @@ const moreLines = name => {
     return [];
 };
 
+// the rules of the skill for agents, written there only
+const rules = () => /^## Rules\n\n([\s\S]*?)\n\n(?=## )/m.exec(readFileSync(new URL('../skills/gen-vis-charts/SKILL.md', import.meta.url), 'utf8'))[1];
+
 // the example of the README, its first JSON
 const example = () => /## Example\n[\s\S]*?```json\n([\s\S]*?)```/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))[1].trimEnd();
 
@@ -193,6 +196,10 @@ export const cardText = () => [
     'has a legend of all its categories (`"legend": false` none, `"onlyData": true` only of the rows); the marks in their',
     'order (`"layer": "below"` below the axes, `"above"` over the others); listed `categories` first, then the other values of the data (`"fromData": false`',
     'only the listed ones); the margins measured (leave them out).',
+    '',
+    '## Rules',
+    '',
+    rules(),
     '',
     '## Example',
     '',

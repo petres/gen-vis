@@ -214,8 +214,13 @@ npx gen-vis check chart.json --strict   # the schema, the checks and the data, w
   and the things to know.
 - [Reference](docs/reference.md): the keys of every part of a definition in
   tables, with their types and texts (generated of the schema).
-- [Card](docs/card.md): the example above, the main keys with a line each and the types of the
-  marks and the transforms (about 14,000 characters), e.g. for agents that write definitions.
+- [Card](docs/card.md): the rules, the example above, the main keys with a line each and the types of the
+  marks and the transforms (about 17,000 characters), e.g. for agents that write definitions.
+- [Image server](server/README.md): a definition as the image of a link, e.g. for a README, at
+  <https://gen-vis.abteil.org>, and the [playground](https://petres.github.io/gen-vis/playground.html), which writes the links.
+- [Skill for agents](skills/gen-vis-charts/SKILL.md), a single file: charts of data by a definition, checked
+  and drawn by the image server (or by the CLI, of data which is not public). For Claude Code:
+  `mkdir -p ~/.claude/skills/gen-vis-charts && curl -so ~/.claude/skills/gen-vis-charts/SKILL.md https://raw.githubusercontent.com/petres/gen-vis/main/skills/gen-vis-charts/SKILL.md`
 - [Definition](docs/definition.md): the definition language, `$schema`,
   parents and mixins, [data](docs/definition.md#data),
   [`transform`](docs/definition.md#transform),

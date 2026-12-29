@@ -84,6 +84,13 @@ const nodesAt = (schema, segments) => segments.reduce((nodes, s) => nodes.flatMa
 const keysAt = (schema, segments) => [...new Set(nodesAt(schema, segments).flatMap(n => expand(schema, n)).flatMap(n => Object.keys(n.properties ?? {})))];
 const enumAt = (schema, segments) => [...new Set(nodesAt(schema, segments).flatMap(n => expand(schema, n)).flatMap(n => n.enum ?? ('const' in n ? [n.const] : [])))];
 
+// the url of the data, a template of the globals, e.g. "{region}.csv", of
+// their values, null of one which has others
+const withGlobals = def => {
+    const name = def.data.replace(/\{([^{}]+)\}/g, (t, n) => def.globals?.[n] !== undefined ? String(def.globals[n]) : t);
+    return /\{[^{}]+\}/.test(name) ? null : name;
+};
+
 // the sides of the margins a definition sets to a number: they are not
 // measured, see the notes of check
 // (not of maps only: they have no axes, their margins are space around the map)
@@ -153,6 +160,10 @@ const quiet5 = async f => {
  * `schemes` the schemes of colors the page registers (names, or an object
  * of names and colors, e.g. the ones of --scheme of the export or of a
  * wrapper of genVisExport), which are known to the check.
+ *
+ * `checkDef(raw, url, load)` is the same of a definition (an object) without
+ * a file, its urls are relative to `url`, `load(url)` resolves to the bytes
+ * of a parent or the data, e.g. of the web (server/check-thread.js).
  */
 export const createChecker = async ({ root = null, allow = [], schemes = [] } = {}) => {
     if (!existsSync(checkModule))
@@ -195,9 +206,8 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
                 return def.data;
             if (typeof def.data != 'string')
                 return null;
-            // a template of the globals, e.g. "{region}.csv", of their values
-            const name = def.data.replace(/\{([^{}]+)\}/g, (t, n) => def.globals?.[n] !== undefined ? String(def.globals[n]) : t);
-            if (/\{[^{}]+\}/.test(name))
+            const name = withGlobals(def);
+            if (name === null)
                 return null;
             const href = new URL(name, url).href;
             if (!isLocal(href)) {
@@ -233,6 +243,11 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
         });
         const read = [], notes = [];
         const rows = await rowsOf(def, url, data, dirs, message => read.push(message), message => notes.push(message));
+        return findingsOf(raw, def, rows, read, notes);
+    };
+    // the findings of a definition `raw`, merged as `def`, with its rows and
+    // the warnings (`read`) and notes of their load
+    const findingsOf = (raw, def, rows, read, notes) => {
         // the margins set by hand: the ones measured fit the texts of the
         // axes, a fixed one cuts a longer text or leaves a gap (a note, it
         // may be meant, e.g. to align charts)
@@ -254,5 +269,23 @@ export const createChecker = async ({ root = null, allow = [], schemes = [] } = 
             ...all.map(w => findingOf(w, of.get(w)?.severity ?? 'warning', schema, of.get(w)?.id))];
         return Object.assign(all, { notes, findings, errors: findings.filter(f => f.severity == 'error').length });
     };
-    return { check };
+    const checkDef = async (raw, url, load) => {
+        const text = async u => new TextDecoder().decode(await load(u));
+        const def = await quiet5(() => gv.resolveParents(raw, url, text));
+        const read = [], notes = [];
+        let rows = Array.isArray(def.data) ? def.data : null;
+        const name = typeof def.data == 'string' ? withGlobals(def) : null;
+        if (name !== null) {
+            const href = new URL(name, url).href;
+            const format = gv.dataFormat(href, def.dataFormat);
+            const bytes = await load(href);
+            try {
+                rows = await gv.parseData(format == 'parquet' ? bytes : new TextDecoder().decode(bytes), format, null, message => read.push(`data: ${message}`));
+            } catch (error) {
+                throw new Error(`the data ${href.slice(0, 200)} could not be read: ${error.message}`);
+            }
+        }
+        return findingsOf(raw, def, rows, read, notes);
+    };
+    return { check, checkDef };
 };

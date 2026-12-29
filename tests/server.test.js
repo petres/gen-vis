@@ -2,12 +2,14 @@
 // options and the images of a browser
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { createServer as createHttp } from 'node:http';
+import { existsSync, readFileSync } from 'node:fs';
 import { deflateRawSync, gzipSync } from 'node:zlib';
-import { browser, buildExportPage } from './browser.js';
+import { browser, buildExportPage, buildPackage, root } from './browser.js';
 import { createFetch } from '../server/fetch.js';
 import { optionsOf } from '../server/options.js';
 import { sourceUrl } from '../server/source.js';
 import { createServer } from '../server/index.js';
+import { createThread } from '../server/check.js';
 import { linksOf, pack, unpack } from '../site/editor/share.js';
 
 const listen = async server => {
@@ -115,13 +117,53 @@ test('the links of the playground are requests of the server', async () => {
     expect(of({ def: 'https://a.org/d.json', format: 'pdf' }).markdown).toBeUndefined();
 });
 
+describe('the check', () => {
+    const $schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
+    const files = { 'https://a.org/c/def.json': JSON.stringify({ $schema, parent: 'base.json', data: 'data.csv' }), 'https://a.org/c/data.csv': 'x,y\n1,2\n',
+        'https://a.org/c/base.json': JSON.stringify({ $schema, dims: { x: 'x', y: 'z' }, marks: { type: 'line' } }), 'https://a.org/broken.json': '{' };
+    const load = async url => url == 'https://a.org/never.csv' ? new Promise(() => {})
+        : files[url] ? new Response(files[url]) : new Response('none', { status: 404 });
+    let thread;
+    beforeAll(async () => {
+        await buildPackage();
+        thread = await createThread({ load });
+    }, 120000);
+    afterAll(() => thread?.close());
+    const inline = { $schema, data: [{ x: 1, y: 2 }], dims: { x: 'x', y: 'y' }, marks: { type: 'line' } };
+
+    test('the findings, also of the parents, the data and the schema', async () => {
+        expect(await thread.draw({ def: inline })).toEqual([]);
+        expect(await thread.draw({ defUrl: 'https://a.org/c/def.json' })).toEqual([expect.objectContaining({ severity: 'warning', message: expect.stringContaining("'z'") })]);
+        expect(await thread.draw({ def: { ...inline, titel: 'x', height: true } })).toEqual(expect.arrayContaining([
+            expect.objectContaining({ path: 'titel' }), expect.objectContaining({ path: 'height' })]));
+        expect(await thread.draw({ def: { ...inline, data: 'data.csv' }, baseUrl: 'https://a.org/c/x.json' })).toEqual([]);
+        expect(await thread.draw({ def: { ...inline, data: 'data:text/csv,x,y%0A1,2', dataFormat: 'csv' } })).toEqual([]);
+    });
+
+    test('an error is a finding: a file which is missing, a relative url, no JSON, an old definition', async () => {
+        for (const [asked, message] of [[{ defUrl: 'https://a.org/none.json' }, "Could not load 'https://a.org/none.json': 404"], [{ defUrl: 'https://a.org/broken.json' }, 'invalid JSON'],
+            [{ def: { ...inline, data: 'data.csv' } }, "'data.csv' is relative to nothing"], [{ def: { dims: {}, marks: [] } }, 'the definition is no definition of gen-vis 6']])
+            expect(await thread.draw(asked)).toEqual([expect.objectContaining({ severity: 'error', message: expect.stringContaining(message) })]);
+    });
+
+    test('a check without an end is ended with its thread', async () => {
+        const short = await createThread({ load, timeout: 1500 });
+        await expect(short.draw({ def: { ...inline, data: 'https://a.org/never.csv' } })).rejects.toMatchObject({ ended: true, message: expect.stringContaining('not checked in 1.5 s') });
+        await expect(short.draw({ def: inline })).rejects.toMatchObject({ ended: true });
+    }, 20000);
+});
+
 describe.skipIf(!browser)('the images', () => {
     const $schema = 'https://unpkg.com/@preschen/gen-vis@6/schema.json';
     const def = { $schema, title: 'Title', data: [{ x: 1, y: 2 }, { x: 2, y: 3 }], dims: { x: 'x', y: 'y' }, marks: { type: 'line' } };
     const files = { 'https://a.org/c/def.json': JSON.stringify({ ...def, data: 'data.csv' }), 'https://a.org/c/data.csv': 'x,y\n1,2\n2,5\n' };
     const loaded = [];
+    // the files of the repository, as the examples of the skill name them
+    const own = 'https://raw.githubusercontent.com/petres/gen-vis/main/';
     const load = async url => {
         loaded.push(url);
+        if (url.startsWith(own) && existsSync(`${root}/${url.slice(own.length)}`))
+            return new Response(readFileSync(`${root}/${url.slice(own.length)}`));
         if (!files[url])
             throw new Error('no address of the public internet');
         return new Response(files[url], { headers: { 'Content-Type': 'text/plain' } });
@@ -186,6 +228,28 @@ describe.skipIf(!browser)('the images', () => {
         const next = (await Promise.all([1, 2, 3, 4].map(i => post({ ...def, title: `next ${i}` })))).map(r => r.status);
         expect(next.sort()).toEqual([200, 200, 503, 503]);
         expect(await heavy).toEqual([422, expect.stringContaining('was not drawn')]);
+    }, 60000);
+
+    test('the check of a request', async () => {
+        const wrong = await post({ ...def, marks: { type: 'line', strok: 'red' } }, '/check');
+        expect([wrong.status, await wrong.json()]).toEqual([200, { ok: false, findings: [expect.objectContaining({ severity: 'warning', path: 'marks[0].strok' })] }]);
+        expect(await (await fetch(`${base}/check?def=https://a.org/c/def.json`)).json()).toEqual({ ok: true, findings: [] });
+        expect((await fetch(`${base}/check?json={}&width=3`)).status).toBe(400);
+    }, 60000);
+
+    test('the examples of the skill for agents have no findings and are drawn', async () => {
+        const skill = readFileSync(`${root}/skills/gen-vis-charts/SKILL.md`, 'utf8');
+        expect(/^---\nname: gen-vis-charts\ndescription: /.test(skill)).toBe(true);
+        const examples = [...skill.matchAll(/```json\n([\s\S]*?)```/g)].map(m => JSON.parse(m[1]));
+        expect(examples.length).toBe(5);
+        for (const example of examples) {
+            expect(await (await post(example, '/check')).json(), example.title).toEqual({ ok: true, findings: [] });
+            const image = await post(example);
+            expect([image.status, (await image.text()).includes('<svg')], example.title).toEqual([200, true]);
+        }
+        // the files of the repository it names
+        const named = [...skill.matchAll(/raw\.githubusercontent\.com\/petres\/gen-vis\/main\/([\w./-]+)/g)].map(m => m[1]);
+        expect(named.filter(f => !existsSync(`${root}/${f}`))).toEqual([]);
     }, 60000);
 
     test('the health and the way to the playground', async () => {

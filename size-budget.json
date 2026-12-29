@@ -5,7 +5,7 @@
         "files": 1
     },
     "parts": {
-        "validate": 54.6,
+        "validate": 54.9,
         "parquet": 18.4,
         "geo-map": 18.0,
         "colors": 8.1,
@@ -31,7 +31,7 @@
     },
     "otherPart": 3,
     "package": {
-        "packed": 545,
-        "unpacked": 1440
+        "packed": 550,
+        "unpacked": 1450
     }
 }
