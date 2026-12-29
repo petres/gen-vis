@@ -5,7 +5,8 @@
                 <a class="wordmark" href="./">gen-vis</a>
                 <span class="version">{{ version }}</span>
                 <nav class="links">
-                    <a href="./">Examples</a>
+                    <a href="./#agent">With an agent</a>
+                    <a href="./#examples">Examples</a>
                     <a href="guide.html">How it works</a>
                     <a href="playground.html">Playground</a>
                     <a :href="readme">Readme</a>

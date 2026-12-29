@@ -29,17 +29,18 @@ only the listed ones); the margins measured (leave them out).
 10. **Stacked**: `"stack": true` on the mark with `by`; beside each other `"dodge": true`. No `y0` and `y1` by hand.
 11. **Categories**: listed `categories` come first, the others of the data follow; `"fromData": false` draws only the listed ones. A dim which colors a mark has a legend, `"legend": false` none.
 12. **Keys of a mark**: its channels and its style (`fill`, `stroke`, `stroke-width`, `opacity`, `r`, `font-size`, `dx`, `text`) are keys of the mark; every other SVG attribute (`text-anchor`, `dominant-baseline`) goes into its `props`.
-13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category. The `name` of a dim is the title of its legend.
+13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category. The `name` of a dim is the title of its legend, without it there is none.
 14. **Values on an axis** are numbers (`"y": 100`, `"x0": 2024`); a date or a category is `"=literal('2024-06-01')"`, a bare text would be a dim.
 15. **Lines, bands and texts at values** are marks: `{"type": "rule", "y": 100, "label": "2015"}`, `{"type": "rect", "x0": 2024, "label": "Projection", "layer": "below"}`; not `svg:line` in pixels.
 16. **Expressions** are texts which start with `=` or `@` (`"=format(@y, ',.1f')"`), also a title. `+` adds numbers only, texts are joined by `cat`: `"=cat(@name, ' ', format(@y, ',.1f'))"`.
 17. **Names of points**: `"overlap": false` leaves out the ones without room, silently: count them, a larger `height` has room for more. `"halo": true` keeps a text readable on lines.
-18. **Filters**: an expression names columns (`"@year == 2024 and @land != 'EU'"`), the keys of an object are dims (`{"year": "2024"}` needs a dim `year`).
+18. **Filters**: an expression names columns (`"@year == 2024 and @land != 'EU'"`), the keys of an object are dims (`{"year": "2024"}` needs a dim `year`). A mark can have a `filter` of its own, e.g. names of some lines only. Later marks are drawn over earlier ones.
 19. **Negative values**: bars have the axis at 0 by themselves, lines with `"axis": {"at": 0}` of `x`.
 20. **Circle areas**: `"r": "pop"` of a dim with `"zero": true` and the scale `{"type": "sqrt", "range": [0, 20]}`.
 21. **Language**: numbers and dates are English; `"locale": "de"` for a German chart (`1.234,5`).
 22. **Urls** (data, parents) are relative to the file of the definition; a definition sent as text needs full ones.
-23. Keys are camelCase (`fromData`, `innerRadius`), SVG attributes kebab-case (`stroke-width`).
+23. **Dark pages**: texts and axes have dark colors by themselves, a color of yours is a pair, also in an expression: `"light-dark(#1E4F77, #6FA8DC)"`. An image is light or dark: draw both (`theme=dark`) and look at both.
+24. Keys are camelCase (`fromData`, `innerRadius`), SVG attributes kebab-case (`stroke-width`).
 
 ## Example
 

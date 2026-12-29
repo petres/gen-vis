@@ -32,7 +32,9 @@ uses the package as it is published, the module of `dist-lib/esm/`, so its style
 are in the cascade layer as in the applications. Every example is a
 definition and the CSS of its look in `site/examples/` (listed in
 `site/examples/index.js`), its data is in `site/public/data/`, the urls are
-relative to the page. The definitions and the CSS can be edited on the page,
+relative to the page. The homepage begins with the way in by an agent (`site/components/AgentStart.vue`): the command which installs
+the skill and the requests of `site/agent.js`, which the README has too, and the chart of `data/eu/rd-austria.json`, which an
+agent with only the skill wrote for them. The definitions and the CSS can be edited on the page,
 the editor completes the keys and values of the JSON Schema. The examples of
 the use are `site/components/VueDemo.vue` and `site/public/standalone.html`
 (with the browser module of `dist-lib/esm/`, copied to

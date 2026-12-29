@@ -19,6 +19,9 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 - `docs/card.md` begins with the rules of writing a definition, the ones of the
   [skill for agents](https://github.com/petres/gen-vis/blob/main/skills/gen-vis-charts/SKILL.md).
 
+- The homepage and the README begin with the use by an AI agent: the skill, a request and its chart. The playground gives an
+  example with curl or Python instead of image links.
+
 ## 6.4.0
 
 Names which do not overlap, a dark theme and lists in globals. Definitions draw as before; a hovered mark

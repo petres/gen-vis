@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
 import gallery from './gallery/index.js';
+import { file as agentFile } from './agent.js';
 import { galleryFiles } from './gallery/files.js';
 import { topicFiles } from './topics.js';
 
@@ -30,8 +31,8 @@ const standalone = () => ({
     },
 });
 
-// the definitions of data/ of the gallery (gallery.html) and the files they
-// need, served as gallery-data/ of the page, see site/gallery/index.js
+// the definitions of data/ of the gallery (gallery.html) and of the homepage
+// (agent.js) and the files they need, served as gallery-data/ of the page, see site/gallery/index.js
 const dataDir = fileURLToPath(new URL('../data', import.meta.url));
 const galleryData = () => ({
     name: 'gallery-data',
@@ -45,7 +46,7 @@ const galleryData = () => ({
         });
     },
     generateBundle() {
-        galleryFiles(dataDir, gallery.map(e => e.file)).forEach(f =>
+        galleryFiles(dataDir, [...gallery.map(e => e.file), agentFile]).forEach(f =>
             this.emitFile({ type: 'asset', fileName: `gallery-data/${f}`, source: readFileSync(path.join(dataDir, f)) }));
     },
 });

@@ -9,7 +9,8 @@
                 <a class="wordmark" href="./">gen-vis</a>
                 <span class="version">{{ version }}</span>
                 <nav class="links">
-                    <a href="./">Examples</a>
+                    <a href="./#agent">With an agent</a>
+                    <a href="./#examples">Examples</a>
                     <a href="gallery.html">Gallery</a>
                     <a href="guide.html">How it works</a>
                     <a :href="`${repo}/blob/${branch}/docs/definition.md`">Definition language</a>
@@ -18,8 +19,8 @@
             </div>
             <h1>Playground</h1>
             <p class="lead">
-                The chart of a definition on the web, drawn in this page: edit it, and take it along as an
-                image, as a link or as an interactive frame.
+                The place to look at a definition and to adjust it, e.g. the one your agent wrote: open it by its address or
+                paste it into the editor, the chart follows. Take it along as an image, as a link or as an interactive frame.
             </p>
             <form class="address" @submit.prevent="open(address)">
                 <label for="address">Address of a definition</label>

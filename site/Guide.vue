@@ -5,7 +5,8 @@
                 <a class="wordmark" href="./">gen-vis</a>
                 <span class="version">{{ version }}</span>
                 <nav class="links">
-                    <a href="./">Examples</a>
+                    <a href="./#agent">With an agent</a>
+                    <a href="./#examples">Examples</a>
                     <a href="gallery.html">Gallery</a>
                     <a href="playground.html">Playground</a>
                     <a :href="readme">Readme</a>
@@ -15,7 +16,8 @@
             </div>
             <h1>How it works</h1>
             <p class="lead">
-                The ideas behind a definition, the way from it to the SVG, and a chart built step by step.
+                Usually <a href="./#agent">an agent</a> writes the definition. This page is for understanding and
+                changing one: the ideas behind it, the way from it to the SVG, and a chart built step by step.
                 Every option is in the documentation: the <a :href="`${docs}/definition.md`">definition
                 language</a>, the <a :href="`${docs}/usage.md`">usage</a> and the
                 <a :href="`${docs}/usage.md#static-export`">static export</a>.
@@ -50,7 +52,7 @@
                 <p>
                     If it fits your charts, use it. If it nearly fits, fork it: the code is plain
                     JavaScript without a framework, the parts and their files are below.
-                    The <a href="./#comparison">comparison</a> on the examples page names the libraries which
+                    The <a href="./#comparison">comparison</a> on the homepage names the libraries which
                     are the better choice for most other cases.
                 </p>
             </section>

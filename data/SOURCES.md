@@ -81,7 +81,7 @@ Countries of the EU are the EU-27 (2020).
 | `climate/linz.csv` | gaps | GeoSphere Austria `klima-v2-1y` (annual values), station 56 (Linz Stadt), `tl_mittel` | the annual mean temperature 1896–2025 as GeoSphere gives it; the 14 years without an annual mean (1897, 1938–1942, 1945–1948, 1971, 1973, 1974, 1992) are no rows. 1961–1990: 9.1 °C (27 years), 2016–2025: 11.4 °C, 2024 the warmest year (12.4 °C) |
 | `climate/vienna-months.csv` | stripes | GeoSphere Austria `klima-v2-1m` (monthly values), station 105 (Wien Hohe Warte), `tl_mittel` | the monthly mean temperature 1900–2025 (no month missing) and its difference to the mean of the same month of 1961–1990; 106 of the 120 months of 2016–2025 are warmer than it (79 of 1996–2005) |
 | `districts/population.csv` | districts | Statistik Austria OGD `OGD_bevstandjbab2002_BevStand_2016` and `_2026` (population at the beginning of the year by Gemeinde, sex and age, on the boundaries of 2025 and 2026, the same 2,114 codes) | the sum of the Gemeinden per political district (the first three digits of the code, Vienna as one district, 900), 1 January 2016 and 2026, the change in %. Austria +5.9%, Vienna +200,688 (+10.9%), 26 of 94 districts smaller |
-| `eu/rd.csv` | ranks | Eurostat `rd_e_gerdtot`, `sectperf=TOTAL`, `unit=PC_GDP`, the EU countries, 2004–2024 (2025 is provisional) | as given; the chart ranks the countries per year. Austria 5th in 2004, 2nd in 2024 (3.30%, estimated) |
+| `eu/rd.csv` | ranks, the chart of the homepage (`rd-austria.json`) | Eurostat `rd_e_gerdtot`, `sectperf=TOTAL`, `unit=PC_GDP`, the EU countries, 2004–2024 (2025 is provisional) | as given; the chart ranks the countries per year. Austria 5th in 2004, 2nd in 2024 (3.30%, estimated) |
 
 ## data/maps/
 

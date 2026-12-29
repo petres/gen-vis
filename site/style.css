@@ -227,6 +227,26 @@ kbd {
     background: var(--card);
 }
 
+/* the way in by an agent: the skill, a request and its chart */
+.agent { padding: 8px 0 52px; }
+.agent h2 { font-size: 24px; letter-spacing: -0.02em; margin: 0 0 8px; scroll-margin-top: 12px; }
+.agent p + h2 { margin-top: 40px; }
+.agent p { max-width: 52em; margin: 12px 0 0; color: var(--muted); }
+.agent h2 + p { margin-top: 0; }
+.agent strong { color: var(--ink); }
+.agent code { font-size: 0.92em; }
+.agent pre { margin: 0; padding: 12px 16px; font-size: 13px; line-height: 1.55; overflow-x: auto; }
+.agent-install, .agent-def, .agent-chart { max-width: 860px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.agent-install { display: flex; align-items: flex-start; margin-top: 10px; }
+.agent-install pre { flex: 1; min-width: 0; }
+.agent-install button { font: inherit; font-size: 13px; margin: 8px; padding: 5px 10px; color: inherit; background: var(--mark); border: 0; border-radius: 6px; cursor: pointer; }
+.agent-install button:focus-visible, .agent-def summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.agent-request { max-width: 860px; margin: 14px 0; padding: 2px 0 2px 16px; border-left: 3px solid var(--ink); font-size: 16px; overflow-wrap: anywhere; }
+.agent-chart { padding: 18px; }
+.agent-def { margin-top: 10px; }
+.agent-def summary { padding: 10px 16px; font-size: 14px; cursor: pointer; }
+.agent-def pre { border-top: 1px solid var(--line); max-height: 420px; overflow: auto; }
+
 /* the advantages below the install */
 .points { max-width: 52em; margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--muted); }
 .points li { padding-left: 16px; position: relative; }
@@ -235,6 +255,9 @@ kbd {
 .points code, .usage code { font-size: 0.92em; }
 
 .intro { padding-top: 28px; border-top: 1px solid var(--line); }
+.intro h2 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 8px; }
+.intro { scroll-margin-top: 12px; }
+.usage { scroll-margin-top: 12px; }
 .intro p { max-width: 52em; color: var(--muted); margin: 0 0 4px; }
 main > .intro + .example { border-top: 0; padding-top: 24px; }
 

@@ -46,23 +46,26 @@ If you do not know whether the data is public, ask. If there is no browser for `
 
    Rows in the definition are taken as they are: turn a decimal comma (`44,6`) into a point there. Numbers as texts are fine.
 4. **Check it**, with the width of the image: a misspelt key is ignored by the drawing, only the check names it, and it names texts
-   which overlap or are cut (`gen-vis export` prints them on your computer). Fix every `error` and `warning`, read the `note`s:
+   which overlap or are cut (`gen-vis export` prints them on your computer). Fix every `error` and `warning`, read the `note`s.
+   With the rows in the definition send `full.json` here and below:
 
    ```sh
-   curl -s --data-binary @full.json 'https://gen-vis.abteil.org/check?width=800'
+   curl -s --data-binary @def.json 'https://gen-vis.abteil.org/check?width=800'
    ```
 5. **Draw it and look at the image**, every time: a chart without a finding can still be wrong. Look for names which are
-   missing, repeated labels of an axis, lines drawn across years without data, a line around a circle which is not closed, pale texts, too many colors.
+   missing, repeated labels of an axis, lines drawn across years without data, a line around a circle which is not closed, rounded values which
+   read the same, regions without a color or too small to see, pale texts, too many colors.
 
    ```sh
-   curl -sS --fail-with-body -o chart.png --data-binary @full.json 'https://gen-vis.abteil.org/chart.png?width=800'
+   curl -sS --fail-with-body -o chart.png --data-binary @def.json 'https://gen-vis.abteil.org/chart.png?width=800'
    ```
 
-   `chart.svg` and `chart.pdf` too; `theme=dark`, `width=16cm`, `font-size=8pt`, `scale=3` (of a PNG), `background=none`. An error is
+   `chart.svg` and `chart.pdf` too; `theme=dark`, `background=none`; for a document `width=16cm`, `font-size=8pt` and `scale=3` (of a PNG, 2 by default). An error is
    a text with the reason (400, 422); at 503 wait some seconds.
    Limits: 512 kB a file (also `full.json`), 2 MB for all files of a chart, both unpacked, and 500 MB a day for all users (429,
    `Retry-After` has the seconds). Beyond them [draw on this computer](#where-the-data-may-go), a url as `data` needs `--allow-net`.
-6. **Hand it over** with the definition, it will be changed. If the definition is a file on the web, these stay up to date with it:
+6. **Hand it over** with the definition, it will be changed. The person can look at it and adjust it in the
+   [playground](https://petres.github.io/gen-vis/playground.html): paste it into the editor, nothing is sent. If the definition is a file on the web, these stay up to date with it:
    the image `https://gen-vis.abteil.org/chart.svg?def=<url>` (e.g. in a README, `![…](…)`) and the interactive
    page `https://petres.github.io/gen-vis/playground.html?def=<url>`, where it can be edited.
 
@@ -93,7 +96,7 @@ The main keys of all parts on one page (18 kB): [card](https://raw.githubusercon
 ## A good chart
 
 - **One message**, and the title says it ("Spain and Finland have the highest unemployment in the EU"), the subtitle what is
-  shown and its unit, `source` where it is from. The numbers of the title are the ones of the data: compute them. If the
+  shown and its unit, `source` where it is from (also the borders of a map). The numbers of the title are the ones of the data: compute them. If the
   data does not name its unit or its source, say so, do not guess.
 - **The form of the question**: over time a line; sizes of categories bars, horizontal ones for long names, sorted by the value;
   parts of a whole stacked bars or areas; two measures a scatter plot; more than about five lines one color for the line which
@@ -119,17 +122,18 @@ The main keys of all parts on one page (18 kB): [card](https://raw.githubusercon
 10. **Stacked**: `"stack": true` on the mark with `by`; beside each other `"dodge": true`. No `y0` and `y1` by hand.
 11. **Categories**: listed `categories` come first, the others of the data follow; `"fromData": false` draws only the listed ones. A dim which colors a mark has a legend, `"legend": false` none.
 12. **Keys of a mark**: its channels and its style (`fill`, `stroke`, `stroke-width`, `opacity`, `r`, `font-size`, `dx`, `text`) are keys of the mark; every other SVG attribute (`text-anchor`, `dominant-baseline`) goes into its `props`.
-13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category. The `name` of a dim is the title of its legend.
+13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category. The `name` of a dim is the title of its legend, without it there is none.
 14. **Values on an axis** are numbers (`"y": 100`, `"x0": 2024`); a date or a category is `"=literal('2024-06-01')"`, a bare text would be a dim.
 15. **Lines, bands and texts at values** are marks: `{"type": "rule", "y": 100, "label": "2015"}`, `{"type": "rect", "x0": 2024, "label": "Projection", "layer": "below"}`; not `svg:line` in pixels.
 16. **Expressions** are texts which start with `=` or `@` (`"=format(@y, ',.1f')"`), also a title. `+` adds numbers only, texts are joined by `cat`: `"=cat(@name, ' ', format(@y, ',.1f'))"`.
 17. **Names of points**: `"overlap": false` leaves out the ones without room, silently: count them, a larger `height` has room for more. `"halo": true` keeps a text readable on lines.
-18. **Filters**: an expression names columns (`"@year == 2024 and @land != 'EU'"`), the keys of an object are dims (`{"year": "2024"}` needs a dim `year`).
+18. **Filters**: an expression names columns (`"@year == 2024 and @land != 'EU'"`), the keys of an object are dims (`{"year": "2024"}` needs a dim `year`). A mark can have a `filter` of its own, e.g. names of some lines only. Later marks are drawn over earlier ones.
 19. **Negative values**: bars have the axis at 0 by themselves, lines with `"axis": {"at": 0}` of `x`.
 20. **Circle areas**: `"r": "pop"` of a dim with `"zero": true` and the scale `{"type": "sqrt", "range": [0, 20]}`.
 21. **Language**: numbers and dates are English; `"locale": "de"` for a German chart (`1.234,5`).
 22. **Urls** (data, parents) are relative to the file of the definition; a definition sent as text needs full ones.
-23. Keys are camelCase (`fromData`, `innerRadius`), SVG attributes kebab-case (`stroke-width`).
+23. **Dark pages**: texts and axes have dark colors by themselves, a color of yours is a pair, also in an expression: `"light-dark(#1E4F77, #6FA8DC)"`. An image is light or dark: draw both (`theme=dark`) and look at both.
+24. Keys are camelCase (`fromData`, `innerRadius`), SVG attributes kebab-case (`stroke-width`).
 
 ## Examples
 

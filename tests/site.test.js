@@ -12,6 +12,7 @@ import { useDom, mount, root } from './dom.js';
 import steps from '../site/guide/steps.js';
 import gallery, { groups } from '../site/gallery/index.js';
 import { galleryFiles } from '../site/gallery/files.js';
+import { file as agentFile, install, requests, skillUrl } from '../site/agent.js';
 
 useDom({ strict: true });
 
@@ -50,6 +51,27 @@ describe('the examples of the page', () => {
         const el = await mount(file.startsWith('charts/') ? { def, data: chartData } : { def });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);
+    });
+});
+
+// the way in by an agent: the homepage and the README say the same
+describe('the skill and the request of the homepage', () => {
+    const readme = readFileSync(`${root}/README.md`, 'utf8');
+
+    test('the README has the same command and the same requests, before the use as a library', () => {
+        expect(readme).toContain(`\`\`\`sh\n${install}\n\`\`\``);
+        const quotes = readme.replace(/\n> ?/g, ' ').replace(/\s+/g, ' ');
+        requests.forEach(r => expect(quotes).toContain(r));
+        expect(readme.indexOf(install)).toBeLessThan(readme.indexOf('npm install'));
+    });
+
+    test('the skill, the definition and the image exist', () => {
+        const main = 'https://raw.githubusercontent.com/petres/gen-vis/main/';
+        expect(skillUrl.startsWith(main)).toBe(true);
+        [skillUrl.slice(main.length), `data/${agentFile}`, 'assets/agent-chart.png'].forEach(f => {
+            expect(existsSync(`${root}/${f}`), f).toBe(true);
+            expect(readme, f).toContain(f);
+        });
     });
 });
 

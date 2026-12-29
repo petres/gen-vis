@@ -5,70 +5,86 @@
                 <span class="wordmark">gen-vis</span>
                 <span class="version">{{ version }}</span>
                 <nav class="links">
+                    <a href="#agent">With an agent</a>
+                    <a href="#examples">Examples</a>
                     <a href="gallery.html">Gallery</a>
-                    <a href="guide.html">How it works</a>
                     <a href="playground.html">Playground</a>
-                    <a :href="readme">Readme</a>
-                    <a :href="`${repo}/blob/${branch}/CHANGELOG.md`">Changelog</a>
-                    <a href="https://www.npmjs.com/package/@preschen/gen-vis">npm</a>
+                    <a href="guide.html">How it works</a>
+                    <a href="#page">For developers</a>
                     <a :href="repo">GitHub</a>
                 </nav>
             </div>
-            <h1>Charts from JSON definitions</h1>
+            <h1>Charts your agent writes</h1>
             <p class="lead">
-                A small d3 library for any page and for Vue which I write for the charts of my own pages: a chart is a
-                JSON definition and a data file. Lines, bars, areas, histograms, heatmaps, polar plots and maps, with
-                legends, hover, grids of facets and controls. It does what these charts need, use it if it fits
-                yours, fork it if it nearly does, see <a href="guide.html">how it works</a>.
+                Ask your AI agent for a chart of your data. It writes a JSON definition, checks it, draws it and looks at the
+                image. What you get is the chart and a small text file, which can be changed, kept in git and
+                drawn again.
             </p>
-            <pre class="install"><code>npm install @preschen/gen-vis</code></pre>
-            <ul class="points">
-                <li><strong>A chart is a file.</strong> The definition lies next to its data, a JSON
-                    Schema checks it in the editor, <code>validateDef</code> in a build, shared parts are
-                    parents and mixins.</li>
-                <li><strong>It says what is drawn.</strong> Dims name the columns, marks name their dims
-                    by channels (<code>x</code>, <code>y</code>, <code>y1</code>, …): bars are stacked or
-                    dodged by a word, the positions, the colors of the categories and the margins of the axes
-                    are the library's work, every attribute of the SVG stays open to an expression.</li>
-                <li><strong>The data stays data.</strong> CSV, TSV, JSON or parquet (only the columns
-                    used), transforms compute e.g. an index of a base year, rolling means, wide to long,
-                    aggregates of groups, the classes of a histogram or the jitter of a strip plot.</li>
-                <li><strong>Controls without code.</strong> Radio buttons, selects and sliders set globals,
-                    any part of the definition can be an expression of them, e.g. a column, a filter, the type
-                    of a scale, a text or the language (<code>"=match(@unit, {pj: ',.0f'}, ',.1f')"</code>),
-                    the state is a <code>v-model</code>, the page can set globals and link charts.</li>
-                <li><strong>For any page and for Vue.</strong> A core without a framework, a browser module
-                    which loads the parts a chart needs when it needs them, and a component of Vue 3;
-                    with <code>lazy</code> a chart is drawn when it comes near the viewport.</li>
-                <li><strong>Images for documents.</strong> <code>exportSvg</code> is an SVG for Word and
-                    editors whose texts stay texts, the PNG is the same SVG drawn by the browser,
-                    <code>gen-vis export</code> writes SVG, PNG and PDF files of a definition at a physical
-                    size, e.g. 16 cm wide with texts of 8 pt.</li>
-                <li><strong>Built in:</strong> the hover by the keyboard and screen readers, PNG, SVG and
-                    CSV of the data shown, a look of its own with the font Inter in the package, the font,
-                    every color and the margins of a house style CSS variables.</li>
-            </ul>
-            <nav class="toc" aria-label="Contents">
-                <a v-for="(e, i) in examples" :key="e.id" :href="`#${e.id}`">
-                    <span>{{ String(i + 1).padStart(2, '0') }}</span> {{ e.name }}
-                </a>
-                <a href="#vue">Vue</a>
-                <a href="#standalone">Without a bundler</a>
-                <a href="#export">Static export</a>
-                <a href="#comparison">Comparison</a>
-                <a href="gallery.html">Gallery</a>
-                <a href="guide.html">How it works</a>
-            </nav>
         </header>
 
         <main>
-            <div class="intro">
+            <AgentStart/>
+
+            <div id="examples" class="intro">
+                <h2>Examples</h2>
                 <p>
-                    The definition, the CSS and the data of every example are shown next to it, edit them
-                    and the chart follows. The looks are the ones of the CSS of the examples.
+                    What a definition can do, in the looks of ten pages. The definition, the CSS and the data are beside every
+                    chart, edit them and the chart follows. More kinds of charts, in the look of the package, are in
+                    the <a href="gallery.html">gallery</a>.
                 </p>
+                <nav class="toc" aria-label="Examples">
+                    <a v-for="(e, i) in examples" :key="e.id" :href="`#${e.id}`">
+                        <span>{{ String(i + 1).padStart(2, '0') }}</span> {{ e.name }}
+                    </a>
+                </nav>
             </div>
             <Example v-for="(e, i) in examples" :key="e.id" :example="e" :index="i"/>
+
+            <section id="page" class="usage">
+                <h2>For developers: charts in your own page</h2>
+                <p>
+                    gen-vis is a small d3 library for any page and for Vue, which I write for the charts of my own pages. The
+                    page loads the same definition and draws it, with legends, hover and controls. Use it if it
+                    fits yours, fork it if it nearly does, see <a href="guide.html">how it works</a>.
+                </p>
+                <pre class="install"><code>npm install @preschen/gen-vis</code></pre>
+                <ul class="points">
+                    <li><strong>A chart is a file.</strong> The definition lies next to its data, a JSON
+                        Schema checks it in the editor, <code>validateDef</code> in a build, shared parts are
+                        parents and mixins.</li>
+                    <li><strong>It says what is drawn.</strong> Dims name the columns, marks name their dims
+                        by channels (<code>x</code>, <code>y</code>, <code>y1</code>, …): bars are stacked or
+                        dodged by a word, the positions, the colors of the categories and the margins of the axes
+                        are the library's work, every attribute of the SVG stays open to an expression.</li>
+                    <li><strong>The data stays data.</strong> CSV, TSV, JSON or parquet (only the columns
+                        used), transforms compute e.g. an index of a base year, rolling means, wide to long,
+                        aggregates of groups, the classes of a histogram or the jitter of a strip plot.</li>
+                    <li><strong>Controls without code.</strong> Radio buttons, selects and sliders set globals,
+                        any part of the definition can be an expression of them, e.g. a column, a filter, the type
+                        of a scale, a text or the language (<code>"=match(@unit, {pj: ',.0f'}, ',.1f')"</code>),
+                        the state is a <code>v-model</code>, the page can set globals and link charts.</li>
+                    <li><strong>For any page and for Vue.</strong> A core without a framework, a browser module
+                        which loads the parts a chart needs when it needs them, and a component of Vue 3;
+                        with <code>lazy</code> a chart is drawn when it comes near the viewport.</li>
+                    <li><strong>Images for documents.</strong> <code>exportSvg</code> is an SVG for Word and
+                        editors whose texts stay texts, the PNG is the same SVG drawn by the browser,
+                        <code>gen-vis export</code> writes SVG, PNG and PDF files of a definition at a physical
+                        size, e.g. 16 cm wide with texts of 8 pt.</li>
+                    <li><strong>Built in:</strong> the hover by the keyboard and screen readers, PNG, SVG and
+                        CSV of the data shown, a look of its own with the font Inter in the package, the font,
+                        every color and the margins of a house style CSS variables.</li>
+                </ul>
+                <nav class="toc" aria-label="For developers">
+                    <a href="#vue">Vue</a>
+                    <a href="#standalone">Without a bundler</a>
+                    <a href="#export">Static export</a>
+                    <a href="#comparison">Comparison</a>
+                    <a :href="readme">Readme</a>
+                    <a :href="`${docs}/usage.md`">Usage</a>
+                    <a :href="`${repo}/blob/${branch}/CHANGELOG.md`">Changelog</a>
+                    <a href="https://www.npmjs.com/package/@preschen/gen-vis">npm</a>
+                </nav>
+            </section>
 
             <section id="vue" class="usage">
                 <h2>In a Vue application</h2>
@@ -173,6 +189,7 @@ createApp(App).use(GenVis).mount('#app');
 
 <script>
 import ThemeSwitch from './components/ThemeSwitch.vue';
+import AgentStart from './components/AgentStart.vue';
 import Example from './components/Example.vue';
 import Comparison from './components/Comparison.vue';
 import VueDemo from './components/VueDemo.vue';
@@ -184,7 +201,7 @@ const repo = 'https://github.com/petres/gen-vis';
 const cdn = 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
 
 export default {
-    components: { ThemeSwitch, Example, Comparison, VueDemo, StandaloneDemo },
+    components: { ThemeSwitch, AgentStart, Example, Comparison, VueDemo, StandaloneDemo },
     data: () => ({
         examples,
         repo,
