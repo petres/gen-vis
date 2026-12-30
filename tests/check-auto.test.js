@@ -4,6 +4,7 @@
 // page; `check: true` checks before the draw on every page
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import { useDom, mountVis, errors } from './dom.js';
+import { createGenVis } from '@/index.js';
 import { localPage } from '@/comp/app.js';
 import { lazy } from '@/utils/lazy.js';
 
@@ -42,12 +43,19 @@ describe('the check by itself on a local page', () => {
 
     test('after the first draw: a note, then the findings in the console, of each definition once', async () => {
         at('http://localhost:5173/');
-        const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-        const { el } = await mountVis({ def: typo(), data });
-        // the chart is drawn before the check
-        expect(el.querySelectorAll('g.vis-mark rect')).toHaveLength(2);
-        expect(errors).toEqual([]);
+        // the bars drawn at every message (on a slow machine the check is
+        // done before mountVis returns, so the console is not empty then)
+        const drawn = [];
+        const record = () => drawn.push(document.querySelectorAll('g.vis-mark rect').length);
+        const info = vi.spyOn(console, 'info').mockImplementation(record);
+        vi.spyOn(console, 'warn').mockImplementation((...a) => {
+            record();
+            errors.push(a.join(' '));
+        });
+        await mountVis({ def: typo(), data });
         await vi.waitFor(() => expect(errors).toEqual(found), { timeout: 5000 });
+        // the note and the two findings, the chart is drawn before the first one
+        expect(drawn).toEqual([2, 2, 2]);
         expect(info).toHaveBeenCalledTimes(1);
         expect(info.mock.calls[0][0]).toMatch(/runs by itself on a local page .*data-check="false" \(check: false\) turns it off/);
         // a second chart of the same definition: checked before
@@ -77,8 +85,13 @@ describe('the check by itself on a local page', () => {
 
     test('not of a chart removed before it', async () => {
         at('http://localhost/');
-        const { vis } = await mountVis({ def: typo('removed'), data });
-        vis.destroy();
+        // (removed at its draw, not after mountVis: the check could be done then)
+        await new Promise((resolve, reject) => {
+            const vis = createGenVis(document.body.appendChild(document.createElement('div')), { def: typo('removed'), data, onError: reject, onRendered: () => {
+                vis.destroy();
+                resolve();
+            } });
+        });
         await settled();
         expect(errors).toEqual([]);
     });
