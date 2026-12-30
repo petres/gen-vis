@@ -33,7 +33,7 @@ are in the cascade layer as in the applications. Its pages:
 
 | Page | Source | What it has |
 |---|---|---|
-| `index.html` | `App.vue` | the way in by an agent: the command which installs the skill and the request (`agent.js`, the README has both), and the chart of `data/basics/wind-solar-coal.json`, which an agent with only the skill wrote for it; small charts of the gallery (`overview.js`); the use in a page (`example.html`, a test runs it) |
+| `index.html` | `App.vue` | the way in by an agent: the command which installs the skill and the request (`agent.js`, the README has both), and the chart of `data/basics/wind-solar-coal.json`, which an agent with only the skill wrote for it; six small charts of data of the gallery, each with a definition for its size and what it shows in the card (`overview.js`); the use in a page (`example.html`, a test runs it) |
 | `gallery.html` | `Gallery.vue`, `gallery/index.js` | charts of `data/` of real data in sections, the files they need are served from `data/` in dev and copied at the build (`gallery/files.js`); first three charts in the look of another page, a definition and its CSS each (`examples/`), their data is in `public/data/` |
 | `playground.html` | `Playground.vue`, `playground/` | an example, any definition by its url, `?def=`, and own files and charts, which stay in IndexedDB of the browser (`store.js`); a definition names an own file by its name, `files.js` gives the chart its url in the browser; `worker.js` reads the data for the viewer and checks the definition with its rows beside the page |
 | `guide.html` | `Guide.vue`, `docs.js`, `guide/steps.js` | "Docs": the list of the documentation, then how a definition becomes a chart and one built step by step |

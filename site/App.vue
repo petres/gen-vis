@@ -37,11 +37,13 @@
 
             <section id="charts">
                 <h2>What it draws</h2>
-                <p>Each links to its definition in the <a href="gallery.html">gallery</a>. Its first three have <a href="gallery.html#section-looks">other looks</a>, by CSS.</p>
+                <p>Real data. A click leads to the large chart and its definition in the <a href="gallery.html">gallery</a>, with about 70 more, three of them in <a href="gallery.html#section-looks">other looks</a>.</p>
                 <div class="overview">
                     <a v-for="c in overview" :key="c.id" class="card" :href="`gallery.html#${c.id}`">
+                        <h3>{{ c.title }}</h3>
+                        <p>{{ c.measure }}</p>
                         <GenVis :def="c.def" :def-file="c.defFile" lazy inert/>
-                        <span>{{ c.name }}</span>
+                        <footer><span>{{ c.source }}</span><span class="kind">{{ c.kind }}</span></footer>
                     </a>
                 </div>
             </section>

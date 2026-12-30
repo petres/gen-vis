@@ -5,6 +5,7 @@ import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseData, dataFormat } from '@/utils/data';
 import { root } from './helpers/fixtures.js';
+import overview from '../site/overview.js';
 
 const rows = async file => {
     const format = dataFormat(file);
@@ -225,4 +226,26 @@ describe('the numbers of the examples of many rows', () => {
         expect([5, 6, 7, 8].map(least => data.filter(r => r.mag >= least).length)).toEqual([46460, 3877, 387, 28]);
         expect(text('site/examples/earthquakes.json')).toContain(`${thousands(data.length)} earthquakes`);
     });
+});
+
+test('the small charts of the homepage', async () => {
+    const card = id => overview.find(c => c.id == id).title;
+    const gdp = await rows('data/recipes/gdp.csv');
+    const grown = country => Math.round((gdp.find(r => r.country == country && r.year == 2025).gdp/gdp.find(r => r.country == country && r.year == 2015).gdp - 1)*100);
+    expect(card('line')).toBe(`Poland's economy has grown by ${grown('Poland')}% since 2015, Germany's by ${grown('Germany')}%`);
+    const hot = await rows('data/basics/hot-days.csv');
+    const days = (from, to) => mean(hot.filter(r => r.year >= from && r.year <= to), r => r.hot);
+    expect(card('columns')).toBe(`Hot days in Vienna: ${Math.round(days(1961, 1990))}\u00a0a\u00a0year in 1961–1990, now ${Math.round(days(2016, 2025))}`);
+    const inflation = await rows('data/basics/inflation.csv');
+    const peaks = Object.groupBy(inflation.filter(r => r.rate > 20), r => r.country);
+    // (no value beyond the end of the scale)
+    expect(Math.max(...inflation.map(r => r.rate))).toBeLessThanOrEqual(overview.find(c => c.id == 'heatmap').def.dims.rate.domain[1]);
+    expect(Object.keys(peaks).sort()).toEqual(['Estonia', 'Hungary', 'Latvia', 'Lithuania']);
+    expect(card('heatmap')).toContain('above 20% in Hungary and the Baltic states');
+    const states = (await rows('data/recipes/states.csv')).sort((a, b) => b.rate - a.rate);
+    expect(states[0].nuts).toBe('AT13');
+    expect(card('choropleth')).toContain(`highest in Vienna: ${states[0].rate}%`);
+    const hydro = (await rows('data/recipes/energy.csv')).find(r => r.country == 'Austria' && r.year == 2024 && r.source == 'Hydro');
+    expect(Number(hydro.twh_share)).toBeCloseTo(0.51, 2);
+    expect(card('donut')).toMatch(/^Half of/);
 });

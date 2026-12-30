@@ -149,10 +149,11 @@ describe('the gallery of the page', () => {
         expect(new Set(gallery.map(e => e.id)).size).toBe(gallery.length);
     });
 
-    test.each(overview.map(c => [c.id, c]))('the small chart %s of the homepage is its entry', async (id, { def, defFile }) => {
+    test.each(overview.map(c => [c.id, c]))('the small chart %s of the homepage: the data of its entry, what it shows in the card, no warning', async (id, { def, defFile, title, measure, source, kind }) => {
+        [title, measure, source, kind].forEach(t => expect(t).toMatch(/\S/));
         expect(gallery.find(e => e.id == id)?.file).toBe(defFile.replace('gallery-data/', ''));
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const el = await mount({ def: id == 'stars' ? { ...def, data: [{ ci: 1, mag: 1 }, { ci: 0, mag: 5 }] } : def, defFile: `/${defFile.replace('gallery-', '')}` });
+        const el = await mount({ def: id == 'stars' ? { ...def, data: [{ ci: 1, mag: 1 }, { ci: 0.65, mag: 4.8, name: 'Sol' }] } : def, defFile: `/${defFile.replace('gallery-', '')}` });
         expect(el.querySelector('.vis-error')).toBeNull();
         expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);
         expect(warn).not.toHaveBeenCalled();

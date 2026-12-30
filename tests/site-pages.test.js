@@ -6,6 +6,7 @@ import path from 'node:path';
 import { browser, buildSite, openSite, root } from './browser.js';
 import { about, headline, install, request, skillUrl } from '../site/agent.js';
 import { agentDocs } from '../site/docs.js';
+import overview from '../site/overview.js';
 
 const dist = path.join(root, 'dist-site');
 const pages = ['index', 'gallery', 'playground', 'guide'];
@@ -32,6 +33,7 @@ describe('without JavaScript', () => {
         const text = plain(html);
         [headline, about, install, request, 'npm install @preschen/gen-vis', 'https://gen-vis.abteil.org/check'].forEach(t => expect(text).toContain(t));
         [skillUrl, 'llms.txt', 'docs/index.md', ...agentDocs.map(d => d[1])].forEach(url => expect(html).toContain(`href="${url}"`));
+        overview.flatMap(c => [c.title, c.measure, c.source]).forEach(t => expect(text).toContain(t.replaceAll('\u00a0', ' ')));
         expect(html).toContain('<link rel="alternate" type="text/markdown" href="./llms.txt"');
     });
 
@@ -88,6 +90,37 @@ describe.skipIf(!browser)('in the browser', () => {
             await p.open('playground.html');
             await drawn(p);
             expect(Math.max(...await bottoms(p, ['.stage', '.example-body .panel']))).toBeLessThanOrEqual(800);
+        } finally {
+            await p.close();
+        }
+    }, 60000);
+
+    test('the small charts of the homepage: nothing cut, nothing on each other, the texts large enough', async () => {
+        const p = await openSite('index.html', { width: 1280, height: 900 });
+        try {
+            for (const width of [1280, 768, 390, 320]) {
+                await p.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+                // (each is drawn near the viewport, with the width of its card)
+                for (let i = 0; i < overview.length; i++) {
+                    await p.run(i => document.querySelectorAll('.overview .card')[i].scrollIntoView({ block: 'center' }), i);
+                    await until(p, i => {
+                        const card = document.querySelectorAll('.overview .card')[i], svg = card.querySelector('svg.vis-svg');
+                        return !!svg?.querySelector('g.vis-mark') && Math.abs(svg.getBoundingClientRect().width - card.querySelector('p').getBoundingClientRect().width) < 2;
+                    }, i);
+                }
+                const found = await p.run(() => [...document.querySelectorAll('.overview .card')].flatMap(card => {
+                    const box = card.querySelector('svg.vis-svg').getBoundingClientRect(), own = card.getBoundingClientRect();
+                    const texts = [...card.querySelectorAll('svg text')].filter(t => t.textContent.trim()).map(t => ({ text: t.textContent, size: parseFloat(getComputedStyle(t).fontSize), legend: !t.closest('svg.vis-svg'), ...t.getBoundingClientRect().toJSON() }));
+                    const apart = (a, b) => a.right - 1 < b.left || b.right - 1 < a.left || a.bottom - 3 < b.top || b.bottom - 3 < a.top;
+                    return [
+                        ...texts.filter(t => t.size < 11).map(t => `${t.text}: ${t.size} px`),
+                        ...texts.filter(t => !t.legend && (t.left < box.left - 1 || t.right > box.right + 1 || t.top < box.top - 2 || t.bottom > box.bottom + 1)).map(t => `${t.text}: cut`),
+                        ...texts.flatMap((a, i) => texts.slice(i + 1).filter(b => !apart(a, b)).map(b => `${a.text}, ${b.text}: on each other`)),
+                        ...[...card.querySelectorAll(':scope *')].filter(e => !e.closest('svg.vis-svg') && e.getBoundingClientRect().right > own.right).map(e => `${e.tagName}: wider than the card`),
+                    ];
+                }));
+                expect(found, `${width}`).toEqual([]);
+            }
         } finally {
             await p.close();
         }
