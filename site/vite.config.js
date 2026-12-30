@@ -92,6 +92,8 @@ export default defineConfig({
         // the links to the readme and docs/ are the ones of the branch built
         __BRANCH__: JSON.stringify(process.env.GITHUB_REF_NAME || 'main'),
     },
+    // the worker of the playground loads parts of the package
+    worker: { format: 'es' },
     build: {
         outDir: fileURLToPath(new URL('../dist-site', import.meta.url)),
         emptyOutDir: true,

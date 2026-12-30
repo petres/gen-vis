@@ -72,24 +72,57 @@ export const buildExportPage = () => exclusive('dist-lib', () => {
         throw new Error(`the build of the export page failed (${r.status}):\n${r.stderr}`);
 });
 
+// the site (dist-site/, with the package) if it is missing or older than its sources
+export const buildSite = async () => {
+    await buildPackage();
+    await exclusive('dist-site', () => {
+        const page = path.join(root, 'dist-site/playground.html');
+        if (existsSync(page) && statSync(page).mtimeMs >= Math.max(...['site', 'dist-lib', 'data'].map(d => newest(path.join(root, d)))))
+            return;
+        const r = spawnSync(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'build', '--config', 'site/vite.config.js'], { cwd: root, encoding: 'utf8' });
+        if (r.status !== 0)
+            throw new Error(`the build of the site failed (${r.status}):\n${r.stderr}`);
+    });
+};
+
+const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json' };
+// a file of a directory of the repository as the answer of a server
+const sendFile = (response, dir, file) => {
+    try {
+        const body = readFileSync(path.join(root, dir, path.normalize(file)));
+        response.setHeader('content-type', types[path.extname(file)] ?? 'application/octet-stream').end(body);
+    } catch {
+        response.writeHead(404).end();
+    }
+};
+
 /**
  * A page of the package in the browser of the system (`createGenVis` on
  * window) of a server of its own: `run(fn, ...args)` a function in it,
  * `send(method, params)` a command of the DevTools protocol, `close()`.
  */
-export const openPage = async (html, { width = 640, height = 480, touch = false } = {}) => {
+export const openPage = async (html, options = {}) => {
     await buildPackage();
-    const server = createServer((request, response) => {
+    return openServed((request, response) => {
         if (request.url == '/')
             return response.setHeader('content-type', 'text/html').end(`<!doctype html><meta name="viewport" content="width=device-width">${html}
                 <script type="module">import { createGenVis } from '/esm/gen-vis.js'; window.createGenVis = createGenVis;</script><body>`);
-        try {
-            const body = readFileSync(path.join(root, 'dist-lib', path.normalize(request.url)));
-            response.setHeader('content-type', request.url.endsWith('.js') ? 'text/javascript' : 'application/octet-stream').end(body);
-        } catch {
-            response.writeHead(404).end();
-        }
-    });
+        sendFile(response, 'dist-lib', request.url);
+    }, '/', options);
+};
+
+/**
+ * A page of the built site (`playground.html?def=...`), the same as openPage;
+ * `before` is a script which runs before the ones of each page, `open(url)`
+ * goes to another one.
+ */
+export const openSite = async (page, options = {}) => {
+    await buildSite();
+    return openServed((request, response) => sendFile(response, 'dist-site', decodeURIComponent(request.url.split('?')[0])), `/${page}`, options);
+};
+
+const openServed = async (serve, url, { width = 640, height = 480, touch = false, before = null } = {}) => {
+    const server = createServer(serve);
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const chromium = await launch(browser);
     const close = async () => {
@@ -104,9 +137,14 @@ export const openPage = async (html, { width = 640, height = 480, touch = false 
         await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
         if (touch)
             await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
-        const loaded = chromium.once('Page.loadEventFired', sessionId);
-        await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
-        await loaded;
+        if (before)
+            await send('Page.addScriptToEvaluateOnNewDocument', { source: before });
+        const open = async url => {
+            const loaded = chromium.once('Page.loadEventFired', sessionId);
+            await send('Page.navigate', { url: new URL(url, `http://127.0.0.1:${server.address().port}/`).href });
+            await loaded;
+        };
+        await open(url);
         const run = async (fn, ...args) => {
             const { result, exceptionDetails } = await send('Runtime.evaluate',
                 { expression: `(${fn})(...${JSON.stringify(args)})`, awaitPromise: true, returnByValue: true });
@@ -114,7 +152,7 @@ export const openPage = async (html, { width = 640, height = 480, touch = false 
                 throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
             return result.value;
         };
-        return { run, send, close };
+        return { run, send, open, close };
     } catch (error) {
         await close();
         throw error;

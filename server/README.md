@@ -17,8 +17,7 @@ Path("chart.svg").write_bytes(answer.read())
 ```
 
 If it fails, curl exits with 22 and `chart.svg` contains the reason; in Python it is `error.read()` of the `HTTPError`. If
-the definition uses relative urls, add the url they are relative to: `?base=https://...`. The
-[playground](https://petres.github.io/gen-vis/playground.html) writes both examples for the chart it shows. For agents there is a
+the definition uses relative urls, add the url they are relative to: `?base=https://...`. For agents there is a
 [skill](../skills/gen-vis-charts/SKILL.md).
 
 ## Endpoints

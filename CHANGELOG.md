@@ -23,8 +23,9 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
   [skill for agents](https://github.com/petres/gen-vis/blob/main/skills/gen-vis-charts/SKILL.md).
 
 - The skill for agents is a plugin of Claude Code: `claude plugin install gen-vis --marketplace petres/gen-vis`.
-- The homepage and the README begin with the use by an AI agent: the skill, a request and its chart. The playground gives an
-  example with curl or Python instead of image links.
+- The homepage and the README begin with the use by an AI agent: the skill, a request and its chart.
+- The [playground](https://petres.github.io/gen-vis/playground.html) is an editor to try things: own data (CSV, TSV, JSON, parquet, or a pasted table),
+  which stays in the browser as the charts do, a first chart of it and a view of the data.
 
 ## 6.4.0
 
