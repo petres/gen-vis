@@ -1,19 +1,15 @@
 <template>
     <div class="page">
         <header class="hero">
-            <div class="brand">
-                <span class="wordmark">gen-vis</span>
-                <span class="version">{{ version }}</span>
-                <nav class="links">
-                    <a href="#agent">With an agent</a>
-                    <a href="#examples">Examples</a>
-                    <a href="gallery.html">Gallery</a>
-                    <a href="playground.html">Playground</a>
-                    <a href="guide.html">How it works</a>
-                    <a href="#page">For developers</a>
-                    <a :href="repo">GitHub</a>
-                </nav>
-            </div>
+            <SiteHeader home>
+                <a href="#agent">With an agent</a>
+                <a href="#examples">Examples</a>
+                <a href="gallery.html">Gallery</a>
+                <a href="playground.html">Playground</a>
+                <a href="guide.html">How it works</a>
+                <a href="#page">For developers</a>
+                <a :href="repo">GitHub</a>
+            </SiteHeader>
             <h1>Charts your agent writes</h1>
             <p class="lead">
                 Ask your AI agent for a chart of your data. It writes a JSON definition, checks it, draws the chart and looks at
@@ -175,8 +171,6 @@ createApp(App).use(GenVis).mount('#app');
             </section>
         </main>
 
-        <ThemeSwitch/>
-
         <footer class="footer">
             <p>
                 gen-vis {{ version }} · MIT licence · Data: spritpreisrechner.at, Eurostat,
@@ -188,7 +182,7 @@ createApp(App).use(GenVis).mount('#app');
 </template>
 
 <script>
-import ThemeSwitch from './components/ThemeSwitch.vue';
+import SiteHeader from './components/SiteHeader.vue';
 import AgentStart from './components/AgentStart.vue';
 import Example from './components/Example.vue';
 import Comparison from './components/Comparison.vue';
@@ -201,7 +195,7 @@ const repo = 'https://github.com/petres/gen-vis';
 const cdn = 'https://cdn.jsdelivr.net/npm/@preschen/gen-vis@6/dist-lib/esm/gen-vis.js';
 
 export default {
-    components: { ThemeSwitch, AgentStart, Example, Comparison, VueDemo, StandaloneDemo },
+    components: { SiteHeader, AgentStart, Example, Comparison, VueDemo, StandaloneDemo },
     data: () => ({
         examples,
         repo,

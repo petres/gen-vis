@@ -1,19 +1,15 @@
 <template>
     <div class="page gallery">
         <header class="hero">
-            <div class="brand">
-                <a class="wordmark" href="./">gen-vis</a>
-                <span class="version">{{ version }}</span>
-                <nav class="links">
-                    <a href="./#agent">With an agent</a>
-                    <a href="./#examples">Examples</a>
-                    <a href="guide.html">How it works</a>
-                    <a href="playground.html">Playground</a>
-                    <a :href="readme">Readme</a>
-                    <a :href="`${repo}/blob/${branch}/docs/definition.md`">Definition language</a>
-                    <a :href="repo">GitHub</a>
-                </nav>
-            </div>
+            <SiteHeader>
+                <a href="./#agent">With an agent</a>
+                <a href="./#examples">Examples</a>
+                <a href="guide.html">How it works</a>
+                <a href="playground.html">Playground</a>
+                <a :href="readme">Readme</a>
+                <a :href="`${repo}/blob/${branch}/docs/definition.md`">Definition language</a>
+                <a :href="repo">GitHub</a>
+            </SiteHeader>
             <h1>Gallery</h1>
             <p class="lead">
                 The charts the library draws, of real data, each with what it shows in its title: the basic
@@ -46,8 +42,6 @@
             <p v-else-if="!error" class="intro">Loading the definitions ...</p>
         </main>
 
-        <ThemeSwitch/>
-
         <footer class="footer">
             <p>
                 The definitions are the ones of <a :href="`${repo}/tree/${branch}/data`">data/</a> of the
@@ -59,20 +53,19 @@
 </template>
 
 <script>
-import ThemeSwitch from './components/ThemeSwitch.vue';
+import SiteHeader from './components/SiteHeader.vue';
 import GalleryItem from './components/GalleryItem.vue';
 import gallery, { groups } from './gallery/index.js';
 
 const repo = 'https://github.com/petres/gen-vis';
 
 export default {
-    components: { ThemeSwitch, GalleryItem },
+    components: { SiteHeader, GalleryItem },
     data: () => ({
         gallery,
         // the groups of the page with their entries, numbered through
         sections: groups.map(g => ({ ...g, entries: gallery.map((e, index) => ({ ...e, index })).filter(e => e.group == g.id) })),
         repo,
-        version: __VERSION__,
         branch: __BRANCH__,
         readme: `${repo}/blob/${__BRANCH__}/README.md`,
         texts: null,

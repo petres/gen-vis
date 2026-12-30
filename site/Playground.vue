@@ -1,18 +1,14 @@
 <template>
     <div class="page" @dragover.prevent="dropping = true" @dragleave="leave" @drop.prevent="drop">
         <header class="hero">
-            <div class="brand">
-                <a class="wordmark" href="./">gen-vis</a>
-                <span class="version">{{ version }}</span>
-                <nav class="links">
-                    <a href="./#agent">With an agent</a>
-                    <a href="./#examples">Examples</a>
-                    <a href="gallery.html">Gallery</a>
-                    <a href="guide.html">How it works</a>
-                    <a :href="`${repo}/blob/${branch}/docs/definition.md`">Definition language</a>
-                    <a :href="repo">GitHub</a>
-                </nav>
-            </div>
+            <SiteHeader>
+                <a href="./#agent">With an agent</a>
+                <a href="./#examples">Examples</a>
+                <a href="gallery.html">Gallery</a>
+                <a href="guide.html">How it works</a>
+                <a :href="`${repo}/blob/${branch}/docs/definition.md`">Definition language</a>
+                <a :href="repo">GitHub</a>
+            </SiteHeader>
             <h1>Playground</h1>
             <p class="lead">Try gen-vis with an example or with your own data. Change the definition and the chart follows.</p>
             <div class="start">
@@ -66,14 +62,12 @@
             </p>
         </main>
         <div v-if="dropping" class="drop-hint">Drop your files to add them</div>
-
-        <ThemeSwitch/>
     </div>
 </template>
 
 <script>
 import { markRaw } from 'vue';
-import ThemeSwitch from './components/ThemeSwitch.vue';
+import SiteHeader from './components/SiteHeader.vue';
 import PlaygroundItem from './components/PlaygroundItem.vue';
 import gallery, { groups } from './gallery/index.js';
 import { parseDef, json } from './editor/live.js';
@@ -112,10 +106,9 @@ let store = null;
 // kept as it is typed; opening another one leaves it in the list, so
 // nothing is overwritten. The own files have a url in this browser each
 export default {
-    components: { ThemeSwitch, PlaygroundItem },
+    components: { SiteHeader, PlaygroundItem },
     data: () => ({
         repo: 'https://github.com/petres/gen-vis',
-        version: __VERSION__,
         branch: __BRANCH__,
         groups: groups.map(g => ({ ...g, entries: gallery.filter(e => e.group == g.id) })),
         address: '',

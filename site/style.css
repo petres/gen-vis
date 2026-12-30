@@ -53,6 +53,22 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
 .links { margin-left: auto; display: flex; gap: 18px; font-size: 14px; }
 .links a { text-decoration: none; color: var(--muted); }
 .links a:hover { color: var(--ink); text-decoration: underline; }
+/* (as high as the line of the menu, but 32 pixels to click) */
+.theme-switch {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: -6px -7px -6px 0;
+    padding: 0;
+    background: none;
+    color: var(--muted);
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.theme-switch:hover { color: var(--ink); }
+.theme-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
 
 .hero h1 {
     font-size: clamp(36px, 6vw, 64px);
@@ -119,23 +135,6 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
     align-items: stretch;
 }
 .stage { min-width: 0; align-self: start; }
-
-/* the switch between the light and the dark page, it stays in view */
-.theme-switch {
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    z-index: 10;
-    padding: 6px 14px;
-    font: inherit;
-    font-size: 14px;
-    background: var(--ink);
-    color: var(--card);
-    border: 1px solid var(--card);
-    border-radius: 999px;
-    cursor: pointer;
-}
-.theme-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .panel {
     display: flex;
@@ -323,11 +322,15 @@ iframe.demo-live { width: 100%; height: 470px; padding: 0; }
     .example-body, .demo { grid-template-columns: minmax(0, 1fr); }
     .panel { min-height: 460px; }
 }
+/* the links of the menu are a line of their own, the switch stays beside the name */
+@media (max-width: 960px) {
+    .links { order: 1; margin-left: 0; width: 100%; flex-wrap: wrap; gap: 6px 18px; }
+    .theme-switch { margin-left: auto; }
+}
 @media (max-width: 720px) {
     .page { padding: 0 16px; }
     .comparison tbody th { width: 110px; }
     iframe.demo-live { height: 520px; }
-    .links { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 6px 18px; }
 }
 
 /* the page "How it works" (guide.html) */

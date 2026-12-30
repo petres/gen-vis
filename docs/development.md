@@ -50,7 +50,7 @@ files they need are served from `data/` in dev and copied at the build, see
 charts, which stay in IndexedDB of the browser, `store.js`; a definition names an own file by its name, `files.js`
 gives the chart its url in the browser; `worker.js` reads the data for the viewer and checks the definition with its rows beside
 the page; `tests/playground.test.js` uses the built page in a browser). The pages are light or dark as the
-system is, or as the switch at their lower edge says (`site/theme.js`, by the
+system is, or as the switch in their menu says (`site/components/SiteHeader.vue`, `site/theme.js`, by the
 class `gen-vis-dark` on `<html>`), so a color of the pages, of the looks and of
 the definitions is a variable or a pair, `light-dark(#FFFFFF, #151515)`. The look of
 the gallery and the features its entries show are in [the gallery](#the-gallery) below; the data of a new

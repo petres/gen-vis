@@ -1,19 +1,15 @@
 <template>
     <div class="page guide">
         <header class="hero">
-            <div class="brand">
-                <a class="wordmark" href="./">gen-vis</a>
-                <span class="version">{{ version }}</span>
-                <nav class="links">
-                    <a href="./#agent">With an agent</a>
-                    <a href="./#examples">Examples</a>
-                    <a href="gallery.html">Gallery</a>
-                    <a href="playground.html">Playground</a>
-                    <a :href="readme">Readme</a>
-                    <a :href="`${repo}/blob/${branch}/CHANGELOG.md`">Changelog</a>
-                    <a :href="repo">GitHub</a>
-                </nav>
-            </div>
+            <SiteHeader>
+                <a href="./#agent">With an agent</a>
+                <a href="./#examples">Examples</a>
+                <a href="gallery.html">Gallery</a>
+                <a href="playground.html">Playground</a>
+                <a :href="readme">Readme</a>
+                <a :href="`${repo}/blob/${branch}/CHANGELOG.md`">Changelog</a>
+                <a :href="repo">GitHub</a>
+            </SiteHeader>
             <h1>How it works</h1>
             <p class="lead">
                 Usually <a href="./#agent">an agent</a> writes the definition. This page helps you understand and change
@@ -269,8 +265,6 @@
             </section>
         </main>
 
-        <ThemeSwitch/>
-
         <footer class="footer">
             <p>gen-vis {{ version }} · MIT licence · Data: ENTSO-E Transparency Platform</p>
         </footer>
@@ -278,14 +272,14 @@
 </template>
 
 <script>
-import ThemeSwitch from './components/ThemeSwitch.vue';
+import SiteHeader from './components/SiteHeader.vue';
 import Step from './components/Step.vue';
 import steps from './guide/steps.js';
 
 const repo = 'https://github.com/petres/gen-vis';
 
 export default {
-    components: { ThemeSwitch, Step },
+    components: { SiteHeader, Step },
     data: () => ({
         steps,
         repo,
