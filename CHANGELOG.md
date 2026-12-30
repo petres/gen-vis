@@ -5,27 +5,41 @@ Changes by version, newest first. Every version is on npm except 0.7.0,
 commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 6.0.0 one by one are in [docs/history.md](docs/history.md).
 
-## Unreleased
+## 6.5.0
 
-- **Visible change**: the titles of panels below each other are above them, no longer vertical at their right, where long ones
+Titles of panels above them, warnings of texts which overlap, and an easier start with an AI agent.
+**One visible change**, with a key for the look before; everything else draws as before.
+
+**Changed**
+
+- The titles of panels below each other are above them, no longer vertical at their right, where long ones
   ran into each other; the names of the rows of facets with `rows` only as well. `"facets": { "rowHeaders": "right" }` is the look before,
   `"top"` is a new value of it. With several columns (`cols` of facets, panels with a `col`) nothing changes.
   Definitions of gen-vis 5 keep their look, `gen-vis migrate` writes `"right"` into them.
+
+**New**
+
 - `gen-vis export` warns of texts which overlap or are cut at an edge of the image, and names what helps; with `--strict` they fail the
-  chart. The export page returns them as `findings`, `/check` of the image server draws the chart and has them. The same for the label of a
-  rule or a rect which covers the end of a bar or a point.
+  chart. The same for the label of a rule or a rect which covers the end of a bar or a point. The export page returns them as `findings`.
 - The check names an expression which calculates with a text, e.g. `"=@name + ' ' + @y"`: it has no value, `cat()` joins texts.
 - The check of a map compares the values of `geo.join` with the keys of the geometry: a warning if none of them has a
-  feature, with the property which has them (`"key": "iso3"`), a note of the ones without one, e.g. `EU27_2020`. `gen-vis check` and
-  the image server do it; `validateDef(def, rows, { geometry: await loadGeometry(def, load) })` of `@preschen/gen-vis/check` in
+  feature, with the property which has them (`"key": "iso3"`), a note of the ones without one, e.g. `EU27_2020`. `gen-vis check`
+  does it; `validateDef(def, rows, { geometry: await loadGeometry(def, load) })` of `@preschen/gen-vis/check` in
   scripts, its notes are `notes` of the result.
 - `docs/card.md` begins with the rules of writing a definition, the ones of the
   [skill for agents](https://github.com/petres/gen-vis/blob/main/skills/gen-vis-charts/SKILL.md).
 
-- The skill for agents is a plugin of Claude Code: `claude plugin install gen-vis --marketplace petres/gen-vis`.
-- The homepage and the README begin with the use by an AI agent: the skill, a request and its chart.
+**Beside the package**
+
+- A skill for agents, also a plugin of Claude Code: `claude plugin install gen-vis --marketplace petres/gen-vis`.
+  The homepage and the README begin with it, a request and its chart.
+- An image server ([server/](https://github.com/petres/gen-vis/tree/main/server)): a definition as an SVG, a PNG or a PDF, and `/check`,
+  which draws the chart and has the warnings above.
 - The [playground](https://petres.github.io/gen-vis/playground.html) is an editor to try things: own data (CSV, TSV, JSON, parquet, or a pasted table),
   which stays in the browser as the charts do, a first chart of it and a view of the data.
+
+The first load is 120.4 kB gzip (6.4.0: 120.3), the package 551 kB packed / 1,460 kB unpacked.
+The size budget is higher: the check 55.8 kB gzip (was 54.6), the export page 5.4 (2.4), the package 555 / 1,465 kB (545 / 1,440).
 
 ## 6.4.0
 
