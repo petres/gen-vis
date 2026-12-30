@@ -1,8 +1,8 @@
 <template>
     <section :id="example.id" class="example">
         <header class="example-head">
-            <div class="example-kicker"><span>{{ number }}</span></div>
-            <h2>{{ example.name }}</h2>
+            <div class="example-kicker">{{ example.look }}</div>
+            <h3>{{ example.name }}</h3>
             <p>{{ example.description }}</p>
             <ul class="example-features">
                 <li v-for="f in example.features" :key="f"><code>{{ f }}</code></li>
@@ -59,7 +59,7 @@ import { liveDefinition } from '../editor/live.js';
 export default {
     components: { GenVis, CodeEditor, DataPreview },
     mixins: [liveDefinition],
-    props: { example: Object, index: Number },
+    props: { example: Object },
     data() {
         return {
             tab: 'def',
@@ -69,7 +69,6 @@ export default {
         };
     },
     computed: {
-        number() { return String(this.index + 1).padStart(2, '0') },
         changed() { return this.defChanged || this.cssText != this.example.css },
         dataUrl() { return typeof this.def.data == 'string' ? new URL(this.def.data, document.baseURI).href : null },
         status() {

@@ -33,7 +33,7 @@ Titles of panels above them, warnings of texts which overlap, and an easier star
 
 - A skill for agents, also a plugin of Claude Code: `claude plugin install gen-vis --marketplace petres/gen-vis`.
   The homepage and the README begin with it, a request and its chart.
-- The site is shorter: a homepage of two screens, the ten examples on [a page of their own](https://petres.github.io/gen-vis/examples.html), the comparison with other
+- The site is shorter: a homepage of two screens, three charts in other looks at the top of the [gallery](https://petres.github.io/gen-vis/gallery.html) instead of ten examples, the comparison with other
   libraries in [docs/comparison.md](docs/comparison.md). For agents its texts are in the HTML, and [llms.txt](https://petres.github.io/gen-vis/llms.txt) lists the skill and the docs.
 - An image server ([server/](https://github.com/petres/gen-vis/tree/main/server)): a definition as an SVG, a PNG or a PDF, and `/check`,
   which draws the chart and has the warnings above.

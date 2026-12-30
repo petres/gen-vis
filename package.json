@@ -1,7 +1,7 @@
 {
   "name": "@preschen/gen-vis",
   "version": "6.5.0",
-  "description": "A declarative d3 visualisation library: a JSON definition and a data file describe a chart",
+  "description": "Charts as data, not code: a chart is a JSON file beside its data, checked and drawn with d3 on a web page or as SVG, PNG or PDF",
   "type": "module",
   "main": "dist-lib/esm/gen-vis.js",
   "module": "dist-lib/esm/gen-vis.js",
@@ -88,6 +88,7 @@
     "declarative",
     "json",
     "svg",
+    "canvas",
     "map",
     "choropleth",
     "polar",

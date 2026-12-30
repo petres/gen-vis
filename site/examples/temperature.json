@@ -13,7 +13,7 @@
     "height": 470,
     "coord": "polar",
     "language": "@lang",
-    "globals": {"lang": "de"},
+    "globals": {"lang": "en"},
     "controls": [
         {
             "type": "radio",

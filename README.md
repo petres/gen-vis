@@ -1,10 +1,13 @@
 # gen-vis
 
-Ask your AI agent for a chart of your data. It writes a JSON definition, checks it, draws the chart and looks at
-the result. You get the chart and a small text file that you can change, keep in git and draw again.
+**Charts as data, not code.** A chart is a small JSON file beside its data. Your AI agent writes it, a check finds
+its mistakes, and it is drawn on a web page or as an image.
 
-gen-vis is the declarative d3 library behind it. It draws lines, bars, areas, heatmaps, histograms, polar charts
-and maps, as SVG, PNG or PDF files or live on a web page with legends, hover and controls.
+You can read the file and compare its versions in git, and new data needs no new definition. It can compute, with short
+expressions like `"=@value / 1000"`, but it is not a program.
+
+gen-vis is the d3 library that draws it: lines, bars, areas, scatter plots, heatmaps, histograms, small multiples,
+pies, polar charts and maps, as SVG, PNG or PDF files or live on a web page with legends, hover and controls.
 [Homepage](https://petres.github.io/gen-vis/) · [Gallery](https://petres.github.io/gen-vis/gallery.html) ·
 [Playground](https://petres.github.io/gen-vis/playground.html) · [Docs](https://petres.github.io/gen-vis/guide.html)
 

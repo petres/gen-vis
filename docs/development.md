@@ -34,10 +34,9 @@ are in the cascade layer as in the applications. Its pages:
 | Page | Source | What it has |
 |---|---|---|
 | `index.html` | `App.vue` | the way in by an agent: the command which installs the skill and the request (`agent.js`, the README has both), and the chart of `data/basics/wind-solar-coal.json`, which an agent with only the skill wrote for it; small charts of the gallery (`overview.js`); the use in a page (`example.html`, a test runs it) |
-| `gallery.html` | `Gallery.vue`, `gallery/index.js` | charts of `data/` of real data in sections, the files they need are served from `data/` in dev and copied at the build (`gallery/files.js`) |
+| `gallery.html` | `Gallery.vue`, `gallery/index.js` | charts of `data/` of real data in sections, the files they need are served from `data/` in dev and copied at the build (`gallery/files.js`); first three charts in the look of another page, a definition and its CSS each (`examples/`), their data is in `public/data/` |
 | `playground.html` | `Playground.vue`, `playground/` | an example, any definition by its url, `?def=`, and own files and charts, which stay in IndexedDB of the browser (`store.js`); a definition names an own file by its name, `files.js` gives the chart its url in the browser; `worker.js` reads the data for the viewer and checks the definition with its rows beside the page |
 | `guide.html` | `Guide.vue`, `docs.js`, `guide/steps.js` | "Docs": the list of the documentation, then how a definition becomes a chart and one built step by step |
-| `examples.html` | `Examples.vue`, `examples/` | ten charts, a definition and the CSS of its look each, their data is in `public/data/`, the urls are relative to the page |
 | `standalone.html` | `public/standalone.html` | a page without a bundler with the browser module (copied to `lib/esm/` of the site) and `public/charts/seasons.json` |
 
 The build writes the pages with their texts into the HTML (`prerender.js`: the components as Vue renders them on a server), so
@@ -181,7 +180,7 @@ the same features better. Not part of the gallery: the definitions of
 `sprit-nuts/`, `ecad/`) and the copies of charts of other sites (`energy/`,
 `fti/`).
 
-The entries share one look, so the gallery reads as one set and
+The gallery begins with three charts in other looks (`site/examples/`), to show what CSS alone changes; there are only three, and a chart which shows a feature is an entry. The entries share one look, so the gallery reads as one set and
 a chart shows its finding before its features:
 
 - **One ink and one accent.** A single series is navy (`#1E4F77`), the series
@@ -215,7 +214,7 @@ The famous charts keep what made them famous (the sand and black of Minard,
 the layers of Tufte), the rest of their look is the one of the gallery. The
 numbers of their titles are tested against the data
 (`tests/gallery-numbers.test.js`). The charts of `data/large/` and the
-earthquakes of the home page are drawn by the tests in a browser
+earthquakes at its top are drawn by the tests in a browser
 (`tests/large.test.js`), jsdom has no canvas and would draw tens of thousands of
 elements.
 

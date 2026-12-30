@@ -1,4 +1,4 @@
-// The examples of many rows (data/large/, the members of the House and the one of the home page) in a
+// The examples of many rows (data/large/, the members of the House and the earthquakes of the site) in a
 // browser of the system (see browser.js, skipped without one): drawn on a
 // canvas, not as tens of thousands of elements, with the hover of a point and
 // the radio of the magnitude, whose few points are elements again. jsdom has no canvas
@@ -107,7 +107,7 @@ describe.skipIf(!executable)('the examples of many rows', () => {
         expect(await hover()).toMatch(/^.+, \d{4}\s+Position\s+State\s+(Democrats|Republicans)/);
     }, 60000);
 
-    test('the earthquakes of the home page: the ones of the magnitude chosen, few of them as elements', async () => {
+    test('the earthquakes: the ones of the magnitude chosen, few of them as elements', async () => {
         const chart = await draw('/site/earthquakes.json');
         expect(chart).toMatchObject({ canvases: 1, elements: 1 });
         expect(chart.texts.sort()).toEqual(['2004, magnitude 9.1', '2011, magnitude 9.1']);

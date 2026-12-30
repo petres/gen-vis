@@ -10,8 +10,8 @@ description: >-
 
 # Charts with gen-vis
 
-A chart is a JSON definition: the data, the columns it uses (`dims`) and what is drawn of them (`marks`). A server checks
-and draws it, nothing is installed.
+A chart is data, not code: a JSON definition with the data, the columns it uses (`dims`) and what is drawn of them
+(`marks`). A server checks and draws it, nothing is installed.
 
 ## Where the data may go
 

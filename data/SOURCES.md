@@ -178,7 +178,7 @@ files by `tests/gallery-numbers.test.js`.
 | `stars.parquet` | stars | [HYG database](https://github.com/astronexus/HYG-Database) 4.1 (David Nash), **CC BY-SA 4.0**: a chart of these rows has to name it, a copy of the file stays under the same licence | the 67,047 stars within 250 parsecs with a color index of −0.4 to 2.1: color index, absolute magnitude, distance in parsecs, the proper name if there is one |
 | `vienna-days.parquet` | vienna-days, ridgeline | GeoSphere Austria `klima-v2-1d`, station 105 (Wien Hohe Warte), `tl_mittel`, `tlmax` | all 56,248 days 1872–2025. Days with a mean of 25 °C or more: 3.2 per year in 1961–1990, 19.2 in 2016–2025 |
 
-## The example of many points of the home page
+## The earthquakes at the top of the gallery
 
 `site/public/data/`: `earthquakes.parquet` are the 46,460 earthquakes of magnitude 5 or more of 2000 to 2025 of the
 [ANSS catalog](https://earthquake.usgs.gov/earthquakes/search/) of the U.S. Geological Survey (public domain), the

@@ -16,7 +16,7 @@ const press = async (p, key, code, text) => {
 };
 
 describe.skipIf(!browser)('the menu', () => {
-    test.each(['index', 'gallery', 'guide', 'playground', 'examples'])('of %s has the switch at its right end, the choice is kept', async page => {
+    test.each(['index', 'gallery', 'guide', 'playground'])('of %s has the switch at its right end, the choice is kept', async page => {
         const p = await openSite(`${page}.html`, { width: 1280, height: 900, before });
         try {
             await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });

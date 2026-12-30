@@ -43,7 +43,7 @@ beforeEach(() => {
 
 describe('the examples of the page', () => {
     test('are found', () => {
-        expect(examples.length).toBeGreaterThanOrEqual(5);
+        expect(examples.length).toBe(4);
     });
 
     test.each(examples)('%s is valid and drawn', async (file, def) => {

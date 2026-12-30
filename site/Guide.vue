@@ -41,8 +41,9 @@
                 </p>
                 <p>
                     That has its price. A definition is longer than the one of a library which decides more for
-                    you, there are a few kinds of marks which are combined rather than many chart types, it draws
-                    SVG (many points or cells on a canvas), no WebGL, and a new major version changes
+                    you. There are a few kinds of marks which are combined: they cover most of the charts in use, not every
+                    special one (sankey diagrams and treemaps are not there yet, no 3D). It draws SVG and many points, bars or cells
+                    on a canvas, no WebGL (<a :href="`${docs}/usage.md#many-marks`">how many</a>). A new major version changes
                     definitions when a better way turns up (2.0 to 6.0 did: 6 still reads the definitions of 5,
                     <code>gen-vis migrate</code> rewrites them, older ones are not read). There is one author, no company and no promise of support.
                 </p>

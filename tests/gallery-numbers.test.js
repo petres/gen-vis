@@ -1,5 +1,5 @@
 // The numbers in the titles, subtitles and labels of the gallery's famous
-// charts, its large ones and the earthquakes of the home page are the ones of
+// charts, its large ones and the earthquakes of the site are the ones of
 // their data files, so a title does not outlive a change of its data.
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

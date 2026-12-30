@@ -1,11 +1,13 @@
 # gen-vis and other libraries
 
-gen-vis is small: a few kinds of marks which are combined in layers and facets, in SVG, many points, bars or cells
-on a canvas. It fits charts of a page or a dashboard which are files, with their controls, the data as it is and a
-Vue application or none.
+In gen-vis a chart is data, not code: a JSON file beside its data. It has a few kinds of marks which are combined in
+layers, facets and panels. They cover most of the charts in use: lines, bars, areas, scatter plots, heatmaps,
+histograms, small multiples, pies, polar charts and maps. It is still growing and does not have every special chart:
+sankey diagrams and treemaps are not there yet, and it draws no 3D.
 
-One of the libraries beside it is the better choice for many kinds of charts (e.g. sankey, treemaps, 3D), very large
-data (hundreds of thousands of points, WebGL), the statistics of a grammar of graphics or a large community.
+One of the libraries beside it is the better choice for the charts it does not have, for data of several hundred
+thousand points in a chart (WebGL, see [how many marks](usage.md#many-marks)), for the statistics of a grammar of
+graphics or for a large community.
 
 | | gen-vis | [Vega-Lite](https://vega.github.io/vega-lite/) | [ECharts](https://echarts.apache.org/) | [Plotly.js](https://plotly.com/javascript/) | [Highcharts](https://www.highcharts.com/) | [Chart.js](https://www.chartjs.org/) | [Observable Plot](https://observablehq.com/plot/) |
 |---|---|---|---|---|---|---|---|

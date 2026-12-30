@@ -21,6 +21,10 @@
                         <strong>Where the data goes:</strong> the agent draws on a public <a :href="`${repo}/tree/${branch}/server`">image server</a>,
                         only with data that may be public. All other charts it draws on your computer, with Node 22 and Chromium, Chrome or Edge.
                     </p>
+                    <p>
+                        <strong>Why a file:</strong> you can read it, compare its versions in git and check it before it is drawn, and new data needs no
+                        new definition. It can compute, with short expressions like <code>"=@value / 1000"</code>, but it is not a program.
+                    </p>
                 </div>
                 <figure>
                     <div class="card"><GenVis :def-file="defFile" download svg csv/></div>
@@ -33,7 +37,7 @@
 
             <section id="charts">
                 <h2>What it draws</h2>
-                <p>Each links to its definition in the <a href="gallery.html">gallery</a>. There are also <a href="examples.html">ten examples</a> in the looks of other pages.</p>
+                <p>Each links to its definition in the <a href="gallery.html">gallery</a>. Its first three have <a href="gallery.html#section-looks">other looks</a>, by CSS.</p>
                 <div class="overview">
                     <a v-for="c in overview" :key="c.id" class="card" :href="`gallery.html#${c.id}`">
                         <GenVis :def="c.def" :def-file="c.defFile" lazy inert/>
@@ -85,8 +89,11 @@ export default {
     // the addresses of the parts which were here before
     mounted() {
         const docs = this.docs;
+        /** @type {Record<string, string>} */
         const moved = { vue: `${docs}/usage.md#vue-component`, standalone: `${docs}/usage.md#browser-module`, export: `${docs}/usage.md#static-export`, comparison: `${docs}/comparison.md` };
-        ['examples', 'line', 'many', 'bars', 'area', 'polar', 'map', 'ranking', 'jitter', 'grid', 'balance'].forEach(id => moved[id] = `examples.html#${id}`);
+        // (the ten examples: three are the first ones of the gallery, for the others the entry which shows the same)
+        const entries = { examples: 'section-looks', line: 'fuel-prices', polar: 'temperature', many: 'earthquakes', bars: 'regimes', area: 'area', map: 'europe', ranking: 'growth', jitter: 'histogram', grid: 'grid', balance: 'deaths' };
+        Object.entries(entries).forEach(([id, entry]) => moved[id] = `gallery.html#${entry}`);
         const follow = () => {
             const url = moved[location.hash.slice(1)];
             if (url)

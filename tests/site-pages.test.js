@@ -8,7 +8,7 @@ import { about, headline, install, request, skillUrl } from '../site/agent.js';
 import { agentDocs } from '../site/docs.js';
 
 const dist = path.join(root, 'dist-site');
-const pages = ['index', 'gallery', 'playground', 'guide', 'examples'];
+const pages = ['index', 'gallery', 'playground', 'guide'];
 const read = file => readFileSync(path.join(dist, file), 'utf8');
 const plain = html => html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, '').replace(/<!--.*?-->/g, '').replace(/<[^>]*>/g, ' ')
     .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&').replace(/\s+/g, ' ');
@@ -96,7 +96,7 @@ describe.skipIf(!browser)('in the browser', () => {
     test('the old addresses of the examples and of the parts for developers', async () => {
         const p = await openSite('index.html#polar', { width: 1280, height: 800 });
         try {
-            await until(p, () => location.pathname == '/examples.html' && location.hash == '#polar' && !!document.getElementById('polar'));
+            await until(p, () => location.pathname == '/gallery.html' && location.hash == '#temperature' && !!document.getElementById('temperature'));
             await p.open('index.html#agent');
             await drawn(p);
             expect(await p.run(() => location.pathname)).toBe('/index.html');

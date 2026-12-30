@@ -114,7 +114,6 @@ export default defineConfig({
         chunkSizeWarningLimit: 1200,
         rollupOptions: {
             input: {
-                examples: fileURLToPath(new URL('examples.html', import.meta.url)),
                 index: fileURLToPath(new URL('index.html', import.meta.url)),
                 guide: fileURLToPath(new URL('guide.html', import.meta.url)),
                 gallery: fileURLToPath(new URL('gallery.html', import.meta.url)),

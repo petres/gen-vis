@@ -7,7 +7,7 @@ import vue from '@vitejs/plugin-vue';
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 
-const pages = { 'index.html': 'App', 'examples.html': 'Examples', 'gallery.html': 'Gallery', 'guide.html': 'Guide', 'playground.html': 'Playground' };
+const pages = { 'index.html': 'App', 'gallery.html': 'Gallery', 'guide.html': 'Guide', 'playground.html': 'Playground' };
 const empty = '<div id="app"></div>';
 
 /** The plugin of the build, `config` is the root, the aliases and the constants of it. */

@@ -23,7 +23,7 @@ export const peopleDocs = (docs, repo) => [
     ['Usage', `${docs}/usage.md`, 'charts in a page: script, Vue, events, styles, images, the command line'],
     ['Recipes', `${docs}/recipes.md`, 'definitions of common charts to copy'],
     ['Reference', `${docs}/reference.md`, 'every key in tables'],
-    ['Examples', 'examples.html', 'ten charts, each in the look of another page, with their CSS'],
+    ['Gallery', 'gallery.html', 'about 70 charts with their definitions to edit, the first three with the CSS of another look'],
     ['Comparison', `${docs}/comparison.md`, 'gen-vis beside Vega-Lite, ECharts, Plotly and others'],
     ['Changelog', `${repo}/blob/main/CHANGELOG.md`, 'changes by version; from 5 to 6 with gen-vis migrate'],
 ];

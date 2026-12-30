@@ -6,7 +6,7 @@
     {
       "name": "gen-vis",
       "source": "./skills/gen-vis-charts",
-      "description": "Charts of your data: the agent writes a JSON definition, checks it, draws it and looks at the result",
+      "description": "Charts as data, not code: the agent writes a chart as a small JSON file beside its data, checks it, draws it and looks at the result",
       "homepage": "https://petres.github.io/gen-vis/",
       "repository": "https://github.com/petres/gen-vis",
       "license": "MIT"
