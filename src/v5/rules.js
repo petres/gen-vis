@@ -16,6 +16,7 @@ import { coordOf, kindOf } from '@/marks/names';
 import { isPixelName } from '@/utils/channels';
 import { namesOf, possible, resolve } from '@/utils/resolve';
 import { mergeAll } from '@/utils/def';
+import { facetBy, rowHeadersOf } from '@/utils/normalize';
 import { anyKeys, isAttribute, keysOf } from '@/marks/descriptors';
 import { channelKeys, markOptions, ownKeys } from '@/marks/keys';
 
@@ -746,8 +747,9 @@ const chainLegends = parts => legendDims(mergeAll(parts)).map(dim => ({
 }));
 
 // the defaults of 5 which 6 changed besides the legend: the locale (de, 6:
-// en) and the listed categories (all of them, 6: the other values of the
-// data follow them)
+// en), the listed categories (all of them, 6: the other values of the
+// data follow them) and the titles of the rows of a single column (right of
+// them, 6.5: above them)
 export { chainLocale, withLocale5 };
 
 /**
@@ -765,6 +767,49 @@ const withLocale5 = def => defaultLocale5(def) ? { ...def, locale: 'de' } : def;
 // whether the chain of a chart of 5 (its definitions as the ones of 6,
 // root-most first) has the locale of 5 by default, see defaultLocale5
 const chainLocale = parts => defaultLocale5(mergeAll(parts));
+
+export { chainRowHeaders, rowHeadersRight, withRowHeaders5 };
+
+/**
+ * Whether the merged definition of a chart of 5 has titles of rows (of
+ * panels, names of facets with rows) which 6 writes above them by default,
+ * the ones of a single column (see rowHeadersOf), 5 right of them. `gen-vis
+ * migrate` writes "facets": { "rowHeaders": "right" } into the root-most
+ * file of its chain which has the panels or the facets.
+ */
+const defaultRowHeaders5 = def => {
+    if (!isObject(def) || !(def.facets == null || isObject(def.facets)) || def.facets?.rowHeaders != null)
+        return false;
+    try {
+        const { facets } = translated(resolve(def, namesOf(def))).def;
+        const { rows, panels } = facetBy(facets);
+        return Boolean(rows || panels?.some(p => p.title && !p.inset)) && rowHeadersOf(facets).side == 'top';
+    } catch {
+        // a definition the engine does not read, e.g. a part
+        return false;
+    }
+};
+
+// a definition with the titles of its rows right of them
+const rowHeadersRight = def => {
+    const facets = { ...def.facets, rowHeaders: 'right' };
+    // (before the panels, as the files of gen-vis write it)
+    return Object.hasOwn(def, 'facets') || !Object.hasOwn(def, 'panels') ? { ...def, facets }
+        : Object.fromEntries(Object.entries(def).flatMap(([k, v]) => k == 'panels' ? [['facets', facets], [k, v]] : [[k, v]]));
+};
+
+// the merged definition of a chart of 5 with the titles of its rows where 5
+// wrote them (see defaultRowHeaders5)
+const withRowHeaders5 = def => defaultRowHeaders5(def) ? rowHeadersRight(def) : def;
+
+/**
+ * The titles of the rows of a chart of 5 (its definitions as the ones of 6,
+ * root-most first), see defaultRowHeaders5: the indexes of the definitions
+ * with panels or facets, [] if 6 writes them as 5; rowHeadersRight is a
+ * definition with them right of the rows.
+ */
+const chainRowHeaders = parts => defaultRowHeaders5(mergeAll(parts))
+    ? parts.map((p, i) => isObject(p) && (p.panels !== undefined || isObject(p.facets)) ? i : -1).filter(i => i >= 0) : [];
 
 // the categories of the data of a dim, `fromData`: true (ascending) is
 // "ascending" in 6, which reads true as nothing else; the closed list of 5

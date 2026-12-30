@@ -38,3 +38,7 @@ export declare function chainLegends(parts: Record<string, unknown>[]): { dim: s
 export declare function chainLocale(parts: Record<string, unknown>[]): boolean;
 /** The dims of a chart of 5 whose listed `categories` were all of them (5: without `fromData`; 6: the other values of the data follow them): of the definitions of its chain as the ones of 6 (of migrateDef), root-most first, the dims and the indexes of the definitions which list categories of the dim; `"fromData": false` in one of them keeps the chart of 5. */
 export declare function chainCategories(parts: Record<string, unknown>[]): { dim: string, parts: number[] }[];
+/** The titles of the rows of a chart of 5 (of panels in one column, of facets with `rows` only), which 5 wrote right of them and 6 writes above them by default: of the definitions of its chain as the ones of 6 (of migrateDef), root-most first, the indexes of the ones with panels or facets, [] if nothing changes; `"facets": { "rowHeaders": "right" }` in one of them (see rowHeadersRight) keeps the chart of 5. */
+export declare function chainRowHeaders(parts: Record<string, unknown>[]): number[];
+/** The definition `def` with `"facets": { "rowHeaders": "right" }`, a new object. */
+export declare function rowHeadersRight(def: Record<string, unknown>): Record<string, unknown>;

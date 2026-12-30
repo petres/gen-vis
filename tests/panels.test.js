@@ -6,6 +6,7 @@ import { loadColors } from '@/utils/d3';
 import { createStore } from '@/store';
 import { layout } from '@/layout';
 import { translate } from '@/utils/language';
+import { rowHeadersOf } from '@/utils/normalize';
 import { validateDef } from '@/utils/validate';
 import { errors, useDom, mount, mountVis, pointer, nextTick, resize, until } from './dom.js';
 
@@ -118,19 +119,21 @@ describe('the layout of panels', () => {
         const axes = svg => [...svg.querySelectorAll('g.vis-axis')].map(g => g.getAttribute('class').match(/vis-axis-(left|bottom)/)?.[1]);
         expect(axes(top).sort()).toEqual(['bottom', 'left']);
         expect(axes(bottom).sort()).toEqual(['bottom', 'left']);
-        // the titles of the rows, right of them
+        // the titles of the rows, above them
         expect([...el.querySelectorAll('.vis-facet-row-title')].map(t => t.textContent)).toEqual(['Preis', 'Volumen']);
     });
 
-    test('the titles above the panels with "rowHeaders": "top": a line before each row, no width', async () => {
+    test('the titles are above the panels, a line before each row without width, "rowHeaders": "right" right of them', async () => {
         const at = async rowHeaders => {
-            const el = await mount({ def: { ...pricesAndVolumes({ width: 400 }), facets: { rowHeaders } }, data: wide });
+            const el = await mount({ def: { ...pricesAndVolumes({ width: 400 }), ...(rowHeaders ? { facets: { rowHeaders } } : {}) }, data: wide });
             return { el, order: [...el.querySelectorAll('.vis-facet-row, .vis-facet-row-title-top')].map(n => n.classList.contains('vis-facet-row') ? 'row' : n.textContent),
                 widths: [...el.querySelectorAll('.vis-facet svg.vis-svg')].map(s => s.getAttribute('width')) };
         };
-        const top = await at('top'), right = await at('right');
+        const top = await at(), right = await at('right');
+        expect((await at('top')).order).toEqual(top.order);
         expect(top.order).toEqual(['Preis', 'row', 'Volumen', 'row']);
         expect(right.order).toEqual(['row', 'row']);
+        expect(right.el.querySelectorAll('svg.vis-facet-row-title')).toHaveLength(2);
         expect(top.el.querySelector('svg.vis-facet-row-title')).toBeNull();
         // it begins at the plot area
         expect(top.el.querySelector('.vis-facet-row-title-top').style.marginLeft).toMatch(/^\d+px$/);
@@ -141,6 +144,11 @@ describe('the layout of panels', () => {
         const el = await mount({ def: { ...columns, facets: { rowHeaders: 'top' } }, data: wide });
         expect([...el.querySelectorAll('.vis-facet-title, .vis-facet-row-title')].map(t => t.textContent)).toEqual(['Preis', 'Volumen']);
         expect(validateDef({ ...pricesAndVolumes(), facets: { rowHeaders: 'top' } })).toEqual([]);
+        // the default: above a single column, right of several ones
+        expect([undefined, {}, { by: { rows: 'c' } }, { panels: [{}, { row: 1 }] }].map(f => rowHeadersOf(f).side)).toEqual(['top', 'top', 'top', 'top']);
+        expect([{ by: { rows: 'c', cols: 'd' } }, { by: { cols: 'd' }, panels: [{}, {}] }, { panels: [{}, { col: 1 }] }, { rowHeaders: 'right' }, { rowHeaders: { vertical: false } }]
+            .map(f => rowHeadersOf(f).side)).toEqual(['right', 'right', 'right', 'right', 'right']);
+        expect(rowHeadersOf({ by: { rows: 'c', cols: 'd' }, rowHeaders: 'top' })).toEqual({ side: 'top', vertical: false });
         expect(validateDef({ ...pricesAndVolumes(), facets: { rowHeaders: 'above' } })).toEqual([expect.stringContaining("'top' (above the rows)")]);
     });
 

@@ -189,6 +189,19 @@ describe('gen-vis migrate', () => {
         expect(JSON.parse(read('l/own.json')).locale).toBe('en');
     });
 
+    test('the titles of the panels of 5 are right of them: "rowHeaders": "right" in the root-most file with the panels', async () => {
+        const panels = '"panels": [{ "title": "A", "marks": { "type": "line" } }, { "title": "B", "marks": { "type": "bar" } }]';
+        file('h/_base.json', `{ "$schema": "${schema5}", "locale": "de", "dims": { "x": "year", "y": "value" } }\n`);
+        file('h/panels.json', `{ "parent": "_base.json", ${panels} }\n`);
+        file('h/child.json', '{ "parent": "panels.json", "title": "Child" }\n');
+        const r = await run(['migrate', '--write', path.join(dir, 'h')]);
+        expect(r.stdout.split('\n').filter(l => l.includes('facets.rowHeaders'))).toEqual([
+            `${path.join(dir, 'h/panels.json')}: facets.rowHeaders: the titles of the rows are above them by default in gen-vis 6, "right" keeps the chart child.json of 5`]);
+        expect(read('h/panels.json')).toBe(`{ "parent": "_base.json", "facets": { "rowHeaders": "right" }, ${panels} }\n`);
+        expect(read('h/child.json')).toBe('{ "parent": "panels.json", "title": "Child" }\n');
+        expect((await run(['migrate', '--check', path.join(dir, 'h')])).code).toBe(0);
+    });
+
     test('the listed categories of 5 are all of them: "fromData": false in the root-most file which lists them, true is "ascending"', async () => {
         file('c/_base.json', `{ "$schema": "${schema5}", "dims": { "x": "year", "y": "value", "land": { "column": "land", "categories": { "W": "#123" } } } }\n`);
         file('c/closed.json', '{ "parent": "_base.json", "locale": "de", "marks": { "type": "line", "by": "land" } }\n');

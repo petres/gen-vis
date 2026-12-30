@@ -39,6 +39,7 @@ npx gen-vis migrate data/ --check      # exit code 1 if a file would change (CI)
 | a dim which colors a mark has no legend without `legend` | it has one by default; `"legend": false` none (below) |
 | without `locale` and `language`: numbers, dates and the texts of the buttons in German (`1.234,5`) | in English (`1,234.5`); `"locale": "de"` German (below) |
 | listed `categories` are all of them, `fromData` adds the others | the other values of the data follow them; `"fromData": false` only the listed ones (below) |
+| the titles of panels below each other vertical at their right | above them; `"facets": { "rowHeaders": "right" }` at the right (below) |
 | `"fromData": true` (the others ascending) | `"fromData": "ascending"` |
 | `"scale": { "domain": [0, 100], "pad": 0.1 }` of a dim, also `zero`, `nice`, `include`, `reverse` | `"domain": [0, 100], "pad": 0.1` of the dim (the scale keeps `type`, `range`, `padding`, `orientation`, `of`, ...) |
 | `"scale": { "order": { "by": "x", "descending": true } }` | `"order": { "by": "x", "descending": true }` of the dim (also `"ascending"`, `"descending"`, `"rows"`, a list of keys, as before) |
@@ -257,6 +258,17 @@ scheme; `"fromData": false` closes the list.
   column (a typo shows up as an empty entry of the legend and the value
   as a category of its own), of a closed list also of the values of no
   category.
+
+### The titles of panels below each other
+
+Since 6.5 the titles of panels in one column (and the names of facets with
+`rows` only) are above the panels; 5 wrote them vertically at the right.
+Panels and facets in several columns have them at the right in both.
+
+- A chart whose file is of 5 keeps them at the right in the browser.
+- `gen-vis migrate` writes `"facets": { "rowHeaders": "right" }` into the
+  root-most file of the chain which has the panels or the facets and is
+  migrated. Delete it for the new default.
 
 ## `gen-vis migrate`
 

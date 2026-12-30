@@ -2426,7 +2426,7 @@ describe('grids of facets', () => {
         const { validateDef } = await import('@/utils/validate');
         expect(validateDef(def)).toEqual([]);
         expect(validateDef({ ...def, facets: { ...def.facets, rowHeaders: { side: 'bottom' } } })).toEqual(
-            [`facets.rowHeaders: expected 'left' (horizontal), 'right' (vertical, the default), 'top' (above the rows) or { "side": "left", "vertical": true }`]);
+            [`facets.rowHeaders: expected 'left' (horizontal), 'right' (vertical), 'top' (above the rows) or { "side": "left", "vertical": true }`]);
         expect(errors).toEqual([]);
     });
 

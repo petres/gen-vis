@@ -1,7 +1,7 @@
 // the rules of the definitions of gen-vis 5 as the ones of 6 (src/v5/rules.js),
 // one by one, of parts too, and of the corpus of 5 (tests/v5/)
 import { describe, test, expect } from 'vitest';
-import { migrate, oldNames, legendDims, withoutLegends, schemaVersion, chainLocale, withLocale5, chainCategories, withClosedCategories } from '@/v5/rules';
+import { migrate, oldNames, legendDims, withoutLegends, schemaVersion, chainLocale, withLocale5, chainCategories, withClosedCategories, chainRowHeaders, withRowHeaders5 } from '@/v5/rules';
 import { formatExpression, isExpressionText, parseExpression } from '@/utils/expr-parse';
 import { evaluate, formatter } from '@/utils/expr';
 import { definitions } from '@/dev/definitions.js';
@@ -282,6 +282,25 @@ describe('the locale by default (5: de, 6: en)', () => {
         expect(withLocale5({ marks: [] })).toEqual({ marks: [], locale: 'de' });
         const own = { locale: { base: 'en' } };
         expect(withLocale5(own)).toBe(own);
+    });
+});
+
+describe('the titles of the rows of a single column (5: right of them, 6: above them)', () => {
+    const marks = { type: 'line' };
+    const panels = [{ title: 'A', marks }, { title: 'B', marks }];
+    test('of panels and of facets with rows, before the panels', () => {
+        const out = withRowHeaders5({ data: 'a.csv', panels });
+        expect(out).toEqual({ data: 'a.csv', facets: { rowHeaders: 'right' }, panels });
+        expect(Object.keys(out)).toEqual(['data', 'facets', 'panels']);
+        expect(withRowHeaders5({ facets: { by: { rows: 'land' } }, marks }).facets).toEqual({ by: { rows: 'land' }, rowHeaders: 'right' });
+    });
+    test('not of several columns, of panels without titles, of ones it says itself, of a chart without rows', () => {
+        [{ facets: { by: { rows: 'land', cols: 'kind' } }, marks }, { panels: [panels[0], { ...panels[1], col: 1 }] }, { facets: 'land', panels }, { panels: [{ marks }, { marks }] },
+            { facets: { rowHeaders: 'left' }, panels }, { facets: 'land', marks }, { marks }].forEach(def => expect(withRowHeaders5(def)).toBe(def));
+    });
+    test('the parts with panels or facets', () => {
+        expect(chainRowHeaders([{ dims: {} }, { panels }, { facets: { gap: 4 } }])).toEqual([1, 2]);
+        expect(chainRowHeaders([{ panels }, { facets: { rowHeaders: 'top' } }])).toEqual([]);
     });
 });
 

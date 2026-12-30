@@ -42,7 +42,7 @@ const dependent = {
         orientation: 'by the dims', order: 'x; y of a categorical y', layer: 'between', facet: 'all', fit: 'true (texts of place in)', object: 'of the geometry',
     },
     hover: { columns: 'the dims of the marks', side: 'with more space', title: '{title}' },
-    facets: { cols: '1; with minWidth as many as fit' },
+    facets: { cols: '1; with minWidth as many as fit', rowHeaders: '"top" of one column, "right" of several' },
     geo: { object: 'the first one', projection: 'mercator' },
     control: { id: 'the global' },
     controlValue: { name: 'the value', id: 'the value' },

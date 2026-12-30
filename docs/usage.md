@@ -1422,8 +1422,10 @@ the changes and what it does not decide, each `{ path, message }`;
 get a legend in 6 and not in 5, with the parts which declare them (the
 CLI writes `"legend": false` into the first of them), likewise
 `chainCategories(parts)` the dims whose listed `categories` were all of them
-in 5 (`"fromData": false`), and `chainLocale(parts)` whether the chart had the
-locale of 5 by default (`"locale": "de"`). See
+in 5 (`"fromData": false`), `chainRowHeaders(parts)` the parts with panels or
+facets if their titles were at the right (`rowHeadersRight(def)` writes it),
+and `chainLocale(parts)` whether the chart had the locale of 5 by default
+(`"locale": "de"`). See
 [migration-6.md](migration-6.md).
 
 The steps of the load are exported as well, each JSON to JSON:

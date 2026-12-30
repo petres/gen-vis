@@ -291,15 +291,19 @@ const facetBy = facets => {
 
 /**
  * The side and the direction of the headers of the rows of a grid of
- * facets (`facets.rowHeaders`): "right" (vertical, the default), "left"
- * (horizontal) or { "side", "vertical" } (by default vertical at the right,
- * horizontal at the left), e.g. vertical at the left as a title of an axis;
- * "top" is a line above the row, horizontal.
+ * facets (`facets.rowHeaders`): "right" (vertical), "left" (horizontal) or
+ * { "side", "vertical" } (by default vertical at the right, horizontal at
+ * the left), e.g. vertical at the left as a title of an axis; "top" is a
+ * line above the row, horizontal. By default "top" of a single column (panels
+ * below each other, facets with rows only), "right" of several ones, where
+ * a title above the row would read as the one of its first column.
  */
 const rowHeadersOf = facets => {
     const given = facets?.rowHeaders;
-    const named = isObject(given) ? given.side : given;
-    const side = ['left', 'top'].includes(named) ? named : 'right';
+    const { cols, panels } = isObject(facets) ? facetBy(facets) : {};
+    const single = !cols && !panels?.some(p => p?.col > 0);
+    const named = isObject(given) ? given.side ?? 'right' : given;
+    const side = ['left', 'right', 'top'].includes(named) ? named : single ? 'top' : 'right';
     const vertical = side == 'top' ? false : isObject(given) && typeof given.vertical == 'boolean' ? given.vertical : side == 'right';
     return { side, vertical };
 };

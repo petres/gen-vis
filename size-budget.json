@@ -15,7 +15,7 @@
         "inside": 5.1,
         "canvas": 4.8,
         "more": 4.8,
-        "v5": 8.2,
+        "v5": 8.4,
         "export": 3,
         "panels": 3.0,
         "zoom": 2.4,
@@ -25,7 +25,7 @@
         "raster": 1.5,
         "table": 1,
         "locale-intl": 0.9,
-        "check.js": 0.4,
+        "check.js": 0.5,
         "vue.js": 0.2,
         "vue-adapter.js": 1.2
     },

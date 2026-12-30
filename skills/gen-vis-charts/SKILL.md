@@ -254,7 +254,6 @@ category a line in the legend instead of a box (an expression does not; `"symbol
     "volume": {"column": "volume", "format": ",.0f", "grid": true, "ticks": 4},
     "country": {"column": "country", "categories": {"AT": {"name": "Austria", "color": "#C3423F"}, "DE": {"name": "Germany", "color": "#1E4F77"}}}
   },
-  "facets": {"rowHeaders": "top"},
   "panels": [
     {"title": "Price, EUR per MWh", "marks": {"type": "line", "by": "country", "y": "price", "stroke-width": 2}},
     {"title": "Solar power, TWh", "marks": {"type": "bar", "by": "country", "y": "volume", "stack": true}}
@@ -262,7 +261,7 @@ category a line in the legend instead of a box (an expression does not; `"symbol
 }
 ```
 
-`"rowHeaders": "top"` puts the titles above the panels, without it they are at the right, vertical, and have to be short.
+The titles are above the panels; gen-vis up to 6.4 writes them at the right, vertical, so keep them short there.
 
 ### Two measures of the same countries in panels
 

@@ -2884,13 +2884,14 @@ two dims, the ones with rows; a combination without rows is an empty box
 of the size of a facet (`.vis-facet-empty`, without axes). The names of the
 columns are the titles above the first row (`.vis-facet-title
 .vis-facet-col-title`), the names of the rows are the headers beside them
-(`.vis-facet-row-title`): `"rowHeaders": "right"` (the default) vertical
+(`.vis-facet-row-title`): `"rowHeaders": "right"` (the default of several columns) vertical
 right of the last column (an svg, also in the export, downwards), `"left"`
 horizontal left of the first column, in a column of the width of the
 longest one (at most 40% of the width, the facets have the rest), or the
 side and the direction, `{"side": "left", "vertical": true}` (upwards, as a
 title of an axis) or `{"side": "right", "vertical": false}`, or `"top"`, a line above
-each row which takes no width; the classes
+each row which takes no width, the default of a grid of one column (rows without `cols`, panels below each other; of several
+columns it would read as the title of the first one); the classes
 `vis-facet-row-title-left`, `-right` or `-top` and `-vertical` or `-horizontal`.
 All have the `title.props` of the facets, of the props of the category of
 the column or the row. `scales` of a grid is also an object of the dims and
@@ -2934,10 +2935,9 @@ only. Bars of periods need no start and end: `"interval": "month"` of `x`, also 
 
 The keys of a panel: `marks` (a mark or a list, drawn in this panel only),
 `id` (`panel-<index>` by default, the
-key of the panel in `@facet:row`), `title` (the header of the row, right of
-it and vertical as the rows of a grid of facets, so a long one needs `"facets": {
-"rowHeaders": "top" }`, above the panel; of panels in
-columns always above it; none by default), `row` and `col` (its
+key of the panel in `@facet:row`), `title` (above the panel, none by default; with columns of facets it is the
+header of the row, right of it and vertical, so it has to be short; `"facets": { "rowHeaders": "right" }`
+puts it there without them, too), `row` and `col` (its
 cell, below), `height` (a weight, 1 by default: the plot height, `height`
 of the chart, is split by the weights, less the margins of every panel),
 `width` (a weight of the width of panels in columns, 1 by default) and

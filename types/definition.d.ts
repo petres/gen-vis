@@ -1982,7 +1982,7 @@ export interface Panel {
      */
     id?: string;
     /**
-     * The title of the panel, above it of panels in columns and of maps, else the header of its row, right of it (`"facets": { "rowHeaders": "top" }`: above it), a template of the globals; none by default.
+     * The title of the panel, above it of panels in columns and of maps, else the header of its row: above it too of panels in one column, right of the row of ones with columns of facets (see `rowHeaders` of the facets), a template of the globals; none by default.
      */
     title?: string | InLanguages;
     /**
@@ -2090,13 +2090,13 @@ export interface Facets {
      */
     minWidth?: number | `=${string}` | `@${string}`;
     /**
-     * The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { "side": "left", "vertical": true }, e.g. as a title of an axis; "top" is a line above each row, e.g. the titles of panels below each other.
+     * The headers of the rows of a grid, e.g. the titles of panels below each other: "top" is a line above each row, the default of a single column; "right" vertical right of them, the default of several columns; "left" horizontal, in a column of the width of the longest one; or { "side": "left", "vertical": true }, e.g. as a title of an axis.
      */
     rowHeaders?:
         | (`=${string}` | `@${string}` | ('left' | 'right' | 'top'))
         | {
               /**
-               * Left or right of the rows, or above them (top).
+               * Left or right of the rows (right by default), or above them (top).
                */
               side?: 'left' | 'right' | 'top';
               /**

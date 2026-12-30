@@ -65,7 +65,7 @@ export const filesOf = inputs => {
  * a definition of 5 also without `$schema`.
  */
 export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) => {
-    const { migrateDef, chainLegends, chainLocale, chainCategories } = await import(checkModule);
+    const { migrateDef, chainLegends, chainLocale, chainCategories, chainRowHeaders, rowHeadersRight } = await import(checkModule);
     const given = filesOf(inputs);
     const errors = [];
     // the files read, of the inputs and the parents of their definitions
@@ -260,6 +260,23 @@ export const migrateFiles = async (inputs, { root = null, stdin = null } = {}) =
             target.def.dims[dim] = { ...d, fromData: false };
             target.changes.push({ path: `dims.${dim}.fromData`, message: `the other values of the data follow the listed categories in gen-vis 6, "fromData": false keeps the chart${part == chart ? '' : ` ${path.relative(path.dirname(part.file), chart.file)}`} of 5` });
         });
+    });
+    // the titles of the rows of a single column, right of them in 5 (6: above
+    // them): "rowHeaders": "right" into the root-most file of the chain with
+    // the panels or the facets which is migrated
+    charts5.forEach(chart => {
+        const parts = chainOf(chart);
+        const at = chainRowHeaders(parts.map(p => migratedOf(p).def));
+        if (!at.length)
+            return;
+        const part = at.map(i => parts[i]).find(p => targets.includes(p));
+        if (!part) {
+            migratedOf(chart).notes.push({ path: 'facets.rowHeaders', message: `the titles of the rows are above them by default in gen-vis 6, the file with the panels or facets is not migrated: "rowHeaders": "right" keeps the chart of 5` });
+            return;
+        }
+        const target = migratedOf(part);
+        target.def = rowHeadersRight(target.def);
+        target.changes.push({ path: 'facets.rowHeaders', message: `the titles of the rows are above them by default in gen-vis 6, "right" keeps the chart${part == chart ? '' : ` ${path.relative(path.dirname(part.file), chart.file)}`} of 5` });
     });
     const results = targets.map(r => {
         const m = migratedOf(r);

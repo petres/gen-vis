@@ -24,5 +24,6 @@ import { resolve as resolveWith, namesOf } from '@/utils/resolve';
 export const resolve = (def, names = namesOf(def)) => resolveWith(def, names);
 // the definitions of gen-vis 5 as the ones of 6 (the rules of `gen-vis
 // migrate`, see docs/migration-6.md), of a definition and of the defaults of
-// 5 of the chain of a chart: the legends, the locale, the listed categories
-export { migrate as migrateDef, chainLegends, chainLocale, chainCategories } from '@/v5/rules.js';
+// 5 of the chain of a chart: the legends, the locale, the listed categories,
+// the titles of the rows
+export { migrate as migrateDef, chainLegends, chainLocale, chainCategories, chainRowHeaders, rowHeadersRight } from '@/v5/rules.js';

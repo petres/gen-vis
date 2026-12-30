@@ -1357,7 +1357,7 @@ const checkFacets = ({ def, dims, names, warn, refuse }) => {
     const headers = def.facets.rowHeaders;
     if (headers !== undefined && !['left', 'right', 'top'].includes(headers) && !(isObject(headers)
         && (headers.side === undefined || ['left', 'right', 'top'].includes(headers.side)) && (headers.vertical === undefined || typeof headers.vertical == 'boolean')))
-        warn('facets.rowHeaders', `expected 'left' (horizontal), 'right' (vertical, the default), 'top' (above the rows) or { "side": "left", "vertical": true }`);
+        warn('facets.rowHeaders', `expected 'left' (horizontal), 'right' (vertical), 'top' (above the rows) or { "side": "left", "vertical": true }`);
     const scales = def.facets.scales;
     if (Array.isArray(scales))
         scales.filter(n => !Object.hasOwn(dims, n)).forEach(n =>

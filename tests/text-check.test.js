@@ -1,5 +1,5 @@
 // the texts of a drawn chart which overlap or are cut (src/utils/text-check.js),
-// in a browser, and the titles of panels above them ("rowHeaders": "top")
+// in a browser, and the titles of panels above them
 import { describe, test, expect, beforeAll, afterAll, vi } from 'vitest';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,10 +35,11 @@ describe.skipIf(!browser)('the texts of a chart', () => {
     const short = list => list.map(({ id, path, texts, count }) => [id, path, texts, count]);
 
     test('long titles of panels at the right run into each other, above them they do not', async () => {
-        const [found] = await findings(panels({}), 900);
+        const [found] = await findings(panels({ facets: { rowHeaders: 'right' } }), 900);
         expect(found).toMatchObject({ id: 'textOverlap', severity: 'warning', path: 'facets.rowHeaders', texts: ['Generated, thousand', 'Prompt, computed, thousand'], count: 2 });
         expect(found.message).toContain('"rowHeaders": "top"');
-        expect(await findings(panels({ facets: { rowHeaders: 'top' } }), 900)).toEqual([]);
+        // (the default)
+        expect(await findings(panels({}), 900)).toEqual([]);
         expect(await findings(panels({ facets: { rowHeaders: { side: 'top' } } }), 400)).toEqual([]);
     });
 
@@ -106,7 +107,7 @@ describe.skipIf(!browser)('the texts of a chart', () => {
         const dir = mkdtempSync(path.join(tmpdir(), 'gen-vis-texts-'));
         try {
             const [def, svg] = ['def.json', 'a.svg'].map(f => path.join(dir, f));
-            writeFileSync(def, JSON.stringify(panels({}).def));
+            writeFileSync(def, JSON.stringify(panels({ facets: { rowHeaders: 'right' } }).def));
             const loose = await run(['export', def, svg, '--width', '900', '--no-sandbox']);
             expect([loose.code, loose.stderr]).toEqual([0, expect.stringContaining('warning: facets.rowHeaders: the titles of the rows overlap')]);
             rmSync(svg);

@@ -480,7 +480,7 @@ const definitions = {
 
     panel: object({
         id: string('The name of the panel, panel-<index> by default (@facet:row of its facets), the panels of a parent are merged by their ids, as the marks.'),
-        title: text('The title of the panel, above it of panels in columns and of maps, else the header of its row, right of it (`"facets": { "rowHeaders": "top" }`: above it), a template of the globals; none by default.'),
+        title: text('The title of the panel, above it of panels in columns and of maps, else the header of its row: above it too of panels in one column, right of the row of ones with columns of facets (see `rowHeaders` of the facets), a template of the globals; none by default.'),
         row: integer('The row of the panel, from 0 at the top; the index of the panel by default.', { minimum: 0 }),
         col: integer('The column of the panel, from 0 at the left; 0 by default, a cell without a panel is empty.', { minimum: 0 }),
         inset: cases([[{ type: 'array' }, array({ type: 'number', minimum: 0, maximum: 1 }, undefined, { minItems: 2, maxItems: 2 })]], { enum: defaults.insets }, `Draws the panel over the one before it in the list, in this corner of its plot area or at a place of its left upper corner, [x, y] in shares of the plot area (e.g. [0.2, 0]), instead of in a cell of its own, e.g. a zoom of a city in the empty corner of a map; its \`width\` and \`height\` are the shares of that plot area then, ${defaults.insetShare} by default.`),
@@ -509,10 +509,10 @@ const definitions = {
         rowHeaders: anyOf([
             option(['left', 'right', 'top']),
             object({
-                side: choice(['left', 'right', 'top'], 'Left or right of the rows, or above them (top).', { default: 'right' }),
+                side: choice(['left', 'right', 'top'], 'Left or right of the rows (right by default), or above them (top).'),
                 vertical: boolean('Vertical text (upwards at the left, downwards at the right), by default at the right; horizontal text is in a column of the width of the longest header.'),
             }),
-        ], 'The headers of the rows of a grid: right of them vertical (default), left of them horizontal, in a column of the width of the longest one, or { "side": "left", "vertical": true }, e.g. as a title of an axis; "top" is a line above each row, e.g. the titles of panels below each other.', { default: 'right' }),
+        ], 'The headers of the rows of a grid, e.g. the titles of panels below each other: "top" is a line above each row, the default of a single column; "right" vertical right of them, the default of several columns; "left" horizontal, in a column of the width of the longest one; or { "side": "left", "vertical": true }, e.g. as a title of an axis.'),
         axisTitles: option(['all', 'outer'], `The titles of the axes in every facet (all) or only at the outer ones (outer): of the bottom axis in the bottom row, of the left one in the first column, of the right one in the last column, of the top one in the first row; all by default, ${defaults.panelAxisTitles} of panels (\`panels\`).`, { default: 'all' }),
         title: object({
             props: props('CSS properties of the titles, e.g. { "font-weight": "normal", "text-align": "center" }, of the props of the category of the facet (e.g. @color), @facet:name and the globals.'),

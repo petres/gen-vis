@@ -7,8 +7,10 @@ commits. The versions before 6.0.0 (0.4.0 to 5.4.0) and the changes of
 
 ## Unreleased
 
-- Panels below each other: `"facets": { "rowHeaders": "top" }` writes their titles above them (also the names of the rows
-  of a grid of facets). At the right, still the default, long ones ran into each other.
+- **Visible change**: the titles of panels below each other are above them, no longer vertical at their right, where long ones
+  ran into each other; the names of the rows of facets with `rows` only as well. `"facets": { "rowHeaders": "right" }` is the look before,
+  `"top"` is a new value of it. With several columns (`cols` of facets, panels with a `col`) nothing changes.
+  Definitions of gen-vis 5 keep their look, `gen-vis migrate` writes `"right"` into them.
 - `gen-vis export` warns of texts which overlap or are cut at an edge of the image, and names what helps; with `--strict` they fail the
   chart. The export page returns them as `findings`, `/check` of the image server draws the chart and has them. The same for the label of a
   rule or a rect which covers the end of a bar or a point.

@@ -4,7 +4,7 @@
 // gen-vis 7 removes it, the CLI keeps migrating.
 export { readPart, readChart };
 
-import { migrate, withoutLegends, withLocale5, withClosedCategories, withAnnotationMarks } from '@/v5/rules';
+import { migrate, withoutLegends, withLocale5, withClosedCategories, withRowHeaders5, withAnnotationMarks } from '@/v5/rules';
 
 // a file (a part) of 5 as one of 6, its $schema stays the one of 5, so the
 // merged definition of a chart of 5 is known as one, e.g. to the check
@@ -18,5 +18,6 @@ const readPart = def => {
 // the merged definition of a chart of 5 (its file is of 5) with the defaults
 // of 5: no legend of a dim without one, see withoutLegends, the locale de,
 // see withLocale5, the listed categories all of them, see withClosedCategories,
-// the annotations as marks, see withAnnotationMarks
-const readChart = def => withAnnotationMarks(withClosedCategories(withLocale5(withoutLegends(def))));
+// the titles of the rows right of them, see withRowHeaders5, the annotations
+// as marks, see withAnnotationMarks
+const readChart = def => withAnnotationMarks(withRowHeaders5(withClosedCategories(withLocale5(withoutLegends(def)))));
