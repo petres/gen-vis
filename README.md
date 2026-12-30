@@ -22,19 +22,15 @@ or turn on auto-update for gen-vis in `/plugin` under Marketplaces.
 For other agents, or without a plugin, use the file [SKILL.md](skills/gen-vis-charts/SKILL.md). It is a single
 Markdown file with the steps, the rules and some examples. So far it has only been tested with Claude.
 
-Then ask for a chart. An agent that knew only the skill made this one from two requests:
+Then ask for a chart. An agent that knew only the skill made this one from one request:
 
-> Make me a chart of how much Austria spends on research compared with the other EU countries since 2004. The
-> data is at https://raw.githubusercontent.com/petres/gen-vis/main/data/eu/rd.csv (Eurostat, rd_e_gerdtot, in %
-> of GDP).
->
-> Good. The title should fit into one line, and my page also has a dark version, the chart has to be readable
-> there too.
+> Show me how wind and solar overtook coal in the EU's electricity. The data:
+> https://raw.githubusercontent.com/petres/gen-vis/main/data/basics/electricity.csv (Eurostat, nrg_bal_peh)
 
-[![A line chart: since 2004 Austria rose from fifth to second in EU research spending](assets/agent-chart.png)](data/eu/rd-austria.json)
+[![Wind and solar as stacked areas, coal as a line: they overtook it in 2019 and generated three times as much in 2025](assets/agent-chart.png)](data/basics/wind-solar-coal.json)
 
-This is [the definition it wrote](data/eu/rd-austria.json); only the url of the data has been shortened. To change
-the chart, ask the agent again or edit it yourself [in the playground](https://petres.github.io/gen-vis/playground.html?def=https://raw.githubusercontent.com/petres/gen-vis/main/data/eu/rd-austria.json).
+This is [the definition it wrote](data/basics/wind-solar-coal.json); only the url of the data has been shortened. To change
+the chart, ask the agent again or edit it yourself [in the playground](https://petres.github.io/gen-vis/playground.html?def=https://raw.githubusercontent.com/petres/gen-vis/main/data/basics/wind-solar-coal.json).
 
 **Where the data goes.** With this skill, the agent draws charts on a public [image server](server/README.md). This is a
 test service with limits, and only for data that may be public. For all other data, the agent draws the chart on your

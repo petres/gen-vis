@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/@preschen/gen-vis@6/schema.json",
+  "data": "electricity.csv",
+  "title": "Wind and solar overtook coal in 2019 and now generate three times as much",
+  "subtitle": "electricity generation in the EU, TWh per year",
+  "source": "Eurostat (nrg_bal_peh)",
+  "height": 400,
+  "filter": "@year >= 2000 and @source in ['Wind', 'Solar', 'Coal']",
+  "dims": {
+    "x": {"column": "year", "ticks": 6},
+    "y": {"column": "twh", "format": ",.0f", "grid": true, "ticks": 5, "zero": true},
+    "source": {"column": "source", "legend": false, "fromData": false, "categories": {
+      "Wind": {"color": "light-dark(#8FBCDD, #2F6690)"},
+      "Solar": {"color": "light-dark(#F5C65D, #A87414)"},
+      "Coal": {"color": "light-dark(#2B2F36, #F0F2F5)"}
+    }}
+  },
+  "hover": {"total": false},
+  "marks": [
+    {"type": "area", "by": "source", "stack": true, "filter": "@source != 'Coal'"},
+    {"type": "rule", "x": 2019, "stroke-dasharray": "3 3", "label": "2019"},
+    {"type": "line", "by": "source", "filter": {"source": "Coal"}, "stroke-width": 3},
+    {"type": "text", "filter": "@source == 'Wind' and @year == 2022", "x": 2022, "y": 190, "text": "Wind", "font-size": 13, "font-weight": 600, "fill": "light-dark(#12364F, #FFFFFF)", "props": {"text-anchor": "middle", "dominant-baseline": "middle"}},
+    {"type": "text", "filter": "@source == 'Solar' and @year == 2024", "x": 2023.3, "y": 565, "text": "Solar", "font-size": 13, "font-weight": 600, "fill": "light-dark(#4A3200, #FFFFFF)", "props": {"text-anchor": "middle", "dominant-baseline": "middle"}},
+    {"type": "text", "filter": "@source == 'Coal' and @year == 2003", "x": 2003, "y": 849.1, "dy": -12, "text": "Coal", "font-size": 13, "font-weight": 600, "fill": "light-dark(#2B2F36, #F0F2F5)", "props": {"text-anchor": "middle"}},
+    {"type": "text", "filter": "@source == 'Solar' and @year == 2025", "x": 2025, "y": 854.3, "dx": 7, "text": "854", "font-size": 13, "font-weight": 600, "props": {"dominant-baseline": "middle"}},
+    {"type": "text", "filter": "@source == 'Coal' and @year == 2025", "x": 2025, "y": 265.4, "dx": 7, "text": "265", "font-size": 13, "font-weight": 600, "fill": "light-dark(#2B2F36, #F0F2F5)", "props": {"dominant-baseline": "middle"}}
+  ]
+}

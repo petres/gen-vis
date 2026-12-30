@@ -54,7 +54,8 @@ If you do not know whether the data is public, ask. If there is no browser for `
    ```
 5. **Draw it and look at the image**, every time: a chart without a finding can still be wrong. Look for names which are
    missing, repeated labels of an axis, lines drawn across years without data, a line around a circle which is not closed, rounded values which
-   read the same, regions without a color or too small to see, pale texts, too many colors.
+   read the same, regions without a color or too small to see, pale texts, too many colors. Unless it is only for print, also check and
+   draw it with `width=380`, a phone: names which leave their area or squeeze the plot want to be shorter, or a legend instead.
 
    ```sh
    curl -sS --fail-with-body -o chart.png --data-binary @def.json 'https://gen-vis.abteil.org/chart.png?width=800'
@@ -98,10 +99,10 @@ The main keys of all parts on one page (18 kB): [card](https://raw.githubusercon
   shown and its unit, `source` where it is from (also the borders of a map). The numbers of the title are the ones of the data: compute them. If the
   data does not name its unit or its source, say so, do not guess.
 - **The form of the question**: over time a line; sizes of categories bars, horizontal ones for long names, sorted by the value;
-  parts of a whole stacked bars or areas; two measures a scatter plot; more than about five lines one color for the line which
+  parts of a whole stacked bars or areas; a sum against another series (wind and solar, coal) the parts stacked and the other as a line over them; two measures a scatter plot; more than about five lines one color for the line which
   matters and gray for the others, or small multiples (`facets`: the same measure per category).
 - **Few colors**: gray and one accent, or a color per category and the same one in every chart. Names at the ends of lines
-  instead of a legend.
+  instead of a legend; two or three stacked parts have a legend, or their names in the areas ([`stacking.md`](https://petres.github.io/gen-vis/docs/stacking.md)).
 - **Honest axes**: bars start at 0; no second y axis, but `panels` (a measure each) or an index of a base year; a gap in the
   data is a gap (rule 5).
 - **Not more ink than needed**: a light grid of the value axis, few ticks, no 3D, no pie of more than five parts.
@@ -120,7 +121,7 @@ The main keys of all parts on one page (18 kB): [card](https://raw.githubusercon
 9. **Zero**: bars and areas start at 0 by themselves; lines and points start at the data, `"zero": true` for an axis from 0.
 10. **Stacked**: `"stack": true` on the mark with `by`; beside each other `"dodge": true`. No `y0` and `y1` by hand.
 11. **Categories**: listed `categories` come first, the others of the data follow; `"fromData": false` draws only the listed ones. A dim which colors a mark has a legend, `"legend": false` none.
-12. **Keys of a mark**: its channels and its style (`fill`, `stroke`, `stroke-width`, `opacity`, `r`, `font-size`, `dx`, `text`) are keys of the mark; every other SVG attribute (`text-anchor`, `dominant-baseline`) goes into its `props`.
+12. **Keys of a mark**: its channels and its style (`fill`, `stroke`, `stroke-width`, `opacity`, `r`, `font-size`, `font-weight`, `dx`, `text`) are keys of the mark; every other SVG attribute (`text-anchor`, `dominant-baseline`) goes into its `props`.
 13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category. The `name` of a dim is the title of its legend, without it there is none.
 14. **Values on an axis** are numbers (`"y": 100`, `"x0": 2024`); a date or a category is `"=literal('2024-06-01')"`, a bare text would be a dim.
 15. **Lines, bands and texts at values** are marks: `{"type": "rule", "y": 100, "label": "2015"}`, `{"type": "rect", "x0": 2024, "label": "Projection", "layer": "below"}`; not `svg:line` in pixels.
@@ -131,7 +132,7 @@ The main keys of all parts on one page (18 kB): [card](https://raw.githubusercon
 20. **Circle areas**: `"r": "pop"` of a dim with `"zero": true` and the scale `{"type": "sqrt", "range": [0, 20]}`.
 21. **Language**: numbers and dates are English; `"locale": "de"` for a German chart (`1.234,5`).
 22. **Urls** (data, parents) are relative to the file of the definition; a definition sent as text needs full ones.
-23. **Dark pages**: texts and axes have dark colors by themselves, a color of yours is a pair, also in an expression: `"light-dark(#1E4F77, #6FA8DC)"`. An image is light or dark: draw both (`theme=dark`) and look at both.
+23. **Dark pages**: texts and axes have dark colors by themselves. Write each color of yours as a pair, also in an expression: `"light-dark(#1E4F77, #6FA8DC)"`, a chart may land on a dark page later; only grays and colors readable on both can be single. An image is light or dark: draw both (`theme=dark`) and look at both.
 24. Keys are camelCase (`fromData`, `innerRadius`), SVG attributes kebab-case (`stroke-width`).
 
 ## Examples

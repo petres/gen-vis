@@ -22,8 +22,8 @@
         </p>
 
         <h2>Then ask for a chart</h2>
-        <p>An agent that knew only the skill made this chart from two requests:</p>
-        <blockquote v-for="r in requests" :key="r" class="agent-request">{{ r }}</blockquote>
+        <p>An agent that knew only the skill made this chart from one request:</p>
+        <blockquote class="agent-request">{{ request }}</blockquote>
         <div class="agent-chart"><GenVis :def="def" :def-file="defFile" download svg csv/></div>
         <details class="agent-def">
             <summary>The definition the agent wrote</summary>
@@ -38,18 +38,18 @@
 
 <script>
 import { GenVis } from '@preschen/gen-vis/vue';
-import { file, install, requests, skillUrl, update } from '../agent.js';
-import text from '../../data/eu/rd-austria.json?raw';
+import { file, install, request, skillUrl, update } from '../agent.js';
+import text from '../../data/basics/wind-solar-coal.json?raw';
 
 export default {
     components: { GenVis },
     data: () => ({
         install,
-        requests,
+        request,
         skillUrl,
         update,
         // as the agent wrote it, with the whole url of its data
-        text: text.trim().replace('"rd.csv"', '"https://raw.githubusercontent.com/petres/gen-vis/main/data/eu/rd.csv"'),
+        text: text.trim().replace('"electricity.csv"', '"https://raw.githubusercontent.com/petres/gen-vis/main/data/basics/electricity.csv"'),
         def: JSON.parse(text),
         // its data is relative to it
         defFile: `gallery-data/${file}`,

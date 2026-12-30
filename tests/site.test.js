@@ -12,7 +12,7 @@ import { useDom, mount, root } from './dom.js';
 import steps from '../site/guide/steps.js';
 import gallery, { groups } from '../site/gallery/index.js';
 import { galleryFiles } from '../site/gallery/files.js';
-import { file as agentFile, install, requests, skillUrl, update } from '../site/agent.js';
+import { file as agentFile, install, request, skillUrl, update } from '../site/agent.js';
 
 useDom({ strict: true });
 
@@ -58,10 +58,10 @@ describe('the examples of the page', () => {
 describe('the skill and the request of the homepage', () => {
     const readme = readFileSync(`${root}/README.md`, 'utf8');
 
-    test('the README has the same command and the same requests, before the use as a library', () => {
+    test('the README has the same command and the same request, before the use as a library', () => {
         expect(readme).toContain(`\`\`\`sh\n${install}\n\`\`\``);
         const quotes = readme.replace(/\n> ?/g, ' ').replace(/\s+/g, ' ');
-        requests.forEach(r => expect(quotes).toContain(r));
+        expect(quotes).toContain(request);
         expect(readme.indexOf(install)).toBeLessThan(readme.indexOf('npm install'));
     });
 
