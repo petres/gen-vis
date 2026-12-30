@@ -704,7 +704,7 @@ export interface Hover {
      */
     area?: `=${string}` | `@${string}` | ('plot' | 'facet');
     /**
-     * The title, {title} is the default one, e.g. the date, the names of the nearest row (e.g. {x}, the position, or {hi}, the end of a bar of a dim hi with a hover) and the globals.
+     * The title, {title} is the default one, e.g. the date, the names of the nearest row (e.g. {x}, the position, or {hi}, the end of a bar of a dim hi), any column of the data and the globals.
      */
     title?: string | InLanguages;
     /**
@@ -1748,7 +1748,7 @@ export interface MarkKeys {
      */
     clip?: boolean;
     /**
-     * Draws the circles or rects of the mark (points, bars, cells) on a canvas instead of an element each: by default from 2,000 in a facet on, true always, false never, e.g. of a page which looks for the elements. The picture, the styles, the hover and the highlight are the same; images (SVG, PNG) have the elements.
+     * Draws the circles or rects of the mark (points, bars, cells) on a canvas instead of an element each: by default from 2,000 in a facet on, true always, false never, e.g. of a page which looks for the elements. The picture, the styles, the hover and the highlight are the same; images (SVG, PNG, PDF) have the elements.
      */
     canvas?: boolean;
     /**

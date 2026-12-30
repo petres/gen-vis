@@ -67,9 +67,9 @@ compressed) and unpacked, and the larger number counts:
 A kB is 1024 bytes, a MB 1024 kB. A file is refused before it is loaded if its `Content-Length` is too large, else the load
 stops at the limit. `/check` has the first two as a finding (`error`).
 
-**If a file is too large**, the message says which limit it exceeds. Make the file smaller (only the rows and columns of the chart, totals instead of
-single values, a coarser geometry), or draw the chart on your own computer, where there is no such limit (Node 22 and a Chromium,
-Chrome or Edge):
+**If a file is too large**, the message says which limit it exceeds. Send large
+data as parquet, which is much smaller than CSV (56,248 days are 468 kB), only the columns of the chart, or a coarser
+geometry. Or draw the chart on your own computer, where there is no such limit (Node 22 and a Chromium, Chrome or Edge):
 
 ```sh
 npx -y @preschen/gen-vis@6 export def.json chart.svg --allow-net   # --allow-net: the data is a url

@@ -195,7 +195,10 @@ dependency). All three take the same props, events and methods (see
   charts) and on maps (GeoJSON or TopoJSON, choropleths, circles, labels
   which fit), facets by a column or grids of facets by two (rows and
   columns), axes at a value (e.g. at zero) and periods of dates (e.g. bars
-  a month wide).
+  a month wide). Panels: plots of different measures, a map beside bars, a map in the corner of
+  another; maps with a zoom.
+- **Many marks**: 2,000 or more points, bars or cells are drawn on a canvas by themselves, up to
+  about [100,000 in less than a second](docs/usage.md#many-marks); SVG and PDF files stay vector.
 - **Short definitions**: a dim can be just its column name, types follow
   from the values, a mark names its dims by its channels and has the
   attributes it needs by default, the margins are measured of the axes.

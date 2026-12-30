@@ -1549,11 +1549,11 @@ the page:
 | `base` | | | all features (`geo:base`), e.g. as background |
 | `region` | | | the feature of every row (`geo:region`) |
 | `mesh` | | | the borders of an object of TopoJSON as one path (`geo:mesh`) |
-| `circle`, `rect` | svg elements per row (`svg:circle`, `svg:rect`) | | |
+| `circle`, `rect` | svg elements per row (from 2,000 on a canvas) (`svg:circle`, `svg:rect`) | | |
 
 The full names, `<coordinate system>:<kind>`, are the same types: `line` of
 a cartesian chart is `cartesian:line`. `svg:circle`, `svg:rect`, `svg:line`
-and `svg:text` draw an svg element per row in any coordinate system (the
+and `svg:text` draw an svg element per row (circles and rects from 2,000 on a canvas) in any coordinate system (the
 center of polar charts is their origin), their attributes are the ones of
 the element, e.g. `"cx"`. `rect` (`cartesian:rect`) is the mark of a
 range of values (`x0` to `x1`, `y0` to `y1`), a polar `rule` a spoke or a
@@ -1713,7 +1713,8 @@ dim of its column. Nested attributes are merged into the defaults, e.g.
   which is not one of `by`, is the one of the first row of the group (in
   the order of the rows), `validateDef` (and `gen-vis check`) warns of it.
 - Values with `var(` are css variables, e.g. `"stroke":
-  "var(--gen-vis-grid-color)"`, set as a style, see [styles](usage.md#styles).
+  "var(--gen-vis-grid-color)"`, and a pair `"light-dark(#1E4F77, #6FA8DC)"` is a color for
+  light and one for dark pages, both are set as a style, see [styles](usage.md#styles).
 - `marker-end` and `marker-start` (of `props`) of `"arrow"` are arrowheads at the end or
   the start of a line, e.g. of a `rule`, a `line` or an `svg:line` (in its
   `props`): a `<marker>` in the color of the `stroke` of
@@ -2180,15 +2181,16 @@ them (from 0), e.g. the counts of the categories at the top right:
   (`clipPath.vis-clip`), the images of the export have it.
 - `canvas`: a mark with 2,000 or more points, bars or cells in a facet is
   drawn on a canvas, not as an element each, which is two to three times as
-  fast. The picture, the styles of the page, the hover, the legend and the
+  fast ([how many marks](usage.md#many-marks) a chart can have). The data needs 2,000 rows
+  before its transforms, too; of less data whose transforms add rows it is `true`. The picture, the styles of the page, the hover, the legend and the
   highlight are the same, but its elements do not move with a `transition`
   and a script of the page does not find them; `false` keeps the elements,
   `true` takes the canvas for fewer ones too, e.g. of many facets. A mark
   always has elements if a canvas can not draw it the same way: with other
   attributes than a place, a size, a color, a width of the stroke or an
-  opacity (e.g. a `class`, a gradient or a `stroke-dasharray`), such styles of the
+  opacity (e.g. a `class`, `data-*`, a `cursor`, `pointer-events`, a gradient or a `stroke-dasharray`), such styles of the
   page (e.g. `paint-order` or `rx`), a stroke which is
-  not opaque under an `opacity`, or points of a map with a `join`. The images (SVG, PNG) and
+  not opaque under an `opacity`, or points of a map with a `join`. The images (SVG, PNG, PDF) and
   the printed page have elements too.
 - `halo` (texts): a halo behind the texts in the color of
   `--gen-vis-halo-color`, `true` (3 pixels) or its width in pixels, e.g.

@@ -84,7 +84,8 @@ export default {
             this.style.textContent = text;
         },
     },
-    created() {
+    // (in the browser only, before the chart is drawn)
+    beforeMount() {
         // the styles of the example, unlayered, so they override the ones of the package
         this.style = document.createElement('style');
         this.style.dataset.example = this.example.id;

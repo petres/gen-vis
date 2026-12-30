@@ -22,13 +22,13 @@ only the listed ones); the margins measured (leave them out).
 3. **Margins** are measured (not of maps): leave `margins` out. Give a side only to align several charts; a fixed side cuts long labels off.
 4. **Lines** need `"by": "<dim>"` for a line per category, without it there is one line through all rows.
 5. **Gaps**: a line runs across years which have no row; `"gaps": 1` on the mark (the step of `x`) breaks it there.
-6. **Bars need categories** at their position: a categorical `x`, or for horizontal bars a categorical `y` (`"type": "categorical"` or an `order`) and an `x` with `"zero": true`. The first category is at the top.
-7. **Years** are numbers: fine on the axis of a line, `"type": "categorical"` for a bar per year. The format `",.0f"` writes 2,024: leave it out for years. Full dates: `"type": "date", "format": "%Y"`. **Bars over time**: `"interval": "month"` (`"day"`, `"3 hours"`, ...) of `x`, the dates are the starts; no `x0` and `x1`.
+6. **Bars** stand at categories, numbers or dates. Horizontal ones: the names on `y`, the numbers on `x`, nothing else. The first category is at the top.
+7. **Years** are numbers: fine for lines and bars; `"type": "categorical"` only to have a label at every bar. The format `",.0f"` writes 2,024: leave it out for years. Full dates: `"type": "date", "format": "%Y"`. **Bars over time**: `"interval": "month"` (`"day"`, `"3 hours"`, ...) of `x`, the dates are the starts; no `x0` and `x1`.
 8. **Ticks**: `"ticks": 5` of the dim; labels which repeat (84, 84, 85) are too many ticks for the format.
 9. **Zero**: bars and areas start at 0 by themselves; lines and points start at the data, `"zero": true` for an axis from 0.
 10. **Stacked**: `"stack": true` on the mark with `by`; beside each other `"dodge": true`. No `y0` and `y1` by hand.
 11. **Categories**: listed `categories` come first, the others of the data follow; `"fromData": false` draws only the listed ones. A dim which colors a mark has a legend, `"legend": false` none.
-12. **Keys of a mark**: its channels and its style (`fill`, `stroke`, `stroke-width`, `opacity`, `r`, `font-size`, `font-weight`, `dx`, `text`) are keys of the mark; every other SVG attribute (`text-anchor`, `dominant-baseline`) goes into its `props`.
+12. **Keys of a mark**: its channels and its style (`fill`, `stroke`, `stroke-width`, `stroke-dasharray`, `opacity`, `r`, `font-size`, `font-weight`, `dx`, `text`) are keys of the mark; every other SVG attribute (`text-anchor`, `dominant-baseline`) goes into its `props`.
 13. **A dim or its value**: `"fill": "share"` is the color of the scale of `share`, `"@share"` the number itself; `"@color"` and `"@name"` are the ones of the category. The `name` of a dim is the title of its legend, without it there is none.
 14. **Values on an axis** are numbers (`"y": 100`, `"x0": 2024`); a date or a category is `"=literal('2024-06-01')"`, a bare text would be a dim.
 15. **Lines, bands and texts at values** are marks: `{"type": "rule", "y": 100, "label": "2015"}`, `{"type": "rect", "x0": 2024, "label": "Projection", "layer": "below"}`; not `svg:line` in pixels.
@@ -40,7 +40,8 @@ only the listed ones); the margins measured (leave them out).
 21. **Language**: numbers and dates are English; `"locale": "de"` for a German chart (`1.234,5`).
 22. **Urls** (data, parents) are relative to the file of the definition; a definition sent as text needs full ones.
 23. **Dark pages**: texts and axes have dark colors by themselves. Write each color of yours as a pair, also in an expression: `"light-dark(#1E4F77, #6FA8DC)"`, a chart may land on a dark page later; only grays and colors readable on both can be single. An image is light or dark: draw both (`theme=dark`) and look at both.
-24. Keys are camelCase (`fromData`, `innerRadius`), SVG attributes kebab-case (`stroke-width`).
+24. **Many rows**: draw them all, up to about 100,000; many points, bars or cells go on a canvas by themselves. Sum up only for a better chart, not for speed. A CSV too large for the server: as parquet.
+25. Keys are camelCase (`fromData`, `innerRadius`), SVG attributes kebab-case (`stroke-width`).
 
 ## Example
 
@@ -148,7 +149,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 
 ## `hover`
 
-- `title`: A template of the names of the nearest row and the globals, {title} is the default one, e.g. the date
+- `title`: A template of the names of the nearest row, any column of the data and the globals, {title} is the default one, e.g. the date
 - `row`: A row instead of the table: {land} the name of a category, {land.unit} another hover prop, {y} the formatted value, {y.value} the value, {x} the position, and the globals
 - `mode`: The rows of the nearest position of the axis (position, by default) or the row of the nearest point, e.g. of a scatter plot
 
@@ -187,6 +188,8 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `height`: The share of its row of the height of the plots, a weight, 1 by default
 - `width`: The share of the column of the panel of the width of the plots, a weight
 - `marks`: see `marks[]`
+- `coord`: `"geo"` of a map beside a plot
+- `inset`: Draws the panel in a corner of the one before, e.g. `"top-left"`
 
 ## `facets`
 
@@ -209,6 +212,7 @@ A line per state of the population of the Austrian states (columns `Jahr`, `Bund
 - `join`: The dim whose values are the keys of the features
 - `fit`: What the map shows: `"all"` features (default), `"data"` the ones with rows, or a list of keys
 - `projection`: A d3 projection, `{ "type": "mercator" }` by default, and its parameters, e.g. rotate, center, parallels
+- `zoom`: `true`: the reader can zoom into the map
 
 ```json
 {

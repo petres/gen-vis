@@ -33,6 +33,8 @@ Titles of panels above them, warnings of texts which overlap, and an easier star
 
 - A skill for agents, also a plugin of Claude Code: `claude plugin install gen-vis --marketplace petres/gen-vis`.
   The homepage and the README begin with it, a request and its chart.
+- What the docs and the skill forgot or had wrong: [how many marks](docs/usage.md#many-marks) a chart can have, measured, and what a
+  canvas changes for the page; bars need no categories; panels, `inset` and the `zoom` of maps in the README and the card.
 - The site is shorter: a homepage of two screens, three charts in other looks at the top of the [gallery](https://petres.github.io/gen-vis/gallery.html) instead of ten examples, the comparison with other
   libraries in [docs/comparison.md](docs/comparison.md). For agents its texts are in the HTML, and [llms.txt](https://petres.github.io/gen-vis/llms.txt) lists the skill and the docs.
 - An image server ([server/](https://github.com/petres/gen-vis/tree/main/server)): a definition as an SVG, a PNG or a PDF, and `/check`,
@@ -40,7 +42,7 @@ Titles of panels above them, warnings of texts which overlap, and an easier star
 - The [playground](https://petres.github.io/gen-vis/playground.html) is an editor to try things: own data (CSV, TSV, JSON, parquet, or a pasted table),
   which stays in the browser as the charts do, a first chart of it and a view of the data.
 
-The first load is 120.4 kB gzip (6.4.0: 120.3), the package 551 kB packed / 1,460 kB unpacked.
+The first load is 120.4 kB gzip (6.4.0: 120.3), the package 552 kB packed / 1,462 kB unpacked.
 The size budget is higher: the check 55.8 kB gzip (was 54.6), the export page 5.4 (2.4), the package 555 / 1,465 kB (545 / 1,440).
 
 ## 6.4.0

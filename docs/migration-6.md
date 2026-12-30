@@ -39,6 +39,7 @@ npx gen-vis migrate data/ --check      # exit code 1 if a file would change (CI)
 | a dim which colors a mark has no legend without `legend` | it has one by default; `"legend": false` none (below) |
 | without `locale` and `language`: numbers, dates and the texts of the buttons in German (`1.234,5`) | in English (`1,234.5`); `"locale": "de"` German (below) |
 | listed `categories` are all of them, `fromData` adds the others | the other values of the data follow them; `"fromData": false` only the listed ones (below) |
+| every point, bar and cell is an SVG element | 2,000 or more of a mark in a facet are on a canvas (since 6.2); `"canvas": false` keeps the elements for a script of the page ([more](usage.md#many-marks)) |
 | the titles of panels below each other vertical at their right | above them; `"facets": { "rowHeaders": "right" }` at the right (below) |
 | `"fromData": true` (the others ascending) | `"fromData": "ascending"` |
 | `"scale": { "domain": [0, 100], "pad": 0.1 }` of a dim, also `zero`, `nice`, `include`, `reverse` | `"domain": [0, 100], "pad": 0.1` of the dim (the scale keeps `type`, `range`, `padding`, `orientation`, `of`, ...) |

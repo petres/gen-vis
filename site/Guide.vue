@@ -105,7 +105,8 @@
                         <code>src/comp/facet-hover.js</code>: the layers are joined to the elements of the draw
                         before by their keys, only attributes which changed are set, with a transition if the
                         definition has one. The hover and the legend set classes of the elements, the highlight is a
-                        stylesheet of the chart (<code>src/utils/highlight.js</code>). The other parts of
+                        stylesheet of the chart (<code>src/utils/highlight.js</code>). 2,000 or more points, bars or
+                        cells of a mark are drawn on a canvas (<code>src/marks/canvas.js</code>). The other parts of
                         <code>src/comp/</code> are the frame: titles, controls, legends and facets, the Vue
                         component (<code>src/vue-adapter.js</code>) is a thin adapter of them.
                     </li>
@@ -160,7 +161,7 @@
                     <code>stroke-width</code> or <code>r</code> of a point, <code>null</code> removes a default;
                     any other attribute of SVG is one of its <code>props</code>. <code>highlight</code> and <code>others</code> are the
                     attributes of the elements under the pointer and of the other ones. The <code>svg:</code>
-                    types draw an element per row with the attributes as they are, in any coordinate system.
+                    types draw a shape per row with the attributes as they are, in any coordinate system.
                 </p>
 
                 <h3>Expressions</h3>
@@ -173,7 +174,7 @@
                         <tbody>
                             <tr><th><code>3</code>, <code>"none"</code></th><td>a value</td></tr>
                             <tr><th><code>"@y"</code></th><td>a reference to a name of the place of the expression</td></tr>
-                            <tr><th><code>"=@innerWidth * 0.5"</code></th><td>a text starting with <code>=</code>: operators and calls, <code>+ - * / min max round</code>, comparisons, <code>a ? b : c</code>, <code>and</code>, <code>or</code>, <code>not</code>, <code>cat</code> (texts), <code>format</code> (a text of a number or a date), <code>steps</code> (e.g. of the width of the chart, <code>steps(@totalWidth, {0: 3, 560: 5})</code>), <code>match</code> (the value of a case) and <code>literal</code> (a value as it is)</td></tr>
+                            <tr><th><code>"=@innerWidth * 0.5"</code></th><td>a text starting with <code>=</code>: operators and calls, <code>+ - * / min max round floor</code>, comparisons, <code>in</code>, <code>not in</code>, <code>a ? b : c</code>, <code>and</code>, <code>or</code>, <code>not</code>, <code>cat</code> (texts), <code>format</code> (a text of a number or a date), <code>steps</code> (e.g. of the width of the chart, <code>steps(@totalWidth, {0: 3, 560: 5})</code>), <code>match</code> (the value of a case) and <code>literal</code> (a value as it is)</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -224,7 +225,8 @@
                     <code>facets</code> draws a small chart per category: of one dim
                     (<code>"by": "region"</code>) in <code>cols</code> columns, or a grid of two,
                     <code>"by": {"rows": "region", "cols": "source"}</code>, with the names of the rows and
-                    columns at its edges, scales of their own or shared by all facets, per row or per column.
+                    columns at its edges, scales of their own or shared by all facets, per row or per column. <code>panels</code> are plots of marks and
+                    scales of their own, e.g. prices above volumes, a map beside bars or a map in the corner of another.
                 </p>
 
                 <h3>Coordinate systems</h3>

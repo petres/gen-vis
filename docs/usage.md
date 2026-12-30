@@ -138,7 +138,7 @@ const def: Definition = { data: 'data.csv', dims: { x: 'Jahr', y: 'Einwohner', l
 An application gets the module as a page does: one file of about 120 kB gzipped
 (Vite and webpack 5 copy the parts and the fonts next to it as they are).
 Optional parts load on demand, from `chunks/`. The sizes are gzipped and rounded: the check of the
-definitions (~50 kB, with the texts of the schema) with the first one of `check` (on a local page after the first draw, see the prop), the colors of d3
+definitions (~56 kB, with the texts of the schema) with the first one of `check` (on a local page after the first draw, see the prop), the colors of d3
 (`d3-scale-chromatic`, ~8 kB) for definitions which name a scheme or an
 interpolator, the parts of maps (`d3-geo`, `topojson-client`, their mark
 types, ~18 kB) with the first map, the zoom of maps (~2 kB) for one with
@@ -147,7 +147,7 @@ the first one, the rare scales and curves (~5 kB: `log`, `pow`, `sqrt`,
 `sequential`, `threshold`, `symlog`, `quantile`, `diverging`, ... and the
 curves other than `linear`, `linearClosed` and `monotoneX`) for
 definitions which name one,
-the transforms (~8 kB), the canvas of many marks (~5 kB), the labels inside areas (~3 kB), the layout of
+the transforms (~8 kB), the canvas of many marks (~5 kB), the labels inside areas (~5 kB), the layout of
 panels (~3 kB), the legend of scales of colors (~3 kB), the languages of
 `Intl` (~1 kB) other than `de` and `en`, the parquet reader (~18 kB) for
 parquet data, the PNG, the SVG and the CSV (~10 kB) with the first one, and
@@ -572,8 +572,8 @@ and the lines of the axes, `tick` and `domain`, as the ones of d3:
 | the visualisation | `vis-mounted` (an element mounted by `mountGenVisByClass` or `mountGenVisElement`), `vis-outer` (the root, `vis-loading` while it is loaded), `vis` (with the `class` of the definition and the globals as `data-global-` attributes, `data-vis` the number of the chart), `vis-message` (the text instead of the marks), `vis-header` (`vis-title`, `vis-subtitle`, in the [PNG](#png) `vis-selection`), `vis-body`, `vis-error` |
 | controls | `vis-controls`, `vis-control` (`vis-control-title`, `vis-radio`, `vis-slider`, `vis-slider-value`), the `id` of a control and of its entries as `data-id`, e.g. `.vis-control[data-id="scale"]` |
 | legends | `vis-legends` (above the plots, `vis-legends-bottom`, `vis-legends-left` and `vis-legends-right`, the plots beside them are in `vis-plots`), `vis-legend` (`vis-legend-title`, `vis-legend-entries`, `vis-legend-entry`, the dim as `data-dim`, an entry with `data-key` and `data-visible`, `vis-legend-highlight` of the category of the hovered row, `bold` of an entry with that class in its [props](definition.md#legends)), `vis-legend-marks` (the entries of the marks with a [`legend`](definition.md#marks-at-values)), `vis-color-legend` (`vis-color-scale`, `vis-legend-missing`, `vis-swatch`) |
-| facets | `vis-facet` (a facet), `vis-facet-title` (`vis-facet-title-center` of polar plots, centered, `vis-facet-col-title` of the columns of a grid), `vis-facet-row-title` (the headers of the rows of a grid, `vis-facet-row-title-left` or `-right`, `-horizontal` or `-vertical`), `vis-facet-empty` (a cell of a grid without rows), `vis-facet-row` (a row of a grid, a flex box of its headers and facets), `vis-inset` (a panel over another one, `vis-inset-top-left` of its corner), `vis-svg`, `vis-zoom` (the buttons of the zoom of a map, `vis-zoom-in`, `vis-zoom-out`, `vis-zoom-reset`) |
-| marks | `vis-mark` (with `vis-mark-<type>` of its type without the coordinate system, e.g. `vis-mark-line`, `vis-mark-bar`, `vis-mark-circle` of points, the `id` of the mark and its `data-mark`, `vis-below` or `vis-above` of its layer), `vis-group` (the elements of a group of a mark with an element per row), `vis-highlight` (the highlighted elements, their group `vis-highlight-group` of a highlight of a row), `vis-highlighting` (the plots of a facet while a highlight is shown), `vis-features` (the base of a map), `vis-mesh` (the mesh of a map), the keys of the features of maps as `data-geo-key` |
+| facets | `vis-facet` (a facet), `vis-facet-title` (`vis-facet-title-center` of polar plots, centered, `vis-facet-col-title` of the columns of a grid), `vis-facet-row-title` (the headers of the rows of a grid, `vis-facet-row-title-top` above them, `-left` or `-right`, `-horizontal` or `-vertical`), `vis-facet-empty` (a cell of a grid without rows), `vis-facet-row` (a row of a grid, a flex box of its headers and facets), `vis-inset` (a panel over another one, `vis-inset-top-left` of its corner), `vis-svg`, `vis-zoom` (the buttons of the zoom of a map, `vis-zoom-in`, `vis-zoom-out`, `vis-zoom-reset`) |
+| marks | `vis-mark` (with `vis-mark-<type>` of its type without the coordinate system, e.g. `vis-mark-line`, `vis-mark-bar`, `vis-mark-circle` of points, the `id` of the mark and its `data-mark`, `vis-below` or `vis-above` of its layer), `vis-group` (the elements of a group of a mark with an element per row, or its [canvas](#many-marks)), `vis-highlight` (the highlighted elements, their group `vis-highlight-group` of a highlight of a row), `vis-highlighting` (the plots of a facet while a highlight is shown), `vis-features` (the base of a map), `vis-mesh` (the mesh of a map), the keys of the features of maps as `data-geo-key` |
 | axes | `vis-axis` and `vis-axis-bottom`, `-top`, `-left`, `-right`, `-angular` or `-radial` (the dim as `data-dim`, `vis-axis-at` of an axis at a value), `vis-axis-title` (`vis-axis-title-top`), `vis-grid` |
 | labels of marks | `vis-mark-label` (the `label` of a rule, a rect or an arc, see [marks at values](definition.md#marks-at-values)), in `vis-mark-labels` |
 | hover | `vis-hover` (`vis-hover-title`, `vis-hover-entries`, `vis-hover-entry`, `vis-hover-row` of a template, `vis-nearest`, the key of the category of every categorical dim of a row as `data-` attribute, e.g. `data-type="load"` of the dim `type` (`data-land-name` of `landName`), the cells of the values `vis-value`, the dim of a cell as `data-dim`, the hover prop of a category other than its name as `data-prop`, `vis-hover-total` the row of the total, with `"layout": "lines"` `vis-hover-names`, a `vis-hover-line` per value and its `vis-hover-name`), `vis-hover-marker`, `vis-events` |
@@ -707,13 +707,38 @@ opacities and fonts, not for positions, e.g. `x`. Of all attributes: of
 marks, axes (`labels`, `line`, `tickMarks`), legends and the
 highlight (`highlight` and `others` of marks).
 
-A mark of many elements is drawn on a canvas (see `canvas` of
-[marks](definition.md#marks)): the styles of the page of `circle` and `rect`
-apply to it as well (`fill`, `stroke`, `stroke-width`, `stroke-dasharray`, the
-opacities, `visibility` and `r`), as one style per group (`g.vis-group`), not
-the ones of a single element (e.g. `:hover` or `:nth-child`). With styles which a
-canvas does not draw the same way (e.g. a gradient, a `mix-blend-mode` or an
-`opacity` of a group) the mark has elements. It is drawn again
+### Many marks
+
+2,000 or more points, bars or cells of a mark in a facet are drawn on a canvas by themselves, not as an SVG element
+each. There is nothing to set, and no need to leave rows out or to sum them up for speed. Lines and areas are one
+path per group anyway. How many marks a chart can have, measured in December 2026 in Chromium on an arm64 desktop
+computer, with the rows already in the page:
+
+| Marks | First draw: points | cells | points of a map | First hover | A step of the zoom of a map |
+|---|---|---|---|---|---|
+| 20,000 | 0.2 s | 0.15 s | 0.2 s | 0.02–0.05 s | 0.05 s |
+| 100,000 | 0.7 s | 0.45 s | 0.9 s | 0.06–0.15 s | 0.15 s |
+| 500,000 | 3.3 s | 2 s | 4.1 s | 0.2–0.6 s | 1.2 s |
+
+So up to about **100,000 marks** a chart is drawn in less than a second and follows the pointer at once. With 500,000 it
+takes two to four seconds and up to two gigabytes of memory, and the zoom of a map stutters; for more, or for a
+smooth zoom of so many, a WebGL library is the better choice. The first hover takes longer than the ones after it, which
+are done within a frame. A large file loads faster as [parquet](#parquet): 56,248 days are 468 kB.
+
+What is different for the page:
+
+- **Styles.** CSS of `circle` and `rect` applies as before (`fill`, `stroke`, `stroke-width`, `stroke-dasharray`, the
+  opacities, `visibility` and `r`), as one style per group (`g.vis-group`), not to a single element: `:hover` and
+  `:nth-child` do nothing.
+- **Elements.** A mark keeps its elements if a canvas can not draw it the same way, e.g. with a gradient, a
+  `mix-blend-mode`, an `opacity` of a group, or a `class`, `data-*` or `cursor` among its `props`
+  ([the full list](definition.md#marks), at `canvas`). `"canvas": false` keeps them always, e.g. for a script which looks
+  for them, `"canvas": true` takes the canvas for fewer marks too.
+- **Transitions.** The marks on a canvas jump to their new places.
+- **Images.** SVG and PDF files stay vector, with an element per mark, so they become large: 100,000 points are an SVG of
+  8 MB and a PDF of 34 MB, a PNG of 2 MB. The hover, the highlight, the legend and the printed page are the same.
+
+The canvas is drawn again
 when an attribute of an element around the chart changes, e.g. the class of a dark
 mode, at the end of a transition of them, or the color scheme of the system; another change of the styles, e.g. a
 stylesheet added later, shows with the next draw.

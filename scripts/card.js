@@ -27,10 +27,10 @@ const parts = [
     ['`marks[]`', 'mark', ['type', 'by', 'x', 'y', 'x0', 'x1', 'y0', 'y1', 'fill', 'r', 'text', 'stack', 'dodge', 'spread', 'orientation', 'anchor', 'filter', 'curve', 'layer', 'label', 'legend']],
     ['`hover`', 'hover', ['title', 'row', 'mode']],
     ['`transform[]`', 'transform', ['type', 'column', 'as', 'by', 'expr', 'op']],
-    ['`panels[]`', 'panel', ['title', 'row', 'col', 'height', 'width', 'marks']],
+    ['`panels[]`', 'panel', ['title', 'row', 'col', 'height', 'width', 'marks', 'coord', 'inset']],
     ['`facets`', 'facets', ['by', 'cols', 'scales']],
     ['`controls[]`', 'control', ['type', 'global', 'name', 'values']],
-    ['`geo`', 'geo', ['data', 'object', 'key', 'join', 'fit', 'projection']],
+    ['`geo`', 'geo', ['data', 'object', 'key', 'join', 'fit', 'projection', 'zoom']],
 ];
 
 // the texts of keys whose first sentence is not enough (or too long) for a card
@@ -47,7 +47,7 @@ const own = {
         rotate: 'The angle of the labels in degrees, positive counterclockwise, e.g. "=@innerWidth < 400 ? 45 : 0"',
     },
     hover: {
-        title: 'A template of the names of the nearest row and the globals, {title} is the default one, e.g. the date',
+        title: 'A template of the names of the nearest row, any column of the data and the globals, {title} is the default one, e.g. the date',
     },
     facets: {
         scales: '`"own"` (default), `"shared"`, a list of the dims which share their scale, of a grid e.g. `{ "x": "shared", "y": "row" }`',
@@ -67,10 +67,13 @@ const own = {
     panel: {
         title: 'The title of the panel, a template of the globals',
         height: 'The share of its row of the height of the plots, a weight, 1 by default',
+        inset: 'Draws the panel in a corner of the one before, e.g. `"top-left"`',
+        coord: '`"geo"` of a map beside a plot',
     },
     geo: {
         projection: 'A d3 projection, `{ "type": "mercator" }` by default, and its parameters, e.g. rotate, center, parallels',
         fit: 'What the map shows: `"all"` features (default), `"data"` the ones with rows, or a list of keys',
+        zoom: '`true`: the reader can zoom into the map',
     },
     // its keys and its types
     transform: {

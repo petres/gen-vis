@@ -454,7 +454,7 @@ the elements in Chromium (`tests/canvas.test.js`), Firefox and WebKit. While a m
 moved its canvas has the scale and the part which is seen then, with some of what is
 around it (`cover`), and is drawn again when the map leaves it.
 
-**The first load** of the browser module is 112.7 kB gzip / 99.0 kB brotli
+**The first load** of the browser module is 120.4 kB gzip / 105.8 kB brotli
 in one request (5.4.0: 117.7 / 103.6 in two); about a quarter is d3 (vendored
 in `src/vendor/d3/`). What few charts need is a part loaded for them
 (`src/utils/lazy.js`: the hover, the canvas of many marks, maps, polar charts, parquet, the check, the
@@ -472,6 +472,18 @@ of it `getScreenCTM`; CSS `contain: layout` changed nothing); a resize is a
 full layout and redraw with a flat profile.
 
 ## Open
+
+**Planned for 7.0.0: sankey diagrams and treemaps** (noted 2026-12-30, not begun). First thoughts:
+
+- The layout is a step of the rows, not a chart type: a transform adds the places as columns, the marks which exist draw them,
+  so labels, colors, hover, highlight and the canvas work as they do.
+- Treemap: a row per leaf with its `value` and its groups as a list of columns (`"by": ["region", "country"]`), the way data comes in a
+  table, no nested JSON. A transform `treemap` adds `x0`, `x1`, `y0`, `y1` for `rect` with a `label`. The tiles depend on the
+  ratio of the plot area, which transforms do not know: it is a layout of a mark (as `stack`) or the transform gets a fixed ratio.
+- Sankey: a row per link with `source`, `target` and `value`; the nodes follow from the links, their names and colors from the
+  categories of a dim. It needs two sets of rows, nodes (`rect`) and links (a new mark `link`, a band between two
+  intervals), from one layout, and the hover of a node which highlights its links.
+- `d3-hierarchy` and `d3-sankey` as parts loaded on demand; axes off by default.
 
 Known and not done, by size (small: hours, medium: a day or two, large:
 more). A done item leaves this list and gets its line in the CHANGELOG.
@@ -497,7 +509,7 @@ more). A done item leaves this list and gets its line in the CHANGELOG.
   definition again). Not worth a second entry and a compiled format to keep.
 - S5 data in columns and Z14 definitions compiled ahead (both under
   Architecture). Z11: the Inter fonts stay in the package.
-- The first load is 114.5 kB gzip, the target was ≤ 108 kB: the checks of
+- The first load was 114.5 kB gzip with 6.1 (120.4 kB with 6.5.0), the target was ≤ 108 kB: the checks of
   E1 and the shared messages cost about 0.9 kB of it.
 
 **Architecture:**

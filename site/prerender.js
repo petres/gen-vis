@@ -26,7 +26,10 @@ export const prerender = config => {
                 if (!page || !html.includes(empty))
                     return html;
                 const { default: App } = await (dev ? dev.ssrLoadModule(`/${page}.vue`) : load(`/${page}.vue`));
-                const text = await renderToString(createSSRApp(App));
+                const app = createSSRApp(App);
+                // (Vue only prints an error of a component otherwise, e.g. of one which needs the browser)
+                app.config.throwUnhandledErrorInProduction = true;
+                const text = await renderToString(app);
                 return html.replace(empty, () => `<div id="app">${text}</div>`);
             },
         },

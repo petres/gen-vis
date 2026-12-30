@@ -449,7 +449,7 @@
                     "if": { "type": "string" },
                     "then": { "type": "string" },
                     "else": { "$ref": "#/definitions/inLanguages" },
-                    "description": "The title, {title} is the default one, e.g. the date, the names of the nearest row (e.g. {x}, the position, or {hi}, the end of a bar of a dim hi with a hover) and the globals."
+                    "description": "The title, {title} is the default one, e.g. the date, the names of the nearest row (e.g. {x}, the position, or {hi}, the end of a bar of a dim hi), any column of the data and the globals."
                 },
                 "layout": {
                     "if": { "type": "string", "pattern": "^[=@]" },
@@ -1316,11 +1316,11 @@
                 },
                 "width": {
                     "$ref": "#/definitions/value",
-                    "description": "Bars: the width of vertical ones in pixels, needed on a continuous position (no band), e.g. 8; cell and rect: the width (the band of x by default); polar arcs: the width of the angle in radians (the band of the angle by default)."
+                    "description": "Bars: the width of vertical ones in pixels, by default the band, or 80 % of the least distance of the positions; cell and rect: the width (the band of x by default); polar arcs: the width of the angle in radians (the band of the angle by default)."
                 },
                 "height": {
                     "$ref": "#/definitions/value",
-                    "description": "Bars: the height of horizontal ones in pixels, needed on a continuous position; cell and rect: the height (the band of y by default)."
+                    "description": "Bars: the height of horizontal ones in pixels, by default as the width of vertical ones; cell and rect: the height (the band of y by default)."
                 },
                 "d": {
                     "type": "object",
@@ -1652,7 +1652,7 @@
                 },
                 "canvas": {
                     "type": "boolean",
-                    "description": "Draws the circles or rects of the mark (points, bars, cells) on a canvas instead of an element each: by default from 2,000 in a facet on, true always, false never, e.g. of a page which looks for the elements. The picture, the styles, the hover and the highlight are the same; images (SVG, PNG) have the elements."
+                    "description": "Draws the circles or rects of the mark (points, bars, cells) on a canvas instead of an element each: by default from 2,000 in a facet on, true always, false never, e.g. of a page which looks for the elements. The picture, the styles, the hover and the highlight are the same; images (SVG, PNG, PDF) have the elements."
                 },
                 "halo": {
                     "anyOf": [{ "type": "boolean" }, { "type": "number" }],
