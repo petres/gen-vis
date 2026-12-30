@@ -3,8 +3,8 @@
 // then. It has no network, its files come from `load` (server/fetch.js)
 import { Worker } from 'node:worker_threads';
 
-/** A worker of server/pool.js: `draw({ def, baseUrl } or { defUrl })` resolves to the findings, see bin/check.js. */
-export const createThread = async ({ load, timeout = 10000 }) => {
+/** A worker of server/pool.js: `draw({ def, baseUrl } or { defUrl })` resolves to the findings, see bin/check.js. `timeout` is the one of a check, `start` of the start. */
+export const createThread = async ({ load, timeout = 10000, start = 10000 }) => {
     const thread = new Worker(new URL('./check-thread.js', import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: 384 }, env: {}, stdout: false });
     const ended = message => Object.assign(new Error(message), { ended: true });
     let settle = null;
@@ -27,7 +27,7 @@ export const createThread = async ({ load, timeout = 10000 }) => {
         }
         thread.postMessage({ id: m.id, ...answer });
     });
-    const ask = message => {
+    const ask = (message, limit = timeout) => {
         let timer;
         return new Promise((resolve, reject) => {
             if (failed)
@@ -35,8 +35,8 @@ export const createThread = async ({ load, timeout = 10000 }) => {
             settle = { resolve, reject };
             timer = setTimeout(() => {
                 thread.terminate();
-                reject(ended(`the definition was not checked in ${timeout/1000} s`));
-            }, timeout);
+                reject(ended(`the definition was not checked in ${limit/1000} s`));
+            }, limit);
             if (message)
                 thread.postMessage(message);
         }).finally(() => {
@@ -45,7 +45,7 @@ export const createThread = async ({ load, timeout = 10000 }) => {
         });
     };
     // (its first message is that it is ready, or why it is not)
-    const { error } = await ask(null);
+    const { error } = await ask(null, start);
     if (error)
         throw new Error(`the check did not start: ${error}`);
     return {
