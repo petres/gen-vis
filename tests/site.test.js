@@ -12,7 +12,7 @@ import { useDom, mount, root } from './dom.js';
 import steps from '../site/guide/steps.js';
 import gallery, { groups } from '../site/gallery/index.js';
 import { galleryFiles } from '../site/gallery/files.js';
-import { file as agentFile, install, requests, skillUrl } from '../site/agent.js';
+import { file as agentFile, install, requests, skillUrl, update } from '../site/agent.js';
 
 useDom({ strict: true });
 
@@ -63,6 +63,19 @@ describe('the skill and the request of the homepage', () => {
         const quotes = readme.replace(/\n> ?/g, ' ').replace(/\s+/g, ' ');
         requests.forEach(r => expect(quotes).toContain(r));
         expect(readme.indexOf(install)).toBeLessThan(readme.indexOf('npm install'));
+    });
+
+    test('the plugin of Claude Code is the directory of the skill, its version the commit', () => {
+        const { name, plugins } = JSON.parse(readFileSync(`${root}/.claude-plugin/marketplace.json`, 'utf8'));
+        const [plugin] = plugins;
+        expect(plugins.length).toBe(1);
+        expect(install).toBe(`claude plugin install ${plugin.name} --marketplace petres/gen-vis`);
+        expect(update).toBe(`claude plugin marketplace update ${name} && claude plugin update ${plugin.name}@${name}`);
+        expect(readme).toContain(`\`${update}\``);
+        expect(plugin.version).toBeUndefined();
+        expect(path.join(root, plugin.source, 'SKILL.md')).toBe(path.join(root, skillUrl.split('/main/')[1]));
+        // one source of the skill in the repository, a manifest there would have a name of its own
+        expect(readdirSync(path.join(root, plugin.source))).toEqual(['SKILL.md']);
     });
 
     test('the skill, the definition and the image exist', () => {

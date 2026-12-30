@@ -10,16 +10,17 @@ and maps, as SVG, PNG or PDF files or live on a web page with legends, hover and
 
 ## With an agent
 
-For Claude Code, install the skill once:
+For Claude Code, install the plugin in a terminal:
 
 ```sh
-mkdir -p ~/.claude/skills/gen-vis-charts
-curl -fsSo ~/.claude/skills/gen-vis-charts/SKILL.md \
-  https://raw.githubusercontent.com/petres/gen-vis/main/skills/gen-vis-charts/SKILL.md
+claude plugin install gen-vis --marketplace petres/gen-vis
 ```
 
-For other agents, give them the link to [SKILL.md](skills/gen-vis-charts/SKILL.md). It is a single Markdown file with
-the steps, the rules and some examples. So far it has only been tested with Claude.
+To get a newer version later, run `claude plugin marketplace update gen-vis && claude plugin update gen-vis@gen-vis`,
+or turn on auto-update for gen-vis in `/plugin` under Marketplaces.
+
+For other agents, or without a plugin, use the file [SKILL.md](skills/gen-vis-charts/SKILL.md). It is a single
+Markdown file with the steps, the rules and some examples. So far it has only been tested with Claude.
 
 Then ask for a chart. An agent that knew only the skill made this one from two requests:
 

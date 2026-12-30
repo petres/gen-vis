@@ -1,14 +1,18 @@
 <template>
     <section id="agent" class="agent" aria-labelledby="agent-name">
         <h2 id="agent-name">Give your agent the skill</h2>
-        <p>For Claude Code, run this once:</p>
+        <p>For Claude Code, install the plugin in a terminal:</p>
         <div class="agent-install">
             <pre><code>{{ install }}</code></pre>
             <button type="button" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
         </div>
         <p>
-            For other agents, give them the link to <a :href="skillUrl">SKILL.md</a>. It is a single Markdown file with the
-            steps, the rules and some examples. So far it has only been tested with Claude.
+            To get a newer version later, run <code>{{ update }}</code>, or turn on auto-update for gen-vis in
+            <code>/plugin</code> under Marketplaces.
+        </p>
+        <p>
+            For other agents, or without a plugin, use the file <a :href="skillUrl">SKILL.md</a>. It is a single Markdown
+            file with the steps, the rules and some examples. So far it has only been tested with Claude.
         </p>
         <p>
             <strong>Where the data goes.</strong> With this skill, the agent draws charts on a public
@@ -34,7 +38,7 @@
 
 <script>
 import { GenVis } from '@preschen/gen-vis/vue';
-import { file, install, requests, skillUrl } from '../agent.js';
+import { file, install, requests, skillUrl, update } from '../agent.js';
 import text from '../../data/eu/rd-austria.json?raw';
 
 export default {
@@ -43,6 +47,7 @@ export default {
         install,
         requests,
         skillUrl,
+        update,
         // as the agent wrote it, with the whole url of its data
         text: text.trim().replace('"rd.csv"', '"https://raw.githubusercontent.com/petres/gen-vis/main/data/eu/rd.csv"'),
         def: JSON.parse(text),

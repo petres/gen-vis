@@ -1,0 +1,15 @@
+{
+  "name": "gen-vis",
+  "description": "The skill for charts with gen-vis",
+  "owner": { "name": "Peter Reschenhofer", "url": "https://github.com/petres" },
+  "plugins": [
+    {
+      "name": "gen-vis",
+      "source": "./skills/gen-vis-charts",
+      "description": "Charts of your data: the agent writes a JSON definition, checks it, draws it and looks at the result",
+      "homepage": "https://petres.github.io/gen-vis/",
+      "repository": "https://github.com/petres/gen-vis",
+      "license": "MIT"
+    }
+  ]
+}

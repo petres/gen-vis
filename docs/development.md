@@ -65,6 +65,10 @@ starts its container. `.dockerignore` lists the files of its build.
 make a chart with the image server or the CLI. Its section "Rules" is the only place of the rules,
 `npm run schema` writes them into `docs/card.md`, so house styles which embed the
 card have them too; `tests/server.test.js` checks and draws its examples.
+`.claude-plugin/marketplace.json` offers the directory of the skill itself as the plugin `gen-vis` of
+Claude Code (no copy, no `plugin.json`). It has no `version` on purpose: a version would keep the readers
+on their copy until it changes, without one they get the skill of `main` with every update.
+`claude plugin validate .` checks the file.
 
 The export page checks the texts it has drawn (`src/utils/text-check.js`: overlaps, texts cut at an edge, labels of marks at values over the end of a bar or a point), `gen-vis
 export` and `/check` of the image server show the findings. They must not cry wolf: `tests/text-check.test.js`
