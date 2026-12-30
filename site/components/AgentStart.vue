@@ -1,24 +1,24 @@
 <template>
     <section id="agent" class="agent" aria-labelledby="agent-name">
         <h2 id="agent-name">Give your agent the skill</h2>
-        <p>In Claude Code, once:</p>
+        <p>For Claude Code, run this once:</p>
         <div class="agent-install">
             <pre><code>{{ install }}</code></pre>
             <button type="button" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
         </div>
         <p>
-            Another agent: give it the address of the skill, <a :href="skillUrl">SKILL.md</a>, one Markdown file
-            with the steps, the rules and some examples. It is tried with Claude only.
+            For other agents, give them the link to <a :href="skillUrl">SKILL.md</a>. It is a single Markdown file with the
+            steps, the rules and some examples. So far it has only been tested with Claude.
         </p>
         <p>
-            <strong>Where the data goes.</strong> By the skill the agent draws with a public
-            <a :href="`${repo}/tree/${branch}/server`">image server</a>. That is a test service with limits, and
-            only for data which may be public. Everything else it draws on your computer, with
-            <code>npx @preschen/gen-vis</code>, which needs Node 22 and a Chromium, Chrome or Edge.
+            <strong>Where the data goes.</strong> With this skill, the agent draws charts on a public
+            <a :href="`${repo}/tree/${branch}/server`">image server</a>. This is a test service with limits, and only
+            for data that may be public. For all other data, the agent draws the chart on your computer with
+            <code>npx @preschen/gen-vis</code>, which needs Node 22 and Chromium, Chrome or Edge.
         </p>
 
         <h2>Then ask for a chart</h2>
-        <p>This chart came of two requests to an agent which knew only the skill:</p>
+        <p>An agent that knew only the skill made this chart from two requests:</p>
         <blockquote v-for="r in requests" :key="r" class="agent-request">{{ r }}</blockquote>
         <div class="agent-chart"><GenVis :def="def" :def-file="defFile" download svg csv/></div>
         <details class="agent-def">
@@ -26,8 +26,8 @@
             <pre><code>{{ text }}</code></pre>
         </details>
         <p>
-            To change it, ask again, or edit it yourself:
-            <a :href="`playground.html?def=${defFile}`">open it in the playground</a>.
+            To change the chart, ask the agent again or edit it yourself
+            <a :href="`playground.html?def=${defFile}`">in the playground</a>.
         </p>
     </section>
 </template>

@@ -16,9 +16,9 @@
             </div>
             <h1>Charts your agent writes</h1>
             <p class="lead">
-                Ask your AI agent for a chart of your data. It writes a JSON definition, checks it, draws it and looks at the
-                image. What you get is the chart and a small text file, which can be changed, kept in git and
-                drawn again.
+                Ask your AI agent for a chart of your data. It writes a JSON definition, checks it, draws the chart and looks at
+                the result. You get the chart and a small text file that you can change, keep in git and draw
+                again.
             </p>
         </header>
 
@@ -28,9 +28,9 @@
             <div id="examples" class="intro">
                 <h2>Examples</h2>
                 <p>
-                    What a definition can do, in the looks of ten pages. The definition, the CSS and the data are beside every
-                    chart, edit them and the chart follows. More kinds of charts, in the look of the package, are in
-                    the <a href="gallery.html">gallery</a>.
+                    Ten charts, each in a different style. The definition, the CSS and the data are next to each
+                    chart: edit the definition or the CSS and the chart updates. The <a href="gallery.html">gallery</a> has more
+                    kinds of charts, in the default style.
                 </p>
                 <nav class="toc" aria-label="Examples">
                     <a v-for="(e, i) in examples" :key="e.id" :href="`#${e.id}`">
@@ -43,9 +43,9 @@
             <section id="page" class="usage">
                 <h2>For developers: charts in your own page</h2>
                 <p>
-                    gen-vis is a small d3 library for any page and for Vue, which I write for the charts of my own pages. The
-                    page loads the same definition and draws it, with legends, hover and controls. Use it if it
-                    fits yours, fork it if it nearly does, see <a href="guide.html">how it works</a>.
+                    gen-vis is a small d3 library that I write for the charts on my own pages. It works on any page, with or
+                    without Vue: the page loads the same definition and draws it, with legends, hover and controls. If it
+                    fits your charts, use it; if it nearly does, fork it. See <a href="guide.html">how it works</a>.
                 </p>
                 <pre class="install"><code>npm install @preschen/gen-vis</code></pre>
                 <ul class="points">

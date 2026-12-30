@@ -2,7 +2,7 @@
 name: gen-vis-charts
 description: >-
   Makes charts as SVG, PNG or PDF from a JSON definition with gen-vis: lines, bars, areas, scatter plots, heatmaps, small
-  multiples, pies, polar charts and maps, also as an image link for a README or as an interactive page. Use it when someone
+  multiples, pies, polar charts and maps, also as an interactive page. Use it when someone
   wants a chart, graph, plot or map of data (a CSV, a table, numbers in the text) as an image or a link, or when a gen-vis
   definition is to be written, checked, fixed or drawn. It needs only http: a public server draws the image. Not for
   charts of a house style with a skill of its own (e.g. WIFO), nor for code of another library (matplotlib, ggplot, D3).
@@ -64,10 +64,9 @@ If you do not know whether the data is public, ask. If there is no browser for `
    a text with the reason (400, 422); at 503 wait some seconds.
    Limits: 512 kB a file (also `full.json`), 2 MB for all files of a chart, both unpacked, and 500 MB a day for all users (429,
    `Retry-After` has the seconds). Beyond them [draw on this computer](#where-the-data-may-go), a url as `data` needs `--allow-net`.
-6. **Hand it over** with the definition, it will be changed. The person can look at it and adjust it in the
-   [playground](https://petres.github.io/gen-vis/playground.html): paste it into the editor, nothing is sent. If the definition is a file on the web, these stay up to date with it:
-   the image `https://gen-vis.abteil.org/chart.svg?def=<url>` (e.g. in a README, `![…](…)`) and the interactive
-   page `https://petres.github.io/gen-vis/playground.html?def=<url>`, where it can be edited.
+6. **Hand over the image file and the definition**, so the chart can be changed later. The person can look at it and adjust it in the
+   [playground](https://petres.github.io/gen-vis/playground.html): paste the definition into the editor, nothing is sent. If the definition is
+   a file on the web, link to it there: `https://petres.github.io/gen-vis/playground.html?def=<url>`.
 
 ## Look it up
 

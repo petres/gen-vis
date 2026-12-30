@@ -41,7 +41,7 @@
 
         <section class="share" aria-labelledby="image-name">
             <h2 id="image-name">Save it as an image</h2>
-            <p>The buttons at the chart save it here. For a script, the <a :href="`${repo}/tree/main/server`">image server</a> draws it:</p>
+            <p>Use the buttons below the chart to save it. In a script, the <a :href="`${repo}/tree/main/server`">image server</a> can draw it:</p>
             <div class="panel share-code">
                 <div class="panel-bar">
                     <div class="tabs" role="tablist" aria-label="Example">
@@ -56,7 +56,7 @@
                 </div>
                 <pre id="example-code" role="tabpanel" :aria-labelledby="`example-${example.id}`"><code>{{ example.text }}</code></pre>
             </div>
-            <p v-if="!own" class="share-note">It sends the file <code>def.json</code>, save it first. The server is a public one: only for data which may be public.</p>
+            <p v-if="!own" class="share-note">The script sends the file <code>def.json</code>, so save that first. The server is public: use it only for data that may be public.</p>
         </section>
 
         <section class="share" aria-labelledby="share-name">
@@ -70,8 +70,8 @@
                 The definition is in the link, which is long: many places cut a link of more than 8,000 characters. Put the definition
                 (and its data) into a file on the web, e.g. in a repository, and open it here by its address.
             </p>
-            <p v-else-if="own" class="share-note">The links name the file: a change of it shows by itself.</p>
-            <p v-else class="share-note">The definition itself is in the links, a change of it needs new ones.</p>
+            <p v-else-if="own" class="share-note">The links point to the file, so they always show its current version.</p>
+            <p v-else class="share-note">The links contain the definition itself. If you change it, copy them again.</p>
         </section>
     </div>
 </template>

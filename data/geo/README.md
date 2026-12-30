@@ -42,7 +42,9 @@ Eurostat, © EuroGeographics for the administrative boundaries, see the
   downloaded 25 December 2026), objects `municipalities` (2,114, ids of five
   digits, property `name`), `districts` (116, merged of the municipalities by the
   first three digits of their ids) and `states` (for their borders),
-  simplified with mapshaper (350 m, in Vienna 30 m), for
+  simplified with mapshaper (700 m, in Vienna 30 m, the 150 whose area or
+  neighbours would change too much 120 m; on a grid of 12,000), the id is only the one of the feature,
+  below the 512 kB a file of the image server, for
   `data/maps/municipalities.json`.
 - `world.json`: the countries (1:110 million), object `countries`, the ids
   are ISO codes of two letters (Kosovo, Northern Cyprus and Somaliland

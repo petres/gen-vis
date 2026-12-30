@@ -19,8 +19,8 @@
             </div>
             <h1>Playground</h1>
             <p class="lead">
-                The place to look at a definition and to adjust it, e.g. the one your agent wrote: open it by its address or
-                paste it into the editor, the chart follows. Take it along as an image, as a link or as an interactive frame.
+                Look at a definition and adjust it, for example one your agent wrote. Open it by its address or
+                paste it into the editor, and the chart updates as you type. You can save it as an image, share a link or embed it in a page.
             </p>
             <form class="address" @submit.prevent="open(address)">
                 <label for="address">Address of a definition</label>
@@ -42,7 +42,7 @@
         <ThemeSwitch/>
 
         <footer class="footer">
-            <p>The definition stays in your browser until you send it to the <a :href="`${repo}/tree/${branch}/server`">image server</a> yourself.</p>
+            <p>The definition stays in your browser unless you send it to the <a :href="`${repo}/tree/${branch}/server`">image server</a> yourself.</p>
         </footer>
     </div>
 </template>

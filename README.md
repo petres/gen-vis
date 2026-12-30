@@ -1,16 +1,16 @@
 # gen-vis
 
-Ask your AI agent for a chart of your data. It writes a JSON definition, checks it, draws it and looks at the
-image. What you get is the chart and a small text file, which can be changed, kept in git and drawn again.
+Ask your AI agent for a chart of your data. It writes a JSON definition, checks it, draws the chart and looks at
+the result. You get the chart and a small text file that you can change, keep in git and draw again.
 
-gen-vis is the declarative d3 library behind it: lines, bars, areas, heatmaps, histograms, polar charts and maps,
-as an SVG, a PNG or a PDF, or live on a page with legends, hover and controls.
+gen-vis is the declarative d3 library behind it. It draws lines, bars, areas, heatmaps, histograms, polar charts
+and maps, as SVG, PNG or PDF files or live on a web page with legends, hover and controls.
 [Homepage](https://petres.github.io/gen-vis/) · [Gallery](https://petres.github.io/gen-vis/gallery.html) ·
 [Playground](https://petres.github.io/gen-vis/playground.html)
 
 ## With an agent
 
-Install the skill, here for Claude Code:
+For Claude Code, install the skill once:
 
 ```sh
 mkdir -p ~/.claude/skills/gen-vis-charts
@@ -18,10 +18,10 @@ curl -fsSo ~/.claude/skills/gen-vis-charts/SKILL.md \
   https://raw.githubusercontent.com/petres/gen-vis/main/skills/gen-vis-charts/SKILL.md
 ```
 
-Another agent: give it the address of the skill, that last url, one Markdown file with the steps, the rules and
-some examples. It is tried with Claude only.
+For other agents, give them the link to [SKILL.md](skills/gen-vis-charts/SKILL.md). It is a single Markdown file with
+the steps, the rules and some examples. So far it has only been tested with Claude.
 
-Then ask. These were two requests, and the chart which came of them:
+Then ask for a chart. An agent that knew only the skill made this one from two requests:
 
 > Make me a chart of how much Austria spends on research compared with the other EU countries since 2004. The
 > data is at https://raw.githubusercontent.com/petres/gen-vis/main/data/eu/rd.csv (Eurostat, rd_e_gerdtot, in %
@@ -32,15 +32,14 @@ Then ask. These were two requests, and the chart which came of them:
 
 [![A line chart: since 2004 Austria rose from fifth to second in EU research spending](assets/agent-chart.png)](data/eu/rd-austria.json)
 
-The agent, which knew only the skill, wrote [this definition](data/eu/rd-austria.json) (only the
-url of the data is shorter there). To change it ask again, or edit it yourself: [open it in the
-playground](https://petres.github.io/gen-vis/playground.html?def=https://raw.githubusercontent.com/petres/gen-vis/main/data/eu/rd-austria.json).
+This is [the definition it wrote](data/eu/rd-austria.json); only the url of the data has been shortened. To change
+the chart, ask the agent again or edit it yourself [in the playground](https://petres.github.io/gen-vis/playground.html?def=https://raw.githubusercontent.com/petres/gen-vis/main/data/eu/rd-austria.json).
 
-**Where the data goes.** By the skill the agent draws with a public [image server](server/README.md). That is a test
-service with limits, and only for data which may be public. Everything else it draws on your computer with the CLI,
-`npx @preschen/gen-vis`, which needs Node 22 and a Chromium, Chrome or Edge.
+**Where the data goes.** With this skill, the agent draws charts on a public [image server](server/README.md). This is a
+test service with limits, and only for data that may be public. For all other data, the agent draws the chart on your
+computer with `npx @preschen/gen-vis`, which needs Node 22 and Chromium, Chrome or Edge.
 
-The rest of this page is for developers who put charts into their own page.
+The rest of this page is for developers who want charts on their own pages.
 
 ## A first chart
 
@@ -241,17 +240,17 @@ npx gen-vis check chart.json --strict   # the schema, the checks and the data, w
 
 For agents:
 
-- [Skill](skills/gen-vis-charts/SKILL.md), a single file: how to make a chart, checked and drawn by the image server or by
-  the CLI. It leads to the others.
-- [Card](docs/card.md): the rules, the example above, the main keys with a line each and the types of the
-  marks and the transforms (about 17,000 characters).
-- [The definition language by topic](https://petres.github.io/gen-vis/docs/index.md), a file of 5 to 14 kB each, and the
-  [recipes](https://petres.github.io/gen-vis/docs/recipes/index.md), a file per chart.
-- [Image server](server/README.md): draws and checks a definition over http, for scripts too:
+- [Skill](skills/gen-vis-charts/SKILL.md), a single file: how to write a chart, check it and draw it, on the image server or
+  with the CLI. It links to the files below.
+- [Card](docs/card.md): the rules, the example above, one line for each of the main keys, and the types of
+  marks and transforms (about 17,000 characters).
+- [The definition language by topic](https://petres.github.io/gen-vis/docs/index.md), one file of 5 to 14 kB per topic, and the
+  [recipes](https://petres.github.io/gen-vis/docs/recipes/index.md), one file per chart.
+- [Image server](server/README.md): checks and draws a definition over http, also for scripts:
   `curl -sS --fail-with-body -o chart.svg --data-binary @def.json https://gen-vis.abteil.org/chart.svg`
   (public data only).
 
-For people, the same and more:
+For people:
 
 - [Recipes](docs/recipes.md): definitions of common charts (sorted bars,
   a pyramid, error bars, bubbles, a donut, a choropleth, labelled lines)

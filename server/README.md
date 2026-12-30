@@ -1,8 +1,8 @@
 # The image server
 
-Draws a definition as an SVG, a PNG or a PDF, for scripts and agents: the static export
-([usage](../docs/usage.md#static-export)) behind http. A public one is
-<https://gen-vis.abteil.org>, only for data which may be public.
+Draws a definition as an SVG, PNG or PDF for scripts and agents: the static export
+([usage](../docs/usage.md#static-export)) over http. There is a public one at
+<https://gen-vis.abteil.org>, only for data that may be public.
 
 ```sh
 curl -sS --fail-with-body -o chart.svg --data-binary @def.json https://gen-vis.abteil.org/chart.svg
@@ -16,9 +16,9 @@ answer = urlopen("https://gen-vis.abteil.org/chart.svg", Path("def.json").read_b
 Path("chart.svg").write_bytes(answer.read())
 ```
 
-If it fails, curl ends with 22 and `chart.svg` has the reason, in Python it is `error.read()` of the `HTTPError`. A
-definition which names files by relative urls needs the url they are relative to, `?base=https://...`. The
-[playground](https://petres.github.io/gen-vis/playground.html) writes both examples for the chart it shows, agents have a
+If it fails, curl exits with 22 and `chart.svg` contains the reason; in Python it is `error.read()` of the `HTTPError`. If
+the definition uses relative urls, add the url they are relative to: `?base=https://...`. The
+[playground](https://petres.github.io/gen-vis/playground.html) writes both examples for the chart it shows. For agents there is a
 [skill](../skills/gen-vis-charts/SKILL.md).
 
 ## Endpoints
@@ -56,8 +56,8 @@ a change of the data shows after at most twice that.
 
 ## The limits
 
-It is a small service for charts of small data. What it loads is counted twice, as it comes over the wire (mostly
-packed) and unpacked, the larger one counts:
+This is a small service for charts with little data. The size of a file is measured as it is transferred (mostly
+compressed) and unpacked, and the larger number counts:
 
 | | At most | Beyond it |
 |---|---|---|
@@ -68,7 +68,7 @@ packed) and unpacked, the larger one counts:
 A kB is 1024 bytes, a MB 1024 kB. A file is refused before it is loaded if its `Content-Length` is too large, else the load
 stops at the limit. `/check` has the first two as a finding (`error`).
 
-**A file is too large**: the text says which limit it is. Make the file smaller (only the rows and columns of the chart, totals instead of
+**If a file is too large**, the message says which limit it exceeds. Make the file smaller (only the rows and columns of the chart, totals instead of
 single values, a coarser geometry), or draw the chart on your own computer, where there is no such limit (Node 22 and a Chromium,
 Chrome or Edge):
 

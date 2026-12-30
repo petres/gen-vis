@@ -16,8 +16,8 @@
             </div>
             <h1>How it works</h1>
             <p class="lead">
-                Usually <a href="./#agent">an agent</a> writes the definition. This page is for understanding and
-                changing one: the ideas behind it, the way from it to the SVG, and a chart built step by step.
+                Usually <a href="./#agent">an agent</a> writes the definition. This page helps you understand and change
+                one: the ideas behind it, how it becomes an SVG, and a chart built step by step.
                 Every option is in the documentation: the <a :href="`${docs}/definition.md`">definition
                 language</a>, the <a :href="`${docs}/usage.md`">usage</a> and the
                 <a :href="`${docs}/usage.md#static-export`">static export</a>.
