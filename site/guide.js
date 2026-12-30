@@ -1,6 +1,6 @@
-// the page "How it works", see Guide.vue
-import { createApp } from 'vue';
+import { createSSRApp } from 'vue';
 import Guide from './Guide.vue';
 import './style.css';
 
-createApp(Guide).mount('#app');
+// (the page is written with its texts at the build, see prerender.js)
+createSSRApp(Guide).mount('#app');

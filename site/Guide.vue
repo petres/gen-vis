@@ -1,28 +1,29 @@
 <template>
     <div class="page guide">
         <header class="hero">
-            <SiteHeader>
-                <a href="./#agent">With an agent</a>
-                <a href="./#examples">Examples</a>
-                <a href="gallery.html">Gallery</a>
-                <a href="playground.html">Playground</a>
-                <a :href="readme">Readme</a>
-                <a :href="`${repo}/blob/${branch}/CHANGELOG.md`">Changelog</a>
-                <a :href="repo">GitHub</a>
-            </SiteHeader>
-            <h1>How it works</h1>
-            <p class="lead">
-                Usually <a href="./#agent">an agent</a> writes the definition. This page helps you understand and change
-                one: the ideas behind it, how it becomes an SVG, and a chart built step by step.
-                Every option is in the documentation: the <a :href="`${docs}/definition.md`">definition
-                language</a>, the <a :href="`${docs}/usage.md`">usage</a> and the
-                <a :href="`${docs}/usage.md#static-export`">static export</a>.
-            </p>
-            <nav class="toc" aria-label="Contents">
+            <SiteHeader current="guide.html"/>
+            <h1>Docs</h1>
+            <p class="lead">Usually <a href="./#agent">an agent</a> writes the definition of a chart. To write or change one yourself, begin with the recipes.</p>
+            <div class="docs-lists">
+                <section v-for="{ name, entries } in lists" :key="name">
+                    <h2>{{ name }}</h2>
+                    <ul>
+                        <li v-for="[title, url, text] in entries" :key="title"><a :href="url">{{ title }}</a>: {{ text }}</li>
+                    </ul>
+                </section>
+            </div>
+            <section class="docs-topics">
+                <h2>The definition language by topic</h2>
+                <ul>
+                    <li v-for="t in topics" :key="t.id"><a :href="`${docs}/definition.md#${t.anchor}`" :title="t.about">{{ t.name }}</a></li>
+                </ul>
+            </section>
+            <nav class="toc" aria-label="How it works">
+                <strong>How it works, on this page</strong>
                 <a href="#perspective">What it is</a>
                 <a href="#pipeline">From the definition to the SVG</a>
                 <a href="#parts">The parts of a definition</a>
-                <a href="#steps">Step by step</a>
+                <a href="#steps">A chart step by step</a>
                 <a href="#changing">Changing it</a>
             </nav>
         </header>
@@ -48,7 +49,7 @@
                 <p>
                     If it fits your charts, use it. If it nearly fits, fork it: the code is plain
                     JavaScript without a framework, the parts and their files are below.
-                    The <a href="./#comparison">comparison</a> on the homepage names the libraries which
+                    The <a :href="`${docs}/comparison.md`">comparison</a> names the libraries which
                     are the better choice for most other cases.
                 </p>
             </section>
@@ -265,28 +266,27 @@
             </section>
         </main>
 
-        <footer class="footer">
-            <p>gen-vis {{ version }} · MIT licence · Data: ENTSO-E Transparency Platform</p>
-        </footer>
+        <SiteFooter> · Data: ENTSO-E Transparency Platform</SiteFooter>
     </div>
 </template>
 
 <script>
 import SiteHeader from './components/SiteHeader.vue';
+import SiteFooter from './components/SiteFooter.vue';
 import Step from './components/Step.vue';
 import steps from './guide/steps.js';
+import { agentDocs, peopleDocs, repo } from './docs.js';
+import { anchorOf, topics } from './topics.js';
 
-const repo = 'https://github.com/petres/gen-vis';
+const docs = `${repo}/blob/${__BRANCH__}/docs`;
 
 export default {
-    components: { SiteHeader, Step },
+    components: { SiteHeader, SiteFooter, Step },
     data: () => ({
         steps,
-        repo,
-        version: __VERSION__,
-        branch: __BRANCH__,
-        readme: `${repo}/blob/${__BRANCH__}/README.md`,
-        docs: `${repo}/blob/${__BRANCH__}/docs`,
+        docs,
+        lists: [{ name: 'For people', entries: peopleDocs(docs, repo) }, { name: 'For agents', entries: agentDocs }],
+        topics: topics.map(t => ({ ...t, anchor: anchorOf(t.headings[0]) })),
     }),
 };
 </script>

@@ -1,7 +1,7 @@
 # Development
 
 For maintainers: the scripts, tests and builds of the repository, the
-examples site and the gallery, the design of the language and the engine,
+site and the gallery, the design of the language and the engine,
 what was measured of speed and size, what is open, d3 and publishing. What
 changed in each version is in [history.md](history.md).
 
@@ -22,34 +22,32 @@ node bin/gen-vis.js export data/bev/def.json bev.svg   # the CLI of the static e
 node bin/gen-vis.js check data/bev/def.json            # the check of definition files without a browser, of dist-lib/esm/check.js
 npm run upload  # compresses dist-lib/ and copies all of it to GEN_VIS_UPLOAD (user@host:/path) in .env
 npm run deploy  # npm run lib, then npm run upload
-npm run site    # dev server of the examples site (site/), with the package built in dist-lib/
-npm run site:build  # the examples site in dist-site/
+npm run site    # dev server of the site (site/), with the package built in dist-lib/
+npm run site:build  # the site in dist-site/
 ```
 
-The examples site (`site/`) is the GitHub Pages site, built and deployed
+The site (`site/`) is the GitHub Pages site, built and deployed
 by `.github/workflows/pages.yml` on every push to `main`. It
 uses the package as it is published, the module of `dist-lib/esm/`, so its styles
-are in the cascade layer as in the applications. Every example is a
-definition and the CSS of its look in `site/examples/` (listed in
-`site/examples/index.js`), its data is in `site/public/data/`, the urls are
-relative to the page. The homepage begins with the way in by an agent (`site/components/AgentStart.vue`): the command which installs
-the skill and the request of `site/agent.js`, which the README has too, and the chart of `data/basics/wind-solar-coal.json`, which an
-agent with only the skill wrote for it. The definitions and the CSS can be edited on the page,
-the editor completes the keys and values of the JSON Schema. The examples of
-the use are `site/components/VueDemo.vue` and `site/public/standalone.html`
-(with the browser module of `dist-lib/esm/`, copied to
-`lib/esm/` of the page) of the chart `site/public/charts/seasons.json`, the
-comparison with other libraries is `site/components/Comparison.vue`. The
-page "How it works" is `site/guide.html` (`site/Guide.vue`, its chart built
-step by step in `site/guide/steps.js`), the gallery is `site/gallery.html`
-(`site/Gallery.vue`: charts of `data/` of real data in sections, the basic
-charts first; the entries and their sections in `site/gallery/index.js`, the
-files they need are served from `data/` in dev and copied at the build, see
-`site/gallery/files.js`), the playground is `site/playground.html`
-(`site/Playground.vue` and `site/playground/`: an example, any definition by its url, `?def=`, and own files and
-charts, which stay in IndexedDB of the browser, `store.js`; a definition names an own file by its name, `files.js`
-gives the chart its url in the browser; `worker.js` reads the data for the viewer and checks the definition with its rows beside
-the page; `tests/playground.test.js` uses the built page in a browser). The pages are light or dark as the
+are in the cascade layer as in the applications. Its pages:
+
+| Page | Source | What it has |
+|---|---|---|
+| `index.html` | `App.vue` | the way in by an agent: the command which installs the skill and the request (`agent.js`, the README has both), and the chart of `data/basics/wind-solar-coal.json`, which an agent with only the skill wrote for it; small charts of the gallery (`overview.js`); the use in a page (`example.html`, a test runs it) |
+| `gallery.html` | `Gallery.vue`, `gallery/index.js` | charts of `data/` of real data in sections, the files they need are served from `data/` in dev and copied at the build (`gallery/files.js`) |
+| `playground.html` | `Playground.vue`, `playground/` | an example, any definition by its url, `?def=`, and own files and charts, which stay in IndexedDB of the browser (`store.js`); a definition names an own file by its name, `files.js` gives the chart its url in the browser; `worker.js` reads the data for the viewer and checks the definition with its rows beside the page |
+| `guide.html` | `Guide.vue`, `docs.js`, `guide/steps.js` | "Docs": the list of the documentation, then how a definition becomes a chart and one built step by step |
+| `examples.html` | `Examples.vue`, `examples/` | ten charts, a definition and the CSS of its look each, their data is in `public/data/`, the urls are relative to the page |
+| `standalone.html` | `public/standalone.html` | a page without a bundler with the browser module (copied to `lib/esm/` of the site) and `public/charts/seasons.json` |
+
+The build writes the pages with their texts into the HTML (`prerender.js`: the components as Vue renders them on a server), so
+an agent or a search engine reads them without JavaScript; the browser goes on with the same page. A component must write the same at
+the build and at its first draw in the browser: what depends on the browser (its storage, the theme, the address) comes in `mounted`. The charts are drawn in
+the browser. `llms.txt` is the way in for an agent which knows only the address, written by the build of the list in
+`docs.js`, which the page Docs shows too. `tests/site-pages.test.js` reads the built pages without
+JavaScript, follows their links and opens them in a browser; `tests/playground.test.js` uses the playground.
+
+The pages are light or dark as the
 system is, or as the switch in their menu says (`site/components/SiteHeader.vue`, `site/theme.js`, by the
 class `gen-vis-dark` on `<html>`), so a color of the pages, of the looks and of
 the definitions is a variable or a pair, `light-dark(#FFFFFF, #151515)`. The look of

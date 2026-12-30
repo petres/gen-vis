@@ -1,16 +1,9 @@
 <template>
     <div class="page" @dragover.prevent="dropping = true" @dragleave="leave" @drop.prevent="drop">
         <header class="hero">
-            <SiteHeader>
-                <a href="./#agent">With an agent</a>
-                <a href="./#examples">Examples</a>
-                <a href="gallery.html">Gallery</a>
-                <a href="guide.html">How it works</a>
-                <a :href="`${repo}/blob/${branch}/docs/definition.md`">Definition language</a>
-                <a :href="repo">GitHub</a>
-            </SiteHeader>
+            <SiteHeader current="playground.html"/>
             <h1>Playground</h1>
-            <p class="lead">Try gen-vis with an example or with your own data. Change the definition and the chart follows.</p>
+            <p class="lead">Open an example or add your own data, change the definition, and the chart follows.</p>
             <div class="start">
                 <select aria-label="Open a chart" :value="''" @change="pick">
                     <option value="">Open a chart …</option>
@@ -61,6 +54,7 @@
                 <button type="button" @click="clear">Delete all my files and charts</button>
             </p>
         </main>
+        <SiteFooter/>
         <div v-if="dropping" class="drop-hint">Drop your files to add them</div>
     </div>
 </template>
@@ -68,6 +62,7 @@
 <script>
 import { markRaw } from 'vue';
 import SiteHeader from './components/SiteHeader.vue';
+import SiteFooter from './components/SiteFooter.vue';
 import PlaygroundItem from './components/PlaygroundItem.vue';
 import gallery, { groups } from './gallery/index.js';
 import { parseDef, json } from './editor/live.js';
@@ -106,10 +101,8 @@ let store = null;
 // kept as it is typed; opening another one leaves it in the list, so
 // nothing is overwritten. The own files have a url in this browser each
 export default {
-    components: { SiteHeader, PlaygroundItem },
+    components: { SiteHeader, SiteFooter, PlaygroundItem },
     data: () => ({
-        repo: 'https://github.com/petres/gen-vis',
-        branch: __BRANCH__,
         groups: groups.map(g => ({ ...g, entries: gallery.filter(e => e.group == g.id) })),
         address: '',
         files: /** @type {any[]} */ ([]),

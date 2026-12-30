@@ -22,7 +22,9 @@ const apply = () => {
     theme.dark = isDark();
     document.documentElement.classList.toggle('gen-vis-dark', theme.dark);
 };
-apply();
+// (not at the build, see prerender.js)
+if (globalThis.document)
+    apply();
 system?.addEventListener('change', apply);
 // chosen in another tab
 globalThis.addEventListener?.('storage', apply);

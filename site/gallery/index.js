@@ -30,7 +30,7 @@ export const groups = [
     { id: 'classics', name: 'Famous charts, rebuilt',
         description: 'Charts many people know, some of them 160 years old, most of them examples of other libraries (D3, ggplot2, Vega-Lite, Observable Plot), of their original data where it is public: each is one definition here, too.' },
     { id: 'large', name: 'A lot of data',
-        description: 'Tens of thousands of points and cells, read from parquet files and drawn on a canvas by themselves: the definitions are the ones of small charts, the hover and the images too. One more is on the page of the examples, 46,000 earthquakes.' },
+        description: 'Tens of thousands of points and cells, read from parquet files and drawn on a canvas by themselves: the definitions are the ones of small charts, the hover and the images too. One more is in the examples, 46,000 earthquakes.' },
 ];
 
 export default [

@@ -1,6 +1,6 @@
-// the page of the examples (GitHub Pages), see docs/development.md
-import { createApp } from 'vue';
+import { createSSRApp } from 'vue';
 import App from './App.vue';
 import './style.css';
 
-createApp(App).mount('#app');
+// (the page is written with its texts at the build, see prerender.js)
+createSSRApp(App).mount('#app');

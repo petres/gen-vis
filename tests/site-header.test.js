@@ -16,12 +16,12 @@ const press = async (p, key, code, text) => {
 };
 
 describe.skipIf(!browser)('the menu', () => {
-    test.each(['index', 'gallery', 'guide', 'playground'])('of %s has the switch at its right end, the choice is kept', async page => {
+    test.each(['index', 'gallery', 'guide', 'playground', 'examples'])('of %s has the switch at its right end, the choice is kept', async page => {
         const p = await openSite(`${page}.html`, { width: 1280, height: 900, before });
         try {
             await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
             await ready(p);
-            for (const width of [1280, 961, 960, 800, 390, 360]) {
+            for (const width of [1280, 800, 561, 560, 390, 360]) {
                 await p.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
                 // (the charts follow the width a moment later)
                 for (let i = 0; i < 60 && await p.run(() => document.documentElement.scrollWidth > innerWidth); i++)

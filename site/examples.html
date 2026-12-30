@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="description" content="Ten charts of gen-vis, each in the look of another page, with their definition, CSS and data to edit">
+        <!-- the theme before the first paint, then it is site/theme.js -->
+        <script>
+            try {
+                const theme = localStorage.getItem('gen-vis-theme');
+                document.documentElement.classList.toggle('gen-vis-dark', theme ? theme == 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+            } catch {}
+        </script>
+        <link rel="icon" href="./icon.png">
+        <link rel="alternate" type="text/markdown" href="./llms.txt" title="For agents">
+        <title>Examples of gen-vis</title>
+    </head>
+    <body>
+        <div id="app"></div>
+        <script type="module" src="./examples.js"></script>
+    </body>
+</html>

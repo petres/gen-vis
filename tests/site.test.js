@@ -12,7 +12,10 @@ import { useDom, mount, root } from './dom.js';
 import steps from '../site/guide/steps.js';
 import gallery, { groups } from '../site/gallery/index.js';
 import { galleryFiles } from '../site/gallery/files.js';
-import { file as agentFile, install, request, skillUrl, update } from '../site/agent.js';
+import { file as agentFile, install, request, skillUrl } from '../site/agent.js';
+import { agentDocs, llmsText, peopleDocs } from '../site/docs.js';
+import overview from '../site/overview.js';
+import { topics } from '../site/topics.js';
 
 useDom({ strict: true });
 
@@ -70,8 +73,8 @@ describe('the skill and the request of the homepage', () => {
         const [plugin] = plugins;
         expect(plugins.length).toBe(1);
         expect(install).toBe(`claude plugin install ${plugin.name} --marketplace petres/gen-vis`);
-        expect(update).toBe(`claude plugin marketplace update ${name} && claude plugin update ${plugin.name}@${name}`);
-        expect(readme).toContain(`\`${update}\``);
+        // (the update of the plugin alone does not look for new commits)
+        expect(readme).toContain(`\`claude plugin marketplace update ${name} && claude plugin update ${plugin.name}@${name}\``);
         expect(plugin.version).toBeUndefined();
         expect(path.join(root, plugin.source, 'SKILL.md')).toBe(path.join(root, skillUrl.split('/main/')[1]));
         // one source of the skill in the repository, a manifest there would have a name of its own
@@ -88,7 +91,25 @@ describe('the skill and the request of the homepage', () => {
     });
 });
 
-// the steps of the page "How it works" (site/guide.html)
+// the list of the page Docs and of llms.txt
+describe('the links to the documentation', () => {
+    const files = text => [...text.matchAll(/https:\/\/(?:raw\.githubusercontent\.com\/petres\/gen-vis\/main|github\.com\/petres\/gen-vis\/blob\/main)\/([^)\s#]+)/g)].map(m => m[1]);
+    test('llms.txt: the skill first, every topic, files which exist', () => {
+        const text = llmsText();
+        expect(text).toMatch(/^# gen-vis\n\n> /);
+        expect(text.match(/\]\((.*?)\)/)[1]).toBe(skillUrl);
+        topics.forEach(t => expect(text).toContain(`/docs/${t.id}.md): ${t.about}`));
+        expect(files(text).length).toBeGreaterThan(3);
+        files(text).forEach(f => expect(existsSync(`${root}/${f}`), f).toBe(true));
+    });
+    test('the ones of the page', () => {
+        const repo = 'https://github.com/petres/gen-vis';
+        const urls = [...agentDocs, ...peopleDocs(`${repo}/blob/main/docs`, repo)].map(d => d[1]).join('\n');
+        files(urls).forEach(f => expect(existsSync(`${root}/${f}`), f).toBe(true));
+    });
+});
+
+// the steps of the page Docs, "How it works" (site/guide.html)
 describe('the steps of the page how it works', () => {
     test.each(steps.map(s => [s.id, s.def]))('%s is valid and drawn', async (id, def) => {
         expect(validate(def) ? [] : validate.errors).toEqual([]);
@@ -126,6 +147,16 @@ describe('the gallery of the page', () => {
         expect(files.length).toBeGreaterThan(gallery.length);
         files.forEach(f => expect(existsSync(`${root}/data/${f}`), f).toBe(true));
         expect(new Set(gallery.map(e => e.id)).size).toBe(gallery.length);
+    });
+
+    test.each(overview.map(c => [c.id, c]))('the small chart %s of the homepage is its entry', async (id, { def, defFile }) => {
+        expect(gallery.find(e => e.id == id)?.file).toBe(defFile.replace('gallery-data/', ''));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const el = await mount({ def: id == 'stars' ? { ...def, data: [{ ci: 1, mag: 1 }, { ci: 0, mag: 5 }] } : def, defFile: `/${defFile.replace('gallery-', '')}` });
+        expect(el.querySelector('.vis-error')).toBeNull();
+        expect(el.querySelectorAll('svg.vis-svg g.vis-mark').length).toBeGreaterThan(0);
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
     });
 
     // the sections of the page: every entry in a group, the entries in the

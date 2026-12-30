@@ -1,6 +1,6 @@
-// the page "Playground", see Playground.vue
-import { createApp } from 'vue';
+import { createSSRApp } from 'vue';
 import Playground from './Playground.vue';
 import './style.css';
 
-createApp(Playground).mount('#app');
+// (the page is written with its texts at the build, see prerender.js)
+createSSRApp(Playground).mount('#app');

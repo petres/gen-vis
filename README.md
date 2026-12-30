@@ -6,7 +6,7 @@ the result. You get the chart and a small text file that you can change, keep in
 gen-vis is the declarative d3 library behind it. It draws lines, bars, areas, heatmaps, histograms, polar charts
 and maps, as SVG, PNG or PDF files or live on a web page with legends, hover and controls.
 [Homepage](https://petres.github.io/gen-vis/) · [Gallery](https://petres.github.io/gen-vis/gallery.html) ·
-[Playground](https://petres.github.io/gen-vis/playground.html)
+[Playground](https://petres.github.io/gen-vis/playground.html) · [Docs](https://petres.github.io/gen-vis/guide.html)
 
 ## With an agent
 
@@ -243,6 +243,7 @@ For agents:
   marks and transforms (about 17,000 characters).
 - [The definition language by topic](https://petres.github.io/gen-vis/docs/index.md), one file of 5 to 14 kB per topic, and the
   [recipes](https://petres.github.io/gen-vis/docs/recipes/index.md), one file per chart.
+- [llms.txt](https://petres.github.io/gen-vis/llms.txt): all of these links in one file.
 - [Image server](server/README.md): checks and draws a definition over http, also for scripts:
   `curl -sS --fail-with-body -o chart.svg --data-binary @def.json https://gen-vis.abteil.org/chart.svg`
   (public data only).
@@ -288,8 +289,9 @@ For people:
   types, [checks outside the
   browser](docs/usage.md#checks-outside-the-browser) (`validateDef`,
   `@preschen/gen-vis/check`).
+- [Comparison](docs/comparison.md) with Vega-Lite, ECharts, Plotly and other libraries.
 - [Development](docs/development.md): the dev server, tests and
-  snapshots, builds, publishing, the examples site and the gallery, `spec/`,
+  snapshots, builds, publishing, the site and the gallery, `spec/`,
   the [design](docs/development.md#design) of the language and the engine,
   [what is open](docs/development.md#open).
 

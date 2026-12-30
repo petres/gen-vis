@@ -1,29 +1,16 @@
 <template>
     <div class="page gallery">
         <header class="hero">
-            <SiteHeader>
-                <a href="./#agent">With an agent</a>
-                <a href="./#examples">Examples</a>
-                <a href="guide.html">How it works</a>
-                <a href="playground.html">Playground</a>
-                <a :href="readme">Readme</a>
-                <a :href="`${repo}/blob/${branch}/docs/definition.md`">Definition language</a>
-                <a :href="repo">GitHub</a>
-            </SiteHeader>
+            <SiteHeader current="gallery.html"/>
             <h1>Gallery</h1>
             <p class="lead">
-                The charts the library draws, of real data, each with what it shows in its title: the basic
-                charts first, then the advanced ones by kind. They are the definitions of the repository as
-                they are (<code>data/</code>, the charts the tests draw) with the look of the package. The
-                definition of every chart is beside it, edit it and the chart follows; a chart with parents
-                shows the merged definition as well, and its data.
+                Charts of real data in the default look, the basic ones first. Edit the definition beside a chart and the chart
+                follows. The <a href="examples.html">examples</a> show ten charts in the looks of other pages.
             </p>
             <nav class="toc" aria-label="Contents">
                 <div v-for="s in sections" :key="s.id" class="toc-group">
                     <a class="toc-group-name" :href="`#section-${s.id}`">{{ s.name }}</a>
-                    <a v-for="e in s.entries" :key="e.id" :href="`#${e.id}`">
-                        <span>{{ String(e.index + 1).padStart(2, '0') }}</span> {{ e.name }}
-                    </a>
+                    <a v-for="e in s.entries" :key="e.id" :href="`#${e.id}`">{{ e.name }}</a>
                 </div>
             </nav>
         </header>
@@ -42,32 +29,26 @@
             <p v-else-if="!error" class="intro">Loading the definitions ...</p>
         </main>
 
-        <footer class="footer">
-            <p>
-                The definitions are the ones of <a :href="`${repo}/tree/${branch}/data`">data/</a> of the
-                repository, drawn by the tests of every version; the <a href="./">examples</a> show the library
-                in the looks of pages.
-            </p>
-        </footer>
+        <SiteFooter> · The definitions and the sources of their data are in <a :href="`${repo}/tree/${branch}/data`">data/</a></SiteFooter>
     </div>
 </template>
 
 <script>
 import SiteHeader from './components/SiteHeader.vue';
+import SiteFooter from './components/SiteFooter.vue';
 import GalleryItem from './components/GalleryItem.vue';
 import gallery, { groups } from './gallery/index.js';
 
 const repo = 'https://github.com/petres/gen-vis';
 
 export default {
-    components: { SiteHeader, GalleryItem },
+    components: { SiteHeader, SiteFooter, GalleryItem },
     data: () => ({
         gallery,
         // the groups of the page with their entries, numbered through
         sections: groups.map(g => ({ ...g, entries: gallery.map((e, index) => ({ ...e, index })).filter(e => e.group == g.id) })),
         repo,
         branch: __BRANCH__,
-        readme: `${repo}/blob/${__BRANCH__}/README.md`,
         texts: null,
         error: null,
     }),

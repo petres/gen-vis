@@ -7,6 +7,9 @@ import pkg from '../package.json' with { type: 'json' };
 import gallery from './gallery/index.js';
 import { file as agentFile } from './agent.js';
 import { galleryFiles } from './gallery/files.js';
+import overview from './overview.js';
+import { llmsText } from './docs.js';
+import { prerender } from './prerender.js';
 import { topicFiles } from './topics.js';
 
 // the standalone script as a module (`npm run lib` first) in lib/esm/ of the
@@ -46,17 +49,21 @@ const galleryData = () => ({
         });
     },
     generateBundle() {
-        galleryFiles(dataDir, [...gallery.map(e => e.file), agentFile]).forEach(f =>
+        galleryFiles(dataDir, [...gallery.map(e => e.file), agentFile, ...overview.map(e => e.defFile.replace('gallery-data/', ''))]).forEach(f =>
             this.emitFile({ type: 'asset', fileName: `gallery-data/${f}`, source: readFileSync(path.join(dataDir, f)) }));
     },
 });
 
 // the definition language as a file per topic (docs/index.md, docs/maps.md, ...)
 // and the recipes (docs/recipes/index.md, ...), for agents, written of
-// docs/definition.md and docs/recipes.md, see topics.js
+// docs/definition.md and docs/recipes.md, see topics.js, and llms.txt, see docs.js
 const topics = () => ({
     name: 'topics',
     configureServer(server) {
+        server.middlewares.use('/llms.txt', (req, res) => {
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+            res.end(llmsText());
+        });
         server.middlewares.use('/docs', (req, res, next) => {
             const text = documents()[req.url.split('?')[0].slice(1)];
             if (!text)
@@ -67,18 +74,14 @@ const topics = () => ({
     },
     generateBundle() {
         Object.entries(documents()).forEach(([name, source]) => this.emitFile({ type: 'asset', fileName: `docs/${name}`, source }));
+        this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsText() });
     },
 });
 const documents = () => topicFiles(...['definition', 'recipes'].map(f => readFileSync(new URL(`../docs/${f}.md`, import.meta.url), 'utf8')));
 
-// the page of the examples (GitHub Pages), see docs/development.md, it uses the
-// package as it is published, the module of dist-lib/esm/ (`npm run lib` first),
-// so its styles are in the cascade layer `gen-vis` as in the applications
-export default defineConfig({
+// what the pages in the browser and the ones written at the build share
+const common = {
     root: fileURLToPath(new URL('.', import.meta.url)),
-    // relative urls, the page is at /gen-vis/ of github.io
-    base: './',
-    plugins: [vue(), standalone(), galleryData(), topics()],
     resolve: {
         alias: {
             '@preschen/gen-vis/schema.json': fileURLToPath(new URL('../schema.json', import.meta.url)),
@@ -92,6 +95,16 @@ export default defineConfig({
         // the links to the readme and docs/ are the ones of the branch built
         __BRANCH__: JSON.stringify(process.env.GITHUB_REF_NAME || 'main'),
     },
+};
+
+// the pages (GitHub Pages), see docs/development.md, they use the
+// package as it is published, the module of dist-lib/esm/ (`npm run lib` first),
+// so its styles are in the cascade layer `gen-vis` as in the applications
+export default defineConfig({
+    ...common,
+    // relative urls, the page is at /gen-vis/ of github.io
+    base: './',
+    plugins: [vue(), standalone(), galleryData(), topics(), prerender(common)],
     // the worker of the playground loads parts of the package
     worker: { format: 'es' },
     build: {
@@ -99,9 +112,9 @@ export default defineConfig({
         emptyOutDir: true,
         // the editor (codemirror) and the check of the schema (ajv) are part of the page
         chunkSizeWarningLimit: 1200,
-        // the page of the examples and the one of how it works
         rollupOptions: {
             input: {
+                examples: fileURLToPath(new URL('examples.html', import.meta.url)),
                 index: fileURLToPath(new URL('index.html', import.meta.url)),
                 guide: fileURLToPath(new URL('guide.html', import.meta.url)),
                 gallery: fileURLToPath(new URL('gallery.html', import.meta.url)),

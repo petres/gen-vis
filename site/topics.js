@@ -51,7 +51,7 @@ const partsOf = text => {
     return parts;
 };
 // the anchor of a heading as GitHub writes it
-const anchorOf = title => title.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-');
+export const anchorOf = title => title.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s/g, '-');
 
 /** The parts of the source with their topic (`topic`, its id) and their anchor (`anchor`). */
 export const sectionsOf = text => {
@@ -114,8 +114,8 @@ export const topicFiles = (definition, recipeText) => {
     const { recipes } = recipesOf(recipeText);
     // (a link to a whole file is one to its index)
     const places = {
-        'definition.md': new Map([['', 'index.md'], ...sections.map(s => [s.anchor, `${s.topic}.md`])]),
-        'recipes.md': new Map([['', 'recipes/index.md'], ...recipes.map(r => [r.anchor, `recipes/${r.id}.md`])]),
+        'definition.md': new Map(Object.entries({ '': 'index.md', ...Object.fromEntries(sections.map(s => [s.anchor, `${s.topic}.md`])) })),
+        'recipes.md': new Map(Object.entries({ '': 'recipes/index.md', ...Object.fromEntries(recipes.map(r => [r.anchor, `recipes/${r.id}.md`])) })),
     };
     const files = topics.map(({ id, name, about }) => [`${id}.md`,
         `> gen-vis 6, the definition language: **${name}**, ${about}. The other topics: [index.md](index.md).\n\n${
